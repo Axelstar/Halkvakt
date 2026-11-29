@@ -20675,7 +20675,7 @@ stoppändring, och grenen kom inte in på main förrän den lagts om. Beslutet b
 
 **Stomdokument:** MAT §2 räckvidden utvärderad och inte i motorn
 
-## #1002 (29/11 2026) Android: notisen "Kör du?" låter en gång, syns på låsskärmen och tas bort av sig själv (Bengts punkt 2)
+## #1003 (29/11 2026) Android: notisen "Kör du?" låter en gång, syns på låsskärmen och tas bort av sig själv (Bengts punkt 2)
 **Beslut.** Bengt skrev till Axel 29/11 att tre små saker är värda att göra nu; Axel samma kväll: *"Det hade varit bra om de
 här gick ut i aktuell uppdatering så kan man ta det andra senare"*. Claude läste koden och fann den som Bengt beskrev.
 1. Notisen *Kör du?* visas när Android nekar en självstart, och självstarten försöker var femte minut. Varje nekat försök
