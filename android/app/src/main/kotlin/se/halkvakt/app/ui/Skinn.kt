@@ -64,6 +64,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import se.halkvakt.app.AgeGate
 import se.halkvakt.app.AlertEntry
 import se.halkvakt.app.Favoriter
 import se.halkvakt.app.FavoritNotis
@@ -260,6 +261,20 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
     val disabled by remember { Prefs.disabledKinds(ctx) }.collectAsStateWithLifecycle(initialValue = emptySet())
     val autostart by activity.autostartOn.collectAsStateWithLifecycle()
     val snapshot by GuardService.snapshotInfo.collectAsStateWithLifecycle()
+    // Startsidans tre lägen (DECISIONS #981): ingen plats, vakten startar själv, eller föraren startar själv.
+    val behorighet by activity.behorighetLage.collectAsStateWithLifecycle()
+    val (nekad, kanVakna) = remember(behorighet) {
+        val lage = activity.platsLage()
+        activity.platsNekad() to (lage == MainActivity.Plats.EXAKT && activity.bakgrundOk() && activity.sjalvstartBehorigheter())
+    }
+    val vaknar = autostart && kanVakna
+    // Den närmaste faran inom sex mil, utan fartkamerorna: en kamera säger ingenting om väglaget.
+    val faror by activity.hazards.collectAsStateWithLifecycle()
+    val plats by activity.lastLoc.collectAsStateWithLifecycle()
+    val harPlats = !nekad && plats != null
+    val narmast = remember(faror, plats, nekad) {
+        plats?.takeIf { !nekad }?.let { (lon, lat) -> Nearby.nearest(faror, lon, lat, Int.MAX_VALUE).firstOrNull { it.kind != HazardKind.CAMERA } }
+    }
     // Favoriter 2a (DECISIONS #817): dagens resor pekar till Favoriter, där namnet skrivs; med brytaren av erbjuds den efter en
     // lång resa, en gång.
     val lager = remember { Favoriter.lager(ctx) }
@@ -281,7 +296,12 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 120.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        DesignTopBar(if (snapshot == null) "Hämtar" else "Live", if (snapshot == null) Muted2 else Brand.yellow)
+        // Lampan: grön när inget är rapporterat nära, gul när något är det eller platsen saknas.
+        // På ett läge äldre än röstens gräns för väglag säger sidan inte Live eller att inget är rapporterat (DECISIONS #991).
+        val lagetFran by activity.lagetFranMs.collectAsStateWithLifecycle()
+        val farskt = lagetFran > 0 && System.currentTimeMillis() - lagetFran < AgeGate.WEATHER_MAX_MIN * 60_000
+        DesignTopBar(if (snapshot == null) "Hämtar" else if (farskt) "Live" else "Gammalt läge",
+            if (snapshot == null || !farskt) Muted2 else if (harPlats && narmast == null) Brand.green else Brand.yellow)
         overst()
         if (spara) Box(Modifier.padding(top = 14.dp)) {
             Row(Modifier.fillMaxWidth().background(Brand.panel, RoundedCornerShape(18.dp))
@@ -321,17 +341,28 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
             }
         }
         if (tur.isEmpty() && !spara && !erbjudRad && !tipsa) Plinth(R.drawable.plinth_logo) else Spacer(Modifier.height(24.dp))
-        Text("Redo.", color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 44.sp,
-            letterSpacing = (-0.03).em, modifier = Modifier.padding(top = 12.dp))
-        val vaknar = if (autostart) "Vakten vaknar själv när du kör. " else ""
-        Text(if (tur.isEmpty()) vaknar + "Din position skickas aldrig till Halkvakt av sig själv."
-             else if (autostart) "Vakten vaknar själv när du kör." else "Din position skickas aldrig till Halkvakt av sig själv.",
-            color = Text2, fontFamily = Typo.sans, fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center,
+        val laget = harPlats && snapshot != null && farskt
+        Text(when {
+            nekad -> "Vakten kan inte varna"
+            !laget -> "Redo."
+            else -> narmast?.let { "${if (it.halkrisk) WarningCard.halkrubrik(rapporterad = false) else rubrik(it.kind)} ${Nearby.distText(it.distM)} bort" }
+                ?: "Inget rapporterat nära dig"
+        }, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 34.sp,
+            letterSpacing = (-0.03).em, lineHeight = 40.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+        val gorSa = if (vaknar) "Vakten vaknar själv när du kör." else "Tryck Starta vakten innan du kör."
+        Text(when {
+            nekad -> "Utan platsen vet Halkvakt inte vad som ligger framför dig."
+            snapshot != null && !farskt -> "Läget kunde inte hämtas just nu. Halkvakt försöker igen."
+            !laget -> (if (vaknar) "Vakten vaknar själv när du kör. " else "") + "Din position skickas aldrig till Halkvakt av sig själv."
+            narmast == null -> "Inget inom sex mil just nu. $gorSa"
+            else -> gorSa
+        }, color = Text2, fontFamily = Typo.sans, fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 290.dp).padding(top = 14.dp))
         if (tur.isEmpty()) {
             val pa = listOf("Halka" to HazardKind.SLIPPERY_SEGMENT, "Vilt" to HazardKind.WILDLIFE, "Olyckor" to HazardKind.ACCIDENT,
                 "Frysrisk" to HazardKind.ICING_POINT, "Kameror" to HazardKind.CAMERA).filter { it.second !in disabled }.map { it.first }
-            MonoLabel(if (pa.isEmpty()) "Alla källor av" else pa.joinToString(" · "), modifier = Modifier.padding(top = 18.dp))
+            // Raden med farornas namn är borta (DECISIONS #981 punkt 1). Kvar står bara beskedet att alla är avstängda.
+            if (pa.isEmpty()) MonoLabel("Alla källor av", modifier = Modifier.padding(top = 18.dp))
         } else {
             Spacer(Modifier.height(24.dp))
             Kvitto(tur, start, slutMs, km)
@@ -343,12 +374,29 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
             PlaneradRad(p) { se.halkvakt.app.AvreseNotis.visaResan.value = true }
         }
         Spacer(Modifier.height(32.dp))
-        YellowPill("Starta vakten", play = true) { activity.onToggle() }
-        Spacer(Modifier.height(12.dp))
-        NeutralPill("Planera resa", planera)   // kort #659
+        // Knapparna följer vad föraren har valt för platsen (DECISIONS #981). Ingen plats: vägen in i inställningarna, utan
+        // knappar som inte kan göra något. Självstart: bara Planera resa. Annars båda, med länken till självstarten.
+        if (nekad) YellowPill("Öppna inställningar") { activity.openAppSettings() }
+        else if (vaknar) {
+            YellowPill("Planera resa", onClick = planera)
+            // Självstarten vilar fem minuter efter ett stopp för hand. Den som kör vidare ska kunna starta själv (DECISIONS #991).
+            MonoLink("Starta vakten nu") { activity.onToggle() }
+        }
+        else {
+            YellowPill("Starta vakten", play = true) { activity.onToggle() }
+            Spacer(Modifier.height(12.dp))
+            NeutralPill("Planera resa", planera)   // kort #659
+            // Samma trappa som vippan under Inställningar, Start. Är vippan redan på saknas en behörighet: den slås på i
+            // appens inställningar, och ett tryck på trappan hade slagit av vippan.
+            MonoLink("Låt vakten starta själv") { if (autostart) activity.openAppSettings() else activity.onAutostartToggle() }
+        }
         Problemrader(activity)
-        MonoLabel(if (tur.isEmpty()) "Ingen tur än" else "${tur.size} ${if (tur.size == 1) "varning" else "varningar"} · visas tills nästa tur",
+        // Raden om senaste turen står bara när turen hade varningar (DECISIONS #981).
+        if (tur.isNotEmpty()) MonoLabel("${tur.size} ${if (tur.size == 1) "varning" else "varningar"} · visas tills nästa tur",
             Muted2, modifier = Modifier.padding(top = 16.dp))
+        // Löftet står i underrubriken när platsen eller läget saknas, annars här.
+        if (laget) Text("Din position skickas aldrig till Halkvakt av sig själv.", color = Muted2, fontFamily = Typo.sans, fontSize = 13.sp,
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
     }
 }
 

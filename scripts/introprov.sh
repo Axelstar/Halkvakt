@@ -69,15 +69,15 @@ ny M; tillplatsen; tap_any "Ungefärlig" "Approximate"; shot M1-ungefarlig; tap_
 ser "Exakt plats behövs"; shot M2-exakt-behovs; tap "Fortsätt utan exakt plats"
 notiserna; ser "Nästan redo"; shot M3-nastan-redo; tap "Gör det senare"; ser "Starta vakten"
 
-# N: tillåter inte platsen, och trycker sedan Starta vakten på startsidan
+# N: tillåter inte platsen. Startsidan har då bara knappen Öppna inställningar (DECISIONS #981), och provet trycker på den
 ny N; tillplatsen; tap_any "Tillåt inte" "Don’t allow" "Don't allow"
 ser "Vakten kan inte varna"; shot N1-kan-inte-varna; tap "Fortsätt utan plats"
-notiserna; ser "Nästan redo"; shot N2-nastan-redo; tap "Gör det senare"; ser "Starta vakten"; shot N3-startsidan
-tap "Starta vakten"; sleep 3; shot N4-starta-utan-plats; systemtext efter-starta; dump
+notiserna; ser "Nästan redo"; shot N2-nastan-redo; tap "Gör det senare"; ser "VAKTEN"; ser "Vakten kan inte varna"; shot N3-startsidan
+tap "Öppna inställningar"; sleep 3; shot N4-oppna-installningar; systemtext efter-oppna; dump
 python3 - <<'P'
 import re,html
 s=open('/tmp/u.xml',encoding='utf-8',errors='ignore').read()
-print("APPENS TEXT EFTER STARTA VAKTEN UTAN PLATS: " + " | ".join(dict.fromkeys(html.unescape(t) for t in re.findall(r' text="([^"]+)"',s))))
+print("SKÄRMENS TEXT EFTER ÖPPNA INSTÄLLNINGAR UTAN PLATS: " + " | ".join(dict.fromkeys(html.unescape(t) for t in re.findall(r' text="([^"]+)"',s))))
 P
 
 ls -la /tmp/introprov

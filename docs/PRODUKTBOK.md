@@ -374,6 +374,15 @@ när telefonen inte kan ge adressen), med texten *Härifrån: {adress}. Adresser
 varje gång du öppnar resan.* Efteråt står *Sparad under Resor*. Under Resor står listan *Sökta resor · n av 5* med raderna *ÖPPNA
 FÖR ATT SE LÄGET* eller *BÅDA HÅLLEN · ÖPPNA FÖR ATT SE LÄGET* och länken *Ta bort*. Med fem sparade: *Du har 5 sparade sökta
 resor. Ta bort en under Resor för att spara fler.*
+**Från bygget efter 0.4.3 (85), på Android (DECISIONS #995): startsidans tre lägen.** Som på iPhone. Utan plats: *Vakten
+kan inte varna*, *Utan platsen vet Halkvakt inte vad som ligger framför dig.* och knappen *Öppna inställningar*. När vakten
+startar själv: *Planera resa* och länken *Starta vakten nu*. Annars: *Starta vakten*, *Planera resa* och länken *Låt vakten
+starta själv*. Rubriken säger det närmaste inom sex mil (*Halka 12 km bort* eller *Inget rapporterat nära dig*), och på ett
+läge äldre än 45 minuter står *Gammalt läge* och *Läget kunde inte hämtas just nu. Halkvakt försöker igen.* Raden med farornas
+namn och *Ingen tur än* är borta. Ingen karta på Android än.
+**Från 0.4.3 (86) (DECISIONS #996), på iPhone: bannern i CarPlay.** Bannern över kartan på bilens skärm säger nu varningens
+text (till exempel *Fartkamera om 500 meter.*) i stället för *Halkvakt*, och den kommer också när appen ligger öppen på
+telefonen. På telefonen står varningens text som bannerns rubrik. Ingen skärmbild än.
 
 **Från 0.4.3 (85) (DECISIONS #991), på iPhone: rättningar efter granskningen.** Startsidan hämtar läget och platsen om när
 appen kommer fram. På ett läge äldre än 45 minuter står *Gammalt läge* i stället för *Live*, rubriken *Redo.* och raden *Läget
@@ -872,6 +881,9 @@ inställningarna, kort #226). Sedan lär sig appen varje Bluetooth-enhet som kop
 hörlurar — och startar vakten när en av dem kopplar upp igen. Rörelseigenkänningen startar vakten i bilar
 utan Bluetooth. En vakt som startat av sig själv stannar när bilen kopplas från eller rörelseigenkänningen ser att du
 lämnat bilen, och varje vakt stannar efter en kvart stilla, som på iPhone (kort #248, 24/9).
+*Från bygget efter 0.4.3 (85) (DECISIONS #994):* rörelseigenkänningens *ut ur fordon* stänger inte längre vakten. Den kom vid
+rödljus och i köer, och en resa blev många korta pass. Vakten stannar när bilen stått still en kvart, när den inlärda bilens
+Bluetooth kopplas från, eller för hand.
 *Från 0.4.2 (78), 27/11 (DECISIONS #974):* bara en enhet som säger sig vara en bil lärs in som bilens Bluetooth, inte hörlurar och
 klockor. Appen frågar också telefonen var trettionde sekund vad föraren gör, och svaret *i ett fordon* startar vakten, utom den
 första fem minuterna efter att föraren själv har stoppat den (från (79), DECISIONS #975; i (78) en halvtimme). Under vippan står om telefonen lyssnar och när den senast märkte ett

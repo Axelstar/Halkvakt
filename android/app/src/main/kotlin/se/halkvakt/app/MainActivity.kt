@@ -56,6 +56,36 @@ class MainActivity : ComponentActivity() {
     /** Fotostudion: vilket steg introduktionen ska visa (bara debug-byggen), annars null. */
     val fotostudioIntro = MutableStateFlow<Int?>(null)
 
+    /** När lägesfilen är gjord (generated_at), 0 innan en fil är läst. Startsidan säger inte Live på ett gammalt läge. */
+    val lagetFranMs = MutableStateFlow(0L)
+    private var lagetLastMs = 0L
+
+    /** Läser lägesfilen till startsidan. Varje gång appen kommer fram (DECISIONS #991 punkt 1, som på iPhone), högst en gång i
+     *  minuten och inte medan vakten går: då läser vakten själv. Förut lästes den bara när appen skapades, och gårdagens läge
+     *  stod kvar som Live. */
+    private fun laddaLaget() {
+        val nu = System.currentTimeMillis()
+        if (GuardService.running || nu - lagetLastMs < 60_000) return
+        lagetLastMs = nu
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching { SnapshotRepo.loadSnapshot(this@MainActivity) }
+                .onSuccess { snap ->
+                    val gate = AgeGate.filter(snap.hazards, snap.generatedAtMs, System.currentTimeMillis())
+                    hazards.value = gate.hazards
+                    stations.value = snap.stations   // #203 lager 2: missknappens plats
+                    lagetFranMs.value = snap.generatedAtMs
+                    // Datans tid (generated_at) — inte nedladdningens (Bengts granskning).
+                    val tid = if (snap.generatedAtMs > 0)
+                        android.text.format.DateFormat.format("HH:mm", snap.generatedAtMs) else "okänd tid"
+                    GuardService.snapshotInfo.value = "${gate.hazards.size} faror · väglag $tid"
+                }
+        }
+    }
+
+    /** Platsen har nekats i Androids ruta. Android skiljer inte ett nej från att frågan aldrig ställts, så appen minns nejet
+     *  (DECISIONS #995): den som aldrig fått frågan ska få den av Starta vakten, inte skickas till systemets inställningar. */
+    fun platsNekad(): Boolean = platsLage() == Plats.INGEN && getSharedPreferences("behorighet", 0).getBoolean("plats_nekad", false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -66,18 +96,6 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra(FavoritNotis.EXTRA_FAVORITER, false) == true) Favoriter.visaFliken.value = true   // #817
         if (intent?.getBooleanExtra(AvreseNotis.EXTRA_RESAN, false) == true) AvreseNotis.visaResan.value = true   // #983: påminnelsens tryck
         lifecycleScope.launch(Dispatchers.IO) { Resplan.ladda(this@MainActivity) }
-        lifecycleScope.launch(Dispatchers.IO) {
-            runCatching { SnapshotRepo.loadSnapshot(this@MainActivity) }
-                .onSuccess { snap ->
-                    val gate = AgeGate.filter(snap.hazards, snap.generatedAtMs, System.currentTimeMillis())
-                    hazards.value = gate.hazards
-                    stations.value = snap.stations   // #203 lager 2: missknappens plats
-                    // Datans tid (generated_at) — inte nedladdningens (Bengts granskning).
-                    val tid = if (snap.generatedAtMs > 0)
-                        android.text.format.DateFormat.format("HH:mm", snap.generatedAtMs) else "okänd tid"
-                    GuardService.snapshotInfo.value = "${gate.hazards.size} faror · väglag $tid"
-                }
-        }
         handleAutoStart(intent)
         // S4: osända facitsvar går iväg när appen öppnas — bilen står stilla då.
         lifecycleScope.launch(Dispatchers.IO) { runCatching { FacitSender.flush(this@MainActivity) } }
@@ -350,6 +368,10 @@ class MainActivity : ComponentActivity() {
         // #772: ett nej i platsrutan räknas här; ett ja räknas i onResume, som följer efter rutan.
         if (Manifest.permission.ACCESS_FINE_LOCATION in perms && !hasPermissions())
             lifecycleScope.launch(Dispatchers.IO) { runCatching { Raknare.behorighet(this@MainActivity, nekad = true) } }
+        if (Manifest.permission.ACCESS_FINE_LOCATION in perms) {
+            getSharedPreferences("behorighet", 0).edit().putBoolean("plats_nekad", platsLage() == Plats.INGEN).apply()
+            behorighetLage.value++
+        }
         when (code) {
             1 -> if (hasPermissions()) onToggle()
                  else notice.value = if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED)
@@ -369,6 +391,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         autostartOn.value = AutostartManager.isEnabled(this)
         behorighetLage.value++   // föraren kan ha ändrat en behörighet i systemets inställningar
+        laddaLaget()
         // #772: behörigheten som den ser ut nu (en gång per enhet och värde), och räknarens kö går iväg — appen är öppen, bilen står.
         // #787: kohorten låses först (en ny telefon har inga spår än), sedan notiserna som de ser ut nu.
         val notisPa = notificationsOk(); val notisFragat = askedNotifications
