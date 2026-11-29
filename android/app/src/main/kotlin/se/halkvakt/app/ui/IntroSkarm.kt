@@ -188,10 +188,13 @@ fun IntroScreen(activity: MainActivity, startSteg: Int = 0, onKlar: () -> Unit) 
                         lank = "Inte nu, jag startar själv", onLank = { sjalv = Sjalv.STARTAR_SJALV }) {
                         Rubrik("Bra. En sida till: Alltid", "Med $alltid startar vakten själv när du kör. Du behöver inte öppna appen före resan.")
                         // Redogörelsen Play kräver, direkt före systemets sida: vad som läses, när och varför.
-                        Fot("Halkvakt läser då platsen även när appen är stängd eller skärmen släckt, men bara medan vakten är på och notisen Halkvakt vaktar syns. Den jämförs med vägdata i telefonen och skickas aldrig till Halkvakt av sig själv.")
+                        Brodtext("Halkvakt läser då platsen även när appen är stängd eller skärmen släckt, men bara medan vakten är på och notisen Halkvakt vaktar syns. Den jämförs med vägdata i telefonen och skickas aldrig till Halkvakt av sig själv.",
+                            IntroText2, Modifier.padding(top = 14.dp))
                         Etikett("På nästa sida från Android")
-                        // Sidans övriga val är avlästa på en svensk Android 14 (introprov 14/11).
-                        ValLista(listOf(alltid to true, "Tillåt bara när appen används" to false, "Fråga varje gång" to false, "Tillåt inte" to false))
+                        // Valet som ska göras och det som är förvalt, som iPhone visar sin rutas två knappar. Sidan har två val till
+                        // (Fråga varje gång, Tillåt inte); med dem hamnade raden om bakåt under knappen på en smal skärm.
+                        // Det förvaldas namn är avläst på en svensk Android 14 (introprov 14/11).
+                        ValLista(listOf(alltid to true, "Tillåt bara när appen används" to false))
                         Fot("Tryck sedan bakåt för att komma tillbaka hit. Sist frågar Android om fysisk aktivitet och enheter i närheten. Välj Tillåt i båda, så märker telefonen att du åker bil.")
                     }
                     Sjalv.PA -> Sida("Fortsätt", { steg = Steg.NOTISER }) {

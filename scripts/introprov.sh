@@ -44,7 +44,10 @@ print("SYSTEMRUTA %s: %s" % (sys.argv[1], " | ".join(ut)))
 P
 }
 tap() { for i in $(seq 1 "${2:-8}"); do dump; xy=$(find_xy "$1"); if [ -n "$xy" ]; then echo "tap '$1' @ $xy"; adb shell input tap $xy; sleep 2; return 0; fi; sleep 1; done; echo "MISSING '$1'"; FEL=$((FEL+1)); return 1; }
-tap_any() { adb shell pm clear $PKG >/dev/null; adb shell am start -S -W -n $PKG/.MainActivity >/dev/null; sleep 4; echo "=== väg $1"; ser "Kom igång"; }
+tap_any() { for i in 1 2 3 4 5; do for t in "$@"; do dump; xy=$(find_xy "$t"); [ -n "$xy" ] && { echo "tap '$t' @ $xy"; adb shell input tap $xy; sleep 2; return 0; }; done; sleep 1; done; echo "MISSING any of: $*"; FEL=$((FEL+1)); return 1; }
+ser() { for i in 1 2 3 4 5 6; do dump; [ -n "$(find_xy "$1")" ] && { echo "ser '$1'"; return 0; }; sleep 1; done; echo "MISSING skärmen '$1'"; FEL=$((FEL+1)); return 1; }
+shot() { adb exec-out screencap -p > "/tmp/introprov/$1.png"; }
+ny() { adb shell pm clear $PKG >/dev/null; adb shell am start -S -W -n $PKG/.MainActivity >/dev/null; sleep 4; echo "=== väg $1"; ser "Kom igång"; }
 tillplatsen() { tap "Kom igång"; ser "Nu slår vi på vakten"; tap "Fortsätt"; sleep 2; }
 exaktplats() { tap_any "Exakt" "Precise"; tap_any "När du använder appen" "När appen används" "While using the app"; ser "Bra. En sida till: Alltid"; }
 notiserna() { ser "Se varningen på skärmen"; tap "Fortsätt"; sleep 2; systemtext notiser; tap_any "Tillåt" "Allow"; ser "Notiser"; tap "Fortsätt"; }
