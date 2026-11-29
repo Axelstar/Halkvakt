@@ -35,7 +35,7 @@ class EjbilTest {
     }
 
     @Test fun ettFelForstaLageEfterEnTunnelLaserInte() {
-        // DECISIONS #990. Sextio sekunder i en tunnel i 110 km/h, och det första läget efteråt ligger kvar vid mynningen.
+        // DECISIONS #991. Sextio sekunder i en tunnel i 110 km/h, och det första läget efteråt ligger kvar vid mynningen.
         val e = Ejbil()
         kor(e, 0.0, 61, 110.0)
         assertFalse(e.onFix(120.0, 17.92, lat(110 / 3.6 * 60), 110.0))

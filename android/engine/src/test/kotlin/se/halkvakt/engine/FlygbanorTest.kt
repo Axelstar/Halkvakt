@@ -25,7 +25,7 @@ class FlygbanorTest {
     }
 
     @Test fun enVagHundrafemtioMeterVidSidanGorDetInte() {
-        // DECISIONS #990: väg 279 ligger 150 m från Brommas bana.
+        // DECISIONS #991: väg 279 ligger 150 m från Brommas bana.
         assertFalse(arlanda.pa(17.9185 + 150 / (111_320 * cos(59.65 * PI / 180)), 59.65185))
     }
 
