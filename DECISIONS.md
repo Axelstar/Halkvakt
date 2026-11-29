@@ -20583,6 +20583,22 @@ Den tvingande varianten (IMMEDIATE): stänger appen ute tills den är uppdaterad
 
 **Stomdokument:** APP — uppdateringsfrågan på Android; SYS — vad som går till Google
 
+## #999 (29/11 2026) Android: en nekad start räknas som start_nekad (Bengts punkt 4; ett nytt värde i räknaren)
+**Beslut.** Bengt föreslog det i sin genomgång 29/11 och skrev att det kräver Axels och hans ja; Axel samma dag, om just den
+punkten: *"This we need to fix of course"*. Claude läser Bengts eget förslag som hans ja.
+1. När Android nekar att starta vakten (förgrundstjänsten får inte starta i bakgrunden, eller platsen saknas) lägger appen
+   ordet `fel start_nekad` i räknarens kö, en gång per försök. Självstarten försöker högst var femte minut. Förut syntes det
+   bara som notisen *Kör du?*, och ingen visste hur vanligt det är.
+2. **Vad appen skickar ändras** med ett nytt värde i ett område som redan finns (*det som går fel*, #787): samma form
+   `{h, v, app, ver, k}`, ingen plats, inget id och ingen tid finare än dygnet. Raden i CLAUDE.md pekar på värdelistan i
+   `supabase/functions/app-raknare/index.ts`, som ändras här, och står kvar som den är. `docs/PLAY-DATASAFETY.md` ändras här.
+   *integritet.html* säger redan att appen räknar *vad som går fel*; den ändras inte.
+3. **Servern måste driftsättas** innan ett bygge med ordet släpps: `app-raknare` avvisar ett värde som inte står i listan.
+   Driftsättningen väntar på Axels ord.
+
+**Inte prövat.** En nekad start går inte att framkalla i emulatorn. Talet läses i Statistik efter släppet.
+
+**Stomdokument:** SYS — räknarens värden; MAT — räknaren
 ## #1000 (29/11 2026) Android: kartan och listan Nära dig på startsidan (följer DECISIONS #870, #919, #981, #991, #995; ändrar vad som går till Google)
 **Beslut.** Claude frågade Axel 29/11 om kartan, med vad den innebär: *på iPhone hämtar den Apples kartbilder omkring dig
 utan ett tryck; detsamma på Android betyder att Google får ditt område varje gång appen öppnas, vilket Androids regel inte
