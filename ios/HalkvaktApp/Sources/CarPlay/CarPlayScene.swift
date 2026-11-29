@@ -3,6 +3,7 @@
 // EfterResanNotis, sedan iOS 18.4), och Apple kräver att appens ikon ligger på CarPlay-hemskärmen för det. Skärmen här är
 // bara Apples mallar. Sedan 29/11 (DECISIONS #989) svarar den på det föraren undrar i bilen: är vakten på, vad ligger närmast
 // (rubriken och listan Nära dig, som startsidan), vad sa rösten senast, den planerade resan och läget längs de sparade resorna.
+// Att stänga av vakten är en egen rad sist (DECISIONS #991).
 // Apples regler för Driving Task: inget utöver det som hjälper under körningen, ingen inställning, och data uppdateras högst
 // var tionde sekund. Ingen position visas och inget lämnar telefonen.
 //
@@ -52,7 +53,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let faror = prov.aktiv ? prov.faror : g.hazards
         let nara = plats.map { Nearby.nearest(faror.filter { !Self.arKamera($0) }, lon: $0.lon, lat: $0.lat, n: 3) } ?? []
 
-        // Överst: det närmaste som rubrik när vakten är på. Ett tryck slår av eller på.
+        // Överst: det närmaste som rubrik när vakten är på. Raden startar vakten när den är av. Att stänga av har en egen rad
+        // sist i samma sektion (DECISIONS #991): ett tryck på en rad som ser ut som information stängde annars av vakten.
         let rubrik: String
         let under: String
         if !pa {
@@ -60,18 +62,26 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             under = "Tryck för att starta"
         } else if let forst = nara.first {
             rubrik = "\(forst.rubrik) \(Nearby.distText(forst.distM)) bort"
-            under = prov.aktiv ? "Provkörning pågår" : "Vakten är på. Du får en varning innan du är framme."
+            // Det närmaste fågelvägen behöver inte ligga på förarens väg: raden lovar ingen varning (DECISIONS #991).
+            under = prov.aktiv ? "Provkörning pågår" : "Vakten är på"
         } else {
             rubrik = plats == nil ? "Vakten är på" : "Inget rapporterat nära dig"
             under = prov.aktiv ? "Provkörning pågår" : (plats == nil ? "Väntar på platsen" : "Vakten är på och säger till")
         }
         let status = CPListItem(text: rubrik, detailText: under,
                                 image: UIImage(systemName: pa ? "checkmark.shield.fill" : "shield"))
-        status.handler = { _, klar in
+        if !pa {
+            status.handler = { _, klar in
+                Task { @MainActor in
+                    GuardManager.shared.requestPermissionAndStart()
+                    klar()
+                }
+            }
+        }
+        let stang = CPListItem(text: prov.aktiv ? "Avbryt provkörningen" : "Stäng av vakten", detailText: nil, image: UIImage(systemName: "power"))
+        stang.handler = { _, klar in
             Task { @MainActor in
-                if Provkorning.shared.aktiv { Provkorning.shared.stoppa() }
-                else if GuardManager.shared.running { GuardManager.shared.stop() }
-                else { GuardManager.shared.requestPermissionAndStart() }
+                if Provkorning.shared.aktiv { Provkorning.shared.stoppa() } else { GuardManager.shared.stop() }
                 klar()
             }
         }
@@ -97,7 +107,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             CPListItem(text: r.namn, detailText: Self.lage(rapporten.radlage(r.id, koll: fav.kollar[r.id])))
         }
 
-        let rader = [status] + naraRader + sagt + planerad + resor
+        let rader = [status] + naraRader + sagt + planerad + resor + (pa ? [stang] : [])
         let nyckel = rader.map { "\($0.text ?? "")|\($0.detailText ?? "")" }.joined(separator: "§")
         guard nyckel != senast else { return }
         senast = nyckel
@@ -107,6 +117,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         if !sagt.isEmpty { sektioner.append(CPListSection(items: sagt, header: "Senast sagt", sectionIndexTitle: nil)) }
         if !planerad.isEmpty { sektioner.append(CPListSection(items: planerad, header: "Planerad resa", sectionIndexTitle: nil)) }
         if !resor.isEmpty { sektioner.append(CPListSection(items: resor, header: "Dina resor", sectionIndexTitle: nil)) }
+        // Sist, så att den inte ligger under tummen: att stänga av vakten i bilen ska vara ett val, inte ett misstag.
+        if pa { sektioner.append(CPListSection(items: [stang])) }
         lista.updateSections(sektioner)
     }
 
