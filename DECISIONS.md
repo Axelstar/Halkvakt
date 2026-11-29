@@ -20472,3 +20472,29 @@ som kan missa rimfrost (E18 vid Grums 5/11 stod som *Torrt*), vore en lättnad e
 **Alternativ.** Att vänta till 10/12 som planerat: samma dom, med ärendet öppet tre veckor till.
 
 **Stomdokument:** MAT rimfrostens grind R-B fälld och kandidatens daggpunktsväg kvar; BED §4.2 domslutet fällt
+
+## #994 (29/11 2026) Räckvidden 15 km som en fara byggs inte in i motorn i vinter (kort #676, utvärderingen enligt #950)
+
+**Beslut** (Bengt 29/11: *"Nej till räckvidden i motorn, Axel håller med"*; Axels ja via Bengt), på Claudes råd efter utvärderingen av skuggan. Regeln i ruttfiltret, vektorn och
+appversionen som #950 beskrev byggs inte. Dagens frysvarning vid stationerna (A2) gäller som förut. Skuggan i skuggmotorn
+(`shadow_log.rackvidd`, sql/140) rörs inte.
+
+**Utvärderingen** (fristen `rackvidd-skugga-2026-11-29`, ärende #1905; DB-knappen i läsläge 46247585291): skuggan 22/11 07.02 –
+29/11 09.02 UTC, 974 körningar på 20 rutter.
+- Körningar med frysvarning: 288 (30 %) i dag, 438 (45 %) med räckvidden som en fara.
+- Yttranden: 827 i dag, 757 med räckvidden.
+- Inga två yttranden inom 60 s i någon av dem. Tätaste följden 95 s i dag och 685 s med räckvidden.
+- Per dygn: på de kalla dygnen 22–24/11 talade räckvidden mer sällan än i dag (60 mot 127, 164 mot 270, 129 mot 165), på de mildare
+  25–28/11 oftare (134 mot 122, 122 mot 83, 96 mot 44, 38 mot 11).
+- Missarna: genomlysningen 27/11 räknade att 15 km hade fångat 44 av olycksfacits 105 missar 6–27/11, men bara 4 av dem har facit
+  som inte bygger på samma stationer (TROSKLAR-OLYCKSFACIT §14). Veckans ärende 2026-V48 skrivs först 30/11.
+
+**Skälet.** Räckvidden gör varningarna lugnare men vidare: på milda dygn hämtar den in stationer upp till 15 km från vägen, och de
+extra varningarna går inte att pröva mot något oberoende facit. Bengt 28/11: en varning ska säga *"något annat än normalt"*. Den
+uppmätta nyttan, fyra missar med oberoende facit på tre veckor, räcker inte för en regeländring och en appversion. Regeln hade också
+bara gällt när appen känner rutten (#950).
+
+**Alternativ.** Att bygga regeln i motorn och appen (förslaget i #950). Att bara slå ihop stationerna längs rutten till en fara utan att
+vidga räckvidden, för den lugnare takten: inte mätt, och inte föreslaget nu.
+
+**Stomdokument:** MAT §2 räckvidden utvärderad och inte i motorn
