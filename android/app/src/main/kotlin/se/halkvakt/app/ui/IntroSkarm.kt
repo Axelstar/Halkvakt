@@ -73,8 +73,9 @@ private val IntroLinje = Color(0xFF1E282D)
 private val IntroRing = Color(0xFF34424A)
 private val IntroSpar = Color(0xFF26323A)
 
+// Kartan på startsidan hämtas från Google utan ett tryck sedan DECISIONS #1000, så platsens text säger det, som iPhones säger Apple.
 private const val PLATSTEXT =
-    "Din position skickas aldrig till Halkvakt av sig själv. Appen hämtar samma vägdata till alla och jämför med var du är, i din telefon. Inget konto behövs."
+    "Din position skickas aldrig till Halkvakt av sig själv. Appen hämtar samma vägdata till alla och jämför med var du är, i din telefon. Kartan på startsidan kommer från Google, som får veta ungefär vilket område den visar. Inget konto behövs."
 
 @Composable
 fun IntroScreen(activity: MainActivity, startSteg: Int = 0, onKlar: () -> Unit) {
