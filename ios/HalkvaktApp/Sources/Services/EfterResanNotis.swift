@@ -10,6 +10,7 @@
 // ORDNINGEN ÄR AVSIKTLIG, som på Android: svaret sparas FÖRST, sändningen är det som får misslyckas
 // och försöka igen. Misslyckas den ligger svaren kvar som osända och går iväg vid nästa stillastående
 // eller appstart — samma seghet som FacitSender redan har.
+import AVFAudio
 import Foundation
 import UserNotifications
 
@@ -78,7 +79,12 @@ final class EfterResanNotis: NSObject, UNUserNotificationCenterDelegate {
         let slag = notification.request.content.userInfo["slag"] as? String
         // Påminnelsen före en planerad resa visas också med appen framme (DECISIONS #991): föraren bad om den.
         let avresa = notification.request.identifier == AvreseNotis.id
-        let visa: UNNotificationPresentationOptions = avresa ? [.banner, .list, .sound]
+        // Varningens banner under körning visas inte med appen framme: varningskortet står då på telefonens skärm. Men är bilens
+        // skärm ansluten ska den fram ändå (DECISIONS #996): annars kom den aldrig till bilen när appen låg öppen på telefonen,
+        // vilket den gör under en vanlig resa. Axels prov i CarPlay Simulator 29/11: rösten sa varningen, skärmen visade inget.
+        let iBilen = notification.request.identifier == "halkvakt.headsup" && (CarPlaySceneDelegate.ansluten
+            || AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .carAudio })
+        let visa: UNNotificationPresentationOptions = avresa ? [.banner, .list, .sound] : iBilen ? [.banner]
             : slag == "varning" || slag == "prov" ? [.banner, .list] : slag == "erbjudande" ? [.list] : []
         DispatchQueue.main.async { completionHandler(visa) }
     }

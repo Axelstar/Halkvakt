@@ -20501,3 +20501,18 @@ pass per dygn, andelen pass som slutar med en kvarts parkering och andelen som f
 säger fel också i långa köer.
 
 **Stomdokument:** APP — självstarten på Android; SYS — räknarens ord plats borta
+
+## #996 (29/11 2026) CarPlay: bannern kommer fram med appen öppen på telefonen, och säger varningen (iPhone; följer DECISIONS #817, #989)
+**Beslut.** Axels prov i Apples CarPlay Simulator 29/11 med provkörningen (#989) och Kartor på bilens skärm: *"Den sa men
+visade inget"*. Med telefonen låst kom bannern, men den sa bara *Halkvakt, Halkvakt*.
+1. **Bannern visas på bilens skärm också när appen ligger öppen på telefonen.** Med appen framme släpptes varningens notis inte
+   fram alls, eftersom varningskortet då står på telefonens skärm. Men då nådde den inte bilen heller, och under en vanlig resa
+   ligger appen ofta framme. Nu släpps den fram som banner när bilens skärm är ansluten (appens CarPlay-scen är ansluten, eller
+   ljudet går till bilen). Utan bil är det som förut.
+2. **Varningens text är notisens rubrik.** Bilens skärm visar appens namn och rubriken, inte brödtexten. Rubriken var
+   *Halkvakt* och texten låg i brödtexten.
+
+**Inte prövat.** Rättningen är inte sedd på en skärm än, och inte i en riktig bil. Hur lång text bilens skärm rymmer innan den
+kortas är inte mätt. Med bilen ansluten och appen framme visas bannern också på telefonen, över varningskortet.
+
+**Stomdokument:** APP — CarPlay
