@@ -368,6 +368,12 @@ Först då skickas något.
 **Från 0.4.3, efter (82) (DECISIONS #981 punkt 2): startsidans karta.** Kartans mitt flyttas en bit från föraren mot landets
 mitt, så att Sverige fyller bilden, och föraren och den närmaste faran är kvar i bild. Kartan är högre när inget är rapporterat
 nära och lägre när listan *Nära dig just nu* står under den. Ingen skärmbild än.
+**Från bygget efter 0.4.3 (86), på Android (DECISIONS #997): Spara resan för en sökt resa.** Som på iPhone. På resans skärm
+står knappen *Spara resan*; rutan har ett namnfält och knapparna *Spara åt båda hållen* och *Spara bara dit* (eller bara *Spara*
+när telefonen inte kan ge adressen), med texten *Härifrån: {adress}. Adresserna sparas i telefonen. Vägen hämtas från Google
+varje gång du öppnar resan.* Efteråt står *Sparad under Resor*. Under Resor står listan *Sökta resor · n av 5* med raderna *ÖPPNA
+FÖR ATT SE LÄGET* eller *BÅDA HÅLLEN · ÖPPNA FÖR ATT SE LÄGET* och länken *Ta bort*. Med fem sparade: *Du har 5 sparade sökta
+resor. Ta bort en under Resor för att spara fler.*
 **Från bygget efter 0.4.3 (85), på Android (DECISIONS #995): startsidans tre lägen.** Som på iPhone. Utan plats: *Vakten
 kan inte varna*, *Utan platsen vet Halkvakt inte vad som ligger framför dig.* och knappen *Öppna inställningar*. När vakten
 startar själv: *Planera resa* och länken *Starta vakten nu*. Annars: *Starta vakten*, *Planera resa* och länken *Låt vakten
