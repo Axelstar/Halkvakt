@@ -1,7 +1,8 @@
 // CARPLAY (DECISIONS #817): Halkvakt på bilens skärm, som en Driving Task-app (Apples tillstånd 1/11). Det viktigaste är inte
 // den här skärmen utan bannern: varningen visas över kartan i CarPlay som en notis (kategorin med allowInCarPlay i
 // EfterResanNotis, sedan iOS 18.4), och Apple kräver att appens ikon ligger på CarPlay-hemskärmen för det. Skärmen här är
-// därför liten och bara Apples mallar: vakten på eller av, det rösten sa senast och läget längs de sparade resorna.
+// bara Apples mallar. Sedan 29/11 (DECISIONS #989) svarar den på det föraren undrar i bilen: är vakten på, vad ligger närmast
+// (rubriken och listan Nära dig, som startsidan), vad sa rösten senast, den planerade resan och läget längs de sparade resorna.
 // Apples regler för Driving Task: inget utöver det som hjälper under körningen, ingen inställning, och data uppdateras högst
 // var tionde sekund. Ingen position visas och inget lämnar telefonen.
 //
@@ -37,43 +38,92 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         self.interfaceController = nil
     }
 
-    /// Bygger sektionerna och byter dem bara när något ändrats.
+    /// Bygger sektionerna och byter dem bara när något ändrats. Skärmen svarar på det föraren undrar i bilen (DECISIONS #989):
+    /// är vakten på, vad ligger närmast, vad sa rösten nyss, och hur ser det ut längs resorna.
     private func rita() {
         let g = GuardManager.shared
         let p = Prefs.shared
         let fav = Favoriter.shared
         let rapporten = Rapporten.shared
+        // Provkörningen (bara TestFlight) står i vaktens ställe medan den pågår.
+        let prov = Provkorning.shared
+        let pa = g.running || prov.aktiv
+        let plats = prov.aktiv ? prov.plats : g.lastLoc
+        let faror = prov.aktiv ? prov.faror : g.hazards
+        let nara = plats.map { Nearby.nearest(faror.filter { !Self.arKamera($0) }, lon: $0.lon, lat: $0.lat, n: 3) } ?? []
 
-        var vakten: [CPListItem] = []
-        let status = CPListItem(text: g.running ? "Vakten är på" : "Vakten är av",
-                                detailText: g.running ? (g.snapshotInfo ?? "Hämtar väglaget") : "Tryck för att starta",
-                                image: UIImage(systemName: g.running ? "checkmark.shield.fill" : "shield"))
+        // Överst: det närmaste som rubrik när vakten är på. Ett tryck slår av eller på.
+        let rubrik: String
+        let under: String
+        if !pa {
+            rubrik = "Vakten är av"
+            under = "Tryck för att starta"
+        } else if let forst = nara.first {
+            rubrik = "\(forst.rubrik) \(Nearby.distText(forst.distM)) bort"
+            under = prov.aktiv ? "Provkörning pågår" : "Vakten är på. Du får en varning innan du är framme."
+        } else {
+            rubrik = plats == nil ? "Vakten är på" : "Inget rapporterat nära dig"
+            under = prov.aktiv ? "Provkörning pågår" : (plats == nil ? "Väntar på platsen" : "Vakten är på och säger till")
+        }
+        let status = CPListItem(text: rubrik, detailText: under,
+                                image: UIImage(systemName: pa ? "checkmark.shield.fill" : "shield"))
         status.handler = { _, klar in
             Task { @MainActor in
-                if GuardManager.shared.running { GuardManager.shared.stop() } else { GuardManager.shared.requestPermissionAndStart() }
+                if Provkorning.shared.aktiv { Provkorning.shared.stoppa() }
+                else if GuardManager.shared.running { GuardManager.shared.stop() }
+                else { GuardManager.shared.requestPermissionAndStart() }
                 klar()
             }
         }
-        vakten.append(status)
+
+        // Nära dig: de tre närmaste farorna, som på startsidan. Kamerorna står inte här; rösten säger dem.
+        let naraRader: [CPListItem] = pa ? nara.map { n in
+            CPListItem(text: [n.rubrik, n.secondary].compactMap { $0 }.joined(separator: " · "),
+                       detailText: "\(Nearby.distText(n.distM)) bort", image: UIImage(systemName: Self.symbol(n.kind)))
+        } : []
 
         var sagt: [CPListItem] = []
-        if let text = p.lastSaidText, let t = p.lastSaidAt, Date.now.timeIntervalSince(t) < 3600 {
-            sagt.append(CPListItem(text: text, detailText: t.klockslag, image: UIImage(systemName: "speaker.wave.2.fill")))
+        if let senast = prov.aktiv ? prov.sagt.last.map({ ($0.text, $0.t) }) : p.lastSaidText.flatMap({ text in p.lastSaidAt.map { (text, $0) } }),
+           Date.now.timeIntervalSince(senast.1) < 3600 {
+            sagt.append(CPListItem(text: senast.0, detailText: senast.1.klockslag, image: UIImage(systemName: "speaker.wave.2.fill")))
         }
+
+        // Den planerade resan med avresetid (DECISIONS #983).
+        let planerad: [CPListItem] = Resplan.shared.kommande.map { r in
+            [CPListItem(text: "Till \(r.mal)", detailText: "Avresa \(r.avresa?.dagOchKlockslag ?? "")", image: UIImage(systemName: "clock"))]
+        } ?? []
 
         let resor: [CPListItem] = fav.rutter.prefix(5).map { r in
             CPListItem(text: r.namn, detailText: Self.lage(rapporten.radlage(r.id, koll: fav.kollar[r.id])))
         }
 
-        let nyckel = ([g.running ? "1" : "0", g.snapshotInfo ?? ""] + sagt.map { $0.text ?? "" }
-                      + resor.map { "\($0.text ?? "")|\($0.detailText ?? "")" }).joined(separator: "§")
+        let rader = [status] + naraRader + sagt + planerad + resor
+        let nyckel = rader.map { "\($0.text ?? "")|\($0.detailText ?? "")" }.joined(separator: "§")
         guard nyckel != senast else { return }
         senast = nyckel
 
-        var sektioner = [CPListSection(items: vakten)]
+        var sektioner = [CPListSection(items: [status])]
+        if !naraRader.isEmpty { sektioner.append(CPListSection(items: naraRader, header: "Nära dig", sectionIndexTitle: nil)) }
         if !sagt.isEmpty { sektioner.append(CPListSection(items: sagt, header: "Senast sagt", sectionIndexTitle: nil)) }
+        if !planerad.isEmpty { sektioner.append(CPListSection(items: planerad, header: "Planerad resa", sectionIndexTitle: nil)) }
         if !resor.isEmpty { sektioner.append(CPListSection(items: resor, header: "Dina resor", sectionIndexTitle: nil)) }
         lista.updateSections(sektioner)
+    }
+
+    private static func arKamera(_ h: Hazard) -> Bool {
+        if case .point(_, let kind, _, _, _, _) = h { return kind == .camera }
+        return false
+    }
+
+    /// Symbolen för en fara i listan Nära dig.
+    private static func symbol(_ kind: HazardKind) -> String {
+        switch kind {
+        case .accident: "exclamationmark.triangle.fill"
+        case .slippery_segment, .kandidat, .smavag: "snowflake"
+        case .icing_point: "thermometer.snowflake"
+        case .wildlife: "pawprint.fill"
+        case .camera: "camera.fill"
+        }
     }
 
     /// Samma ord som fliken Favoriter (FAVORITER §2).
