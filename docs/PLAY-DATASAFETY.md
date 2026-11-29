@@ -63,6 +63,17 @@ raden i Integritet, och en påslagen brytare gäller inte (`Prefs.betatestPa`). 
 **App version** (`ver`) skickas också. Den är inte en av Googles obligatoriska datatyper i sig och deklareras
 inte separat — den bär ingenting om användaren. Nämns här så att granskaren ser att den är känd, inte glömd.
 
+## Spara en sökt resa (DECISIONS #997, 29/11): formuläret ändras inte
+
+Från bygget efter 0.4.3 (86) kan föraren spara en sökt resa. Det som lämnar telefonen är av samma slag som redan står nedan
+(exakt plats och sökning, till Google, aldrig till Halkvakt), så svaren i formuläret är desamma:
+- *När resan sparas:* förarens position går till telefonens egen adresstjänst (`android.location.Geocoder`, Googles på en
+  telefon med Google Play) som svarar med gatuadressen. Ingen av Maps-plattformens tjänster anropas, och kartnyckeln används inte.
+- *När en sparad resa öppnas:* förarens position och platsens id går till Routes API, som när föraren väljer ett förslag.
+- *En resa sparad åt båda hållen, öppnad inom 500 m från målet:* därtill en fråga till Routes API med förarens position och den
+  sparade adressen som text.
+I telefonen sparas namnet, adressens text, platsens id och adressen resan sparades från. Aldrig koordinater och aldrig vägen.
+
 ## Planera resa, rad för rad i formuläret (DECISIONS #943, 21/11) — ⚠ fylls i av Axel innan 0.4.1 (72) släpps
 
 Google räknar det som lämnar enheten genom appen, också genom ett bibliotek som Googles karta. Förslag till svar:

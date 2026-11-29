@@ -20472,3 +20472,26 @@ som kan missa rimfrost (E18 vid Grums 5/11 stod som *Torrt*), vore en lättnad e
 **Alternativ.** Att vänta till 10/12 som planerat: samma dom, med ärendet öppet tre veckor till.
 
 **Stomdokument:** MAT rimfrostens grind R-B fälld och kandidatens daggpunktsväg kvar; BED §4.2 domslutet fällt
+
+## #997 (29/11 2026) Android: Spara resan för en sökt resa, åt ett håll och åt båda (följer DECISIONS #985, #986, #991)
+**Beslut.** Axel 29/11: *"i want them to be in sync exactly and then we release it"* och, om att slå ihop det byggda och ändra
+integritetstexterna i samma ändring: *"Lets just power through so we get it out"*. Android får det iPhone har:
+1. **En sökt resa går att spara**, högst fem, med knappen *Spara resan* på resans skärm och listan *Sökta resor* under Resor.
+   Öppnas en sparad resa medan en planerad resa med påminnelse finns frågar appen först (#991 punkt 7).
+2. **Vad som sparas.** Namnet, adressens text, Googles plats-id och, för en resa åt båda hållen, adressen resan sparades från.
+   Aldrig koordinater och aldrig vägen: den hämtas från Google varje gång. Filen ligger i `noBackupFilesDir` och är undantagen
+   från molnbackup och flytt mellan telefoner. På iPhone sparas adressens text och inget id, eftersom Apples villkor inte
+   tillåter mer; Googles villkor tillåter att plats-id sparas. Det är Claudes läsning, inte en jurists.
+3. **Åt båda hållen** går genom det appen redan använder: telefonens egen adresstjänst ger gatuadressen när resan sparas, och
+   Routes API får den adressen som mål när föraren står inom 500 m från resans mål. Ingen ny tjänst hos Google och ingen
+   ändring av nyckelns lås.
+4. **Vad som lämnar telefonen ändras**, till Google och aldrig till Halkvakt: se raden i CLAUDE.md och `docs/PLAY-DATASAFETY.md`,
+   som ändras här. Svaren i Plays formulär är desamma. *integritet.html* ligger i kartrepot och ändras där innan bygget släpps.
+
+**Inte prövat.** Aldrig kört mot Google: testbyggets signeringsnyckel släpps inte in av kartnyckeln. Första riktiga provet är
+ett Play-bygge på en telefon. Om Google inte ger en väg när föraren står precis på målet visas det vanliga felet i stället för
+vägen hem. Att adressens text får sparas enligt Googles villkor är inte läst; den används bara som namn när fältet lämnas tomt.
+
+**Skillnader mot iPhone.** Resans rubrik är kommunens namn (#943), inte det sparade namnet. *Ta bort* är en länk under raden.
+
+**Stomdokument:** FAV — sökta resor på Android; APP — Resor på Android; SYS — vad som går till Google
