@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Introduktionens sidovägar på en emulator (kort #652; android.yml, jobbet introprov). Fyra vägar från en nollställd app:
-# K (inte nu), L (självstart men inte "hela tiden"), M (ungefärlig plats) och N (tillåt inte). Emulatorn ställs på svenska,
+# Introduktionens vägar på en emulator (kort #652; android.yml, jobbet introprov). Från en nollställd app: välkomstens bilder (V)
+# och fem vägar: A (ja till allt), K (inte nu), L (backar från sidan utan "Tillåt alltid" och väljer det sedan i telefonens
+# inställningar), M (ungefärlig plats) och N (tillåt inte). Emulatorn ställs på svenska,
 # och texten i varje ruta från Android skrivs ut, så att introduktionens knappnamn går att stämma av mot systemets.
 # Trycker på text (uiautomator), som demovideo.sh. Ett steg som saknas skriver MISSING och provet faller på slutet.
 set -u
@@ -43,26 +44,40 @@ print("SYSTEMRUTA %s: %s" % (sys.argv[1], " | ".join(ut)))
 P
 }
 tap() { for i in $(seq 1 "${2:-8}"); do dump; xy=$(find_xy "$1"); if [ -n "$xy" ]; then echo "tap '$1' @ $xy"; adb shell input tap $xy; sleep 2; return 0; fi; sleep 1; done; echo "MISSING '$1'"; FEL=$((FEL+1)); return 1; }
-tap_any() { for i in 1 2 3 4 5; do for t in "$@"; do dump; xy=$(find_xy "$t"); [ -n "$xy" ] && { echo "tap '$t' @ $xy"; adb shell input tap $xy; sleep 2; return 0; }; done; sleep 1; done; echo "MISSING any of: $*"; FEL=$((FEL+1)); return 1; }
-ser() { for i in 1 2 3 4 5 6; do dump; [ -n "$(find_xy "$1")" ] && { echo "ser '$1'"; return 0; }; sleep 1; done; echo "MISSING skärmen '$1'"; FEL=$((FEL+1)); return 1; }
-shot() { adb exec-out screencap -p > "/tmp/introprov/$1.png"; }
-ny() { adb shell pm clear $PKG >/dev/null; adb shell am start -S -W -n $PKG/.MainActivity >/dev/null; sleep 4; echo "=== väg $1"; ser "Visa mig"; }
-tillplatsen() { tap "Visa mig"; tap "Nästa"; tap "Nästa"; ser "Nu slår vi på vakten"; tap "Fortsätt"; sleep 2; }
+tap_any() { adb shell pm clear $PKG >/dev/null; adb shell am start -S -W -n $PKG/.MainActivity >/dev/null; sleep 4; echo "=== väg $1"; ser "Kom igång"; }
+tillplatsen() { tap "Kom igång"; ser "Nu slår vi på vakten"; tap "Fortsätt"; sleep 2; }
+exaktplats() { tap_any "Exakt" "Precise"; tap_any "När du använder appen" "När appen används" "While using the app"; ser "Bra. En sida till: Alltid"; }
 notiserna() { ser "Se varningen på skärmen"; tap "Fortsätt"; sleep 2; systemtext notiser; tap_any "Tillåt" "Allow"; ser "Notiser"; tap "Fortsätt"; }
 
+# V: välkomstens tre bilder (DECISIONS #979). De byts av sig själva efter 5,5 sekunder och stannar på den sista; ett tryck
+# byter bild. Provet väntar in den sista, trycker sig till den första och ser de två följande komma av sig själva.
+ny V; sleep 8; ser "Vi varnar för"; ser "Fartkameror"; shot V3-ikonerna
+dump; xy=$(find_xy "Vi varnar för"); echo "tryck på bilden @ $xy"; adb shell input tap $xy
+ser "Varnad innan du är framme"; shot V1-kartan; ser "En röst i bilen, inget att titta på"; shot V2-rosten
+sleep 8; ser "Vi varnar för"; adb shell input swipe 540 1600 540 700 400; sleep 2; shot V4-ansvaret; ser "Frysrisk"; ser "Halkvakt är ett stöd, inte en garanti. Den varnar för halka främst på de större vägarna där Trafikverket rapporterar väglaget, och är ofta tyst på mindre vägar och gator. Att den är tyst betyder inte att vägen är fri från halka. Kör alltid efter väglaget."
+
+# A: ja till allt. Platsen, sedan "Tillåt alltid" på Androids sida, och sist rutorna om fysisk aktivitet och enheter i närheten
+ny A; tillplatsen; systemtext platsen; shot A1-platsrutan; exaktplats; shot A2-alltid; tap "Fortsätt"; sleep 3
+systemtext platssidan; shot A3-platssidan; tap_any "Tillåt alltid" "Tillåt hela tiden" "Allow all the time"; adb shell input keyevent 4; sleep 3
+systemtext aktivitet; shot A4-aktivitetsrutan; tap_any "Tillåt" "Allow"; sleep 2; systemtext enheter; shot A5-enhetsrutan; tap_any "Tillåt" "Allow"
+ser "Platsen är klar"; ser "Självstart när du kör"; shot A6-platsen-klar; tap "Fortsätt"
+notiserna; ser "Vakten är redo"; ser "Själv när du kör"; shot A7-vakten-ar-redo; tap "Klar"; ser "Planera resa"; shot A8-startsidan
+dump; [ -z "$(find_xy "Starta vakten")" ] || { echo "MISSING: startsidan har Starta vakten fast självstarten är på"; FEL=$((FEL+1)); }
+
 # K: tillåter platsen, väljer "Inte nu, jag startar själv"
-ny K; tillplatsen; systemtext platsen; shot K1-platsrutan
-tap_any "Exakt" "Precise"; tap_any "När du använder appen" "När appen används" "While using the app"
-ser "Ska vakten starta själv?"; tap "Inte nu, jag startar själv"; ser "Du startar vakten själv"; shot K2-startar-sjalv; tap "Fortsätt"
+ny K; tillplatsen; exaktplats; tap "Inte nu, jag startar själv"; ser "Du startar vakten själv"; shot K2-startar-sjalv; tap "Fortsätt"
 notiserna; ser "Redo när du startar"; shot K3-redo-nar-du-startar; tap "Klar"; ser "Starta vakten"; shot K4-startsidan
 
-# L: vill ha självstart men backar från sidan utan att välja "Tillåt hela tiden"
-ny L; tillplatsen; tap_any "Exakt" "Precise"; tap_any "När du använder appen" "När appen används" "While using the app"
-ser "Ska vakten starta själv?"; tap "Slå på självstart"; sleep 2; systemtext aktivitet; shot L1-aktivitetsrutan
-tap_any "Tillåt" "Allow"; sleep 2; systemtext enheter; shot L2-enhetsrutan; tap_any "Tillåt" "Allow"
-ser "Sista frågan: Tillåt alltid"; shot L3-hela-tiden; tap "Öppna sidan"; sleep 3; systemtext platssidan; shot L4-platssidan
-adb shell input keyevent 4; sleep 3; ser "Du startar vakten själv"; shot L5-startar-sjalv; tap "Fortsätt"
-notiserna; ser "Redo när du startar"; shot L6-redo-nar-du-startar
+# L: backar från sidan utan att välja "Tillåt alltid". Länken leder sedan till appens sida i telefonens inställningar,
+# och med "Tillåt alltid" vald där går introduktionen vidare av sig själv när föraren är tillbaka
+ny L; tillplatsen; exaktplats; tap "Fortsätt"; sleep 3; systemtext platssidan; shot L1-platssidan
+adb shell input keyevent 4; sleep 3; ser "Du startar vakten själv"; shot L2-startar-sjalv
+tap "Ändra till Alltid"; sleep 3; systemtext appsidan; shot L3-appsidan
+tap_any "Behörigheter" "Permissions"; tap_any "Plats" "Location"; systemtext platssidan-igen; tap_any "Tillåt alltid" "Tillåt hela tiden" "Allow all the time"; shot L4-tillat-alltid
+adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 3
+systemtext efter-installningarna; tap_any "Tillåt" "Allow"; sleep 2; tap_any "Tillåt" "Allow"
+ser "Platsen är klar"; shot L5-platsen-klar; tap "Fortsätt"
+notiserna; ser "Vakten är redo"; shot L6-vakten-ar-redo
 
 # M: väljer ungefärlig plats
 ny M; tillplatsen; tap_any "Ungefärlig" "Approximate"; shot M1-ungefarlig; tap_any "När du använder appen" "När appen används" "While using the app"

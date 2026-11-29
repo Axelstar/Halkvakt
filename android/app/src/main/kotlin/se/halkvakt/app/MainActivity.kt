@@ -215,10 +215,12 @@ class MainActivity : ComponentActivity() {
         }
         if (Build.VERSION.SDK_INT >= 29 &&
             checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            disclosure.value = Disclosure("Platsen även i bakgrunden",
-                "Halkvakt läser din plats även när appen är stängd eller skärmen släckt, så att vakten kan starta själv när du börjar köra och " +
-                    "varna medan du kör. Platsen läses bara medan vakten är på och notisen \"Halkvakt vaktar\" syns. Matchningen sker i telefonen — " +
-                    "positionen skickas aldrig av sig själv.\n\nVälj \"Tillåt alltid\" på nästa sida.") {
+            // Vad som ska väljas står först och i rubriken, med telefonens eget ord för valet (alltidEtikett).
+            val alltid = alltidEtikett()
+            disclosure.value = Disclosure("Sista steget: $alltid",
+                "Välj $alltid på nästa sida. Då startar vakten själv när du kör, och du behöver inte öppna appen före resan.\n\n" +
+                    "Halkvakt läser då platsen även när appen är stängd eller skärmen släckt, men bara medan vakten är på och notisen " +
+                    "Halkvakt vaktar syns. Den jämförs med vägdata i telefonen och skickas aldrig till Halkvakt av sig själv.") {
                 requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 3)
             }
             return
@@ -281,8 +283,9 @@ class MainActivity : ComponentActivity() {
 
     /* ---------- Introduktionen (kort #652) ----------
      * Introduktionens skärmar är redogörelsen före varje ruta (Plays krav), så rutorna begärs direkt härifrån, utan
-     * dialogen `disclosure`. Ordningen är trappans: platsen i förgrunden först, sedan rörelse och Bluetooth, och
-     * bakgrundsplatsen i ett eget steg sist. Trappan för vippan i Inställningar (kod 1–4) är orörd. */
+     * dialogen `disclosure`. Platsen i förgrunden först, sedan bakgrundsplatsen i ett eget steg, direkt efter sidan som
+     * förklarar den (som iPhone frågar om Alltid), och sist rörelse och Bluetooth. Trappan för vippan i Inställningar
+     * (kod 1–4) har kvar sin ordning. */
     enum class Plats { INGEN, UNGEFARLIG, EXAKT }
 
     fun platsLage(): Plats = when {
@@ -293,6 +296,10 @@ class MainActivity : ComponentActivity() {
 
     fun bakgrundOk(): Boolean = Build.VERSION.SDK_INT < 29 ||
         checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /** Vad valet heter på den här telefonens sida om platsen (Android 11+). På en svensk Android 14 "Tillåt alltid" (introprov 14/11). */
+    fun alltidEtikett(): String =
+        if (Build.VERSION.SDK_INT >= 30) packageManager.backgroundPermissionOptionLabel.toString() else "Tillåt alltid"
 
     /** Rörelseigenkänningen och bilens Bluetooth: det självstarten behöver utöver platsen. */
     fun sjalvstartBehorigheter(): Boolean =
@@ -381,7 +388,8 @@ class MainActivity : ComponentActivity() {
             2 -> if (granted || hasAllAutostart()) onAutostartToggle()
                  else notice.value = "Autostart är av: den behöver plats, rörelseigenkänning, Bluetooth och notiser. Slå på dem i appens inställningar."
             3 -> if (granted) onAutostartToggle()
-                 else notice.value = "Autostart är av: välj \"Tillåt alltid\" under Plats i appens inställningar och slå på igen."
+                 else notice.value = "Vakten kan inte starta själv: platsen står inte på ${alltidEtikett()}. Tryck Öppna inställningar, " +
+                     "sedan Behörigheter och Plats, välj ${alltidEtikett()} och slå på vippan igen."
             10, 11, 12, 13 -> introSvarade(code)   // introduktionens rutor: skärmen läser läget och går vidare
         }
     }
