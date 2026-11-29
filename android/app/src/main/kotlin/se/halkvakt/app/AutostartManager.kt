@@ -182,7 +182,15 @@ object AutostartManager {
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setContentTitle("Kör du?")
             .setContentText("Tryck för att starta Halkvakt-vakten.")
-            .setContentIntent(open).setAutoCancel(true).build())
+            .setContentIntent(open).setAutoCancel(true)
+            // DECISIONS #1003. Självstarten försöker var femte minut, och varje nekat försök visar notisen igen med samma
+            // id: utan detta lät den vid varje försök under hela resan. Nu låter den en gång. Den syns på låsskärmen, där
+            // telefonen i hållaren står. Och den tas bort tio minuter efter det senaste nekade försöket, eftersom "ut ur
+            // fordon" inte kommer fram på alla telefoner och ingen annan tar bort den.
+            .setOnlyAlertOnce(true)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setTimeoutAfter(10 * 60_000L)
+            .build())
     }
 }
 

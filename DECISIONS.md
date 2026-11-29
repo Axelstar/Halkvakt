@@ -20674,3 +20674,20 @@ vidga räckvidden, för den lugnare takten: inte mätt, och inte föreslaget nu.
 stoppändring, och grenen kom inte in på main förrän den lagts om. Beslutet bär därför #1002.
 
 **Stomdokument:** MAT §2 räckvidden utvärderad och inte i motorn
+
+## #1003 (29/11 2026) Android: notisen "Kör du?" låter en gång, syns på låsskärmen och tas bort av sig själv (Bengts punkt 2)
+**Beslut.** Bengt skrev till Axel 29/11 att tre små saker är värda att göra nu; Axel samma kväll: *"Det hade varit bra om de
+här gick ut i aktuell uppdatering så kan man ta det andra senare"*. Claude läste koden och fann den som Bengt beskrev.
+1. Notisen *Kör du?* visas när Android nekar en självstart, och självstarten försöker var femte minut. Varje nekat försök
+   visade den igen med samma id och utan `setOnlyAlertOnce`, så den lät vid varje försök under resan. Nu låter den en gång.
+2. Den syns på låsskärmen (`VISIBILITY_PUBLIC`): texten bär inget om föraren.
+3. Den tas bort tio minuter efter det senaste nekade försöket. Talet är Claudes val: två försök ryms inom tiden, så notisen
+   står kvar under en resa och försvinner efter den.
+
+**Inte gjort här.** Bengts punkt 1, provet av om ett tryck på notisen startar vakten på en låst skärm: trycket öppnar appen,
+och en låst telefon kräver troligen upplåsning först. Det är inte provat, och rättningen (låta trycket starta vakten direkt)
+är en ändring som ska provas innan den släpps. Punkt 3, butikernas tal, är Axels och Bengts att läsa.
+
+**Inte prövat.** Notisen går inte att framkalla i emulatorns prov i dag. Ändringen är tre rader på notisens byggare.
+
+**Stomdokument:** APP — självstarten på Android
