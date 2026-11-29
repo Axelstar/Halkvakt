@@ -158,16 +158,15 @@ private fun FavoriterLista(activity: MainActivity, fokusera: Boolean, fokuserad:
             MonoLabel("Sökta resor · ${sokta.size} av ${Sokresor.MAX}", modifier = Modifier.padding(top = 28.dp, bottom = 10.dp, start = 4.dp))
             RowPanel {
                 sokta.forEachIndexed { i, r ->
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(Modifier.weight(1f).heightIn(min = 64.dp)
-                            .clickable(enabled = soklage != se.halkvakt.app.Resplan.Lage.Soker, role = Role.Button) { oppnaSokt(r, false) },
-                            verticalArrangement = Arrangement.spacedBy(3.dp, androidx.compose.ui.Alignment.CenterVertically)) {
-                            Text(r.namn, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 16.sp)
-                            Text(if (r.fran == null) "ÖPPNA FÖR ATT SE LÄGET" else "BÅDA HÅLLEN · ÖPPNA FÖR ATT SE LÄGET", color = Brand.dim,
-                                fontFamily = Typo.mono, fontSize = 11.sp, letterSpacing = 0.1.em)
-                        }
-                        Box(Modifier.semantics { contentDescription = "Ta bort ${r.namn}" }) { MonoLink("Ta bort") { taBortSokt = r } }
+                    // Som raden för en körd resa: namnet och raden under öppnar, och den dämpade länken står under (DECISIONS #817).
+                    Column(Modifier.fillMaxWidth().padding(top = 10.dp)
+                        .clickable(enabled = soklage != se.halkvakt.app.Resplan.Lage.Soker, role = Role.Button) { oppnaSokt(r, false) },
+                        verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(r.namn, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 16.sp)
+                        Text(if (r.fran == null) "ÖPPNA FÖR ATT SE LÄGET" else "BÅDA HÅLLEN · ÖPPNA FÖR ATT SE LÄGET", color = Brand.dim,
+                            fontFamily = Typo.mono, fontSize = 11.sp, letterSpacing = 0.1.em)
                     }
+                    Box(Modifier.padding(bottom = 4.dp).semantics { contentDescription = "Ta bort ${r.namn}" }) { MonoLink("Ta bort") { taBortSokt = r } }
                     if (i < sokta.size - 1) DashedDivider()
                 }
             }
