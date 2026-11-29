@@ -64,8 +64,9 @@ adb shell am start -n se.halkvakt.app/.MainActivity; sleep 3   # back in the app
 
 # 2. The guard: foreground service with its notification, also on the lock screen.
 #    With self-start on, the start page has no "Starta vakten" (DECISIONS #981): the guard starts the way the
-#    self-start notification "Kör du?" starts it (the extra auto_start). -S restarts the app so that onCreate reads the extra.
-tap "VAKTEN"; adb shell am start -S -W -n se.halkvakt.app/.MainActivity --ez auto_start true; tap_any "Allow" "Tillåt" 3
+#    self-start notification "Kör du?" starts it (the extra auto_start). Single top, so that the open activity gets the
+#    extra in onNewIntent: a restart of the app (-S) started the guard without its notification (run 46205505031).
+tap "VAKTEN"; adb shell am start -a android.intent.action.VIEW --activity-single-top -n se.halkvakt.app/.MainActivity --ez auto_start true; tap_any "Allow" "Tillåt" 3
 sleep 6; shot 14-pa-vakt
 adb shell cmd statusbar expand-notifications; sleep 4; shot 15-notisen; adb shell cmd statusbar collapse; sleep 2
 adb shell input keyevent 26; sleep 2; adb shell input keyevent 224; sleep 4; shot 16-lasskarmen
