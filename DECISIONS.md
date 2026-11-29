@@ -20539,3 +20539,24 @@ resan*. Självstarten vilar fem minuter efter ett stopp för hand, mot tio på i
 Rubriken med det närmaste och den gröna lampan har inte setts på en skärm: emulatorn hade ingen position.
 
 **Stomdokument:** APP — startsidan på Android
+
+## #998 (29/11 2026) Android: Google Plays uppdateringsfråga i appen (Bengts punkt 6; ändrar vad som går till Google)
+**Beslut.** Bengt föreslog 29/11 Googles Play In-App Updates, för de telefoner som har automatisk uppdatering avstängd och inte
+nås av en rättning. Claude frågade Axel om det, med vad biblioteket skickar; Axel 29/11: *"Lets just power through so we get it
+out"*. Claude läser det som ett ja. Säger Axel nej tas biblioteket och raden i onResume bort.
+1. När appen öppnas och vakten inte går frågar biblioteket Google Play om en nyare version finns. Finns en visar Play sin egen
+   fråga, en gång per start av appen. Hämtningen sker i bakgrunden, och den hämtade versionen sätts in nästa gång appen öppnas.
+   Aldrig medan vakten går: installationen startar om appen.
+2. **Vad som lämnar telefonen**, till Google Play och aldrig till Halkvakt: enhetens metadata, appens version och listan över
+   installerade moduler (Googles beskrivning av biblioteket, läst 29/11). Det sker utan att föraren trycker på något. Raden i
+   CLAUDE.md, `docs/PLAY-DATASAFETY.md` och produktboken ändras här; *integritet.html* ligger i kartrepot och ändras där innan
+   bygget släpps.
+3. Biblioteket `com.google.android.play:app-update:2.1.0` kostar inget och kräver ingen betalplan.
+
+**Inte prövat.** Frågan går bara att se med ett bygge från Play när en nyare version ligger där. Emulatorn har inget Google
+Play, och där händer ingenting. Om Plays formulär Data safety ska ändras är inte avgjort.
+
+**Alternativ.** En egen fråga mot `manifest.json`: kräver en egen lägsta version på servern och kan inte installera något.
+Den tvingande varianten (IMMEDIATE): stänger appen ute tills den är uppdaterad, för hårt för en rättning.
+
+**Stomdokument:** APP — uppdateringsfrågan på Android; SYS — vad som går till Google

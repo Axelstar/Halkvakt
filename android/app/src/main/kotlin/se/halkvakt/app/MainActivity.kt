@@ -391,6 +391,7 @@ class MainActivity : ComponentActivity() {
         autostartOn.value = AutostartManager.isEnabled(this)
         behorighetLage.value++   // föraren kan ha ändrat en behörighet i systemets inställningar
         laddaLaget()
+        Uppdatering.kolla(this)   // Google Plays uppdateringsfråga (DECISIONS #998)
         // #772: behörigheten som den ser ut nu (en gång per enhet och värde), och räknarens kö går iväg — appen är öppen, bilen står.
         // #787: kohorten låses först (en ny telefon har inga spår än), sedan notiserna som de ser ut nu.
         val notisPa = notificationsOk(); val notisFragat = askedNotifications
