@@ -395,10 +395,17 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
             MonoLink("Låt vakten starta själv") { if (autostart) activity.openAppSettings() else activity.onAutostartToggle() }
         }
         Problemrader(activity)
-        // Nära dig, som på iPhone men utan kartan: listan byggs ur läget och platsen som sidan redan har. Inget hämtas och inget
-        // skickas. Inte utan plats, inte på ett gammalt läge och inte medan vakten går. Utan något nära har rubriken redan sagt det.
+        // Nära dig, som på iPhone: kartan och listan byggs ur läget och platsen som sidan redan har. Inte utan plats, inte på
+        // ett gammalt läge och inte medan vakten går (kartan hämtade annars bilder längs den körda vägen, DECISIONS #991).
+        // Kartbilderna kommer från Google (DECISIONS #1000); listan hämtar ingenting. Utan något nära har rubriken redan sagt
+        // det, och kartan står då ensam och högre, som på iPhone.
+        if (laget && !kor) plats?.let {
+            Spacer(Modifier.height(28.dp))
+            Narakarta(faror, it, if (nara.isEmpty()) 236.dp else 170.dp)
+            MonoLabel("Kartan kommer från Google", Brand.faint, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp))
+        }
         if (laget && !kor && nara.isNotEmpty()) {
-            MonoLabel("Nära dig just nu", modifier = Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 10.dp, start = 4.dp))
+            MonoLabel("Nära dig just nu", modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp, start = 4.dp))
             RowPanel { nara.forEachIndexed { i, n -> NearRow(n, i < nara.size - 1) } }
         }
         // Raden om senaste turen står bara när turen hade varningar (DECISIONS #981).
