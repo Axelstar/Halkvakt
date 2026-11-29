@@ -6,7 +6,7 @@ android {
         applicationId = "se.halkvakt.app"
         minSdk = 26; targetSdk = 36
         // Femma åtta (4), DECISIONS #377: i takt med iOS FÖRE första Play-uppladdningen, som låser versionCode-spåret.
-        versionCode = 85; versionName = "0.4.3"   // 28/11: i takt med iOS 0.4.3 (83), TestFlight-bygget med ej bil, flygbanorna och startsidans karta
+        versionCode = 86; versionName = "0.4.3"   // 28/11: i takt med iOS 0.4.3 (83), TestFlight-bygget med ej bil, flygbanorna och startsidans karta
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Betatestet bara i testbyggen (Bengt 22/10, DECISIONS #681): Android kan inte se ett testspår i Google Play, så
         // produktionens AAB byggs med -Phalkvakt.betatest=false och saknar då brytaren. Allt annat är ett testbygge.
@@ -55,6 +55,7 @@ android {
 dependencies {
     implementation(project(":engine"))
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("com.google.android.play:app-update:2.1.0")   // Google Plays uppdateringsfråga (DECISIONS #998), gratis
     implementation("com.google.android.gms:play-services-maps:19.0.0")   // kartan på Planerad resa (kort #659, DECISIONS #941)
     implementation(platform("androidx.compose:compose-bom:2024.06.00"))
     implementation("androidx.compose.ui:ui")

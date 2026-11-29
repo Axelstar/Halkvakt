@@ -27,4 +27,12 @@ class VagtjanstTest {
         assertFalse(JSONObject(Vagtjanst.vagfraga(13.0, 55.6, "id-1", tat = false)).has("polylineQuality"))
         assertTrue(f.keySet().none { it in setOf("departureTime", "extraComputations", "intermediates") })
     }
+
+    @Test fun vagenHemBarAdressenSomTextIStalletForPlatsensId() {
+        // DECISIONS #986: en sparad resa åt båda hållen, öppnad vid målet. Allt annat i frågan är som för ett valt förslag.
+        val hem = JSONObject(Vagtjanst.vagfraga(13.0, 55.6, "Provgatan 1, Lund", tat = true, adress = true))
+        assertEquals(setOf("address"), hem.getJSONObject("destination").keySet())
+        assertEquals("Provgatan 1, Lund", hem.getJSONObject("destination").getString("address"))
+        assertEquals(JSONObject(Vagtjanst.vagfraga(13.0, 55.6, "id-1", tat = true)).keySet(), hem.keySet())
+    }
 }

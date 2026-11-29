@@ -41,8 +41,9 @@ final class HeadsUpService {
     /// Visa bannern för ett larm. Ersätter en eventuell föregående — aldrig en kö.
     func show(_ alert: Alert) async {
         let content = UNMutableNotificationContent()
-        content.title = "Halkvakt"
-        content.body = alert.text
+        // Varningens text är rubriken (DECISIONS #996): bilens skärm visar bara appens namn och rubriken, inte brödtexten, och
+        // bannern sa "Halkvakt, Halkvakt" i Axels prov 29/11. Telefonen visar appens namn ovanför rubriken ändå.
+        content.title = alert.text
         content.interruptionLevel = .timeSensitive
         content.threadIdentifier = identifier
         content.categoryIdentifier = Self.kategori

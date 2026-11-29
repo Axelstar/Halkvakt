@@ -20473,28 +20473,175 @@ som kan missa rimfrost (E18 vid Grums 5/11 stod som *Torrt*), vore en lättnad e
 
 **Stomdokument:** MAT rimfrostens grind R-B fälld och kandidatens daggpunktsväg kvar; BED §4.2 domslutet fällt
 
-## #994 (29/11 2026) Räckvidden 15 km som en fara byggs inte in i motorn i vinter (kort #676, utvärderingen enligt #950)
+## #994 (29/11 2026) Android: "ut ur fordon" stänger inte vakten, och "plats borta" räknas först efter en GPS-position (kort #248)
+**Beslut.** Bengt läste Statistik i admin och Android-koden 29/11 och skrev till Axel; Axel samma dag: *"Okay yes this we
+also need to fix"*. Bengts läsning (30 dygn, hans tal): när vakten går varnar Android lika ofta som iPhone, men den går för
+sällan. 86 % av Androids pass slutade med *ut ur fordon* och 58 % var kortare än tre minuter, mot 0 % och 8 % på iPhone; en
+telefon gjorde 10,5 pass per dygn mot 3,2. Claude läste koden och fann den som Bengt beskrev; talen har Claude inte läst själv.
+1. **Aktivitetsigenkänningens *ut ur fordon* stänger inte längre vakten.** Signalen kommer vid stopp, i köer och vid rödljus,
+   och en resa blev tio till tretton korta pass med vakten av emellan. Passet slutar i stället av kvartsregeln som redan
+   fanns (femton minuter utan körning, mätt på förflyttning, #461), samma som på iPhone och det introduktionen redan säger
+   (*Vakten stänger av sig efter 15 minuter.*), av att den inlärda bilens Bluetooth kopplas från, eller för hand.
+2. **Bluetooth-frånkopplingen från den inlärda bilen får fortsätta stänga vakten** (Bengts punkt 2): en säker signal.
+3. ***Plats borta* räknas först när passet har haft en GPS-position** (Bengts punkt 5). Platstjänsten säger också *inte
+   tillgänglig* vid starten, och ordet räknades vid nästan varje pass. Det ändrar när ordet skickas, inte vad appen skickar.
 
-**Beslut** (Bengt 29/11: *"Nej till räckvidden i motorn, Axel håller med"*; Axels ja via Bengt), på Claudes råd efter utvärderingen av skuggan. Regeln i ruttfiltret, vektorn och
-appversionen som #950 beskrev byggs inte. Dagens frysvarning vid stationerna (A2) gäller som förut. Skuggan i skuggmotorn
-(`shadow_log.rackvidd`, sql/140) rörs inte.
+**Kostnaden.** Efter en parkering går vakten upp till en kvart till. En buss- eller tågresa som startar vakten håller den
+igång tills telefonen stått still en kvart. Batteriet är inte mätt efter ändringen.
 
-**Utvärderingen** (fristen `rackvidd-skugga-2026-11-29`, ärende #1905; DB-knappen i läsläge 46247585291): skuggan 22/11 07.02 –
-29/11 09.02 UTC, 974 körningar på 20 rutter.
-- Körningar med frysvarning: 288 (30 %) i dag, 438 (45 %) med räckvidden som en fara.
-- Yttranden: 827 i dag, 757 med räckvidden.
-- Inga två yttranden inom 60 s i någon av dem. Tätaste följden 95 s i dag och 685 s med räckvidden.
-- Per dygn: på de kalla dygnen 22–24/11 talade räckvidden mer sällan än i dag (60 mot 127, 164 mot 270, 129 mot 165), på de mildare
-  25–28/11 oftare (134 mot 122, 122 mot 83, 96 mot 44, 38 mot 11).
-- Missarna: genomlysningen 27/11 räknade att 15 km hade fångat 44 av olycksfacits 105 missar 6–27/11, men bara 4 av dem har facit
-  som inte bygger på samma stationer (TROSKLAR-OLYCKSFACIT §14). Veckans ärende 2026-V48 skrivs först 30/11.
+**Inte med här.** Bengts punkt 3 (hur introduktionen ber om *Alltid*) görs med den nya introduktionen. Punkt 4 (räkna nekade
+starter) ändrar vad appen skickar och väntar på Axels och Bengts uttryckliga ja. Punkt 6 (Googles uppdateringsfråga) får en
+egen ändring.
 
-**Skälet.** Räckvidden gör varningarna lugnare men vidare: på milda dygn hämtar den in stationer upp till 15 km från vägen, och de
-extra varningarna går inte att pröva mot något oberoende facit. Bengt 28/11: en varning ska säga *"något annat än normalt"*. Den
-uppmätta nyttan, fyra missar med oberoende facit på tre veckor, räcker inte för en regeländring och en appversion. Regeln hade också
-bara gällt när appen känner rutten (#950).
+**Prov.** JVM-proven: *ut ur fordon* ger inget stopp, en kö gör det inte heller, en kvart parkerad gör det. Inte prövat i bil:
+en körning med köer och rödljus, en parkering på en kvart, och att gå eller cykla med telefonen. Två dygn efter släppet läses
+pass per dygn, andelen pass som slutar med en kvarts parkering och andelen som fått sin första varning.
 
-**Alternativ.** Att bygga regeln i motorn och appen (förslaget i #950). Att bara slå ihop stationerna längs rutten till en fara utan att
-vidga räckvidden, för den lugnare takten: inte mätt, och inte föreslaget nu.
+**Alternativ.** En fördröjning (stopp först efter några minuter ur fordon): en ny regel bredvid kvarten, och igenkänningen
+säger fel också i långa köer.
 
-**Stomdokument:** MAT §2 räckvidden utvärderad och inte i motorn
+**Stomdokument:** APP — självstarten på Android; SYS — räknarens ord plats borta
+
+## #996 (29/11 2026) CarPlay: bannern kommer fram med appen öppen på telefonen, och säger varningen (iPhone; följer DECISIONS #817, #989)
+**Beslut.** Axels prov i Apples CarPlay Simulator 29/11 med provkörningen (#989) och Kartor på bilens skärm: *"Den sa men
+visade inget"*. Med telefonen låst kom bannern, men den sa bara *Halkvakt, Halkvakt*.
+1. **Bannern visas på bilens skärm också när appen ligger öppen på telefonen.** Med appen framme släpptes varningens notis inte
+   fram alls, eftersom varningskortet då står på telefonens skärm. Men då nådde den inte bilen heller, och under en vanlig resa
+   ligger appen ofta framme. Nu släpps den fram som banner när bilens skärm är ansluten (appens CarPlay-scen är ansluten, eller
+   ljudet går till bilen). Utan bil är det som förut.
+2. **Varningens text är notisens rubrik.** Bilens skärm visar appens namn och rubriken, inte brödtexten. Rubriken var
+   *Halkvakt* och texten låg i brödtexten.
+
+**Inte prövat.** Rättningen är inte sedd på en skärm än, och inte i en riktig bil. Hur lång text bilens skärm rymmer innan den
+kortas är inte mätt. Med bilen ansluten och appen framme visas bannern också på telefonen, över varningskortet.
+
+**Stomdokument:** APP — CarPlay
+## #995 (29/11 2026) Android: startsidans tre lägen, som på iPhone (följer DECISIONS #981 och #991)
+**Beslut.** Axel 29/11: *"Keep going with andorid, i want them to be in sync exactly and then we release it"*. Androids
+startsida följer nu iPhones (#981), med rättningarna ur granskningen (#991):
+1. **Tre lägen efter platsen.** *Ingen plats:* rubriken *Vakten kan inte varna* och bara knappen *Öppna inställningar*.
+   *Vakten startar själv* (vippan på, exakt plats, *Tillåt hela tiden* och självstartens behörigheter): bara *Planera resa*, och
+   länken *Starta vakten nu*. *Annars:* *Starta vakten*, *Planera resa* och länken *Låt vakten starta själv*, som går samma
+   trappa som vippan under Inställningar.
+2. **Rubriken säger det närmaste** inom sex mil, utan kamerorna (*Halka 12 km bort*, *Inget rapporterat nära dig*), och
+   lampan är grön när inget är rapporterat nära.
+3. **Läget läses om när appen kommer fram** (högst en gång i minuten, inte medan vakten går). Förut lästes det bara när appen
+   skapades. På ett läge äldre än 45 minuter står *Gammalt läge*, inte *Live*.
+4. **Ett nej till platsen minns appen.** Android skiljer inte ett nej från att frågan aldrig ställts. Den som aldrig fått
+   frågan hamnar i det tredje läget, och *Starta vakten* ställer Androids fråga som förut. Först efter ett nej visas *Ingen
+   plats*. Ingenting om det lämnar telefonen.
+5. Raden med farornas namn och raden *Ingen tur än* är borta. *Alla källor av* står kvar när allt är avstängt.
+
+**Skillnader mot iPhone som står kvar.** Ingen karta och ingen lista *Nära dig* på startsidan. Ingen rad *Varning före
+resan*. Självstarten vilar fem minuter efter ett stopp för hand, mot tio på iPhone.
+
+**Prov.** android.yml grön med fotostudions bilder; introprovets väg N (nekad plats) trycker nu på *Öppna inställningar*.
+Rubriken med det närmaste och den gröna lampan har inte setts på en skärm: emulatorn hade ingen position.
+
+**Stomdokument:** APP — startsidan på Android
+## #997 (29/11 2026) Android: Spara resan för en sökt resa, åt ett håll och åt båda (följer DECISIONS #985, #986, #991)
+**Beslut.** Axel 29/11: *"i want them to be in sync exactly and then we release it"* och, om att slå ihop det byggda och ändra
+integritetstexterna i samma ändring: *"Lets just power through so we get it out"*. Android får det iPhone har:
+1. **En sökt resa går att spara**, högst fem, med knappen *Spara resan* på resans skärm och listan *Sökta resor* under Resor.
+   Öppnas en sparad resa medan en planerad resa med påminnelse finns frågar appen först (#991 punkt 7).
+2. **Vad som sparas.** Namnet, adressens text, Googles plats-id och, för en resa åt båda hållen, adressen resan sparades från.
+   Aldrig koordinater och aldrig vägen: den hämtas från Google varje gång. Filen ligger i `noBackupFilesDir` och är undantagen
+   från molnbackup och flytt mellan telefoner. På iPhone sparas adressens text och inget id, eftersom Apples villkor inte
+   tillåter mer; Googles villkor tillåter att plats-id sparas. Det är Claudes läsning, inte en jurists.
+3. **Åt båda hållen** går genom det appen redan använder: telefonens egen adresstjänst ger gatuadressen när resan sparas, och
+   Routes API får den adressen som mål när föraren står inom 500 m från resans mål. Ingen ny tjänst hos Google och ingen
+   ändring av nyckelns lås.
+4. **Vad som lämnar telefonen ändras**, till Google och aldrig till Halkvakt: se raden i CLAUDE.md och `docs/PLAY-DATASAFETY.md`,
+   som ändras här. Svaren i Plays formulär är desamma. *integritet.html* ligger i kartrepot och ändras där innan bygget släpps.
+
+**Inte prövat.** Aldrig kört mot Google: testbyggets signeringsnyckel släpps inte in av kartnyckeln. Första riktiga provet är
+ett Play-bygge på en telefon. Om Google inte ger en väg när föraren står precis på målet visas det vanliga felet i stället för
+vägen hem. Att adressens text får sparas enligt Googles villkor är inte läst; den används bara som namn när fältet lämnas tomt.
+
+**Skillnader mot iPhone.** Resans rubrik är kommunens namn (#943), inte det sparade namnet. *Ta bort* är en länk under raden.
+
+**Stomdokument:** FAV — sökta resor på Android; APP — Resor på Android; SYS — vad som går till Google
+
+## #998 (29/11 2026) Android: Google Plays uppdateringsfråga i appen (Bengts punkt 6; ändrar vad som går till Google)
+**Beslut.** Bengt föreslog 29/11 Googles Play In-App Updates, för de telefoner som har automatisk uppdatering avstängd och inte
+nås av en rättning. Claude frågade Axel om det, med vad biblioteket skickar; Axel 29/11: *"Lets just power through so we get it
+out"*. Claude läser det som ett ja. Säger Axel nej tas biblioteket och raden i onResume bort.
+1. När appen öppnas och vakten inte går frågar biblioteket Google Play om en nyare version finns. Finns en visar Play sin egen
+   fråga, en gång per start av appen. Hämtningen sker i bakgrunden, och den hämtade versionen sätts in nästa gång appen öppnas.
+   Aldrig medan vakten går: installationen startar om appen.
+2. **Vad som lämnar telefonen**, till Google Play och aldrig till Halkvakt: enhetens metadata, appens version och listan över
+   installerade moduler (Googles beskrivning av biblioteket, läst 29/11). Det sker utan att föraren trycker på något. Raden i
+   CLAUDE.md, `docs/PLAY-DATASAFETY.md` och produktboken ändras här; *integritet.html* ligger i kartrepot och ändras där innan
+   bygget släpps.
+3. Biblioteket `com.google.android.play:app-update:2.1.0` kostar inget och kräver ingen betalplan.
+
+**Inte prövat.** Frågan går bara att se med ett bygge från Play när en nyare version ligger där. Emulatorn har inget Google
+Play, och där händer ingenting. Om Plays formulär Data safety ska ändras är inte avgjort.
+
+**Alternativ.** En egen fråga mot `manifest.json`: kräver en egen lägsta version på servern och kan inte installera något.
+Den tvingande varianten (IMMEDIATE): stänger appen ute tills den är uppdaterad, för hårt för en rättning.
+
+**Stomdokument:** APP — uppdateringsfrågan på Android; SYS — vad som går till Google
+
+## #999 (29/11 2026) Android: en nekad start räknas som start_nekad (Bengts punkt 4; ett nytt värde i räknaren)
+**Beslut.** Bengt föreslog det i sin genomgång 29/11 och skrev att det kräver Axels och hans ja; Axel samma dag, om just den
+punkten: *"This we need to fix of course"*. Claude läser Bengts eget förslag som hans ja.
+1. När Android nekar att starta vakten (förgrundstjänsten får inte starta i bakgrunden, eller platsen saknas) lägger appen
+   ordet `fel start_nekad` i räknarens kö, en gång per försök. Självstarten försöker högst var femte minut. Förut syntes det
+   bara som notisen *Kör du?*, och ingen visste hur vanligt det är.
+2. **Vad appen skickar ändras** med ett nytt värde i ett område som redan finns (*det som går fel*, #787): samma form
+   `{h, v, app, ver, k}`, ingen plats, inget id och ingen tid finare än dygnet. Raden i CLAUDE.md pekar på värdelistan i
+   `supabase/functions/app-raknare/index.ts`, som ändras här, och står kvar som den är. `docs/PLAY-DATASAFETY.md` ändras här.
+   *integritet.html* säger redan att appen räknar *vad som går fel*; den ändras inte.
+3. **Servern måste driftsättas** innan ett bygge med ordet släpps: `app-raknare` avvisar ett värde som inte står i listan.
+   Driftsättningen väntar på Axels ord.
+
+**Inte prövat.** En nekad start går inte att framkalla i emulatorn. Talet läses i Statistik efter släppet.
+
+**Stomdokument:** SYS — räknarens värden; MAT — räknaren
+## #1000 (29/11 2026) Android: kartan och listan Nära dig på startsidan (följer DECISIONS #870, #919, #981, #991, #995; ändrar vad som går till Google)
+**Beslut.** Claude frågade Axel 29/11 om kartan, med vad den innebär: *på iPhone hämtar den Apples kartbilder omkring dig
+utan ett tryck; detsamma på Android betyder att Google får ditt område varje gång appen öppnas, vilket Androids regel inte
+tillåter i dag*. Axel: *"Yes of course we want the map"*.
+1. **Listan *Nära dig just nu*:** de tre närmaste farorna inom sex mil med avstånd, utan fartkamerorna, ur läget och platsen
+   som sidan redan har. Inget hämtas för listan.
+2. **Kartan:** Googles karta i mörkt läge, stilla, över det närmaste omkring föraren, med samma märken som resans karta: en gul
+   prick per halksträcka, en gul ring per frysrisk, en grå prick per olycka eller vilt och en vit prick för föraren. Utsnittet
+   följer iPhones regel (#919) och flyttas mot landets mitt (#981). Under kartan står *Kartan kommer från Google*.
+3. **När de visas:** platsen tillåten och känd, läget färskt, och vakten går inte (#991: kartan hämtade annars bilder längs
+   den körda vägen). Utan något nära står kartan ensam och högre.
+4. **Vad som lämnar telefonen ändras.** Kartbilderna hämtas från Google för utsnittet, utan att föraren trycker på något. Google
+   får veta ungefär var föraren är när startsidan öppnas. Kartans egen positionsvisning slås inte på, och Halkvakt får
+   ingenting. Raden i CLAUDE.md och `docs/PLAY-DATASAFETY.md` ändras här; *integritet.html* i kartrepot ändras före släppet.
+5. Kartladdningar i Googles Maps SDK för Android kostar inget (Googles prislista, läst 29/11), så ingen betalplan krävs.
+
+**Skillnader mot iPhone.** Utan plats visar iPhone hela landet med halkan; Android visar ingen karta då. Raderna och märkena
+går inte att trycka på (iPhones kort för en vald fara, #922, finns inte på Android). Detaljtexten står under radens rubrik.
+
+**Inte prövat.** Kartan har aldrig setts: testbyggets nyckel släpps inte in av Google, så emulatorns bild visar en tom
+kartyta. Första riktiga provet är ett Play-bygge på en telefon. Batteriet är inte mätt.
+
+**Stomdokument:** APP — startsidan på Android; SYS — vad som går till Google
+
+## #1001 (29/11 2026) Android: den nya introduktionen, och Alltid frågas direkt efter platsen (följer DECISIONS #979; Bengts punkt 3)
+**Beslut.** Axel 29/11: *"i want them to be in sync exactly and then we release it"*, och om Bengts genomgång samma dag
+(*"Alltid" ges av bara hälften på Android, mot två tredjedelar på iPhone*): *"Okay yes this we also need to fix"*.
+1. **Samma introduktion som iPhone (#979):** en välkomstsida med tre bilder som byter av sig själva (kartan, rösten, vad
+   appen varnar för) och knappen *Kom igång*, sedan platsen (steg 1 av 2), notiserna (steg 2 av 2) och slutskärmen. Texterna är
+   iPhones, med Google i Apples ställe och Androids egna lägen (ungefärlig plats, nekad plats) kvar.
+2. **Alltid frågas medan föraren står i platssteget.** Förut: platsrutan, en frågeskärm om självstart, två rutor, en andra skärm
+   och sedan systemets sida. Nu: platsrutan, skärmen *Bra. En sida till: Alltid* med vad som ska väljas och varför och
+   redogörelsen för bakgrundsplatsen, systemets sida, och först därefter rutorna om fysisk aktivitet och enheter i närheten.
+   En skärm och ett tryck färre.
+3. **Appen säger telefonens eget ord för valet** (`backgroundPermissionOptionLabel`): på svensk Android 14 *Tillåt alltid*.
+4. **Under vippan *Vaknar själv när du kör*** står nu rakt ut när självstarten inte kan fungera för att platsen inte står på
+   Alltid, med vägen dit. Slutskärmen säger *Själv när du kör* bara när bakgrundsplatsen verkligen är given.
+5. Frågan *Varning före resan* är inte med: den finns inte på Android, och på iPhone bara i testbyggen.
+
+**Vad appen skickar ändras inte.** Ingen ny räknare. `docs/PLAY-BACKGROUND-LOCATION.md` beskriver den nya skärmen och ordningen.
+
+**Inte prövat.** Bara Android 14 i emulatorn, alla vägar i introprovet gröna. Andra versioner och tillverkare kan kalla sidans
+val något annat. Om Android visar sin sida en andra gång efter att föraren backat ur är inte mätt; andra försöket går därför
+genom appens inställningssida. Om fler ger Alltid läses i Statistik efter släppet.
+
+**Stomdokument:** APP — introduktionen på Android

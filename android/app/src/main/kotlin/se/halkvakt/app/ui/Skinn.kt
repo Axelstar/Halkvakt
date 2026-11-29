@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -64,6 +65,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import se.halkvakt.app.AgeGate
 import se.halkvakt.app.AlertEntry
 import se.halkvakt.app.Favoriter
 import se.halkvakt.app.FavoritNotis
@@ -144,9 +146,10 @@ fun DesignTopBar(label: String?, color: Color, showLockup: Boolean = true) {
 }
 
 @Composable
-fun MonoLabel(text: String, color: Color = Brand.dim, size: TextUnit = 10.sp, modifier: Modifier = Modifier) =
+fun MonoLabel(text: String, color: Color = Brand.dim, size: TextUnit = 10.sp, modifier: Modifier = Modifier,
+              maxLines: Int = Int.MAX_VALUE) =
     Text(text.uppercase(), color = color, fontFamily = Typo.mono, fontWeight = FontWeight.Medium, fontSize = size,
-        letterSpacing = 0.14.em, modifier = modifier)
+        letterSpacing = 0.14.em, modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 
 /** Gul kapsel 220 × 56 — bara för knappar som GÖR något. */
 @Composable
@@ -260,6 +263,22 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
     val disabled by remember { Prefs.disabledKinds(ctx) }.collectAsStateWithLifecycle(initialValue = emptySet())
     val autostart by activity.autostartOn.collectAsStateWithLifecycle()
     val snapshot by GuardService.snapshotInfo.collectAsStateWithLifecycle()
+    // Startsidans tre lägen (DECISIONS #981): ingen plats, vakten startar själv, eller föraren startar själv.
+    val behorighet by activity.behorighetLage.collectAsStateWithLifecycle()
+    val (nekad, kanVakna) = remember(behorighet) {
+        val lage = activity.platsLage()
+        activity.platsNekad() to (lage == MainActivity.Plats.EXAKT && activity.bakgrundOk() && activity.sjalvstartBehorigheter())
+    }
+    val vaknar = autostart && kanVakna
+    // De tre närmaste farorna inom sex mil, utan fartkamerorna: en kamera säger ingenting om väglaget.
+    val faror by activity.hazards.collectAsStateWithLifecycle()
+    val plats by activity.lastLoc.collectAsStateWithLifecycle()
+    val harPlats = !nekad && plats != null
+    val nara = remember(faror, plats, nekad) {
+        plats?.takeIf { !nekad }?.let { (lon, lat) -> Nearby.nearest(faror, lon, lat, Int.MAX_VALUE).filter { it.kind != HazardKind.CAMERA }.take(3) }
+            ?: emptyList()
+    }
+    val narmast = nara.firstOrNull()
     // Favoriter 2a (DECISIONS #817): dagens resor pekar till Favoriter, där namnet skrivs; med brytaren av erbjuds den efter en
     // lång resa, en gång.
     val lager = remember { Favoriter.lager(ctx) }
@@ -281,7 +300,12 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 120.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        DesignTopBar(if (snapshot == null) "Hämtar" else "Live", if (snapshot == null) Muted2 else Brand.yellow)
+        // Lampan: grön när inget är rapporterat nära, gul när något är det eller platsen saknas.
+        // På ett läge äldre än röstens gräns för väglag säger sidan inte Live eller att inget är rapporterat (DECISIONS #991).
+        val lagetFran by activity.lagetFranMs.collectAsStateWithLifecycle()
+        val farskt = lagetFran > 0 && System.currentTimeMillis() - lagetFran < AgeGate.WEATHER_MAX_MIN * 60_000
+        DesignTopBar(if (snapshot == null) "Hämtar" else if (farskt) "Live" else "Gammalt läge",
+            if (snapshot == null || !farskt) Muted2 else if (harPlats && narmast == null) Brand.green else Brand.yellow)
         overst()
         if (spara) Box(Modifier.padding(top = 14.dp)) {
             Row(Modifier.fillMaxWidth().background(Brand.panel, RoundedCornerShape(18.dp))
@@ -321,17 +345,28 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
             }
         }
         if (tur.isEmpty() && !spara && !erbjudRad && !tipsa) Plinth(R.drawable.plinth_logo) else Spacer(Modifier.height(24.dp))
-        Text("Redo.", color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 44.sp,
-            letterSpacing = (-0.03).em, modifier = Modifier.padding(top = 12.dp))
-        val vaknar = if (autostart) "Vakten vaknar själv när du kör. " else ""
-        Text(if (tur.isEmpty()) vaknar + "Din position skickas aldrig till Halkvakt av sig själv."
-             else if (autostart) "Vakten vaknar själv när du kör." else "Din position skickas aldrig till Halkvakt av sig själv.",
-            color = Text2, fontFamily = Typo.sans, fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center,
+        val laget = harPlats && snapshot != null && farskt
+        Text(when {
+            nekad -> "Vakten kan inte varna"
+            !laget -> "Redo."
+            else -> narmast?.let { "${if (it.halkrisk) WarningCard.halkrubrik(rapporterad = false) else rubrik(it.kind)} ${Nearby.distText(it.distM)} bort" }
+                ?: "Inget rapporterat nära dig"
+        }, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 34.sp,
+            letterSpacing = (-0.03).em, lineHeight = 40.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+        val gorSa = if (vaknar) "Vakten vaknar själv när du kör." else "Tryck Starta vakten innan du kör."
+        Text(when {
+            nekad -> "Utan platsen vet Halkvakt inte vad som ligger framför dig."
+            snapshot != null && !farskt -> "Läget kunde inte hämtas just nu. Halkvakt försöker igen."
+            !laget -> (if (vaknar) "Vakten vaknar själv när du kör. " else "") + "Din position skickas aldrig till Halkvakt av sig själv."
+            narmast == null -> "Inget inom sex mil just nu. $gorSa"
+            else -> gorSa
+        }, color = Text2, fontFamily = Typo.sans, fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 290.dp).padding(top = 14.dp))
         if (tur.isEmpty()) {
             val pa = listOf("Halka" to HazardKind.SLIPPERY_SEGMENT, "Vilt" to HazardKind.WILDLIFE, "Olyckor" to HazardKind.ACCIDENT,
                 "Frysrisk" to HazardKind.ICING_POINT, "Kameror" to HazardKind.CAMERA).filter { it.second !in disabled }.map { it.first }
-            MonoLabel(if (pa.isEmpty()) "Alla källor av" else pa.joinToString(" · "), modifier = Modifier.padding(top = 18.dp))
+            // Raden med farornas namn är borta (DECISIONS #981 punkt 1). Kvar står bara beskedet att alla är avstängda.
+            if (pa.isEmpty()) MonoLabel("Alla källor av", modifier = Modifier.padding(top = 18.dp))
         } else {
             Spacer(Modifier.height(24.dp))
             Kvitto(tur, start, slutMs, km)
@@ -343,12 +378,48 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
             PlaneradRad(p) { se.halkvakt.app.AvreseNotis.visaResan.value = true }
         }
         Spacer(Modifier.height(32.dp))
-        YellowPill("Starta vakten", play = true) { activity.onToggle() }
-        Spacer(Modifier.height(12.dp))
-        NeutralPill("Planera resa", planera)   // kort #659
+        // Knapparna följer vad föraren har valt för platsen (DECISIONS #981). Ingen plats: vägen in i inställningarna, utan
+        // knappar som inte kan göra något. Självstart: bara Planera resa. Annars båda, med länken till självstarten.
+        if (nekad) YellowPill("Öppna inställningar") { activity.openAppSettings() }
+        else if (vaknar) {
+            YellowPill("Planera resa", onClick = planera)
+            // Självstarten vilar fem minuter efter ett stopp för hand. Den som kör vidare ska kunna starta själv (DECISIONS #991).
+            MonoLink("Starta vakten nu") { activity.onToggle() }
+        }
+        else {
+            YellowPill("Starta vakten", play = true) { activity.onToggle() }
+            Spacer(Modifier.height(12.dp))
+            NeutralPill("Planera resa", planera)   // kort #659
+            // Samma trappa som vippan under Inställningar, Start. Är vippan redan på saknas en behörighet: den slås på i
+            // appens inställningar, och ett tryck på trappan hade slagit av vippan.
+            MonoLink("Låt vakten starta själv") { if (autostart) activity.openAppSettings() else activity.onAutostartToggle() }
+        }
         Problemrader(activity)
-        MonoLabel(if (tur.isEmpty()) "Ingen tur än" else "${tur.size} ${if (tur.size == 1) "varning" else "varningar"} · visas tills nästa tur",
+        // Nära dig, som på iPhone: kartan och listan byggs ur läget och platsen som sidan redan har. Inte utan plats, inte på
+        // ett gammalt läge och inte medan vakten går (kartan hämtade annars bilder längs den körda vägen, DECISIONS #991).
+        // Kartbilderna kommer från Google (DECISIONS #1000); listan hämtar ingenting. Utan något nära har rubriken redan sagt
+        // det, och kartan står då ensam och högre, som på iPhone.
+        // Utan Google Play-tjänster (en del telefoner, och emulatorn) ritar Googles kartvy sin egen engelska text i stället för
+        // en karta. Då visas ingen karta alls.
+        val harPlay = remember {
+            com.google.android.gms.common.GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(ctx) ==
+                com.google.android.gms.common.ConnectionResult.SUCCESS
+        }
+        if (laget && !kor && harPlay) plats?.let {
+            Spacer(Modifier.height(28.dp))
+            Narakarta(faror, it, if (nara.isEmpty()) 236.dp else 170.dp)
+            MonoLabel("Kartan kommer från Google", Brand.faint, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp))
+        }
+        if (laget && !kor && nara.isNotEmpty()) {
+            MonoLabel("Nära dig just nu", modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp, start = 4.dp))
+            RowPanel { nara.forEachIndexed { i, n -> NearRow(n, i < nara.size - 1) } }
+        }
+        // Raden om senaste turen står bara när turen hade varningar (DECISIONS #981).
+        if (tur.isNotEmpty()) MonoLabel("${tur.size} ${if (tur.size == 1) "varning" else "varningar"} · visas tills nästa tur",
             Muted2, modifier = Modifier.padding(top = 16.dp))
+        // Löftet står i underrubriken när platsen eller läget saknas, annars här.
+        if (laget) Text("Din position skickas aldrig till Halkvakt av sig själv.", color = Muted2, fontFamily = Typo.sans, fontSize = 13.sp,
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
@@ -516,8 +587,12 @@ private fun NearRow(n: NearbyItem, divider: Boolean) {
         Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             HazardIcon(n.kind, 20.dp, Brand.dim)
             Text(Nearby.distText(n.distM).uppercase(), color = Brand.text, fontFamily = Typo.mono, fontSize = 14.sp, modifier = Modifier.width(70.dp))
-            Text(if (n.halkrisk) WarningCard.halkrubrik(rapporterad = false) else rubrik(n.kind), color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 15.sp, modifier = Modifier.weight(1f))
-            n.secondary?.let { MonoLabel(it, Muted2) }
+            // Detaljen står under rubriken och inte till höger som på iPhone: på en skärm om 360 dp ryms inte "+0,4° och vått" bredvid
+            // rubriken, och den tog rubrikens plats eller klipptes.
+            Column(Modifier.weight(1f)) {
+                Text(if (n.halkrisk) WarningCard.halkrubrik(rapporterad = false) else rubrik(n.kind), color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                n.secondary?.let { MonoLabel(it, Muted2, maxLines = 1) }
+            }
         }
         if (divider) DashedDivider()
     }
@@ -651,8 +726,18 @@ private fun Undersida(sida: Sida, activity: MainActivity, open: (Sida) -> Unit, 
                 SidRubrik("Start", "Vakten känner igen när du kör och vaknar själv.")
                 Spacer(Modifier.height(24.dp))
                 // Å4 (kort #262): rörelseigenkänningen är huvudspåret (Autostart.kt), bilens Bluetooth startar direkt.
-                RowPanel { GreenToggleRow("Vaknar själv när du kör", "Startar när telefonen märker att du åker bil, direkt om bilens Bluetooth kopplas",
+                // Utan "Tillåt alltid" kan vakten inte starta själv, och hälften av Android-förarna saknar det: raden säger det rakt ut.
+                val behorighet by activity.behorighetLage.collectAsStateWithLifecycle()
+                val utanAlltid = remember(behorighet) { !activity.bakgrundOk() }
+                val alltid = remember { activity.alltidEtikett() }
+                RowPanel { GreenToggleRow("Vaknar själv när du kör",
+                    if (utanAlltid && !autostart) "Kräver att platsen står på $alltid. Slå på här och välj $alltid på sidan som öppnas."
+                    else "Startar när telefonen märker att du åker bil, direkt om bilens Bluetooth kopplas",
                     autostart) { activity.onAutostartToggle() } }
+                if (utanAlltid && autostart) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    ProblemRad("Vakten kan inte starta själv nu: platsen står inte på $alltid. Tryck Öppna inställningar, sedan Behörigheter och Plats, och välj $alltid.",
+                        "Öppna inställningar") { activity.openAppSettings() }
+                }
                 MonoLabel("Stoppar själv efter 15 min parkerad", Muted2, modifier = Modifier.padding(top = 16.dp, start = 4.dp))
                 // 27/11: what the phone has said, so a self-start that never comes can be read here (AutostartManager.status).
                 val sjalvstartLage = remember(autostart) { se.halkvakt.app.AutostartManager.status(ctx) }

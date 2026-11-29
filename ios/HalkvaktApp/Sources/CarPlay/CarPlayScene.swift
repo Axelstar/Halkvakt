@@ -17,8 +17,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private let lista = CPListTemplate(title: "Halkvakt", sections: [])
     private var uppdatering: Task<Void, Never>?
     private var senast = ""
+    /// Bilens skärm är ansluten. Läses av notisernas ombud, som inte går på huvudtråden: bannern ska fram i bilen också när
+    /// appen ligger öppen på telefonen (DECISIONS #996).
+    nonisolated(unsafe) static var ansluten = false
 
     func templateApplicationScene(_ scene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController) {
+        Self.ansluten = true
         self.interfaceController = interfaceController
         lista.emptyViewTitleVariants = ["Halkvakt"]
         interfaceController.setRootTemplate(lista, animated: false, completion: nil)
@@ -34,6 +38,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     func templateApplicationScene(_ scene: CPTemplateApplicationScene, didDisconnectInterfaceController interfaceController: CPInterfaceController) {
+        Self.ansluten = false
         uppdatering?.cancel()
         uppdatering = nil
         self.interfaceController = nil

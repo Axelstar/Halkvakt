@@ -25,6 +25,7 @@ import com.google.android.gms.location.ActivityTransition
 import com.google.android.gms.location.ActivityTransitionRequest
 import com.google.android.gms.location.ActivityTransitionResult
 import com.google.android.gms.location.DetectedActivity
+import kotlinx.coroutines.launch
 
 object AutostartManager {
     private const val PREFS = "autostart"
@@ -156,9 +157,16 @@ object AutostartManager {
             ctx.startForegroundService(Intent(ctx, GuardService::class.java))
             true
         } catch (e: Exception) {
+            raknaNekad(ctx)
             tapToStartNotification(ctx)
             false
         }
+    }
+
+    /** En nekad start räknas (DECISIONS #999): förut syntes den bara som notisen "Kör du?", och ingen visste hur vanlig den är. */
+    fun raknaNekad(ctx: Context) {
+        val app = ctx.applicationContext
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { runCatching { Raknare.startNekad(app) } }
     }
 
     fun tapToStartNotification(ctx: Context) {

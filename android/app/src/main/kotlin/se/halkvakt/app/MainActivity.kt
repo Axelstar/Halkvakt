@@ -17,6 +17,10 @@ import kotlinx.coroutines.launch
 import se.halkvakt.engine.Alert
 import se.halkvakt.engine.Hazard
 import se.halkvakt.engine.HazardKind
+import se.halkvakt.engine.PointHazard
+import se.halkvakt.engine.PointMeta
+import se.halkvakt.engine.SegmentHazard
+import se.halkvakt.engine.SegmentMeta
 import se.halkvakt.engine.Texts
 import se.halkvakt.engine.WarningCard
 import androidx.activity.compose.setContent
@@ -55,6 +59,38 @@ class MainActivity : ComponentActivity() {
     val introSvar = MutableStateFlow(0 to 0)
     /** Fotostudion: vilket steg introduktionen ska visa (bara debug-byggen), annars null. */
     val fotostudioIntro = MutableStateFlow<Int?>(null)
+    /** Fotostudion: startsidan visar en påhittad plats och påhittade faror (bara debug-byggen). Lägesfilen och platsen läses inte då. */
+    private var fotostudioNara = false
+
+    /** När lägesfilen är gjord (generated_at), 0 innan en fil är läst. Startsidan säger inte Live på ett gammalt läge. */
+    val lagetFranMs = MutableStateFlow(0L)
+    private var lagetLastMs = 0L
+
+    /** Läser lägesfilen till startsidan. Varje gång appen kommer fram (DECISIONS #991 punkt 1, som på iPhone), högst en gång i
+     *  minuten och inte medan vakten går: då läser vakten själv. Förut lästes den bara när appen skapades, och gårdagens läge
+     *  stod kvar som Live. */
+    private fun laddaLaget() {
+        val nu = System.currentTimeMillis()
+        if (fotostudioNara || GuardService.running || nu - lagetLastMs < 60_000) return
+        lagetLastMs = nu
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching { SnapshotRepo.loadSnapshot(this@MainActivity) }
+                .onSuccess { snap ->
+                    val gate = AgeGate.filter(snap.hazards, snap.generatedAtMs, System.currentTimeMillis())
+                    hazards.value = gate.hazards
+                    stations.value = snap.stations   // #203 lager 2: missknappens plats
+                    lagetFranMs.value = snap.generatedAtMs
+                    // Datans tid (generated_at) — inte nedladdningens (Bengts granskning).
+                    val tid = if (snap.generatedAtMs > 0)
+                        android.text.format.DateFormat.format("HH:mm", snap.generatedAtMs) else "okänd tid"
+                    GuardService.snapshotInfo.value = "${gate.hazards.size} faror · väglag $tid"
+                }
+        }
+    }
+
+    /** Platsen har nekats i Androids ruta. Android skiljer inte ett nej från att frågan aldrig ställts, så appen minns nejet
+     *  (DECISIONS #995): den som aldrig fått frågan ska få den av Starta vakten, inte skickas till systemets inställningar. */
+    fun platsNekad(): Boolean = platsLage() == Plats.INGEN && getSharedPreferences("behorighet", 0).getBoolean("plats_nekad", false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,18 +102,6 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra(FavoritNotis.EXTRA_FAVORITER, false) == true) Favoriter.visaFliken.value = true   // #817
         if (intent?.getBooleanExtra(AvreseNotis.EXTRA_RESAN, false) == true) AvreseNotis.visaResan.value = true   // #983: påminnelsens tryck
         lifecycleScope.launch(Dispatchers.IO) { Resplan.ladda(this@MainActivity) }
-        lifecycleScope.launch(Dispatchers.IO) {
-            runCatching { SnapshotRepo.loadSnapshot(this@MainActivity) }
-                .onSuccess { snap ->
-                    val gate = AgeGate.filter(snap.hazards, snap.generatedAtMs, System.currentTimeMillis())
-                    hazards.value = gate.hazards
-                    stations.value = snap.stations   // #203 lager 2: missknappens plats
-                    // Datans tid (generated_at) — inte nedladdningens (Bengts granskning).
-                    val tid = if (snap.generatedAtMs > 0)
-                        android.text.format.DateFormat.format("HH:mm", snap.generatedAtMs) else "okänd tid"
-                    GuardService.snapshotInfo.value = "${gate.hazards.size} faror · väglag $tid"
-                }
-        }
         handleAutoStart(intent)
         // S4: osända facitsvar går iväg när appen öppnas — bilen står stilla då.
         lifecycleScope.launch(Dispatchers.IO) { runCatching { FacitSender.flush(this@MainActivity) } }
@@ -97,6 +121,24 @@ class MainActivity : ComponentActivity() {
             }
             // Redo efter tur (designen v2, DECISIONS #444): turen är slut, kvittot syns under betatestets kort.
             Prefs.setTripEnd(this@MainActivity, System.currentTimeMillis() + 1_000L, 31f)
+        }
+        // Fotostudion: startsidan med en påhittad plats i Stockholm och påhittade faror omkring den, så att rubriken med det
+        // närmaste och listan Nära dig syns på en skärm. Kameran ligger närmast och viltet är det fjärde: ingen av dem ska synas.
+        // Bara debug-byggen.
+        if (debug && intent?.getBooleanExtra("fotostudio_nara", false) == true) {
+            fotostudioNara = true
+            val nu = System.currentTimeMillis()
+            lastLoc.value = 18.063 to 59.334
+            hazards.value = listOf(
+                PointHazard("cam:fotostudio", HazardKind.CAMERA, 18.063, 59.3367, meta = PointMeta(speedLimitKmh = 80)),
+                SegmentHazard("seg:fotostudio-1", listOf(doubleArrayOf(18.063, 59.3448), doubleArrayOf(18.063, 59.36)),
+                    meta = SegmentMeta(code = 2, info = listOf("Våt"))),
+                PointHazard("wx:fotostudio", HazardKind.ICING_POINT, 18.133, 59.334, meta = PointMeta(surfaceTempC = 0.4, moisture = true)),
+                SegmentHazard("seg:fotostudio-2", listOf(doubleArrayOf(18.063, 59.253), doubleArrayOf(18.063, 59.24)),
+                    meta = SegmentMeta(code = 4, info = listOf("Is- och snövägbana"))),
+                PointHazard("vilt:fotostudio", HazardKind.WILDLIFE, 18.063, 59.154))
+            lagetFranMs.value = nu
+            GuardService.snapshotInfo.value = "${hazards.value.size} faror · väglag ${android.text.format.DateFormat.format("HH:mm", nu)}"
         }
         // Fotostudion: betakortet (S3, DECISIONS #524) på en påhittad varning, för produktboken (#525). Bara debug-byggen.
         if (debug && intent?.getBooleanExtra("fotostudio_beta", false) == true) {
@@ -138,6 +180,7 @@ class MainActivity : ComponentActivity() {
         Prefs.setFavErbjud(this@MainActivity, antal > 0)
         val l = Favoriter.lager(this@MainActivity)
         l.taBortAlla(); l.slangAlla()
+        Sokresor.lager(this@MainActivity).fotostudio(antal == 1)   // med en sparad resa: två påhittade sökta resor också (DECISIONS #985)
         listOf(59.20 to "Jobbet", 59.60 to "Stugan").take(antal).forEach { (lat0, namn) ->
             l.resanBorjar(true); repeat(400) { i -> l.fix(18.063, lat0 + i * 85 / 111_320.0) }
             l.resanSlutar(34.0, 30.0)?.let { l.spara(it.id, namn) }
@@ -197,10 +240,12 @@ class MainActivity : ComponentActivity() {
         }
         if (Build.VERSION.SDK_INT >= 29 &&
             checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            disclosure.value = Disclosure("Platsen även i bakgrunden",
-                "Halkvakt läser din plats även när appen är stängd eller skärmen släckt, så att vakten kan starta själv när du börjar köra och " +
-                    "varna medan du kör. Platsen läses bara medan vakten är på och notisen \"Halkvakt vaktar\" syns. Matchningen sker i telefonen — " +
-                    "positionen skickas aldrig av sig själv.\n\nVälj \"Tillåt alltid\" på nästa sida.") {
+            // Vad som ska väljas står först och i rubriken, med telefonens eget ord för valet (alltidEtikett).
+            val alltid = alltidEtikett()
+            disclosure.value = Disclosure("Sista steget: $alltid",
+                "Välj $alltid på nästa sida. Då startar vakten själv när du kör, och du behöver inte öppna appen före resan.\n\n" +
+                    "Halkvakt läser då platsen även när appen är stängd eller skärmen släckt, men bara medan vakten är på och notisen " +
+                    "Halkvakt vaktar syns. Den jämförs med vägdata i telefonen och skickas aldrig till Halkvakt av sig själv.") {
                 requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 3)
             }
             return
@@ -263,8 +308,9 @@ class MainActivity : ComponentActivity() {
 
     /* ---------- Introduktionen (kort #652) ----------
      * Introduktionens skärmar är redogörelsen före varje ruta (Plays krav), så rutorna begärs direkt härifrån, utan
-     * dialogen `disclosure`. Ordningen är trappans: platsen i förgrunden först, sedan rörelse och Bluetooth, och
-     * bakgrundsplatsen i ett eget steg sist. Trappan för vippan i Inställningar (kod 1–4) är orörd. */
+     * dialogen `disclosure`. Platsen i förgrunden först, sedan bakgrundsplatsen i ett eget steg, direkt efter sidan som
+     * förklarar den (som iPhone frågar om Alltid), och sist rörelse och Bluetooth. Trappan för vippan i Inställningar
+     * (kod 1–4) har kvar sin ordning. */
     enum class Plats { INGEN, UNGEFARLIG, EXAKT }
 
     fun platsLage(): Plats = when {
@@ -275,6 +321,10 @@ class MainActivity : ComponentActivity() {
 
     fun bakgrundOk(): Boolean = Build.VERSION.SDK_INT < 29 ||
         checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /** Vad valet heter på den här telefonens sida om platsen (Android 11+). På en svensk Android 14 "Tillåt alltid" (introprov 14/11). */
+    fun alltidEtikett(): String =
+        if (Build.VERSION.SDK_INT >= 30) packageManager.backgroundPermissionOptionLabel.toString() else "Tillåt alltid"
 
     /** Rörelseigenkänningen och bilens Bluetooth: det självstarten behöver utöver platsen. */
     fun sjalvstartBehorigheter(): Boolean =
@@ -349,6 +399,10 @@ class MainActivity : ComponentActivity() {
         // #772: ett nej i platsrutan räknas här; ett ja räknas i onResume, som följer efter rutan.
         if (Manifest.permission.ACCESS_FINE_LOCATION in perms && !hasPermissions())
             lifecycleScope.launch(Dispatchers.IO) { runCatching { Raknare.behorighet(this@MainActivity, nekad = true) } }
+        if (Manifest.permission.ACCESS_FINE_LOCATION in perms) {
+            getSharedPreferences("behorighet", 0).edit().putBoolean("plats_nekad", platsLage() == Plats.INGEN).apply()
+            behorighetLage.value++
+        }
         when (code) {
             1 -> if (hasPermissions()) onToggle()
                  else notice.value = if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED)
@@ -359,7 +413,8 @@ class MainActivity : ComponentActivity() {
             2 -> if (granted || hasAllAutostart()) onAutostartToggle()
                  else notice.value = "Autostart är av: den behöver plats, rörelseigenkänning, Bluetooth och notiser. Slå på dem i appens inställningar."
             3 -> if (granted) onAutostartToggle()
-                 else notice.value = "Autostart är av: välj \"Tillåt alltid\" under Plats i appens inställningar och slå på igen."
+                 else notice.value = "Vakten kan inte starta själv: platsen står inte på ${alltidEtikett()}. Tryck Öppna inställningar, " +
+                     "sedan Behörigheter och Plats, välj ${alltidEtikett()} och slå på vippan igen."
             10, 11, 12, 13 -> introSvarade(code)   // introduktionens rutor: skärmen läser läget och går vidare
         }
     }
@@ -368,13 +423,15 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         autostartOn.value = AutostartManager.isEnabled(this)
         behorighetLage.value++   // föraren kan ha ändrat en behörighet i systemets inställningar
+        laddaLaget()
+        Uppdatering.kolla(this)   // Google Plays uppdateringsfråga (DECISIONS #998)
         // #772: behörigheten som den ser ut nu (en gång per enhet och värde), och räknarens kö går iväg — appen är öppen, bilen står.
         // #787: kohorten låses först (en ny telefon har inga spår än), sedan notiserna som de ser ut nu.
         val notisPa = notificationsOk(); val notisFragat = askedNotifications
         lifecycleScope.launch(Dispatchers.IO) { runCatching {
             Prefs.raknareKohort(this@MainActivity)
             Raknare.behorighet(this@MainActivity); Raknare.notiser(this@MainActivity, notisPa, notisFragat); Raknare.flush(this@MainActivity) } }
-        if (hasPermissions()) {
+        if (hasPermissions() && !fotostudioNara) {
             val fused = LocationServices.getFusedLocationProviderClient(this)
             fused.lastLocation.addOnSuccessListener { l ->
                 if (l != null) lastLoc.value = l.longitude to l.latitude

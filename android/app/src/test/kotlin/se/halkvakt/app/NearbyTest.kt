@@ -56,4 +56,25 @@ class NearbyTest {
         assertEquals("9,9 km", Nearby.distText(9940.0))
         assertEquals("40 km", Nearby.distText(40000.0))
     }
+    /** DECISIONS #1000: kartans utsnitt på startsidan, samma regel som iPhone (#919). */
+    @Test fun mapRadiusFollowsTheNearestHazard() {
+        assertEquals(15_000.0, Nearby.kartradieM(null))          // inget inom sex mil
+        assertEquals(15_000.0, Nearby.kartradieM(70_000.0))
+        assertEquals(10_000.0, Nearby.kartradieM(1_200.0))       // minst en mil
+        assertEquals(15_000.0, Nearby.kartradieM(9_000.0))       // en och en halv gång, uppåt till nästa fem kilometer
+        assertEquals(50_000.0, Nearby.kartradieM(33_000.0))
+        assertEquals(60_000.0, Nearby.kartradieM(55_000.0))      // högst sex mil
+    }
+    @Test fun mapLeavesOutCamerasAndKeepsTheDriverInside() {
+        val faror = listOf(
+            PointHazard("cam", HazardKind.CAMERA, 13.01, 55.61),
+            PointHazard("w", HazardKind.WILDLIFE, 13.05, 55.65),
+            SegmentHazard("s", listOf(doubleArrayOf(13.1, 55.7), doubleArrayOf(13.2, 55.8), doubleArrayOf(13.3, 55.9))),
+            PointHazard("far", HazardKind.ACCIDENT, 18.0, 59.3))   // utanför sex mil
+        val b = Nearby.kartbild(faror, 13.0, 55.6)
+        assertEquals(1, b.halka.size); assertEquals(13.2, b.halka[0][0])   // mitt på sträckan
+        assertEquals(1, b.ovrigt.size); assertEquals(0, b.frysrisk.size)
+        assertTrue(b.syd < 55.6 && 55.6 < b.nord && b.vast < 13.0 && 13.0 < b.ost)
+        assertTrue(55.65 in b.syd..b.nord && 13.05 in b.vast..b.ost)       // den närmaste faran ligger i bild
+    }
 }
