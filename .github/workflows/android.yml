@@ -97,6 +97,10 @@ jobs:
             # 29/11: fliken Resor med en sparad körd resa och två sparade sökta resor (kroken fotostudio_resor 1, DECISIONS #985), utan att fråga Google. Listan sveps upp först: på emulatorns skärm låg Sökta resor under flikraden.
             # 28/11: fliken Resor i sitt vanliga läge (kroken fotostudio_resor): tom, och med två sparade resor utan någon som väntar på namn.
             for N in 0 1 2 3 4 5 6; do adb shell am start -S -W -n se.halkvakt.app/.MainActivity --ei fotostudio_intro $N; sleep 5; adb exec-out screencap -p > /tmp/shot-2$N-intro.png; done; md5sum /tmp/shot-2*-intro.png
+            adb shell pm grant se.halkvakt.app android.permission.ACCESS_FINE_LOCATION; adb shell am start -S -W -n se.halkvakt.app/.MainActivity --ez fotostudio_nara true; sleep 6; adb exec-out screencap -p > /tmp/shot-30-nara-dig-topp.png; SZ=$(adb shell wm size | tr -d '\r' | awk '{print $NF}'); W=${SZ%x*}; H=${SZ#*x}; adb shell input swipe $((W/2)) $((H*70/100)) $((W/2)) $((H*35/100)) 1500; sleep 2; adb exec-out screencap -p > /tmp/shot-31-nara-dig.png; adb shell input swipe $((W/2)) $((H*70/100)) $((W/2)) $((H*35/100)) 1500; sleep 2; adb exec-out screencap -p > /tmp/shot-32-nara-dig-listan.png
+            # 29/11: startsidan med en påhittad plats och påhittade faror (kroken fotostudio_nara), på den nollställda appen med platsen
+            # beviljad: rubriken med det närmaste överst (shot-30), efter ett svep listan Nära dig under knapparna (shot-31), och efter
+            # ett svep till hela listan (shot-32).
             # Kort #652 13/11: introduktionens sju steg på en nollställd app (pm clear tar bort platsen och allt lagrat, så det görs sist).
             # Kroken fotostudio_intro väljer steget; utan plats visas frågan före Androids ruta, och sista steget blir Nästan redo.
             # Kort #357 18/10, steg 3c: ett tryck på den sparade resans namn (W/3, 53 % — vänster om Ta bort; 47 % träffade luckan ovanför) öppnar

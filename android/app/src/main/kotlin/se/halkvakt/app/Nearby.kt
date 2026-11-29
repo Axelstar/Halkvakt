@@ -37,6 +37,46 @@ object Nearby {
             .take(n)
             .toList()
 
+    /** Det kartan på startsidan ritar (DECISIONS #1000): punkter som [lon, lat] och utsnittets kanter i grader. */
+    class Kartbild(val halka: List<DoubleArray>, val frysrisk: List<DoubleArray>, val ovrigt: List<DoubleArray>,
+                   val syd: Double, val vast: Double, val nord: Double, val ost: Double)
+
+    /** Hur långt kartan når från föraren, som på iPhone (DECISIONS #919): en och en halv gång så långt som den närmaste faran,
+     *  minst en mil och högst sex, i steg om fem kilometer. Utan en fara inom sex mil en och en halv mil. */
+    fun kartradieM(narmastM: Double?): Double {
+        if (narmastM == null || narmastM > MAX_M) return 15_000.0
+        return (Math.ceil(1.5 * narmastM / 5_000.0) * 5_000.0).coerceIn(10_000.0, MAX_M)
+    }
+
+    /** Kartans innehåll och utsnitt omkring [lon], [lat]. Samma urval som listan: inte kandidaten, inte småvägsrösten, inte
+     *  fartkamerorna, och frysrisken bara när den uppfyller röstens regel. Högst 60 märken av varje slag. Mitten flyttas en bit
+     *  mot landets mitt, så att Sverige fyller bilden (DECISIONS #981 punkt 2). */
+    fun kartbild(hazards: List<Hazard>, lon: Double, lat: Double): Kartbild {
+        val halka = ArrayList<DoubleArray>(); val frysrisk = ArrayList<DoubleArray>(); val ovrigt = ArrayList<DoubleArray>()
+        var narmast: Double? = null
+        for (h in hazards) {
+            if (h is KandidatHazard || h is SmavagHazard || h.kind == HazardKind.CAMERA) continue
+            if (h is PointHazard && h.kind == HazardKind.ICING_POINT && !h.meta.frysriskGaller()) continue
+            val d = distanceM(h, lon, lat)
+            if (d > MAX_M) continue
+            if (narmast == null || d < narmast) narmast = d
+            when (h) {
+                is SegmentHazard -> if (h.line.isNotEmpty() && halka.size < 60) halka.add(h.line[h.line.size / 2])
+                is PointHazard -> (if (h.kind == HazardKind.ICING_POINT) frysrisk else ovrigt).let { if (it.size < 60) it.add(doubleArrayOf(h.lon, h.lat)) }
+                else -> {}
+            }
+        }
+        val radie = kartradieM(narmast)
+        val mPerLon = 111_320.0 * Math.cos(Math.toRadians(lat))
+        val dLat = (62.5 - lat) * 111_320.0; val dLon = (16.5 - lon) * mPerLon
+        val langd = Math.max(1.0, Math.hypot(dLat, dLon))
+        val flytt = Math.min(0.4 * radie, langd)
+        val mittLat = lat + flytt * dLat / langd / 111_320.0; val mittLon = lon + flytt * dLon / langd / mPerLon
+        val halv = 1.15 * radie
+        return Kartbild(halka, frysrisk, ovrigt, mittLat - halv / 111_320.0, mittLon - halv / mPerLon,
+            mittLat + halv / 111_320.0, mittLon + halv / mPerLon)
+    }
+
     fun distanceM(h: Hazard, lon: Double, lat: Double): Double = when (h) {
         is PointHazard -> Geo.haversineM(lon, lat, h.lon, h.lat)
         is SegmentHazard -> h.line.minOf { Geo.haversineM(lon, lat, it[0], it[1]) }

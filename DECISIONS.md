@@ -20599,3 +20599,26 @@ punkten: *"This we need to fix of course"*. Claude läser Bengts eget förslag s
 **Inte prövat.** En nekad start går inte att framkalla i emulatorn. Talet läses i Statistik efter släppet.
 
 **Stomdokument:** SYS — räknarens värden; MAT — räknaren
+## #1000 (29/11 2026) Android: kartan och listan Nära dig på startsidan (följer DECISIONS #870, #919, #981, #991, #995; ändrar vad som går till Google)
+**Beslut.** Claude frågade Axel 29/11 om kartan, med vad den innebär: *på iPhone hämtar den Apples kartbilder omkring dig
+utan ett tryck; detsamma på Android betyder att Google får ditt område varje gång appen öppnas, vilket Androids regel inte
+tillåter i dag*. Axel: *"Yes of course we want the map"*.
+1. **Listan *Nära dig just nu*:** de tre närmaste farorna inom sex mil med avstånd, utan fartkamerorna, ur läget och platsen
+   som sidan redan har. Inget hämtas för listan.
+2. **Kartan:** Googles karta i mörkt läge, stilla, över det närmaste omkring föraren, med samma märken som resans karta: en gul
+   prick per halksträcka, en gul ring per frysrisk, en grå prick per olycka eller vilt och en vit prick för föraren. Utsnittet
+   följer iPhones regel (#919) och flyttas mot landets mitt (#981). Under kartan står *Kartan kommer från Google*.
+3. **När de visas:** platsen tillåten och känd, läget färskt, och vakten går inte (#991: kartan hämtade annars bilder längs
+   den körda vägen). Utan något nära står kartan ensam och högre.
+4. **Vad som lämnar telefonen ändras.** Kartbilderna hämtas från Google för utsnittet, utan att föraren trycker på något. Google
+   får veta ungefär var föraren är när startsidan öppnas. Kartans egen positionsvisning slås inte på, och Halkvakt får
+   ingenting. Raden i CLAUDE.md och `docs/PLAY-DATASAFETY.md` ändras här; *integritet.html* i kartrepot ändras före släppet.
+5. Kartladdningar i Googles Maps SDK för Android kostar inget (Googles prislista, läst 29/11), så ingen betalplan krävs.
+
+**Skillnader mot iPhone.** Utan plats visar iPhone hela landet med halkan; Android visar ingen karta då. Raderna och märkena
+går inte att trycka på (iPhones kort för en vald fara, #922, finns inte på Android). Detaljtexten står under radens rubrik.
+
+**Inte prövat.** Kartan har aldrig setts: testbyggets nyckel släpps inte in av Google, så emulatorns bild visar en tom
+kartyta. Första riktiga provet är ett Play-bygge på en telefon. Batteriet är inte mätt.
+
+**Stomdokument:** APP — startsidan på Android; SYS — vad som går till Google

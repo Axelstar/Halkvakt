@@ -388,6 +388,11 @@ telefonen. På telefonen står varningens text som bannerns rubrik. Ingen skärm
 Play visar Play sin egen ruta om att en uppdatering finns, när appen öppnas och vakten inte går. Säger föraren ja hämtas den i
 bakgrunden och sätts in nästa gång appen öppnas. Rutan är Googles, inte Halkvakts. Ingen skärmbild.
 
+**Från bygget efter 0.4.3 (86), på Android (DECISIONS #1000): kartan och Nära dig på startsidan.** Under knapparna står
+Googles karta över det närmaste omkring föraren (gul prick för halka, gul ring för frysrisk, grå prick för olycka och vilt, vit
+prick för föraren) med raden *Kartan kommer från Google*, och under den *Nära dig just nu* med de tre närmaste farorna och
+avståndet. De visas när platsen är tillåten, läget är färskt och vakten inte går. Utan något nära står kartan ensam.
+
 **Från 0.4.3 (85) (DECISIONS #991), på iPhone: rättningar efter granskningen.** Startsidan hämtar läget och platsen om när
 appen kommer fram. På ett läge äldre än 45 minuter står *Gammalt läge* i stället för *Live*, rubriken *Redo.* och raden *Läget
 kunde inte hämtas just nu. Halkvakt försöker igen.* Kartan *Nära dig* ritas inte medan vakten går. I läget där vakten startar

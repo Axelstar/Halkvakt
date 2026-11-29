@@ -53,6 +53,9 @@ Define success criteria. Loop until verified.
   And on Android from the build after 0.4.3 (86) (Axel 29/11 on Bengt's proposal, DECISIONS #998): when the app is opened and the
   guard is not running, Google Play's in-app update library asks Google Play whether a newer version exists — Google Play gets the
   device's metadata, the app's version and the list of installed modules, without the driver pressing anything. Never to Halkvakt.
+  And the start page on Android shows Google's map of the area around the driver from the same build (Axel 29/11, DECISIONS
+  #1000), as the iPhone start page shows Apple's: the map fetches map tiles from Google for the area shown without the driver
+  pressing anything, when the app is open, location is allowed and the guard is not running. Never to Halkvakt.
   One more exception since 20/11 (Axel and Bengt, DECISIONS #917, #918), on iPhone and ONLY in TestFlight builds until the words are
   changed everywhere: after the driver's yes on its own screen, `{id, app, kommun, erbj, token}` goes to `app-enhet` — a random id made in the
   app, the code of the municipality the phone was last in (worked out on the phone, `Kommunkarta`), the choice about offers, and, once the driver has allowed notifications,
