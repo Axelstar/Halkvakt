@@ -1699,69 +1699,6 @@ står här finns inte. Kortregeln ersätter möten: allt som bestäms blir ett k
   ⏭️ **B-GRINDEN UR ARKIVET 25/9 (DECISIONS #363, Bengts ja):** skuggkolumnen byggs inte — B spelas upp ur arkivet när A passerat,
   spärrad som grind NT. Inget behöver byggas i skuggmotorn före frosten. Låsankaret är första körning som läser ett B-utfall.
 
-- [ ] 🔨 ❄️ **#46 Rimfrosten — svartis utan nederbörd** (Bengts hål A, 4/9) — PÅGÅR:
-  📄 **TRÖSKELDOKUMENT SKRIVET 12/9** (`docs/TROSKLAR-RIMFROST.md`, **FASTSTÄLLT 12/9**, DECISIONS #117/#135).
-  Skälet: #89:s överlämning nedan pekade på "#46:s eget tröskeldokument" — som inte fanns. En
-  överlämning till ett dokument som inte finns är en tappad idé med kvitto (samma form som den
-  dinglande TROSKLAR-TYSTNADSFEL 11/9). **Formen avgjord före svepet:** rimfrosten blir en ANDRA
-  GREN i `icing_point`, inte en sjätte farotyp — en sjätte kind skulle röra varje vektor och hela
-  prioritetsstegen. Fyra grindar R-A…R-D, sex osatta parametrar med svep, och en givarvakt som är
-  **undantagen från all lättnad** (får skärpas, aldrig mjukas upp) med kortets egna tal som skäl:
-  53 av 58 kandidater från TRE stationer, 0 av 53 överlevde äkthetsvillkoret. R-A5 gör läxan till
-  ett krav: ingen station får stå för mer än 20 % av träffarna. **Billigaste vägen till underlag är
-  det FINSKA arkivet** — KASTEPISTE sedan 4/9, Lapplands septemberfrost ger äkta rimfrostnätter
-  veckor före Sverige, och den körningen kräver ingen svensk frost och ingen dom.
-  ✅ **FASTSTÄLLT 12/9 av Bengt** (DECISIONS #135). Svepet och kraven är låsta.
-  📥 **ÖVERLÄMNAT FRÅN #89 den 12/9** (TROSKLAR-OVERGANGAR §6, DECISIONS #109). Två saker ska in i
-  #46:s eget tröskeldokument. **(1) Dimma är en ÖVERGÅNGSORSAK, inte en interaktion:** dimma är luft
-  vid ~100 % RH, alltså daggpunkt ≈ lufttemperatur, så kondensationsvillkoret (yta ≤ daggpunkt) blir
-  uppfyllt så fort ytan är kallare än luften. Sikt < X m hör därför hemma som **konfidenshöjare för
-  kondensationsvillkoret** — ingen egen fara, ingen egen prioritet. **(2) PARTITIONEN mot efterhalkan:**
-  **#46 äger fallet när yta ≤ daggpunkt** (kondensation pågår), **#89 (a) när yta > daggpunkt men
-  regn inom N h** (kvarvarande regnvatten fryser i torr luft). Utan den gränsen dubbelräknar
-  tystnadsfelet samma miss.
-  ANALYSFAS (Bengt + Claude, terminalen 4/9). Fyndet: motorns fuktvillkor är enbart
-  nederbörd, men dewpoint_c ligger oanvänd i varje arkivrad sedan 24/8. Rimfrost
-  (klar natt, yta ≤ daggpunkt, ingen nederbörd) = höstens klassiska svartis — motorn
-  tiger. Analysen backtestar villkoret mot arkivet INNAN någon metodändring föreslås:
-  hur många stationstimmar skulle nya grenen fånga (marginaler 0/0,5/1 °C × yttröskel
-  0/1 °C), överlappar den befintlig fukt, och toppar den kl 03–07 (fysikens signatur —
-  gör den inte det är villkoret brus)? KÖRNING #1 (4/9, 6 min): fysikkontrollen FÄLLDE
-  resultatet — platt dygnsprofil, och topp-3-stationerna hade yta−dagg −28…−49° =
-  TRASIGA DAGGPUNKTSGIVARE (53/58 kandidater från 3 stationer). STORT BIFYND: frost-
-  grenen kräver GIVARVAKT innan den byggs, annars falsklarmsmaskin. v2 med äkthetsvillkor (RH ≥ 90
-  korsgivare + yta−dagg ≥ −5°) KÖRD (#2, 2m58s): 0 av 53 kandidater överlevde — ALLA
-  var givarfel (57 rader < −10°, stationerna Ollsta 2346, Storvik 2135, Bolhyttan 1713).
-  ANALYSFASENS DOM: (a) arkivet saknar ännu äkta rimfrostnätter — kvantifieringen görs
-  om vid höstens första riktiga frostnätter (knappen redo); (b) ETABLERAT: givarvakten
-  är obligatorisk del av varje framtida frostgren — utan den hade rimfrostvarningar
-  avfyrats på skrot från tre stationer; (c) felet är isolerat till daggpunkten —
-  offsetmodellen/grind A använder bara yttemp och är opåverkad. KANDIDAT (Bengts
-  kolumn): påtala de tre stationernas orimliga daggpunkter för Trafikverket (mejlutkast
-  levererat i chatten 4/9).
-  ANALYSFAS DEL 2 (beslutad 4/9, Bengt: "gör 1,2,3") — metodgenomgångens tre spår:
-  (1) ✅ FI-DAGGPUNKTEN IN I INGESTEN 4/9: KASTEPISTE fanns i källan men släpptes på
-  golvet (verifierat live: 505/528 stationer, ex. station 1001 = 7,5°). Lapplands
-  septemberfrost ger äkta rimfrostnätter VECKOR före Sverige — samma analys, finskt
-  arkiv. ✅ BEVISAT 4/9: körning #24 föll på 42703 (latest-tabellen saknade kolumnen —
-  rotationsläxan fångade det på minuter), sql/010 + automigrering i fi.ts, körning #25
-  GRÖN med loggraden "daggpunkt 505 st". Finska daggpunkter arkiveras från och med nu.
-  (2) HÖSTENS OMKÖRNING GÖRS UTFALLSDRIVEN, inte villkorsräknande: starta i FACIT
-  (väglagets frost-omklassningar en klar morgon + gryningsbilder ur kamerafacit) och
-  fråga bakåt om daggpunktsgrenen såg det 1–3 h innan där nederbördsgrenen var blind.
-  Missmätningens (#19) riktning; bevis per händelse i stället för timstatistik.
-  (3) NOTERADE, DRIVS EJ: historik bakåt är stängd väg (TRV live-only, SMHI saknar
-  vägyta — begränsning, inte slarv); fysisk mikrovalidering (frostplatta/termometer)
-  är trevlig men ger aldrig statistik.
-  🔑 Motoränring + vektor är ETT SENARE beslut på höstens siffror; rösten är Axels.
-  🔑 **Nyckel, sorterat 22/9 (kort #224):** äkta frostnätter — R-A vid full vaktstyrka; därefter Bengts och Axels beslut om grenen.
-  📏 **Tryckt 24/9 (Bengt: *"gör 5"*, DECISIONS #331):** R-A på det finska arkivet, 30 dygn (körning 35949100922): 39 244 rader, 419 stationer efter vakten — 0 episoder på 0 stationer, OAVGJORT (spärren 200 stationstimmar / 20 stationer); molnkontrollen R-A4 kan inte köras på Finland (SMHI:s moln når inte dit). Tryck om vid Lapplands första frost.
-  ⏭️ **B-GRINDEN UR ARKIVET 25/9 (DECISIONS #363, Bengts ja):** skuggkolumnen byggs inte — B spelas upp ur arkivet när A passerat,
-  spärrad som grind NT. Inget behöver byggas i skuggmotorn före frosten. Låsankaret är första körning som läser ett B-utfall.
-  **Verify** *(kortgenomgången 3/10, DECISIONS #451)*: domen enligt `docs/TROSKLAR-RIMFROST.md` (grindarna R-A–R-D med givarvakten) fälld och bokförd i DECISIONS; vid ett ja är rimfrosten en gren i `icing_point` bakom sin grind.
-  🥶 **FROSTEN 8/10 (DECISIONS #491):** R-A på svenska arkivet (37754423323): 163 episoder, 394 stationstimmar, 61 stationer — spärren passerad; R-A3 73 % kl 03–07 KLARAR, R-A5 6 % KLARAR, R-A4 klara mot mulna 4,73 × stödjer. Signalen är fysik; nästa är R-B:s uppspelning (#363). Den finska körningen trycktes inte.
-  🔨 **R-B:S UPPSPELNING BYGGD 10/10 (DECISIONS #510):** `scripts/grind-r-b.ts` och knappen `grind-r-b` — R-A:s villkor och episoder importerade, grenen fyrar vid första raden + U; R-B1 netto/tidsvinst, R-B2 falsklarm mot omklassningen, R-B3 per station och natt, R5 ur SMHI i efterhand; spärrad tills R-C1–C2 (15 frostdygn, 3 regioner) och Bengts dom. Kvar: domen efter en frostmånad (R-C1–C2), på Bengts ord.
-  ✅ **Spärrad körning 10/10 (grind-r-b 38031364665, 30 dygn, Bengts ja):** samma facitsida (23 tillfällen, 14 stationer, 3 nätter, 2 regioner); 502 800 rader genom den femdelade vakten, R-C3 täckning 51,1 % av hinkarna med daggpunkt; R-C1/R-C2 14/15 frostdygn, 2/3 regioner — inte giltigt än; grenens episoder per kombination 39–266 (R-A:s räkningar), inget utfall läst.
 
 - [ ] 🌨️ **#45 Nederbördstypen — regn, snö eller slask?** (Bengts fråga 3/9: "hur mäter
   vi snö, snöslask etc som är lika riskabla?") 🔒 LÅST BAKOM RADARDOMEN 14/9.
@@ -1901,6 +1838,69 @@ står här finns inte. Kortregeln ersätter möten: allt som bestäms blir ett k
 ---
 
 ## 🟢 KLART (senaste vinsterna)
+- [x] ✅ ❄️ **#46 Rimfrosten — svartis utan nederbörd** (Bengts hål A, 4/9) — **STÄNGT 29/11 — Verify uppfylld: domen fälld och bokförd, R-B faller för stationernas gren (DECISIONS #993, Bengt: *"Ja, fäll domen"*); R-B1 klarar och R-B2 faller i alla tolv kombinationer (#794). Grenen byggs inte; kandidatens daggpunktsväg döms för sig 10/12 (#793).** Tidigare PÅGÅR:
+  📄 **TRÖSKELDOKUMENT SKRIVET 12/9** (`docs/TROSKLAR-RIMFROST.md`, **FASTSTÄLLT 12/9**, DECISIONS #117/#135).
+  Skälet: #89:s överlämning nedan pekade på "#46:s eget tröskeldokument" — som inte fanns. En
+  överlämning till ett dokument som inte finns är en tappad idé med kvitto (samma form som den
+  dinglande TROSKLAR-TYSTNADSFEL 11/9). **Formen avgjord före svepet:** rimfrosten blir en ANDRA
+  GREN i `icing_point`, inte en sjätte farotyp — en sjätte kind skulle röra varje vektor och hela
+  prioritetsstegen. Fyra grindar R-A…R-D, sex osatta parametrar med svep, och en givarvakt som är
+  **undantagen från all lättnad** (får skärpas, aldrig mjukas upp) med kortets egna tal som skäl:
+  53 av 58 kandidater från TRE stationer, 0 av 53 överlevde äkthetsvillkoret. R-A5 gör läxan till
+  ett krav: ingen station får stå för mer än 20 % av träffarna. **Billigaste vägen till underlag är
+  det FINSKA arkivet** — KASTEPISTE sedan 4/9, Lapplands septemberfrost ger äkta rimfrostnätter
+  veckor före Sverige, och den körningen kräver ingen svensk frost och ingen dom.
+  ✅ **FASTSTÄLLT 12/9 av Bengt** (DECISIONS #135). Svepet och kraven är låsta.
+  📥 **ÖVERLÄMNAT FRÅN #89 den 12/9** (TROSKLAR-OVERGANGAR §6, DECISIONS #109). Två saker ska in i
+  #46:s eget tröskeldokument. **(1) Dimma är en ÖVERGÅNGSORSAK, inte en interaktion:** dimma är luft
+  vid ~100 % RH, alltså daggpunkt ≈ lufttemperatur, så kondensationsvillkoret (yta ≤ daggpunkt) blir
+  uppfyllt så fort ytan är kallare än luften. Sikt < X m hör därför hemma som **konfidenshöjare för
+  kondensationsvillkoret** — ingen egen fara, ingen egen prioritet. **(2) PARTITIONEN mot efterhalkan:**
+  **#46 äger fallet när yta ≤ daggpunkt** (kondensation pågår), **#89 (a) när yta > daggpunkt men
+  regn inom N h** (kvarvarande regnvatten fryser i torr luft). Utan den gränsen dubbelräknar
+  tystnadsfelet samma miss.
+  ANALYSFAS (Bengt + Claude, terminalen 4/9). Fyndet: motorns fuktvillkor är enbart
+  nederbörd, men dewpoint_c ligger oanvänd i varje arkivrad sedan 24/8. Rimfrost
+  (klar natt, yta ≤ daggpunkt, ingen nederbörd) = höstens klassiska svartis — motorn
+  tiger. Analysen backtestar villkoret mot arkivet INNAN någon metodändring föreslås:
+  hur många stationstimmar skulle nya grenen fånga (marginaler 0/0,5/1 °C × yttröskel
+  0/1 °C), överlappar den befintlig fukt, och toppar den kl 03–07 (fysikens signatur —
+  gör den inte det är villkoret brus)? KÖRNING #1 (4/9, 6 min): fysikkontrollen FÄLLDE
+  resultatet — platt dygnsprofil, och topp-3-stationerna hade yta−dagg −28…−49° =
+  TRASIGA DAGGPUNKTSGIVARE (53/58 kandidater från 3 stationer). STORT BIFYND: frost-
+  grenen kräver GIVARVAKT innan den byggs, annars falsklarmsmaskin. v2 med äkthetsvillkor (RH ≥ 90
+  korsgivare + yta−dagg ≥ −5°) KÖRD (#2, 2m58s): 0 av 53 kandidater överlevde — ALLA
+  var givarfel (57 rader < −10°, stationerna Ollsta 2346, Storvik 2135, Bolhyttan 1713).
+  ANALYSFASENS DOM: (a) arkivet saknar ännu äkta rimfrostnätter — kvantifieringen görs
+  om vid höstens första riktiga frostnätter (knappen redo); (b) ETABLERAT: givarvakten
+  är obligatorisk del av varje framtida frostgren — utan den hade rimfrostvarningar
+  avfyrats på skrot från tre stationer; (c) felet är isolerat till daggpunkten —
+  offsetmodellen/grind A använder bara yttemp och är opåverkad. KANDIDAT (Bengts
+  kolumn): påtala de tre stationernas orimliga daggpunkter för Trafikverket (mejlutkast
+  levererat i chatten 4/9).
+  ANALYSFAS DEL 2 (beslutad 4/9, Bengt: "gör 1,2,3") — metodgenomgångens tre spår:
+  (1) ✅ FI-DAGGPUNKTEN IN I INGESTEN 4/9: KASTEPISTE fanns i källan men släpptes på
+  golvet (verifierat live: 505/528 stationer, ex. station 1001 = 7,5°). Lapplands
+  septemberfrost ger äkta rimfrostnätter VECKOR före Sverige — samma analys, finskt
+  arkiv. ✅ BEVISAT 4/9: körning #24 föll på 42703 (latest-tabellen saknade kolumnen —
+  rotationsläxan fångade det på minuter), sql/010 + automigrering i fi.ts, körning #25
+  GRÖN med loggraden "daggpunkt 505 st". Finska daggpunkter arkiveras från och med nu.
+  (2) HÖSTENS OMKÖRNING GÖRS UTFALLSDRIVEN, inte villkorsräknande: starta i FACIT
+  (väglagets frost-omklassningar en klar morgon + gryningsbilder ur kamerafacit) och
+  fråga bakåt om daggpunktsgrenen såg det 1–3 h innan där nederbördsgrenen var blind.
+  Missmätningens (#19) riktning; bevis per händelse i stället för timstatistik.
+  (3) NOTERADE, DRIVS EJ: historik bakåt är stängd väg (TRV live-only, SMHI saknar
+  vägyta — begränsning, inte slarv); fysisk mikrovalidering (frostplatta/termometer)
+  är trevlig men ger aldrig statistik.
+  🔑 Motoränring + vektor är ETT SENARE beslut på höstens siffror; rösten är Axels.
+  🔑 **Nyckel, sorterat 22/9 (kort #224):** äkta frostnätter — R-A vid full vaktstyrka; därefter Bengts och Axels beslut om grenen.
+  📏 **Tryckt 24/9 (Bengt: *"gör 5"*, DECISIONS #331):** R-A på det finska arkivet, 30 dygn (körning 35949100922): 39 244 rader, 419 stationer efter vakten — 0 episoder på 0 stationer, OAVGJORT (spärren 200 stationstimmar / 20 stationer); molnkontrollen R-A4 kan inte köras på Finland (SMHI:s moln når inte dit). Tryck om vid Lapplands första frost.
+  ⏭️ **B-GRINDEN UR ARKIVET 25/9 (DECISIONS #363, Bengts ja):** skuggkolumnen byggs inte — B spelas upp ur arkivet när A passerat,
+  spärrad som grind NT. Inget behöver byggas i skuggmotorn före frosten. Låsankaret är första körning som läser ett B-utfall.
+  **Verify** *(kortgenomgången 3/10, DECISIONS #451)*: domen enligt `docs/TROSKLAR-RIMFROST.md` (grindarna R-A–R-D med givarvakten) fälld och bokförd i DECISIONS; vid ett ja är rimfrosten en gren i `icing_point` bakom sin grind.
+  🥶 **FROSTEN 8/10 (DECISIONS #491):** R-A på svenska arkivet (37754423323): 163 episoder, 394 stationstimmar, 61 stationer — spärren passerad; R-A3 73 % kl 03–07 KLARAR, R-A5 6 % KLARAR, R-A4 klara mot mulna 4,73 × stödjer. Signalen är fysik; nästa är R-B:s uppspelning (#363). Den finska körningen trycktes inte.
+  🔨 **R-B:S UPPSPELNING BYGGD 10/10 (DECISIONS #510):** `scripts/grind-r-b.ts` och knappen `grind-r-b` — R-A:s villkor och episoder importerade, grenen fyrar vid första raden + U; R-B1 netto/tidsvinst, R-B2 falsklarm mot omklassningen, R-B3 per station och natt, R5 ur SMHI i efterhand; spärrad tills R-C1–C2 (15 frostdygn, 3 regioner) och Bengts dom. Kvar: domen efter en frostmånad (R-C1–C2), på Bengts ord.
+  ✅ **Spärrad körning 10/10 (grind-r-b 38031364665, 30 dygn, Bengts ja):** samma facitsida (23 tillfällen, 14 stationer, 3 nätter, 2 regioner); 502 800 rader genom den femdelade vakten, R-C3 täckning 51,1 % av hinkarna med daggpunkt; R-C1/R-C2 14/15 frostdygn, 2/3 regioner — inte giltigt än; grenens episoder per kombination 39–266 (R-A:s räkningar), inget utfall läst.
 - [x] ✅ 🛣️ **#678 VÄGNUMREN VID SMÅVÄGARNAS OCH STORSTÄDERNAS PUNKTER (STÄNGT 25/11 — Verify uppfylld: flödet klart grönt (45558146620) och utfallen lästa med DB-knappen (45601376468); BESTÄLLT 24/11 — Bengt: *"då vill jag att du hämtar vägnummer på alla huvudvägar och småvägar"*; DECISIONS #962; körlistan C12; nyckel: Bengts ord på sammanslagningen, `sql/144` med DB-knappen och första körningen av flödet `vagnummer-punkter`)**: väglagssträckorna bär redan vägnumret (`road_conditions.road_number`), och kandidaten får sitt ur sträckan (#739). Småvägsröstens vägar och storstädernas punkter har inget. `ingest/vagnummer-punkter.ts` frågar NVDB Vägnummer i Trafikverkets öppna API vid upp till tre punkter per småvägsväg och vid varje storstadspunkt, och skriver `vagnummer_punkt` (`sql/144`). Rösten och appen rörs inte: att säga numret är kort #661 och kräver Axels ord. *Verify:* `sql/144` migrerad, flödet kört grönt, och utfallen lästa med DB-knappen (andel *nummer*, *onumrerad*, *oenig*, *fel*) och bokförda. ✅ 25/11: `sql/144` migrerad 24/11 (45475457225); flödet `vagnummer-punkter` klart grönt 25/11 11.06 UTC (45558146620), varje väg och punkt besvarad; utfallen lästa med DB-knappen (45601376468). Talen står inte här: punkterna är kuvösens (DECISIONS #768).
 - [x] ✅ 🧮 **#375 SKUGGVARVEN FALLER PÅ DATORKRAFTEN IGEN — 546 WORKER_RESOURCE_LIMIT SEDAN 1/11 (STÄNGT 23/11 — Verify uppfylld: ingest-lives tidsgränser förklarade och bokförda, DECISIONS #953 (DB-knappen 45109098883); NYTT 4/11 — Claude, under kontrollen av kartlarmet 11:07 UTC; Bengt: *"Ja, lägg kortet"*)**: kort #244 stängdes 28/9 med noll 546 (DECISIONS #389). `public.anrop` (sql/051) bär nu, per dygn UTC: försprånget (`halkvakt-skuggmotor-forsprang`, :12/:42, elva anrop per varv enligt sql/066) 1 · 4 · 2 · 16 · 99 · 141 för 29/10–3/11 och 55 för 4/11 till 11.45, och 0 för 27–28/10; huvudvarvet (`halkvakt-skuggmotor`) 3 · 18 · 20 för 1/11–3/11 och 4 för 4/11. 141 är omkring 27 % av försprångets anrop 3/11. Ingen vakt räknar 546. Orsaken är okänd: ökningen började före kandidatens fulla körning 3/11 (DECISIONS #783) och passar inte med att skuggmotorn läser lägesfilen ur hinken sedan 30/10 (DECISIONS #752), eftersom 31/10 bar 2. Prövas först: vilka rutter och minuter som faller (svaret i `anrop` bär bara koden), och om shadow_log saknar rader för de varven. Med i samma kort: `halkvakt-ingest-live` når pg_nets tidsgräns på 20 s 69–206 gånger per dygn sedan minst 30/10 (111 för 4/11 till 11.45), fast vakthunden visar avvikelserna och väglaget 0 min gamla, så funktionen blir klar efter att pg_net gett upp; det står inte bokfört. Läst med SELECT i SQL-redigeraren 4/11 11.45 UTC (`public.anrop`, inga svarskroppar utöver koden). **Verify:** ingest-lives tidsgränser förklarade och bokförda, eller borta. *(Första halvan, tre dygn i följd utan 546 med orsaken i DECISIONS, uppfylld 9/11: DECISIONS #824.)* *Kvar:* rättelsen är byggd 4/11 (DECISIONS #790, grenen `claude/skuggmotor-rutan`): motorn hoppar över en hal sträcka vars ruta ligger längre bort än försprånget, och utfallet är byte för byte lika i fyra lägesfiler, medan dyraste anropet gick från 11,0 till 1,7 s. Deployad 4/11 15:17–15:19 UTC ur main 153d9448 (skuggmotor, favoritprov, favoriter): första försprångsvarvet efter skrev 30 av 30 rader, mot 11–27 tidigare samma dag, och 15:17–15:47 kom inget 546. Kvar: tre dygn utan 546, läses 7/11 (fristen `skuggmotor-546-2026-11-07`); tidsgränserna är inte utredda.
   ↪ **9/11 (Bengt: *"Ja, alla"*, DECISIONS #824): 546 borta, tidsgränserna kvar och fler.** Läst med SELECT i SQL-redigeraren 9/11 omkring 02.40 UTC: inga 546 och inga andra sparade fel från skuggmotorns två jobb i `public.anrop` 4/11 15:17 – 9/11 02:37 UTC (4,5 dygn), och 214 av 214 försprångsvarv med 30 rader i `forsprang_log`; samma filter fångar 243 + 25 fel 546 3/11 – 4/11 15:17. ingest-lives tidsgränser per dygn UTC: 154 · 158 · 118 · 180 · 206 · 199 · 181 för 30/10–5/11 och 246 · 256 · 243 för 6–8/11. Talet 69 ovan går inte att återfinna. Kvar: tidsgränserna, och om ökningen 6/11 hänger ihop med storstäderna.

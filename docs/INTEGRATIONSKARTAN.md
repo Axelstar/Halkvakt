@@ -257,7 +257,7 @@ bredvid som kontroll och reserv (§6). Förväntan är skriven före vintern: 5,
 - [Vägdatalagret (NVDB)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-k-vagdata): delvis, 93 % · kvar: Kuvösens inläsning till kuvos_ra.vagdata (kort #303)
 - [Lägesfilens fält för skuggdelarna](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-l-falten): klar
 - [L3 trenden](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-trenden): delvis, 44 % · kvar: T-B vilar till 2027/28 (#675); trendens värden prövas inom efterhalkan
-- [Rimfrosten](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-rimfrost): väntar, 44 % · En frostmånad för R-B; uppspelningen ur arkivet är byggd (#510), domen läses 9/11 (frist r-b-dom).
+- [Rimfrosten](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-rimfrost): väntar, 90 % · Kandidatens daggpunktsväg döms 10/12 (#793, frist daggpunktsvag-dom-2026-12-10); stationernas gren föll i R-B 29/11 (#993).
 - [Nederbördstypen (snö, slask)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-nederbord): väntar, 44 % · Domen tidigast 1/3 2027 när vintern gett ≥100 snö- och ≥40 slaskepisoder (NT-D).
 - [Kallplatserna](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-kallplatser): stängd · Kortet #91 stängt 25/9; vårlistans Ä6 struken 22/10 (#675): idén lever i kandidatens terrängsärdrag och kort #321
 

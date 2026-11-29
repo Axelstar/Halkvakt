@@ -20448,3 +20448,27 @@ på Bengts ord, och 29/11 (Bengt: *"Ja, gör så"*) byggdes den om på dagens ma
 samma nummer i sina hänvisningar. Koden, tabellerna och spärren är som 20/11.
 
 **Stomdokument:** MAT 5 — driftkontrollen av småvägsrösten med radarn vid stationerna, SYS 2 — radarn kring stationerna och dygnsfilen i dygnsrapporten
+
+## #993 (29/11 2026) Rimfrostens R-B: domen fälld, grinden faller för stationernas gren (kort #46, ärende #1384)
+
+**Beslut** (Bengt 29/11: *"Ja, fäll domen"*, på Claudes råd att fälla domen nu i stället för att vänta till fristen 10/12). Domslutet gäller
+tabellen som lästes i domläget 5/11 och bokfördes i DECISIONS #794 (grind-r-b 42015152610, 30 dygn 6/10–5/11, giltigt fönster):
+- **R-B1 klarar** i alla tolv kombinationer av R1, R2 och R3: 8,2–10,6 % mot golvet 5 %.
+- **R-B2 faller** i alla tolv: 93,7–96,5 % av grenens episoder följs inte av en omklassning till halka, mot taket 25 %.
+- **TROSKLAR-RIMFROST §4 kräver båda.** R-B faller därför för stationernas gren.
+
+**Följden.**
+- Ingen röst, ingen motorkod och inga vektorer för stationernas rimfrostgren i `icing_point`. Daggpunkten publiceras inte i
+  lägesfilen för grenens skull. Appen ändras inte, eftersom grenen aldrig talat.
+- R1–R6 står låsta som de lästes (§9). En ny prövning av grenen kräver ett nytt tröskeldokument på data som ingen har läst.
+- **Kandidatens daggpunktsväg (#793) döms för sig,** med egen marginal och eget fönster 6/11–5/12, som #793 bestämde. Fristen
+  `r-b-dom` ersätts av `daggpunktsvag-dom-2026-12-10`, som bara gäller den.
+- Kort #46 stängs: dess Verify, domen fälld och bokförd, är uppfylld. Ärende #1384 stängs.
+
+**Varför nu och inte 10/12.** Bengt väntade 5/11 för att se var daggpunktsvägen tar oss. Men daggpunktsvägen kan inte ändra R-B:s tal:
+låset gäller bara stationernas gren, och vägen har egen prövning (#793 punkt 1 och 2). Att pröva om R-B2:s facit nu, omklassningen,
+som kan missa rimfrost (E18 vid Grums 5/11 stod som *Torrt*), vore en lättnad efter sett utfall och är spärrat av regel L (#564).
+
+**Alternativ.** Att vänta till 10/12 som planerat: samma dom, med ärendet öppet tre veckor till.
+
+**Stomdokument:** MAT rimfrostens grind R-B fälld och kandidatens daggpunktsväg kvar; BED §4.2 domslutet fällt

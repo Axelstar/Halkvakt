@@ -57,7 +57,7 @@ STATUS. Det som inte nämns står som i läget 20/10 nedan och i besluten därem
   - varningssidan (#775);
   - sanna datum i sitemapen (#785);
   - startsidans tal i HTML (#807).
-- **Rimfrostens R-B:** R-B1 klarar och R-B2 faller (#794). Domslutet väntar på Bengt, med fristen 10/12.
+- **Rimfrostens R-B:** ~~R-B1 klarar och R-B2 faller (#794). Domslutet väntar på Bengt, med fristen 10/12.~~ ✅ Domen fälld 29/11 (#993, Bengt: *"Ja, fäll domen"*): R-B faller för stationernas gren. Kandidatens daggpunktsväg döms för sig 10/12 (#793).
 - **Databasen:** driftstörningen 3/11 (#783) och den fasta sökvägen (#784). PostGIS ligger i `extensions` sedan 6/11, flyttad av Supabases support på Axels ja (#835), och grindarnas tillfälliga databas följer sedan 11/11 (#832); grindarna föll 8–11/11 på flytten.
 - **Källorna, Actions:** Trafikverkets kedja slutar sedan 11/11 i Telias rot, som `ingest` nu litar på (#831); `ingest` stod still 10.11–14.11 UTC 11/11.
 - **Säsongsfacit** (#818): en redovisning och ingen grind, fastställd 7/11; dygnsräkningen (`sql/099`) är i drift och räknade 1/11–6/11 i efterhand.
@@ -1009,7 +1009,7 @@ bevisbart säker (vid 0 km/h går det inte att nå faran) och är rimligen stör
 - [L2 tillståndet (skattaren S1–S3)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-tillstand): delvis, 100 % · kvar: Skattarens träffsäkerhet mot operatörens klasser, dömbar först med vinterfacit
 - [Efterhalkan som märkt beta](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-efterhalkan): väntar, 81 % · App Review med 0.3.13 (32) (DECISIONS #643), som bär S3 liksom alla byggen sedan (24) (Bengt godkände S3 i Axels ställe, #525, #526); publikt med (32) eller Kompisarna först är Bengts och Axels beslut; sedan betan i november (#186) och domen KB-B i januari.
 - [L3 trenden](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-trenden): delvis, 44 % · kvar: T-B vilar till 2027/28 (#675); trendens värden prövas inom efterhalkan
-- [Rimfrosten](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-rimfrost): väntar, 44 % · En frostmånad för R-B; uppspelningen ur arkivet är byggd (#510), domen läses 9/11 (frist r-b-dom).
+- [Rimfrosten](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-rimfrost): väntar, 90 % · Kandidatens daggpunktsväg döms 10/12 (#793, frist daggpunktsvag-dom-2026-12-10); stationernas gren föll i R-B 29/11 (#993).
 - [Vattenplaningen](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-vattenplaning): stängd
 - [L4 räckvidden: segmentprognosen](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-segmentprognos): väntar, 75 % · Domen i mars 2027 (grind A–C) på kandidaten NIVÅ 2+BLANDNING som ny fråga, RÅ kontroll och reserv (#547), val d på kort #270 struket 21/10, domslut (b) döms per band (#655).
 - [L5 allvar som försprång](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-forsprang): delvis, 56 % · kvar: FS-A: nivå 2-fall i vinter (kod 3–4, eller yta ≤ 0 °C med väta ≥ 3); kod 3 och 4 finns i arkivet sedan 20–21/10 (kodgrinden 39617620449: 75 och 5 rader), andelen döms i mars

@@ -268,17 +268,17 @@
       <li><span aria-hidden="true">✓</span> <b>Radarns tal R i förregistreringen (§10 a)</b> <span style="color: var(--dampad, #4A5763)">klart · Läst 26/10 ur tre veckokurvor med scripts/radarns-tal.ts: alla tre över 50 % i bandet 0,1–0,5, så R = 0,1 mm/h (STATUS 26/10; DECISIONS #568, #725). Regeln i drift med sql/069_radarns_tal.sql, migrerad 26/10, och förregistreringen signerad (DECISIONS #726). Bokfört i kartan 20/11 (Bengts fråga)</span></li>
     </ul>
   </details>
-  <details><summary style="cursor: pointer"><span aria-hidden="true" style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #3D7CC9; margin-right: 6px"></span><a href="https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-rimfrost">Rimfrosten</a> <span style="color: var(--dampad, #4A5763)">väntar, 44 % · En frostmånad för R-B; uppspelningen ur arkivet är byggd (#510), domen läses 9/11 (frist r-b-dom).</span></summary>
+  <details><summary style="cursor: pointer"><span aria-hidden="true" style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #3D7CC9; margin-right: 6px"></span><a href="https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-rimfrost">Rimfrosten</a> <span style="color: var(--dampad, #4A5763)">väntar, 90 % · Kandidatens daggpunktsväg döms 10/12 (#793, frist daggpunktsvag-dom-2026-12-10); stationernas gren föll i R-B 29/11 (#993).</span></summary>
     <ul style="margin: 4px 0 8px; padding-left: 1.6em; display: grid; gap: 2px; font-size: 13px; list-style: none">
       <li><span aria-hidden="true">✓</span> <b>Tröskeldokument</b> <span style="color: var(--dampad, #4A5763)">klart · docs/TROSKLAR-RIMFROST.md:3–4 FASTSTÄLLT 12/9 (DECISIONS #117, #135); B ur arkivet (#363)</span></li>
       <li><span aria-hidden="true">✓</span> <b>Data i arkivet</b> <span style="color: var(--dampad, #4A5763)">klart · dewpoint_c (sql/001_init.sql:49), fuktighet och sikt skrivs av ingest-live/skriv.ts:138–142; finska KASTEPISTE (sql/010)</span></li>
-      <li><span aria-hidden="true">○</span> <b>Publicerat i lägesfilen</b> <span style="color: var(--dampad, #4A5763)">saknas · weather[] bär ingen daggpunkt (snapshot-core.ts:447–456)</span></li>
+      <li><span aria-hidden="true">–</span> <b>Publicerat i lägesfilen</b> <span style="color: var(--dampad, #4A5763)">gäller inte · Gäller inte: stationernas gren föll i R-B 29/11 (#993), så daggpunkten publiceras inte för den</span></li>
       <li><span aria-hidden="true">✓</span> <b>Uppspelningen för R-B byggd</b> <span style="color: var(--dampad, #4A5763)">klart · DECISIONS #510: scripts/grind-r-b.ts och knappen grind-r-b, R-A:s villkor importerat; spärrad tills R-C1–C2; självtester i ci. Verify-steget gjort: Spärrad körning 38031364665 10/10: 23 bekräftade halktillfällen vid 14 stationer, R-C 14/15 frostdygn i 2/3 regioner, täckning 51,1 %</span></li>
       <li><span aria-hidden="true">◐</span> <b>Mätt i skuggan</b> <span style="color: var(--dampad, #4A5763)">pågår · R-A: scripts/grind-r-a.ts + grind-r-a.yml, svensk körning trycks av vakthund/index.ts:84; R-B-uppspelningen byggd 10/10 och spärrad tills R-C1–C2 (#510), domen läses 9/11 (frist r-b-dom); räckvidden som en fara spelas sedan 22/11 som tyst skugga i skuggmotorn (#949, #950; 9b92c53, sql/140, skuggmotorn driftsatt 44994166147, 3 av 3 svenska rader bär rackvidd 07.02 UTC), utvärdering 29/11 (frist)</span></li>
-      <li><span aria-hidden="true">◐</span> <b>Dom</b> <span style="color: var(--dampad, #4A5763)">pågår · R-A på svenska arkivet 8/10 (37754423323, DECISIONS #491): 163 episoder, 394 stationstimmar, 61 stationer; R-A3 73 % och R-A5 6 % klarar, R-A4 4,73 × stödjer — signalen är fysik; finska körningen inte omtryckt; land=se trycks vid frost (#338); R-B:s uppspelning nästa, dom efter en frostmånad (#510)</span></li>
-      <li><span aria-hidden="true">○</span> <b>Villkoret i motorn</b> <span style="color: var(--dampad, #4A5763)">saknas · engine.ts:273–286 har ingen daggpunktsgren; TROSKLAR-RIMFROST.md:5 'Ingen kod ännu'</span></li>
-      <li><span aria-hidden="true">○</span> <b>Testfall i tre språk</b> <span style="color: var(--dampad, #4A5763)">saknas · Ingen vektor för grenen; sex isvektorer berörs</span></li>
-      <li><span aria-hidden="true">○</span> <b>I appen</b> <span style="color: var(--dampad, #4A5763)">saknas · Ingen ändring i texts.ts; rösten är Axels efter R-B</span></li>
+      <li><span aria-hidden="true">✓</span> <b>Dom</b> <span style="color: var(--dampad, #4A5763)">klart · R-A på svenska arkivet 8/10 (37754423323, DECISIONS #491): 163 episoder, 394 stationstimmar, 61 stationer; R-A3 73 % och R-A5 6 % klarar, R-A4 4,73 × stödjer — signalen är fysik (#491). R-B läst i domläget 5/11 (42015152610, #794): R-B1 klarar och R-B2 faller i alla tolv kombinationer; domen fälld 29/11, R-B faller för stationernas gren (#993)</span></li>
+      <li><span aria-hidden="true">–</span> <b>Villkoret i motorn</b> <span style="color: var(--dampad, #4A5763)">gäller inte · Gäller inte: R-B föll 29/11 (#993), så grenen byggs inte i icing_point</span></li>
+      <li><span aria-hidden="true">–</span> <b>Testfall i tre språk</b> <span style="color: var(--dampad, #4A5763)">gäller inte · Gäller inte: ingen gren, inga vektorer (#993)</span></li>
+      <li><span aria-hidden="true">–</span> <b>I appen</b> <span style="color: var(--dampad, #4A5763)">gäller inte · Gäller inte: stationernas gren talar aldrig (#993)</span></li>
     </ul>
   </details>
   <details><summary style="cursor: pointer"><span aria-hidden="true" style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #3D7CC9; margin-right: 6px"></span><a href="https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-nederbord">Nederbördstypen (snö, slask)</a> <span style="color: var(--dampad, #4A5763)">väntar, 44 % · Domen tidigast 1/3 2027 när vintern gett ≥100 snö- och ≥40 slaskepisoder (NT-D).</span></summary>
@@ -1793,13 +1793,12 @@
 
 <!-- ÖPPNA KORT: genereras av scripts/kortkartan.ts ur TAVLA.md och docs/kortkartan.json, ändra inte för hand -->
   <h2 id="oppna-kort">Öppna kort</h2>
-  <p class="litet">Korten på tavlan som rör den här sidan, ordnade efter sidans avsnitt: 27 kort. Ägaren står efter strecket. Listan skrivs av <span class="mono">scripts/kortkartan.ts</span> ur <span class="mono">TAVLA.md</span> och <span class="mono">docs/kortkartan.json</span>.</p>
+  <p class="litet">Korten på tavlan som rör den här sidan, ordnade efter sidans avsnitt: 26 kort. Ägaren står efter strecket. Listan skrivs av <span class="mono">scripts/kortkartan.ts</span> ur <span class="mono">TAVLA.md</span> och <span class="mono">docs/kortkartan.json</span>.</p>
   <h3><a href="#avsnitt-2">2. Delområdena</a></h3>
   <ul>
     <li>#676 💧 #676 FUKTREGELN FÖR A2 — BESLUT OM RÄCKVIDDEN OCH DAGGPUNKTEN, OCH OBEROENDE FACIT I OLYCKSFACIT (BESTÄLLT … <span class="litet">· Bengt</span></li>
     <li>#276 OLJA PÅ VÄGEN — HALKA SOM RÖSTEN INTE SÄGER <span class="litet">· Claude, låst</span></li>
     <li>#90 VIND OCH SIKT — AXELS JA GIVET 12/9, TRÖSKELDOKUMENT SKRIVET <span class="litet">· Claude, låst</span></li>
-    <li>#46 Rimfrosten — svartis utan nederbörd <span class="litet">· Claude, låst</span></li>
     <li>#45 Nederbördstypen — regn, snö eller slask? <span class="litet">· Claude, låst</span></li>
   </ul>
   <h3><a href="#avsnitt-3">3. Motorn i drift och facitkällorna</a></h3>
