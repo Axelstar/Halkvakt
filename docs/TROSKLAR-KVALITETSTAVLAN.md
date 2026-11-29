@@ -179,7 +179,7 @@ Bengt 27/11 (husregeln): innan en mätning slås på framåt prövas om svaret g
 
 - **Samma kod bakåt och framåt:** `scripts/kvalitetstavlan.ts` räknar ett eller flera dygn och skriver bara aggregat per dygn, lager och
   källa till tabellen `kvalitet_dag` (RLS på, inga rättigheter för `anon` och `authenticated`). Flödet `kvalitetstavlan.yml` räknar
-  gårdagen varje dygn efter säsongsfacit, och bakåt på knapp. Repot är publikt, så flödet skriver bara klart eller fel i loggen.
+  de två senaste dygnen varje dygn efter säsongsfacit (GitHub har startat schemat timmar sent, och ett dygn ska inte hoppas över), och bakåt på knapp. Repot är publikt, så flödet skriver bara klart eller fel i loggen.
 - **Redovisningen** står i adminsidan (admin.halkvakt.se) i en egen flik, med färgerna i §8 och raderna i §9 (Bengt 27/11).
 
 ## 12. Signaturer
