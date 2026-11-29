@@ -40,8 +40,8 @@ const HANDELSER: Record<string, Set<string>> = {
   // 5 · inställningarna föraren ändrar
   installning: new Set([...kors(FAROR.slice(0, 5), ["pa", "av"]), ...kors(["forvarning"], ["400", "800", "1200"]),
     ...kors(["autostart"], ["pa", "av"])]),
-  // 6 · det som går fel, en gång per vaktpass och sort
-  fel: new Set(["plats_borta", "gammal_data", "hamtning_fel"]),
+  // 6 · det som går fel, en gång per vaktpass och sort; start_nekad (Android, DECISIONS #999) en gång per nekat startförsök
+  fel: new Set(["plats_borta", "gammal_data", "hamtning_fel", "start_nekad"]),
 };
 const VERSION = /^\d{1,2}\.\d{1,2}\.\d{1,3}$/;
 const KOHORTER = new Set(["ny", "befintlig"]);

@@ -145,6 +145,7 @@ class GuardService : Service() {
     /** No foreground service or no location means no guard: stop instead of crashing, and ask the driver as the autostart does. */
     private fun startRefused() {
         AutostartManager.clearAutoStarted(this)   // nothing runs: a later start by hand is not the autostart's to stop
+        AutostartManager.raknaNekad(this)
         AutostartManager.tapToStartNotification(this)
         stopSelf()
     }
