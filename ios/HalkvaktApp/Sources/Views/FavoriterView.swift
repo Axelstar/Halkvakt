@@ -181,7 +181,7 @@ struct FavoriterView: View {
     /// En sparad sökt resa: adressen söks igen och resans skärm öppnas. Sökrutan visar Räknar ut vägen och felet om det inte går.
     private func oppna(_ r: Sokresa, ersatt: Bool = false) {
         guard plan.lage != .soker else { return }
-        // En planerad resa med påminnelse ersätts av den som öppnas. Fråga först (DECISIONS #990).
+        // En planerad resa med påminnelse ersätts av den som öppnas. Fråga först (DECISIONS #991).
         if !ersatt, plan.kommande != nil { ersatter = r; return }
         Task { if await plan.planera(sokt: r.fraga, fran: r.fran) { visaResan = true } }
     }

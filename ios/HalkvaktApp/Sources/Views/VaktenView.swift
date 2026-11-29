@@ -45,7 +45,7 @@ struct VaktenView: View {
         .task { await guardM.refreshSnapshot() }
         // Om igen när platstillståndet ändras: den som just svarat i iOS ruta ska få kartan över sitt område direkt.
         .task(id: guardM.authStatus) { await hamtaPlats() }
-        // Och när appen kommer fram igen (DECISIONS #990): sidan lever hela processen, och läget och platsen från i går kväll
+        // Och när appen kommer fram igen (DECISIONS #991): sidan lever hela processen, och läget och platsen från i går kväll
         // stod annars kvar som Live på morgonen.
         .onChange(of: fas) { _, ny in
             if ny == .active { Task { await guardM.refreshSnapshot(); await hamtaPlats() } }
@@ -111,7 +111,7 @@ struct VaktenView: View {
                 LocationDeniedRow().padding(.top, 14)
             } else if wakes {
                 YellowPill(title: "Planera resa") { plan.begarSok() }.padding(.top, 24)
-                // Självstarten vilar tio minuter efter ett stopp för hand. Den som kör vidare ska kunna starta själv (DECISIONS #990).
+                // Självstarten vilar tio minuter efter ett stopp för hand. Den som kör vidare ska kunna starta själv (DECISIONS #991).
                 MonoLink(title: "Starta vakten nu") { guardM.requestPermissionAndStart() }.padding(.top, 4)
             } else {
                 HStack(spacing: 10) {
@@ -157,7 +157,7 @@ struct VaktenView: View {
 
             if let tur { kvitto(tur).padding(.top, 24) }
 
-            // Inte medan vakten går (DECISIONS #990): sidan ligger kvar under körläget, och kartan hämtade annars bilder från
+            // Inte medan vakten går (DECISIONS #991): sidan ligger kvar under körläget, och kartan hämtade annars bilder från
             // Apple längs hela den körda vägen.
             if !guardM.running { naraDig(nara).padding(.top, 28) }
 
@@ -188,10 +188,10 @@ struct VaktenView: View {
 
     /// Platsen för kartan Nära dig: vaktens senaste när den finns, annars en enda avläsning när skärmen visas. Den stannar i
     /// telefonen; kartbilderna för området hämtas från Apple (NaraDigKarta).
-    /// Medan vakten går läses inte dess plats här: den ändras varje sekund, och sidan syns inte då (DECISIONS #990).
+    /// Medan vakten går läses inte dess plats här: den ändras varje sekund, och sidan syns inte då (DECISIONS #991).
     private var harPlats: (lon: Double, lat: Double)? { guardM.running ? plats : guardM.lastLoc ?? plats }
 
-    /// Platsen är nekad. Läst ur tillståndet, så att läget syns utan ett tryck på Starta vakten (DECISIONS #990).
+    /// Platsen är nekad. Läst ur tillståndet, så att läget syns utan ett tryck på Starta vakten (DECISIONS #991).
     private var nekad: Bool { guardM.locationDenied || guardM.authStatus == .denied || guardM.authStatus == .restricted }
 
     /// Lägesfilen är yngre än röstens åldersgräns för väglag. På ett äldre läge säger sidan inte Live eller att inget är rapporterat.

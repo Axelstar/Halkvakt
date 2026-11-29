@@ -368,7 +368,7 @@ Först då skickas något.
 **Från 0.4.3, efter (82) (DECISIONS #981 punkt 2): startsidans karta.** Kartans mitt flyttas en bit från föraren mot landets
 mitt, så att Sverige fyller bilden, och föraren och den närmaste faran är kvar i bild. Kartan är högre när inget är rapporterat
 nära och lägre när listan *Nära dig just nu* står under den. Ingen skärmbild än.
-**Från 0.4.3 (84) (DECISIONS #990), på iPhone: rättningar efter granskningen.** Startsidan hämtar läget och platsen om när
+**Från 0.4.3 (84) (DECISIONS #991), på iPhone: rättningar efter granskningen.** Startsidan hämtar läget och platsen om när
 appen kommer fram. På ett läge äldre än 45 minuter står *Gammalt läge* i stället för *Live*, rubriken *Redo.* och raden *Läget
 kunde inte hämtas just nu. Halkvakt försöker igen.* Kartan *Nära dig* ritas inte medan vakten går. I läget där vakten startar
 själv står länken *Starta vakten nu* under *Planera resa*. Läget *Vakten kan inte varna* syns så fort platsen är nekad. Öppnar

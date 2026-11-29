@@ -30,7 +30,7 @@ final class Servernotis {
             erbjudande = Erbjudande(rubrik: rubrik, text: text, partner: partner, lank: url)
         } else if slag == "fragan" {
             // Frågan om varningen före resan (DECISIONS #979 fall 2): startsidan med bladet över.
-            // Inte i ett bygge utan frågan: en notis som låg kvar från ett testbygge (DECISIONS #990).
+            // Inte i ett bygge utan frågan: en notis som låg kvar från ett testbygge (DECISIONS #991).
             guard Platsdelning.tillaten, !GuardManager.shared.running else { return }
             visaStart = true
             Platsdelning.shared.visaBladet = true

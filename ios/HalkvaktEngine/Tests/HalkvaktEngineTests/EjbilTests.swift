@@ -35,7 +35,7 @@ final class EjbilTests: XCTestCase {
     }
 
     func testAWrongFirstFixAfterATunnelDoesNotLock() {
-        // DECISIONS #990. Sixty seconds in a tunnel at 110 km/h, and the first fix after it still sits at the entrance, with a
+        // DECISIONS #991. Sixty seconds in a tunnel at 110 km/h, and the first fix after it still sits at the entrance, with a
         // new time. It is the oldest fix in the window for a minute, and the car is by then 3.7 km from it.
         var e = Ejbil()
         kor(&e, t0: 0, s: 61, kmh: 110)

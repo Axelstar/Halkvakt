@@ -76,7 +76,7 @@ final class EfterResanNotis: NSObject, UNUserNotificationCenterDelegate {
         // stå framme. Ett erbjudande får ingen banner då, men läggs i notiscentret så att föraren hittar det senare (DECISIONS #927):
         // provet 20/11 visade att det annars försvann utan spår.
         let slag = notification.request.content.userInfo["slag"] as? String
-        // Påminnelsen före en planerad resa visas också med appen framme (DECISIONS #990): föraren bad om den.
+        // Påminnelsen före en planerad resa visas också med appen framme (DECISIONS #991): föraren bad om den.
         let avresa = notification.request.identifier == AvreseNotis.id
         let visa: UNNotificationPresentationOptions = avresa ? [.banner, .list, .sound]
             : slag == "varning" || slag == "prov" ? [.banner, .list] : slag == "erbjudande" ? [.list] : []
@@ -100,7 +100,7 @@ final class EfterResanNotis: NSObject, UNUserNotificationCenterDelegate {
             if let slag {
                 Servernotis.shared.tryckt(slag: slag, rubrik: rubrik, text: kropp, partner: partner, lank: lank)
             } else if avresa {
-                Resplan.shared.begarResan()   // påminnelsen öppnar den planerade resan (DECISIONS #990)
+                Resplan.shared.begarResan()   // påminnelsen öppnar den planerade resan (DECISIONS #991)
             } else if favorit {
                 if let id { FavoritNotis.svar(action: action, id: id, text: text) } else { Favoriter.shared.visaFliken = true }
             } else if action == Self.actionJa {   // avvikelse ⇒ appen öppnas, kortet tar vid

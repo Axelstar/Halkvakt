@@ -3,7 +3,7 @@
 // EfterResanNotis, sedan iOS 18.4), och Apple kräver att appens ikon ligger på CarPlay-hemskärmen för det. Skärmen här är
 // bara Apples mallar. Sedan 29/11 (DECISIONS #989) svarar den på det föraren undrar i bilen: är vakten på, vad ligger närmast
 // (rubriken och listan Nära dig, som startsidan), vad sa rösten senast, den planerade resan och läget längs de sparade resorna.
-// Att stänga av vakten är en egen rad sist (DECISIONS #990).
+// Att stänga av vakten är en egen rad sist (DECISIONS #991).
 // Apples regler för Driving Task: inget utöver det som hjälper under körningen, ingen inställning, och data uppdateras högst
 // var tionde sekund. Ingen position visas och inget lämnar telefonen.
 //
@@ -54,7 +54,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let nara = plats.map { Nearby.nearest(faror.filter { !Self.arKamera($0) }, lon: $0.lon, lat: $0.lat, n: 3) } ?? []
 
         // Överst: det närmaste som rubrik när vakten är på. Raden startar vakten när den är av. Att stänga av har en egen rad
-        // sist i samma sektion (DECISIONS #990): ett tryck på en rad som ser ut som information stängde annars av vakten.
+        // sist i samma sektion (DECISIONS #991): ett tryck på en rad som ser ut som information stängde annars av vakten.
         let rubrik: String
         let under: String
         if !pa {
@@ -62,7 +62,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             under = "Tryck för att starta"
         } else if let forst = nara.first {
             rubrik = "\(forst.rubrik) \(Nearby.distText(forst.distM)) bort"
-            // Det närmaste fågelvägen behöver inte ligga på förarens väg: raden lovar ingen varning (DECISIONS #990).
+            // Det närmaste fågelvägen behöver inte ligga på förarens väg: raden lovar ingen varning (DECISIONS #991).
             under = prov.aktiv ? "Provkörning pågår" : "Vakten är på"
         } else {
             rubrik = plats == nil ? "Vakten är på" : "Inget rapporterat nära dig"

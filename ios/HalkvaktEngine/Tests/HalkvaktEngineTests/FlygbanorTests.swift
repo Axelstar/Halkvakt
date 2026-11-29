@@ -16,7 +16,7 @@ final class FlygbanorTests: XCTestCase {
     }
 
     func testARoadAHundredAndFiftyMetresAsideIsNot() {
-        // DECISIONS #990: road 279 lies 150 m from Bromma's runway, the E12 183 m from Umeå's.
+        // DECISIONS #991: road 279 lies 150 m from Bromma's runway, the E12 183 m from Umeå's.
         XCTAssertFalse(arlanda.pa(lon: 17.9185 + 150 / (111_320 * cos(59.65 * .pi / 180)), lat: 59.65185))
     }
 

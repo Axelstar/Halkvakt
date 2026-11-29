@@ -30,7 +30,7 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate {
         synth.speak(u)
     }
 
-    /// När varje replik begärdes, per replik (DECISIONS #990: med två i kö mättes den första mot den andras tid). En replik som börjar mer än `forGammalS` senare sägs inte: en varning som fått vänta på
+    /// När varje replik begärdes, per replik (DECISIONS #991: med två i kö mättes den första mot den andras tid). En replik som börjar mer än `forGammalS` senare sägs inte: en varning som fått vänta på
     /// ljudet gäller inte längre där bilen är (DECISIONS #987).
     private var begarda: [ObjectIdentifier: Date] = [:]
     static let forGammalS: TimeInterval = 10

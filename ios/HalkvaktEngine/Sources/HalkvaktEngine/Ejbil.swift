@@ -6,7 +6,7 @@
 // Evidence that the phone is not in a car, on a good fix (the app's GPS-kvalitet):
 //   - its own speed above the engine's maxSpeedKmh, or a valid altitude above maxAltitudeM (the engine's rule), or
 //   - it has moved further since a fix 30–120 s ago than a car at maxSpeedKmh could: the positions, whatever the speed says.
-//     Measured against both the oldest and the newest fix of that age (DECISIONS #990): one wrong position that stays the
+//     Measured against both the oldest and the newest fix of that age (DECISIONS #991): one wrong position that stays the
 //     oldest in the window after a gap (the first fix out of a tunnel, still at its entrance) must not be evidence for a minute.
 // Two such fixes in a row lock the rule, so that one thrown position or one odd speed in a car never does. Locked, the
 // phone is silent until it has given `friS` seconds of good fixes with their own speed and no evidence, with no gap longer
