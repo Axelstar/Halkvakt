@@ -368,6 +368,13 @@ Först då skickas något.
 **Från 0.4.3, efter (82) (DECISIONS #981 punkt 2): startsidans karta.** Kartans mitt flyttas en bit från föraren mot landets
 mitt, så att Sverige fyller bilden, och föraren och den närmaste faran är kvar i bild. Kartan är högre när inget är rapporterat
 nära och lägre när listan *Nära dig just nu* står under den. Ingen skärmbild än.
+**Från bygget efter 0.4.3 (85), på Android (DECISIONS #995): startsidans tre lägen.** Som på iPhone. Utan plats: *Vakten
+kan inte varna*, *Utan platsen vet Halkvakt inte vad som ligger framför dig.* och knappen *Öppna inställningar*. När vakten
+startar själv: *Planera resa* och länken *Starta vakten nu*. Annars: *Starta vakten*, *Planera resa* och länken *Låt vakten
+starta själv*. Rubriken säger det närmaste inom sex mil (*Halka 12 km bort* eller *Inget rapporterat nära dig*), och på ett
+läge äldre än 45 minuter står *Gammalt läge* och *Läget kunde inte hämtas just nu. Halkvakt försöker igen.* Raden med farornas
+namn och *Ingen tur än* är borta. Ingen karta på Android än.
+
 **Från 0.4.3 (85) (DECISIONS #991), på iPhone: rättningar efter granskningen.** Startsidan hämtar läget och platsen om när
 appen kommer fram. På ett läge äldre än 45 minuter står *Gammalt läge* i stället för *Live*, rubriken *Redo.* och raden *Läget
 kunde inte hämtas just nu. Halkvakt försöker igen.* Kartan *Nära dig* ritas inte medan vakten går. I läget där vakten startar
