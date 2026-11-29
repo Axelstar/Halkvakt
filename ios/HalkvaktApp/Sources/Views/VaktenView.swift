@@ -45,6 +45,11 @@ struct VaktenView: View {
         .task { await guardM.refreshSnapshot() }
         // Om igen när platstillståndet ändras: den som just svarat i iOS ruta ska få kartan över sitt område direkt.
         .task(id: guardM.authStatus) { await hamtaPlats() }
+        // Och när appen kommer fram igen (DECISIONS #991): sidan lever hela processen, och läget och platsen från i går kväll
+        // stod annars kvar som Live på morgonen.
+        .onChange(of: fas) { _, ny in
+            if ny == .active { Task { await guardM.refreshSnapshot(); await hamtaPlats() } }
+        }
         // Notisernas läge för raden Varning före resan: om igen när appen kommer fram och när bladet stängs.
         .task(id: "\(fas)\(delning.visaBladet)") { notiser = await HeadsUpService.shared.status() }
         .onDisappear { if tipsatt { prefs.tipsaDold = true }; facitNu = nil }
@@ -56,9 +61,10 @@ struct VaktenView: View {
         let tur = senasteTuren
         // Lampan (DECISIONS #981): grön när inget är rapporterat nära, gul när något är det eller platsen saknas.
         let lugnt = harPlats != nil && naraFaror.isEmpty
+        let farskt = farsktLage
         return VStack(spacing: 0) {
-            BrandHeader(trailing: guardM.snapshotInfo == nil ? "Hämtar" : "Live",
-                        trailingColor: guardM.snapshotInfo == nil ? Brand.faint : lugnt ? Brand.green : Brand.yellow)
+            BrandHeader(trailing: guardM.snapshotInfo == nil ? "Hämtar" : farskt ? "Live" : "Gammalt läge",
+                        trailingColor: guardM.snapshotInfo == nil || !farskt ? Brand.faint : lugnt ? Brand.green : Brand.yellow)
 
             // Kort #203: frågan om resan står överst, före allt annat — den som öppnar appen efter
             // en körning ska se den utan att leta. Försvinner när allt är besvarat, och efter ett dygn.
@@ -101,10 +107,12 @@ struct VaktenView: View {
             // Knapparna följer vad föraren har valt för platsen (DECISIONS #981, Malins förslag). Nekad plats: vägen in i
             // inställningarna, utan knappar som inte kan göra något. Självstart: bara Planera resa. Annars båda, bredvid
             // varandra och lika breda (Axel 14/11, DECISIONS #874), med länken till självstarten.
-            if guardM.locationDenied {
+            if nekad {
                 LocationDeniedRow().padding(.top, 14)
             } else if wakes {
                 YellowPill(title: "Planera resa") { plan.begarSok() }.padding(.top, 24)
+                // Självstarten vilar tio minuter efter ett stopp för hand. Den som kör vidare ska kunna starta själv (DECISIONS #991).
+                MonoLink(title: "Starta vakten nu") { guardM.requestPermissionAndStart() }.padding(.top, 4)
             } else {
                 HStack(spacing: 10) {
                     Button { guardM.requestPermissionAndStart() } label: {
@@ -130,7 +138,7 @@ struct VaktenView: View {
                 MonoLink(title: "Låt vakten starta själv", action: latStartaSjalv).padding(.top, 4)
             }
             // Raden Varning före resan (DECISIONS #979 punkt 5, #981 punkt 5): läget, och ett tryck öppnar bladet. Inte utan plats.
-            if Platsdelning.tillaten && !guardM.locationDenied {
+            if Platsdelning.tillaten && !nekad {
                 Button { delning.visaBladet = true } label: {
                     // Egen rad och inte NavRowLabel: det längsta läget (Av · notiser avstängda) får krympa i stället för att klippas.
                     HStack(spacing: 12) {
@@ -149,7 +157,9 @@ struct VaktenView: View {
 
             if let tur { kvitto(tur).padding(.top, 24) }
 
-            naraDig(nara).padding(.top, 28)
+            // Inte medan vakten går (DECISIONS #991): sidan ligger kvar under körläget, och kartan hämtade annars bilder från
+            // Apple längs hela den körda vägen.
+            if !guardM.running { naraDig(nara).padding(.top, 28) }
 
             // Raden om senaste turen står bara när turen hade varningar, och raden med farornas namn är borta (DECISIONS #981).
             if let tur {
@@ -178,7 +188,16 @@ struct VaktenView: View {
 
     /// Platsen för kartan Nära dig: vaktens senaste när den finns, annars en enda avläsning när skärmen visas. Den stannar i
     /// telefonen; kartbilderna för området hämtas från Apple (NaraDigKarta).
-    private var harPlats: (lon: Double, lat: Double)? { guardM.lastLoc ?? plats }
+    /// Medan vakten går läses inte dess plats här: den ändras varje sekund, och sidan syns inte då (DECISIONS #991).
+    private var harPlats: (lon: Double, lat: Double)? { guardM.running ? plats : guardM.lastLoc ?? plats }
+
+    /// Platsen är nekad. Läst ur tillståndet, så att läget syns utan ett tryck på Starta vakten (DECISIONS #991).
+    private var nekad: Bool { guardM.locationDenied || guardM.authStatus == .denied || guardM.authStatus == .restricted }
+
+    /// Lägesfilen är yngre än röstens åldersgräns för väglag. På ett äldre läge säger sidan inte Live eller att inget är rapporterat.
+    private var farsktLage: Bool {
+        guardM.lagetFran.map { Date.now.timeIntervalSince($0) < AgeGate.weatherMaxMin * 60 } ?? false
+    }
 
     private func hamtaPlats() async {
         let manager = CLLocationManager()
@@ -227,14 +246,15 @@ struct VaktenView: View {
 
     /// "Halka 12,4 km bort", "Inget rapporterat nära dig", eller "Redo." när platsen eller vägdatan saknas.
     private func rubrikNu(_ nara: [NearbyItem]) -> String {
-        if guardM.locationDenied { return "Vakten kan inte varna" }
-        guard harPlats != nil, guardM.snapshotInfo != nil else { return "Redo." }
+        if nekad { return "Vakten kan inte varna" }
+        guard harPlats != nil, guardM.snapshotInfo != nil, farsktLage else { return "Redo." }
         guard let forst = nara.first else { return "Inget rapporterat nära dig" }
         return "\(forst.rubrik) \(Nearby.distText(forst.distM)) bort"
     }
 
     private func underrubrik(_ nara: [NearbyItem]) -> String {
-        if guardM.locationDenied { return "Utan platsen vet Halkvakt inte vad som ligger framför dig." }
+        if nekad { return "Utan platsen vet Halkvakt inte vad som ligger framför dig." }
+        if guardM.snapshotInfo != nil, !farsktLage { return "Läget kunde inte hämtas just nu. Halkvakt försöker igen." }
         guard harPlats != nil, guardM.snapshotInfo != nil else { return subtitle }
         let start = wakes ? "Vakten vaknar själv när du kör." : "Tryck Starta vakten innan du kör."
         return nara.isEmpty ? "Inget inom sex mil just nu. \(start)" : start

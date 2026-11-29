@@ -6,6 +6,9 @@ som går genom backtestning så att vi inte startar från 0 när vi börjar mät
 resultat, godkänt resultat och mindre bra och vad man eventuellt ska göra för att förbättra resultatet"*. Axels ja kom via Bengt.
 Dokumentet skrevs av Claude samma dag. Gränserna i §8 och raderna i §9 är Claudes, på Bengts begäran.
 
+**§13 (sidan blir månadsuppföljningen) tillades 28/11 2026** (DECISIONS #990). Sidan i admin visar sedan dess bara den relativa
+risken, utan gränserna i §8 och raderna i §9. Lagren, källorna, måtten och räkningen gäller som de signerades.
+
 **Skrivet innan något tal lästs.** Inget mått, ingen källa och ingen gräns här kommer ur ett utfall. Tavlans första räkning, bakåt och
 framåt, görs först när dokumentet ligger på main. Efter den första räkningen ändras inget mått, ingen källa och ingen gräns utan ett nytt
 beslut med skälet bokfört (säsongsfacits regel L).
@@ -185,3 +188,43 @@ Bengt 27/11 (husregeln): innan en mätning slås på framåt prövas om svaret g
 | :-- | :-- | :-- |
 | Bengt | 2026-11-27 | i chatten: *"ok bygg alltihop … Axel säger ja"* och *"ge mej också indikationer på vad som är bra resultat, godkänt resultat och mindre bra"* |
 | Axel | 2026-11-27 | via Bengt: *"Axel säger ja"* |
+
+## 13. Tillägg 28/11 2026: sidan blir månadsuppföljningen (DECISIONS #990)
+
+**Status:** beslutat 28/11 av Bengt, med Axels ja via Bengt (*"ok implemtera det här och axel säger ja. ta bort det som ska tas bort från kvalitetsfliken"*). Tavlans tal var lästa 27–28/11 när tillägget skrevs. Det
+ändrar därför inget mått, ingen källa och ingen gräns: det ändrar vad sidan visar.
+
+### 13.1 Vad som ändras
+
+- **Sidan** (§11, redovisningen) heter *Uppföljning*. Den är ordnad efter sex frågor om det Halkvakt vill uppnå, var och en med sitt
+  mått och sitt läge i ord, och den visar ett enda av tavlans mått: den relativa risken (§6).
+- **Jämförelsen ersätter betygen.** Halkvakt läses bredvid Trafikverkets väglag ensamt (A1) och snöflingan (J1), i samma period. De
+  egna lagren (A2, K och R) står för sig. Bredvid står andelen av trafiken under varning.
+- **§8 och §9 visas inte.** Gränserna och raderna står kvar här som de signerades, men inget tal på sidan bedöms mot dem och inget får
+  färg. De lättas inte och flyttas inte (regel L).
+- **Veckor och sju dygn visas inte** (§7). Sidan visar säsongen och varje kalendermånad.
+- **Täckningen, träffsäkerheten, lyftet, kamerorna, oenigheterna och tystnadens bilder visas inte.**
+
+### 13.2 Vad som inte ändras
+
+Lagren (§2), källorna (§3), platsen och fönstren (§4), oberoendet (§5), måtten (§6), minsta antalet och intervallen (§7), kamerahalvorna
+och marsdomen (§10) och räkningen bakåt och framåt (§11). `scripts/kvalitetstavlan.ts` räknar varje mått varje dygn till `kvalitet_dag`,
+som förut.
+
+### 13.3 Kända brister i den relativa risken, inte rättade
+
+1. Den är inte delad på norr och söder. Bengt 28/11: en halkvarning i Norrland ska säga *"något annat än normalt vinterväglag"*, och i
+   södra Sverige är svaret ett annat.
+2. Ett lager räknas som varnande i timmen om det varnade någon gång under timmen (§6), också efter att olyckan började. Olycksfacit
+   fryser läget vid starten (TROSKLAR-OLYCKSFACIT §9.1). Det gynnar A1, eftersom Trafikverket kan sätta halka som följd av olyckan.
+3. Snöflingan (J1) gäller bara inom 2 km från en station (§2). Bilens egen snöflinga finns överallt.
+
+En rättelse av 1 och 2 ändrar räkningen. Den kräver ett eget beslut, med gränsen mellan norr och söder skriven här före räkningen, och
+en omräkning bakåt.
+
+### 13.4 Signaturer
+
+| Vem | Datum | Hur |
+| :-- | :-- | :-- |
+| Bengt | 2026-11-28 | i chatten: *"ok implemtera det här och axel säger ja. ta bort det som ska tas bort från kvalitetsfliken"* |
+| Axel | 2026-11-28 | via Bengt: *"axel säger ja"* |

@@ -8,6 +8,7 @@ struct InstallningarView: View {
     @State private var prefs = Prefs.shared
     @State private var guardM = GuardManager.shared
     @State private var matningen = Matningen.shared
+    @State private var provkorning = Provkorning.shared
 
     enum Sida: Hashable { case varnaFor, forvarning, start, rosten, betatest, integritet, om }
 
@@ -204,6 +205,26 @@ struct InstallningarView: View {
                         MatningRad(resa: resa, divider: resa.id != matningen.resor.last?.id)
                     }
                 }
+            }
+            // Provkörningen (DECISIONS #989): en påhittad resa förbi påhittade faror, för att pröva rösten, bannern och bilens skärm.
+            MonoLabel(text: "Provkörning").padding(.top, 28).padding(.bottom, 6).padding(.horizontal, 4)
+            Text("En påhittad resa på fem minuter förbi en halksträcka, en fartkamera och en frysrisk. Rösten och bannern är de riktiga. Ingenting räknas, sparas eller skickas, och din plats används inte.")
+                .font(Typo.sans(13)).lineSpacing(3).foregroundStyle(Brand.dim)
+                .padding(.bottom, 10).padding(.horizontal, 4)
+            RowPanel {
+                VStack(alignment: .leading, spacing: 12) {
+                    if provkorning.aktiv {
+                        Text("Pågår. \(provkorning.kvarS / 60) min \(provkorning.kvarS % 60) s kvar.")
+                            .font(Typo.sans(15, .medium)).foregroundStyle(Brand.text)
+                        ForEach(provkorning.sagt) { r in
+                            Text("\(r.t.klockslag)  \(r.text)").font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
+                        }
+                        NeutralPill(title: "Avbryt provkörningen") { provkorning.stoppa() }
+                    } else {
+                        NeutralPill(title: "Provkör") { provkorning.starta() }
+                    }
+                }
+                .padding(.vertical, 15).frame(maxWidth: .infinity, alignment: .leading)
             }
             // Felsökningen (DECISIONS #987): vad GPS:en sa när de senaste varningarna bestämdes. Ingen position, och inget skickas.
             MonoLabel(text: "Felsökning").padding(.top, 28).padding(.bottom, 6).padding(.horizontal, 4)

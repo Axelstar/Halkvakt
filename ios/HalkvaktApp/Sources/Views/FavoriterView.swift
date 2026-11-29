@@ -19,6 +19,7 @@ struct FavoriterView: View {
     @State private var plan = Resplan.shared
     @State private var sokresor = Sokresor.shared
     @State private var taBortSokt: Sokresa?
+    @State private var ersatter: Sokresa?
     @State private var vag = NavigationPath()
     @State private var visaResan = false
     @State private var fokusera = 0
@@ -142,6 +143,13 @@ struct FavoriterView: View {
                 Button("Ta bort alla", role: .destructive) { fav.taBortAlla() }
                 Button("Avbryt", role: .cancel) {}
             }
+            .confirmationDialog("Du har en planerad resa", isPresented: Binding(get: { ersatter != nil }, set: { if !$0 { ersatter = nil } }),
+                                titleVisibility: .visible, presenting: ersatter) { r in
+                Button("Öppna \(r.namn)") { oppna(r, ersatt: true) }
+                Button("Avbryt", role: .cancel) {}
+            } message: { _ in
+                Text("Öppnar du den här resan tas den planerade resan och dess påminnelse bort.")
+            }
             .alert("Byt namn", isPresented: Binding(get: { byterNamn != nil }, set: { if !$0 { byterNamn = nil } })) {
                 TextField("Namn", text: $nyttNamn)
                 Button("Spara") { if let r = byterNamn { fav.bytNamn(id: r.id, till: nyttNamn) }; byterNamn = nil }
@@ -171,8 +179,10 @@ struct FavoriterView: View {
     }
 
     /// En sparad sökt resa: adressen söks igen och resans skärm öppnas. Sökrutan visar Räknar ut vägen och felet om det inte går.
-    private func oppna(_ r: Sokresa) {
+    private func oppna(_ r: Sokresa, ersatt: Bool = false) {
         guard plan.lage != .soker else { return }
+        // En planerad resa med påminnelse ersätts av den som öppnas. Fråga först (DECISIONS #991).
+        if !ersatt, plan.kommande != nil { ersatter = r; return }
         Task { if await plan.planera(sokt: r.fraga, fran: r.fran) { visaResan = true } }
     }
 
