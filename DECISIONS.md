@@ -20516,3 +20516,26 @@ visade inget"*. Med telefonen låst kom bannern, men den sa bara *Halkvakt, Halk
 kortas är inte mätt. Med bilen ansluten och appen framme visas bannern också på telefonen, över varningskortet.
 
 **Stomdokument:** APP — CarPlay
+## #995 (29/11 2026) Android: startsidans tre lägen, som på iPhone (följer DECISIONS #981 och #991)
+**Beslut.** Axel 29/11: *"Keep going with andorid, i want them to be in sync exactly and then we release it"*. Androids
+startsida följer nu iPhones (#981), med rättningarna ur granskningen (#991):
+1. **Tre lägen efter platsen.** *Ingen plats:* rubriken *Vakten kan inte varna* och bara knappen *Öppna inställningar*.
+   *Vakten startar själv* (vippan på, exakt plats, *Tillåt hela tiden* och självstartens behörigheter): bara *Planera resa*, och
+   länken *Starta vakten nu*. *Annars:* *Starta vakten*, *Planera resa* och länken *Låt vakten starta själv*, som går samma
+   trappa som vippan under Inställningar.
+2. **Rubriken säger det närmaste** inom sex mil, utan kamerorna (*Halka 12 km bort*, *Inget rapporterat nära dig*), och
+   lampan är grön när inget är rapporterat nära.
+3. **Läget läses om när appen kommer fram** (högst en gång i minuten, inte medan vakten går). Förut lästes det bara när appen
+   skapades. På ett läge äldre än 45 minuter står *Gammalt läge*, inte *Live*.
+4. **Ett nej till platsen minns appen.** Android skiljer inte ett nej från att frågan aldrig ställts. Den som aldrig fått
+   frågan hamnar i det tredje läget, och *Starta vakten* ställer Androids fråga som förut. Först efter ett nej visas *Ingen
+   plats*. Ingenting om det lämnar telefonen.
+5. Raden med farornas namn och raden *Ingen tur än* är borta. *Alla källor av* står kvar när allt är avstängt.
+
+**Skillnader mot iPhone som står kvar.** Ingen karta och ingen lista *Nära dig* på startsidan. Ingen rad *Varning före
+resan*. Självstarten vilar fem minuter efter ett stopp för hand, mot tio på iPhone.
+
+**Prov.** android.yml grön med fotostudions bilder; introprovets väg N (nekad plats) trycker nu på *Öppna inställningar*.
+Rubriken med det närmaste och den gröna lampan har inte setts på en skärm: emulatorn hade ingen position.
+
+**Stomdokument:** APP — startsidan på Android
