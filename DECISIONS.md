@@ -20622,3 +20622,26 @@ går inte att trycka på (iPhones kort för en vald fara, #922, finns inte på A
 kartyta. Första riktiga provet är ett Play-bygge på en telefon. Batteriet är inte mätt.
 
 **Stomdokument:** APP — startsidan på Android; SYS — vad som går till Google
+
+## #1001 (29/11 2026) Android: den nya introduktionen, och Alltid frågas direkt efter platsen (följer DECISIONS #979; Bengts punkt 3)
+**Beslut.** Axel 29/11: *"i want them to be in sync exactly and then we release it"*, och om Bengts genomgång samma dag
+(*"Alltid" ges av bara hälften på Android, mot två tredjedelar på iPhone*): *"Okay yes this we also need to fix"*.
+1. **Samma introduktion som iPhone (#979):** en välkomstsida med tre bilder som byter av sig själva (kartan, rösten, vad
+   appen varnar för) och knappen *Kom igång*, sedan platsen (steg 1 av 2), notiserna (steg 2 av 2) och slutskärmen. Texterna är
+   iPhones, med Google i Apples ställe och Androids egna lägen (ungefärlig plats, nekad plats) kvar.
+2. **Alltid frågas medan föraren står i platssteget.** Förut: platsrutan, en frågeskärm om självstart, två rutor, en andra skärm
+   och sedan systemets sida. Nu: platsrutan, skärmen *Bra. En sida till: Alltid* med vad som ska väljas och varför och
+   redogörelsen för bakgrundsplatsen, systemets sida, och först därefter rutorna om fysisk aktivitet och enheter i närheten.
+   En skärm och ett tryck färre.
+3. **Appen säger telefonens eget ord för valet** (`backgroundPermissionOptionLabel`): på svensk Android 14 *Tillåt alltid*.
+4. **Under vippan *Vaknar själv när du kör*** står nu rakt ut när självstarten inte kan fungera för att platsen inte står på
+   Alltid, med vägen dit. Slutskärmen säger *Själv när du kör* bara när bakgrundsplatsen verkligen är given.
+5. Frågan *Varning före resan* är inte med: den finns inte på Android, och på iPhone bara i testbyggen.
+
+**Vad appen skickar ändras inte.** Ingen ny räknare. `docs/PLAY-BACKGROUND-LOCATION.md` beskriver den nya skärmen och ordningen.
+
+**Inte prövat.** Bara Android 14 i emulatorn, alla vägar i introprovet gröna. Andra versioner och tillverkare kan kalla sidans
+val något annat. Om Android visar sin sida en andra gång efter att föraren backat ur är inte mätt; andra försöket går därför
+genom appens inställningssida. Om fler ger Alltid läses i Statistik efter släppet.
+
+**Stomdokument:** APP — introduktionen på Android

@@ -726,8 +726,18 @@ private fun Undersida(sida: Sida, activity: MainActivity, open: (Sida) -> Unit, 
                 SidRubrik("Start", "Vakten känner igen när du kör och vaknar själv.")
                 Spacer(Modifier.height(24.dp))
                 // Å4 (kort #262): rörelseigenkänningen är huvudspåret (Autostart.kt), bilens Bluetooth startar direkt.
-                RowPanel { GreenToggleRow("Vaknar själv när du kör", "Startar när telefonen märker att du åker bil, direkt om bilens Bluetooth kopplas",
+                // Utan "Tillåt alltid" kan vakten inte starta själv, och hälften av Android-förarna saknar det: raden säger det rakt ut.
+                val behorighet by activity.behorighetLage.collectAsStateWithLifecycle()
+                val utanAlltid = remember(behorighet) { !activity.bakgrundOk() }
+                val alltid = remember { activity.alltidEtikett() }
+                RowPanel { GreenToggleRow("Vaknar själv när du kör",
+                    if (utanAlltid && !autostart) "Kräver att platsen står på $alltid. Slå på här och välj $alltid på sidan som öppnas."
+                    else "Startar när telefonen märker att du åker bil, direkt om bilens Bluetooth kopplas",
                     autostart) { activity.onAutostartToggle() } }
+                if (utanAlltid && autostart) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    ProblemRad("Vakten kan inte starta själv nu: platsen står inte på $alltid. Tryck Öppna inställningar, sedan Behörigheter och Plats, och välj $alltid.",
+                        "Öppna inställningar") { activity.openAppSettings() }
+                }
                 MonoLabel("Stoppar själv efter 15 min parkerad", Muted2, modifier = Modifier.padding(top = 16.dp, start = 4.dp))
                 // 27/11: what the phone has said, so a self-start that never comes can be read here (AutostartManager.status).
                 val sjalvstartLage = remember(autostart) { se.halkvakt.app.AutostartManager.status(ctx) }

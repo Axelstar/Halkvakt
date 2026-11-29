@@ -34,11 +34,12 @@ tap() { for i in $(seq 1 "${2:-8}"); do dump; xy=$(find_xy "$1"); if [ -n "$xy" 
 tap_any() { for i in 1 2 3 4 5; do for t in "$@"; do dump; xy=$(find_xy "$t"); [ -n "$xy" ] && { echo "tap '$t' @ $xy"; adb shell input tap $xy; sleep 2; return 0; }; done; sleep 1; done; echo "MISSING any of: $*"; return 1; }
 shot() { adb exec-out screencap -p > "/tmp/butik/$1.png"; echo "bild $1"; }
 
-# Introduktionen på en nollställd app: varningarna, så märks en varning, och frågan om platsen.
+# Introduktionen på en nollställd app: välkomstens bild Kartan (så märks en varning) och Ikonerna (varningarna), och frågan om
+# platsen. Bilderna byts av sig själva efter 5,5 sekunder och stannar på Ikonerna; animationerna är av, så Kartan står stilla.
 adb shell pm clear $PKG >/dev/null
-adb shell am start -S -W -n $PKG/.MainActivity --ei fotostudio_intro 1 >/dev/null; sleep 5; shot intro-varningarna
-adb shell am start -S -W -n $PKG/.MainActivity --ei fotostudio_intro 2 >/dev/null; sleep 5; shot intro-marks
-adb shell am start -S -W -n $PKG/.MainActivity --ei fotostudio_intro 3 >/dev/null; sleep 5; shot intro-platsen
+adb shell am start -S -W -n $PKG/.MainActivity --ei fotostudio_intro 0 >/dev/null; sleep 3; shot intro-marks
+sleep 12; shot intro-varningarna
+adb shell am start -S -W -n $PKG/.MainActivity --ei fotostudio_intro 1 >/dev/null; sleep 5; shot intro-platsen
 
 # Vakten: startsidan, körläget och provkortet (långt tryck på PÅ VAKT, som granskarna gör).
 adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION

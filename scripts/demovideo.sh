@@ -46,17 +46,16 @@ REC=$!
 sleep 2
 adb shell am start -W -n se.halkvakt.app/.MainActivity; sleep 4; shot 01-valkommen
 
-# 1. The introduction (kort #652): every screen before an Android dialog is the explanation, and says which choice to make.
-#    Location in the foreground first, then self-start (activity recognition, car Bluetooth) and, as its own step,
-#    background location on the system page ("Allow all the time").
-tap "Visa mig"; shot 02-varningarna; tap "Nästa"; shot 03-sa-marks-en-varning; tap "Nästa"
+# 1. The introduction (kort #652, DECISIONS #979): every screen before an Android dialog is the explanation, and says which
+#    choice to make. Location in the foreground first, then, as its own step right after the screen that explains it,
+#    background location on the system page ("Allow all the time"), and last activity recognition and car Bluetooth.
+tap "Kom igång"
 sleep 2; shot 04-forklaring-platsen; sleep 3; tap "Fortsätt"
 tap_any "Precise" "Exakt"; shot 05-platsruta; tap_any "While using the app" "När du använder appen" "När appen används"
-sleep 2; shot 06-forklaring-sjalvstart; sleep 3; tap "Slå på självstart"
-tap_any "Allow" "Tillåt"; tap_any "Allow" "Tillåt" 3
-sleep 2; shot 07-forklaring-hela-tiden; sleep 4; tap "Öppna sidan"
+sleep 2; shot 07-forklaring-hela-tiden; sleep 4; tap "Fortsätt"
 sleep 3; tap_any "Allow all the time" "Tillåt alltid" "Tillåt hela tiden"; shot 08-tillat-hela-tiden; sleep 2
-adb shell input keyevent 4; sleep 3; shot 09-sjalvstarten-pa; sleep 2; tap "Fortsätt"
+adb shell input keyevent 4; sleep 3; shot 06-rutan-om-aktivitet; tap_any "Allow" "Tillåt"; tap_any "Allow" "Tillåt" 3
+sleep 2; shot 09-sjalvstarten-pa; sleep 2; tap "Fortsätt"
 sleep 2; shot 10-forklaring-notiser; sleep 2; tap "Fortsätt"; tap_any "Allow" "Tillåt" 3
 sleep 2; shot 11-notiser-pa; tap "Fortsätt"
 sleep 2; shot 12-vakten-ar-redo; sleep 2; tap "Klar"; sleep 3; shot 13-redo
