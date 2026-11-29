@@ -82,6 +82,14 @@ Från bygget efter 0.4.3 (86) kan föraren spara en sökt resa. Det som lämnar 
   sparade adressen som text.
 I telefonen sparas namnet, adressens text, platsens id och adressen resan sparades från. Aldrig koordinater och aldrig vägen.
 
+## Kartan på startsidan (DECISIONS #1000, 29/11) — ⚠ Axel ser över formuläret
+
+Från bygget efter 0.4.3 (86) visar startsidan Googles karta över området omkring föraren, när appen är öppen, platsen är
+tillåten och vakten inte går. Kartan hämtar kartbilder från Google för utsnittet, utan att föraren trycker på något, så Google
+får veta ungefär vilket område föraren är i. Förarens exakta position skickas inte av kartan (kartans egen positionsvisning är
+inte påslagen), och ingenting går till Halkvakt. Formuläret anger redan plats till Google för Planera resa; skillnaden är att
+det nu sker utan ett tryck, så svaret *Optional* för platsen behöver läsas om av Axel.
+
 ## Planera resa, rad för rad i formuläret (DECISIONS #943, 21/11) — ⚠ fylls i av Axel innan 0.4.1 (72) släpps
 
 Google räknar det som lämnar enheten genom appen, också genom ett bibliotek som Googles karta. Förslag till svar:
