@@ -34,6 +34,18 @@ final class EjbilTests: XCTestCase {
         XCTAssertNil(e.sedan)
     }
 
+    func testAWrongFirstFixAfterATunnelDoesNotLock() {
+        // DECISIONS #991. Sixty seconds in a tunnel at 110 km/h, and the first fix after it still sits at the entrance, with a
+        // new time. It is the oldest fix in the window for a minute, and the car is by then 3.7 km from it.
+        var e = Ejbil()
+        kor(&e, t0: 0, s: 61, kmh: 110)
+        XCTAssertFalse(e.onFix(t: 120, lon: 17.92, lat: lat(110 / 3.6 * 60), kmh: 110))
+        for i in 121...300 {
+            XCTAssertFalse(e.onFix(t: Double(i), lon: 17.92, lat: lat(110 / 3.6 * Double(i)), kmh: 110), "second \(i)")
+        }
+        XCTAssertNil(e.sedan)
+    }
+
     func testOneOddSpeedInACarDoesNotLock() {
         var e = Ejbil()
         kor(&e, t0: 0, s: 60, kmh: 110)

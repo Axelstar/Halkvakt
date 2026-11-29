@@ -20293,3 +20293,118 @@ bana. Flygplatser utan reguljär trafik och flygplatser utomlands står inte med
 källhänvisning i appen. En cirkel kring varje flygplats: tystar vägarna intill, som E4 vid Arlanda.
 
 **Stomdokument:** APP — när vakten tiger; SYS — ej bil framför motorn på iPhone
+
+## #989 (29/11 2026) CarPlay: skärmen svarar på det föraren undrar, och en provkörning i appen (iPhone; kort #651)
+**Beslut.** Axel 28/11 efter att ha sett bilens skärm i Apples CarPlay Simulator: *"it looks not so good right now and we need
+to test it with a similurator when someone is fake driving"*, och 29/11: *"I would like that we make CarPlay excellent"*,
+*"Please make it all perfect as I want to release it tomorrow"*. Claude valde utformningen i natt utan utkast; Axel ser den på
+morgonen och kan ändra den.
+1. **Skärmen.** Överst står det närmaste som rubrik när vakten är på (*Frysrisk 33 km bort*, *Inget rapporterat nära dig*), i
+   stället för antalet faror i filen (*3954 faror*), som inte säger en förare något. Under den listan *Nära dig* med de tre
+   närmaste farorna, som på startsidan, sedan *Senast sagt*, *Planerad resa* och *Dina resor*. Fortfarande bara Apples mallar,
+   och uppdaterad högst var tionde sekund.
+2. **Provkörningen.** Under Betatest, bara i TestFlight-byggen: en påhittad resa på fem minuter i 90 km/h förbi en halksträcka,
+   en fartkamera och en frysrisk. Den kör en egen motor över egna faror och säger varningarna genom den riktiga rösten och den
+   riktiga bannern, så att bilens skärm går att pröva utan en bil. Den går inte genom vakten: ingen räknare, ingen historik,
+   inget facit, ingen sparad resa och ingen kommun. Telefonens plats används inte; en platslyssnare hålls igång bara för att iOS
+   ska låta appen leva när bilens skärm visar kartan, och dess lägen läses aldrig.
+
+**Vad provkörningen inte visar.** Hur skärmen syns i en riktig bil, och vaktens egen väg från GPS till varning (ej bil,
+noggrannheten, självstarten). Den prövar motorn, rösten, bannern och skärmen.
+
+**Alternativ.** Xcodes låtsade position: kräver att appen körs från Xcode varje gång, och det är inte prövat om den ger den
+fart appen kräver. Att mata vakten själv med påhittade lägen: prövar mer, men räknaren, historiken, facit, den sparade resan och
+kommunen skulle få påhittade värden om någon spärr missades.
+
+**Stomdokument:** APP — CarPlay och provkörningen under Betatest
+
+## #990 (28/11 2026) Kvalitetsfliken blir månadsuppföljningen: betygen, täckningen, träffsäkerheten och veckorna tas bort ur sidan, och den relativa risken står kvar (ändrar DECISIONS #973; kort #682)
+
+**Beslut** (Bengt 28/11: *"ok implemtera det här och axel säger ja. ta bort det som ska tas bort från kvalitetsfliken"*; Axels ja via Bengt). Sidan *Kvalitet* under Olyckor på admin.halkvakt.se heter *Uppföljning* och är
+ordnad efter sex frågor om det Halkvakt vill uppnå: om varningen når föraren, om den pekar på något annat än det normala, om de egna
+lagren tillför något utöver Trafikverket, om småvägarna och storstäderna tillför något, hur heltäckande appen är och vad förarna säger.
+Varje fråga har sitt mått och sitt läge i ord (*mäts*, *preliminärt*, *vet inte än*, *inte räknat*, *få svar*).
+1. **Bort ur sidan:** rubrikrutorna med betyg, listan *Att göra*, täckningen, träffsäkerheten och lyftet, kamerorna, oenigheterna och
+   tystnadens bilder, veckotabellen och väljaren för sju dygn och vecka, och gränserna med vad man gör (TROSKLAR-KVALITETSTAVLAN §8
+   och §9). Inget tal på sidan får färg.
+2. **Kvar:** den relativa risken (§6), för säsongen och per kalendermånad. Halkvakt står bredvid två fasta jämförelser i samma period,
+   Trafikverkets väglag ensamt (A1) och snöflingan (J1), och de egna lagren (A2, K och R) står för sig. Bredvid står andelen av
+   trafiken under varning. Underlaget står under *Så räknas talen*.
+3. **Räkningen rörs inte.** `scripts/kvalitetstavlan.ts`, dygnsflödet och tabellen `kvalitet_dag` är oförändrade: varje mått i §6
+   räknas fortfarande varje dygn och står kvar i tabellen. Bara vyn (`supabase/functions/admin/kvalitetsvy.ts`) och sidan
+   (halkvakt-admin `kvalitet.html`) ändras. Kamerahalvorna och marsdomen (§10) gäller som förut.
+4. **Olycksfacit står kvar i sin helhet,** som felsökningslista.
+
+**Skälet.** Bengt bad 28/11 om *"en oberoende bedömning av dessa två"* (olycksfacit och kvalitetsfliken), och beslutet kom ur samtalet
+efter den:
+- Halkvakts eget bidrag ligger där ingen annan varnar: prognoserna där Trafikverket inte säger något, småvägarna och storstäderna.
+  Tavlans källor står vid de statliga vägarna och friktionsgivarna, där det bidraget inte syns.
+- Täckningen går att nå genom att varna jämt, och lyftet kan aldrig bli större än ett delat med basen. Betygen följer därför hur
+  vanligt det är att det är halt, inte reglerna.
+- Bengt 28/11: en halkvarning i Norrland ska inte säga att det är vinterväg, *"jag hade gärna velat ha en varning som säger det här är
+  något annat än normalt vinterväglag"*, och i södra Sverige är svaret ett annat. Måtten som frågar om det låg is eller snö på vägen
+  mäter tillståndet, inte avvikelsen.
+- Mätningarna hade byggts på varandra utan att ge besked (Bengt: *"vi lägger till en mätning efter en annan mätning utan att vi kommer
+  närmare"*). Sidan säger *vet inte än* i klartext i stället för att en ny mätning fyller luckan.
+
+**Det sedda, och regel L.** Tavlans tal och färger var lästa 27–28/11 när beslutet fattades. De står inte här (mätplanen §7). Gränserna
+i §8 lättas inte och flyttas inte: de visas inte längre, och inget tal bedöms mot dem. Tavlan är en redovisning och ingen grind (§1),
+så ingen dom ändras. Skälet är följden för den som läser sidan (L4 a), inte utfallet.
+
+**Kvar, inte byggt.** (1) Norr och söder var för sig. (2) Varningen ska ha gällt när olyckan började: i dag räknas ett lager som
+varnande i timmen om det varnade någon gång under den, också efter olyckan (`scripts/kvalitetstavlan.ts`), och det gynnar A1.
+(3) Snöflingan räknas bara inom 2 km från en station. (1) och (2) kräver ett ord om gränsen och en omräkning bakåt (bedömningen
+§4.2). Sidan säger det under frågan.
+
+**Ordningen i driften.** Sidan i halkvakt-admin läser både det gamla och det nya svaret och slås ihop först. Sedan Halkvakts PR och
+`admin` med deploy-knappen, på Bengts ord. Beviset är sidan med månaderna i väljaren.
+
+**Numret.** Beslutet skrevs 28/11 som #989. Medan PR:en väntade tog CarPlay-beslutet det numret på main (29/11), och det här blev
+#990. Sidan i halkvakt-admin slogs ihop med det gamla numret i sin text (PR #11) och rättas där.
+
+**Alternativ.** Att ta bort fliken helt (förkastat: den relativa risken är det enda måttet som når alla vägtyper utan att någon bedömer
+om det var halt). Att behålla tavlan utan färger (förkastat: täckningen och lyftet säger samma sak utan färg). Att räkna om först och
+byta sida sedan (inte valt: omräkningen kräver ett ord om gränsen, och sidan säger vad som saknas).
+
+**Stomdokument:** MAT (månadsuppföljningen i stället för kvalitetstavlans sida), SYS (vyn och sidan i admin), BED §4.2 (frågan om norr och söder)
+## #991 (29/11 2026) Granskningens fynd före 0.4.3: gammalt läge på startsidan, den planerade resan, flygbanans zon och bilens skärm (iPhone; ändrar DECISIONS #987, #988 och #989)
+**Beslut.** Axel 29/11: *"Use as many agents as you want and please make sure you qa it all"*. En oberoende granskning läste
+allt som ändrats på iPhone sedan 0.4.2 (ingen kod ändrad av granskaren). Claude rättade fynden samma natt, utan Axels ord om
+vart och ett; de som är val och inte fel står under *Axels att ändra*.
+1. **Startsidan talade lugnt på gammalt läge.** Sidan lever hela processen, och läget och platsen hämtades bara när den
+   skapades. Den som öppnade appen på morgonen såg *Live*, grön lampa och *Inget rapporterat nära dig* på gårdagens fil. Nu
+   hämtas läget och platsen om när appen kommer fram, och på ett läge äldre än röstens gräns för väglag (45 minuter) står
+   *Gammalt läge*, *Redo.* och *Läget kunde inte hämtas just nu. Halkvakt försöker igen.*
+2. **En planerad resa togs bort när den öppnades inom en kvart före avresan**, med ett falskt fel om notiserna: skärmen satte
+   om påminnelsen när den bara läste in den sparade tiden, det gick inte så nära avresan, och resan nollades. Den sätts inte
+   om när tiden är oförändrad, och en påminnelse som inte går att sätta tar aldrig bort en sparad avresa.
+3. **Flygbanans zon: 60 m i stället för 300 m** (ändrar #988). Granskaren prövade de 49 banorna mot OpenStreetMap: 30 par av
+   bana och allmän väg låg inom 300 m, bland dem E4 vid Sundsvall-Timrå, E12 vid Umeå och väg 279 vid Bromma, och där fick
+   motorn inga lägen. Närmaste allmänna väg ligger 76 m från en mittlinje. 60 m täcker banan men inte en parallell taxibana:
+   ett flygplan som taxar kan alltså få en varning. Avvägningen är Claudes: tystnad på en allmän väg är en förlorad varning,
+   en varning i ett taxande plan är en olägenhet. Talet är fortfarande inte mätt i ett flygplan.
+4. **Ej bil: ett fel läge efter ett glapp låser inte** (ändrar #987). Förflyttningen mäts mot både det äldsta och det nyaste
+   läget som är minst 30 sekunder gammalt, och båda måste visa en omöjlig fart. Ett första läge efter en tunnel som ligger kvar
+   vid mynningen var annars äldst i fönstret i en minut och låste regeln i omkring tre. Det är inte visat att iOS lämnar ett
+   sådant läge. Tidpunkten sparas också om en gång i minuten, som kommentaren sa; villkoret jämförde fel värden.
+5. **Kartan på startsidan ritas inte medan vakten går.** Sidan ligger kvar under körläget och läste vaktens plats varje
+   sekund, och kartbilderna hämtades från Apple längs den körda vägen. Det gick utöver undantaget i CLAUDE.md (*for the area
+   shown*). Vad appen skickar ändras inte av rättningen: den tar bort något som inte skulle ha skett.
+6. **Bilens skärm** (ändrar #989): att stänga av vakten är en egen rad sist. Översta raden, som nu säger vad som är närmast,
+   stängde av vakten vid ett tryck. Undertexten lovar inte längre en varning för det närmaste fågelvägen.
+7. **Smått.** En sparad sökt resa frågar innan den ersätter en planerad resa med påminnelse. Påminnelsen visas med appen
+   framme och ett tryck öppnar resan. En repliks ålder mäts per replik. Läget *Ingen plats* syns utan ett tryck på Starta
+   vakten. En kvarliggande notis från ett testbygge öppnar inte frågan i ett butiksbygge. En mening om ett borttaget reglage
+   är struken.
+
+**Axels att ändra.** Länken *Starta vakten nu* under Planera resa i läget där vakten startar själv: frågan stod öppen i
+#981 punkt 4, och granskaren visade att den som stoppat vakten för hand inte kan starta den från startsidan på tio minuter.
+Den är byggd; säger Axel nej tas den bort. Talet 60 m. Orden på *Gammalt läge*.
+
+**Inte rättat.** Reglerna är fortfarande inte mätta i ett flygplan eller en tunnel. En för gammal replik som stoppas tar med
+sig repliker i kön bakom. *Radera min data* visas inte i ett butiksbygge för den som sa ja i ett testbygge (raden på servern
+tas bort efter 30 dygn). Platsfrågans text säger *Din exakta position* också i butiksbygget. Android bär inget av detta än.
+
+**Alternativ.** Flygbanan bara för självstarten: skyddar inte startrullningen. 100 m: tre länsvägar ligger kvar i zonen.
+
+**Stomdokument:** APP — startsidan och resorna och CarPlay; FAV — sökta resor och den planerade resan; SYS — ej bil och flygbanorna

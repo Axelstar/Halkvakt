@@ -81,6 +81,7 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
     private let flygbanor = Bundle.main.url(forResource: "flygbanor", withExtension: "json")
         .flatMap { try? Data(contentsOf: $0) }.flatMap { try? Flygbanor(data: $0) }
     private var ejbil = Ejbil(sedan: UserDefaults.standard.object(forKey: "k.ejbil.sedan") as? Double)
+    private var ejbilSparad = UserDefaults.standard.object(forKey: "k.ejbil.sedan") as? Double
     /// Den här körningen startades av självväckningen (för kvittots körtid).
     private var autoWoke = false
     /// Vila efter misslyckat prov — annars kan en sen positionsleverans starta nästa direkt.
@@ -442,11 +443,11 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
         if exact {
             if let p = prevLoc { distanceKm += loc.distance(from: p) / 1000 }
             prevLoc = loc
-            let fore = ejbil.sedan
             ejBil = ejbil.onFix(t: loc.timestamp.timeIntervalSince1970, lon: loc.coordinate.longitude, lat: loc.coordinate.latitude,
                                 kmh: loc.speed >= 0 ? loc.speed * 3.6 : nil, altitudeM: loc.verticalAccuracy > 0 ? loc.altitude : nil)
             // Sparas när regeln låses eller öppnas, och sedan högst en gång i minuten.
-            if (ejbil.sedan == nil) != (fore == nil) || (ejbil.sedan ?? 0) - (fore ?? 0) >= 60 {
+            if (ejbil.sedan == nil) != (ejbilSparad == nil) || (ejbil.sedan ?? 0) - (ejbilSparad ?? 0) >= 60 {
+                ejbilSparad = ejbil.sedan
                 UserDefaults.standard.set(ejbil.sedan, forKey: "k.ejbil.sedan")
             }
             // På en flygbana (DECISIONS #988): ett flygplan som rullar har bilfart på marken. Där talar vakten inte.
