@@ -81,6 +81,8 @@ class GuardService : Service() {
      *  Läses i onCreate ur vanliga SharedPreferences, som självstarten: Prefs är DataStore och suspend, och regeln ska gälla
      *  från det första läget. */
     private lateinit var ejbil: Ejbil
+    /** Den tidpunkt som senast sparades (DECISIONS #991): jämförs mot den, inte mot läget före, så att den sparas om varje minut. */
+    private var ejbilSparad: Double? = null
     /** På en flygbana (DECISIONS #988): flygplatsernas banor ur appens egen tabell. */
     private val flygbanor by lazy {
         runCatching { Flygbanor.las(Rapporten.karta(org.json.JSONObject(assets.open("flygbanor.json").bufferedReader().use { it.readText() }))) }.getOrNull()
@@ -93,6 +95,7 @@ class GuardService : Service() {
         audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         fused = LocationServices.getFusedLocationProviderClient(this)
         ejbil = Ejbil(getSharedPreferences(EJBIL_PREFS, 0).getLong(EJBIL_SEDAN, 0L).takeIf { it > 0 }?.let { it / 1000.0 })
+        ejbilSparad = ejbil.sedan
         scope.launch { Prefs.disabledKinds(this@GuardService).collect { disabledKinds = it } }
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
@@ -257,12 +260,12 @@ class GuardService : Service() {
             if (exact) {
                 // Ej bil, ihågkommet (DECISIONS #987): efter två lägen i rad som inte kan vara en bil tiger vakten tills telefonen
                 // har gett två minuter av lägen som kan vara det. Höjden bara när telefonen säger hur noga den är.
-                val fore = ejbil.sedan
                 ejBil = ejbil.onFix(fix.t, fix.lon, fix.lat, fix.speedKmh,
                     if (loc.hasAltitude() && loc.hasVerticalAccuracy() && loc.verticalAccuracyMeters > 0) loc.altitude else null)
                 // Sparas när regeln låses eller öppnas, och sedan högst en gång i minuten.
                 val nu = ejbil.sedan
-                if ((nu == null) != (fore == null) || (nu ?: 0.0) - (fore ?: 0.0) >= 60) {
+                if ((nu == null) != (ejbilSparad == null) || (nu ?: 0.0) - (ejbilSparad ?: 0.0) >= 60) {
+                    ejbilSparad = nu
                     val spara = getSharedPreferences(EJBIL_PREFS, 0).edit()
                     if (nu == null) spara.remove(EJBIL_SEDAN) else spara.putLong(EJBIL_SEDAN, (nu * 1000).toLong())
                     spara.apply()
