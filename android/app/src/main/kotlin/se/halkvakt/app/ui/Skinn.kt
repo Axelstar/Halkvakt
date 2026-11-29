@@ -147,9 +147,9 @@ fun DesignTopBar(label: String?, color: Color, showLockup: Boolean = true) {
 
 @Composable
 fun MonoLabel(text: String, color: Color = Brand.dim, size: TextUnit = 10.sp, modifier: Modifier = Modifier,
-              maxLines: Int = Int.MAX_VALUE, textAlign: TextAlign? = null) =
+              maxLines: Int = Int.MAX_VALUE) =
     Text(text.uppercase(), color = color, fontFamily = Typo.mono, fontWeight = FontWeight.Medium, fontSize = size,
-        letterSpacing = 0.14.em, modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = textAlign)
+        letterSpacing = 0.14.em, modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 
 /** Gul kapsel 220 × 56 — bara för knappar som GÖR något. */
 @Composable
@@ -574,9 +574,12 @@ private fun NearRow(n: NearbyItem, divider: Boolean) {
         Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             HazardIcon(n.kind, 20.dp, Brand.dim)
             Text(Nearby.distText(n.distM).uppercase(), color = Brand.text, fontFamily = Typo.mono, fontSize = 14.sp, modifier = Modifier.width(70.dp))
-            Text(if (n.halkrisk) WarningCard.halkrubrik(rapporterad = false) else rubrik(n.kind), color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 15.sp)
-            // Detaljen får resten av raden och klipps på en rad, som på iPhone: en lång text tog annars rubrikens plats på en smal skärm.
-            n.secondary?.let { MonoLabel(it, Muted2, modifier = Modifier.weight(1f), maxLines = 1, textAlign = TextAlign.End) }
+            // Detaljen står under rubriken och inte till höger som på iPhone: på en skärm om 360 dp ryms inte "+0,4° och vått" bredvid
+            // rubriken, och den tog rubrikens plats eller klipptes.
+            Column(Modifier.weight(1f)) {
+                Text(if (n.halkrisk) WarningCard.halkrubrik(rapporterad = false) else rubrik(n.kind), color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                n.secondary?.let { MonoLabel(it, Muted2, maxLines = 1) }
+            }
         }
         if (divider) DashedDivider()
     }
