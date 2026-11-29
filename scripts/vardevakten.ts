@@ -586,6 +586,9 @@ const TID: Record<string, string> = {
   // The weekly report (körlistan D1, DECISIONS #951): the counter and säsongsfacit's three tables, which were missing here, so their
   // fields were never scanned, not even as OBESIKTIGADE.
   app_raknare: "dag", lagesfil_dag: "dag", sasongsfacit_dag: "dag", sasongsfacit_ledtid: "dag", sasongsfacit_olyckor: "dag",
+  // The radar around the stations for the small-road voice's drift check (sql/149, DECISIONS #992): born inspected; its numeric fields
+  // are rate_max_mmh and rate_mean_mmh, declared above, and the composite table carries only times.
+  radar_station: "observed_at", radar_station_komposit: "observed_at",
 };
 
 console.log(`Värdevakten — besiktning av arkivets numeriska fält (${DAGAR} dygns fönster)\n`);
