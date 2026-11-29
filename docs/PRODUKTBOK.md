@@ -402,6 +402,10 @@ eller *Du startar vakten själv*. *Steg 2 av 2, notiserna*, och slutskärmen *Va
 *Nästan redo*. Under vippan *Vaknar själv när du kör* i Inställningar står *Kräver att platsen står på Tillåt alltid* när den
 saknas. Skärmbilderna i introprovets artefakt; inga är inlagda i produktboken än.
 
+**Från bygget efter 0.4.3 (86), på Android (DECISIONS #1002): notisen Kör du?** Notisen som visas när telefonen nekar en
+självstart låter nu en gång i stället för var femte minut, syns på låsskärmen och försvinner tio minuter efter det senaste
+försöket.
+
 **Från 0.4.3 (85) (DECISIONS #991), på iPhone: rättningar efter granskningen.** Startsidan hämtar läget och platsen om när
 appen kommer fram. På ett läge äldre än 45 minuter står *Gammalt läge* i stället för *Live*, rubriken *Redo.* och raden *Läget
 kunde inte hämtas just nu. Halkvakt försöker igen.* Kartan *Nära dig* ritas inte medan vakten går. I läget där vakten startar
