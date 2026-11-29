@@ -66,10 +66,17 @@ systemtext aktivitet; shot A4-aktivitetsrutan; tap_any "Tillåt" "Allow"; sleep 
 ser "Platsen är klar"; ser "Självstart när du kör"; shot A6-platsen-klar; tap "Fortsätt"
 notiserna; ser "Vakten är redo"; ser "Själv när du kör"; shot A7-vakten-ar-redo; tap "Klar"; ser "Planera resa"; shot A8-startsidan
 dump; [ -z "$(find_xy "Starta vakten")" ] || { echo "MISSING: startsidan har Starta vakten fast självstarten är på"; FEL=$((FEL+1)); }
+# Tas "Tillåt alltid" bort i telefonens inställningar medan vippan är på, säger raden under vippan det, med vägen dit
+adb shell pm revoke $PKG android.permission.ACCESS_BACKGROUND_LOCATION; adb shell am start -S -W -n $PKG/.MainActivity >/dev/null; sleep 4
+tap "INSTÄLLNINGAR"; tap "Start"; shot A9-installningar-utan-alltid
+ser "Vakten kan inte starta själv nu: platsen står inte på Tillåt alltid. Tryck Öppna inställningar, sedan Behörigheter och Plats, och välj Tillåt alltid."
 
 # K: tillåter platsen, väljer "Inte nu, jag startar själv"
 ny K; tillplatsen; exaktplats; tap "Inte nu, jag startar själv"; ser "Du startar vakten själv"; shot K2-startar-sjalv; tap "Fortsätt"
 notiserna; ser "Redo när du startar"; shot K3-redo-nar-du-startar; tap "Klar"; ser "Starta vakten"; shot K4-startsidan
+# Inställningar, Start: raden under vippan säger att självstarten kräver "Tillåt alltid"
+tap "INSTÄLLNINGAR"; tap "Start"; shot K5-installningar-start
+ser "Kräver att platsen står på Tillåt alltid. Slå på här och välj Tillåt alltid på sidan som öppnas."
 
 # L: backar från sidan utan att välja "Tillåt alltid". Länken leder sedan till appens sida i telefonens inställningar,
 # och med "Tillåt alltid" vald där går introduktionen vidare av sig själv när föraren är tillbaka
