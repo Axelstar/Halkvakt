@@ -1,12 +1,14 @@
 // On a runway (DECISIONS #988). A plane that taxis or rolls for take-off moves at car speed on the ground, so neither the
 // engine's speed and altitude rule nor Ejbil sees it. A position within `narM` of a runway's centre line is not on a road: the
-// engine does not speak there and the self-start does not count it. `narM` covers the runway and a parallel taxiway; the
-// aprons and the taxiways further out are not covered. Pure geometry over the bundled table data/flygplatser/flygbanor.json
+// engine does not speak there and the self-start does not count it. `narM` covers the runway itself (45 to 60 m wide) and the
+// error of a good fix. It was 300 m, to cover a parallel taxiway, and that silenced public roads beside 30 runways: the E4 at
+// Sundsvall-Timrå, the E12 at Umeå, road 279 at Bromma (DECISIONS #990; the closest public road is 76 m from a centre line).
+// The taxiways and the aprons are not covered. Pure geometry over the bundled table data/flygplatser/flygbanor.json
 // (OurAirports, public domain); nothing is sent from here. iPhone only for now.
 import Foundation
 
 public struct Flygbanor: Sendable {
-    public static let narM = 300.0
+    public static let narM = 60.0
     /// Each runway as [lon1, lat1, lon2, lat2].
     public let linjer: [[Double]]
 

@@ -26,18 +26,19 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate {
         let u = AVSpeechUtterance(string: text)
         u.voice = AVSpeechSynthesisVoice(language: "sv-SE")
         u.rate = AVSpeechUtteranceDefaultSpeechRate
-        begard = .now
+        begarda[ObjectIdentifier(u)] = .now
         synth.speak(u)
     }
 
-    /// När den senaste repliken begärdes. En replik som börjar mer än `forGammalS` senare sägs inte: en varning som fått vänta på
+    /// När varje replik begärdes, per replik (DECISIONS #990: med två i kö mättes den första mot den andras tid). En replik som börjar mer än `forGammalS` senare sägs inte: en varning som fått vänta på
     /// ljudet gäller inte längre där bilen är (DECISIONS #987).
-    private var begard: Date?
+    private var begarda: [ObjectIdentifier: Date] = [:]
     static let forGammalS: TimeInterval = 10
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+        let nyckel = ObjectIdentifier(utterance)
         Task { @MainActor in
-            guard let begard = self.begard else { return }
+            guard let begard = self.begarda.removeValue(forKey: nyckel) else { return }
             let drojde = Date.now.timeIntervalSince(begard)
             if drojde > Self.forGammalS { self.synth.stopSpeaking(at: .immediate) }
             if var sist = Prefs.shared.varningsspar.last, sist.sagdEfterS == nil {

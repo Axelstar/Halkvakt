@@ -6,6 +6,8 @@
 // Evidence that the phone is not in a car, on a good fix (the app's GPS-kvalitet):
 //   - its own speed above the engine's maxSpeedKmh, or a valid altitude above maxAltitudeM (the engine's rule), or
 //   - it has moved further since a fix 30–120 s ago than a car at maxSpeedKmh could: the positions, whatever the speed says.
+//     Measured against both the oldest and the newest fix of that age (DECISIONS #990): one wrong position that stays the
+//     oldest in the window after a gap (the first fix out of a tunnel, still at its entrance) must not be evidence for a minute.
 // Two such fixes in a row lock the rule, so that one thrown position or one odd speed in a car never does. Locked, the
 // phone is silent until it has given `friS` seconds of good fixes with their own speed and no evidence, with no gap longer
 // than `glappS` — taxiing in, or the first two minutes in the car from the airport — or until `hallS` has passed.
@@ -33,8 +35,9 @@ public struct Ejbil {
         let cfg = EngineConfig()
         spar.removeAll { t - $0.t > Self.fonsterS.upperBound || $0.t >= t }
         var bevis = (kmh ?? 0) > cfg.maxSpeedKmh || (altitudeM ?? 0) > cfg.maxAltitudeM
-        if let aldst = spar.first, t - aldst.t >= Self.fonsterS.lowerBound,
-           Geo.haversineM(aldst.lon, aldst.lat, lon, lat) / (t - aldst.t) * 3.6 > cfg.maxSpeedKmh {
+        let gamla = spar.filter { t - $0.t >= Self.fonsterS.lowerBound }
+        if let aldst = gamla.first, let nyast = gamla.last,
+           [aldst, nyast].allSatisfy({ Geo.haversineM($0.lon, $0.lat, lon, lat) / (t - $0.t) * 3.6 > cfg.maxSpeedKmh }) {
             bevis = true
         }
         spar.append((t, lon, lat))

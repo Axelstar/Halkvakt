@@ -368,6 +368,15 @@ Först då skickas något.
 **Från 0.4.3, efter (82) (DECISIONS #981 punkt 2): startsidans karta.** Kartans mitt flyttas en bit från föraren mot landets
 mitt, så att Sverige fyller bilden, och föraren och den närmaste faran är kvar i bild. Kartan är högre när inget är rapporterat
 nära och lägre när listan *Nära dig just nu* står under den. Ingen skärmbild än.
+**Från 0.4.3 (84) (DECISIONS #990), på iPhone: rättningar efter granskningen.** Startsidan hämtar läget och platsen om när
+appen kommer fram. På ett läge äldre än 45 minuter står *Gammalt läge* i stället för *Live*, rubriken *Redo.* och raden *Läget
+kunde inte hämtas just nu. Halkvakt försöker igen.* Kartan *Nära dig* ritas inte medan vakten går. I läget där vakten startar
+själv står länken *Starta vakten nu* under *Planera resa*. Läget *Vakten kan inte varna* syns så fort platsen är nekad. Öppnar
+föraren en sparad sökt resa medan en planerad resa med påminnelse finns frågar appen först: *Du har en planerad resa. Öppnar du
+den här resan tas den planerade resan och dess påminnelse bort.* Påminnelsen före avresan visas också med appen framme, och ett
+tryck öppnar resan. I CarPlay säger översta raden *Vakten är på* under det närmaste, och *Stäng av vakten* är en egen rad sist.
+Zonen kring en flygbana är 60 m (förut 300 m). Ingen skärmbild än.
+
 **Från 0.4.3, efter (83) (DECISIONS #989), på iPhone: bilens skärm och provkörningen.** I CarPlay står överst det närmaste som
 rubrik när vakten är på (*Frysrisk 33 km bort* eller *Inget rapporterat nära dig*) med raden *Vakten är på. Du får en varning
 innan du är framme.*; ett tryck slår av eller på vakten. Under den står *Nära dig* med de tre närmaste farorna och avståndet,

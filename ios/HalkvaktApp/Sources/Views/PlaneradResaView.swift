@@ -376,10 +376,15 @@ struct PlaneradResaView: View {
     /// tills föraren själv slår av reglaget eller en påminnelse har satts.
     private func sattAvresa() async {
         guard paminn else {
+            // Slogs reglaget av för att påminnelsen inte gick att sätta står en redan sparad avresa kvar (DECISIONS #990).
+            if avslagetAvFel { avslagetAvFel = false; return }
             _ = await plan.sattAvresa(nil)
-            if avslagetAvFel { avslagetAvFel = false } else { notisFel = false }
+            notisFel = false
             return
         }
+        // Tiden som just lästes in ur den sparade resan är redan satt. Inom en kvart före avresan gick den inte att sätta om,
+        // och resan togs bort just när föraren följde påminnelsen.
+        if avresa == plan.plan?.avresa { return }
         let ok = await plan.sattAvresa(avresa)
         notisFel = !ok
         if !ok {

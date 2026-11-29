@@ -16,7 +16,7 @@ struct ErbjudandeBlad: View {
             Text(erbjudande.text)
                 .font(Typo.sans(16)).lineSpacing(4).foregroundStyle(Brand.text2).padding(.top, 12)
             Spacer(minLength: 24)
-            Text("Halkvakt berättar inte för \(erbjudande.partner) vem du är eller var du är. Länken öppnas i din webbläsare. Du stänger av erbjudanden under Integritet.")
+            Text("Halkvakt berättar inte för \(erbjudande.partner) vem du är eller var du är. Länken öppnas i din webbläsare.")
                 .font(Typo.sans(13)).lineSpacing(3).foregroundStyle(Brand.dim)
             HStack {
                 Spacer()

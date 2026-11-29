@@ -20317,3 +20317,45 @@ fart appen kräver. Att mata vakten själv med påhittade lägen: prövar mer, m
 kommunen skulle få påhittade värden om någon spärr missades.
 
 **Stomdokument:** APP — CarPlay och provkörningen under Betatest
+
+## #990 (29/11 2026) Granskningens fynd före 0.4.3: gammalt läge på startsidan, den planerade resan, flygbanans zon och bilens skärm (iPhone; ändrar DECISIONS #987, #988 och #989)
+**Beslut.** Axel 29/11: *"Use as many agents as you want and please make sure you qa it all"*. En oberoende granskning läste
+allt som ändrats på iPhone sedan 0.4.2 (ingen kod ändrad av granskaren). Claude rättade fynden samma natt, utan Axels ord om
+vart och ett; de som är val och inte fel står under *Axels att ändra*.
+1. **Startsidan talade lugnt på gammalt läge.** Sidan lever hela processen, och läget och platsen hämtades bara när den
+   skapades. Den som öppnade appen på morgonen såg *Live*, grön lampa och *Inget rapporterat nära dig* på gårdagens fil. Nu
+   hämtas läget och platsen om när appen kommer fram, och på ett läge äldre än röstens gräns för väglag (45 minuter) står
+   *Gammalt läge*, *Redo.* och *Läget kunde inte hämtas just nu. Halkvakt försöker igen.*
+2. **En planerad resa togs bort när den öppnades inom en kvart före avresan**, med ett falskt fel om notiserna: skärmen satte
+   om påminnelsen när den bara läste in den sparade tiden, det gick inte så nära avresan, och resan nollades. Den sätts inte
+   om när tiden är oförändrad, och en påminnelse som inte går att sätta tar aldrig bort en sparad avresa.
+3. **Flygbanans zon: 60 m i stället för 300 m** (ändrar #988). Granskaren prövade de 49 banorna mot OpenStreetMap: 30 par av
+   bana och allmän väg låg inom 300 m, bland dem E4 vid Sundsvall-Timrå, E12 vid Umeå och väg 279 vid Bromma, och där fick
+   motorn inga lägen. Närmaste allmänna väg ligger 76 m från en mittlinje. 60 m täcker banan men inte en parallell taxibana:
+   ett flygplan som taxar kan alltså få en varning. Avvägningen är Claudes: tystnad på en allmän väg är en förlorad varning,
+   en varning i ett taxande plan är en olägenhet. Talet är fortfarande inte mätt i ett flygplan.
+4. **Ej bil: ett fel läge efter ett glapp låser inte** (ändrar #987). Förflyttningen mäts mot både det äldsta och det nyaste
+   läget som är minst 30 sekunder gammalt, och båda måste visa en omöjlig fart. Ett första läge efter en tunnel som ligger kvar
+   vid mynningen var annars äldst i fönstret i en minut och låste regeln i omkring tre. Det är inte visat att iOS lämnar ett
+   sådant läge. Tidpunkten sparas också om en gång i minuten, som kommentaren sa; villkoret jämförde fel värden.
+5. **Kartan på startsidan ritas inte medan vakten går.** Sidan ligger kvar under körläget och läste vaktens plats varje
+   sekund, och kartbilderna hämtades från Apple längs den körda vägen. Det gick utöver undantaget i CLAUDE.md (*for the area
+   shown*). Vad appen skickar ändras inte av rättningen: den tar bort något som inte skulle ha skett.
+6. **Bilens skärm** (ändrar #989): att stänga av vakten är en egen rad sist. Översta raden, som nu säger vad som är närmast,
+   stängde av vakten vid ett tryck. Undertexten lovar inte längre en varning för det närmaste fågelvägen.
+7. **Smått.** En sparad sökt resa frågar innan den ersätter en planerad resa med påminnelse. Påminnelsen visas med appen
+   framme och ett tryck öppnar resan. En repliks ålder mäts per replik. Läget *Ingen plats* syns utan ett tryck på Starta
+   vakten. En kvarliggande notis från ett testbygge öppnar inte frågan i ett butiksbygge. En mening om ett borttaget reglage
+   är struken.
+
+**Axels att ändra.** Länken *Starta vakten nu* under Planera resa i läget där vakten startar själv: frågan stod öppen i
+#981 punkt 4, och granskaren visade att den som stoppat vakten för hand inte kan starta den från startsidan på tio minuter.
+Den är byggd; säger Axel nej tas den bort. Talet 60 m. Orden på *Gammalt läge*.
+
+**Inte rättat.** Reglerna är fortfarande inte mätta i ett flygplan eller en tunnel. En för gammal replik som stoppas tar med
+sig repliker i kön bakom. *Radera min data* visas inte i ett butiksbygge för den som sa ja i ett testbygge (raden på servern
+tas bort efter 30 dygn). Platsfrågans text säger *Din exakta position* också i butiksbygget. Android bär inget av detta än.
+
+**Alternativ.** Flygbanan bara för självstarten: skyddar inte startrullningen. 100 m: tre länsvägar ligger kvar i zonen.
+
+**Stomdokument:** APP — startsidan och resorna och CarPlay; FAV — sökta resor och den planerade resan; SYS — ej bil och flygbanorna
