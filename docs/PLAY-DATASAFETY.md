@@ -63,6 +63,14 @@ raden i Integritet, och en påslagen brytare gäller inte (`Prefs.betatestPa`). 
 **App version** (`ver`) skickas också. Den är inte en av Googles obligatoriska datatyper i sig och deklareras
 inte separat — den bär ingenting om användaren. Nämns här så att granskaren ser att den är känd, inte glömd.
 
+## Uppdateringsfrågan (DECISIONS #998, 29/11) — ⚠ Axel avgör om formuläret ändras
+
+Från bygget efter 0.4.3 (86) frågar Googles bibliotek Play In-App Updates Google Play om en nyare version finns, när appen
+öppnas och vakten inte går. Enligt Googles egen beskrivning av biblioteket samlas enhetens metadata, appens version och listan
+över installerade moduler in, för att avgöra om en uppdatering finns och hur stor den är; uppgifterna är krypterade och förs inte
+vidare till tredje part. Ingenting går till Halkvakt. Google skriver att utvecklaren själv ansvarar för svaren i formuläret.
+Claudes läsning, inte en jurists: uppgifterna går till Google Play för appens egen uppdatering och är inte en ny datatyp som
+Halkvakt samlar in, men Axel bör läsa Googles text för biblioteket innan bygget släpps.
 ## Spara en sökt resa (DECISIONS #997, 29/11): formuläret ändras inte
 
 Från bygget efter 0.4.3 (86) kan föraren spara en sökt resa. Det som lämnar telefonen är av samma slag som redan står nedan

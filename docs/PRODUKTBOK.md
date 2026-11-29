@@ -384,6 +384,10 @@ namn och *Ingen tur än* är borta. Ingen karta på Android än.
 text (till exempel *Fartkamera om 500 meter.*) i stället för *Halkvakt*, och den kommer också när appen ligger öppen på
 telefonen. På telefonen står varningens text som bannerns rubrik. Ingen skärmbild än.
 
+**Från bygget efter 0.4.3 (86), på Android (DECISIONS #998): uppdateringsfrågan.** När en nyare version ligger i Google
+Play visar Play sin egen ruta om att en uppdatering finns, när appen öppnas och vakten inte går. Säger föraren ja hämtas den i
+bakgrunden och sätts in nästa gång appen öppnas. Rutan är Googles, inte Halkvakts. Ingen skärmbild.
+
 **Från 0.4.3 (85) (DECISIONS #991), på iPhone: rättningar efter granskningen.** Startsidan hämtar läget och platsen om när
 appen kommer fram. På ett läge äldre än 45 minuter står *Gammalt läge* i stället för *Live*, rubriken *Redo.* och raden *Läget
 kunde inte hämtas just nu. Halkvakt försöker igen.* Kartan *Nära dig* ritas inte medan vakten går. I läget där vakten startar
