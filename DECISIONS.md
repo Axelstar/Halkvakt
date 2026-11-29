@@ -20317,3 +20317,53 @@ fart appen kräver. Att mata vakten själv med påhittade lägen: prövar mer, m
 kommunen skulle få påhittade värden om någon spärr missades.
 
 **Stomdokument:** APP — CarPlay och provkörningen under Betatest
+
+## #990 (28/11 2026) Kvalitetsfliken blir månadsuppföljningen: betygen, täckningen, träffsäkerheten och veckorna tas bort ur sidan, och den relativa risken står kvar (ändrar DECISIONS #973; kort #682)
+
+**Beslut** (Bengt 28/11: *"ok implemtera det här och axel säger ja. ta bort det som ska tas bort från kvalitetsfliken"*; Axels ja via Bengt). Sidan *Kvalitet* under Olyckor på admin.halkvakt.se heter *Uppföljning* och är
+ordnad efter sex frågor om det Halkvakt vill uppnå: om varningen når föraren, om den pekar på något annat än det normala, om de egna
+lagren tillför något utöver Trafikverket, om småvägarna och storstäderna tillför något, hur heltäckande appen är och vad förarna säger.
+Varje fråga har sitt mått och sitt läge i ord (*mäts*, *preliminärt*, *vet inte än*, *inte räknat*, *få svar*).
+1. **Bort ur sidan:** rubrikrutorna med betyg, listan *Att göra*, täckningen, träffsäkerheten och lyftet, kamerorna, oenigheterna och
+   tystnadens bilder, veckotabellen och väljaren för sju dygn och vecka, och gränserna med vad man gör (TROSKLAR-KVALITETSTAVLAN §8
+   och §9). Inget tal på sidan får färg.
+2. **Kvar:** den relativa risken (§6), för säsongen och per kalendermånad. Halkvakt står bredvid två fasta jämförelser i samma period,
+   Trafikverkets väglag ensamt (A1) och snöflingan (J1), och de egna lagren (A2, K och R) står för sig. Bredvid står andelen av
+   trafiken under varning. Underlaget står under *Så räknas talen*.
+3. **Räkningen rörs inte.** `scripts/kvalitetstavlan.ts`, dygnsflödet och tabellen `kvalitet_dag` är oförändrade: varje mått i §6
+   räknas fortfarande varje dygn och står kvar i tabellen. Bara vyn (`supabase/functions/admin/kvalitetsvy.ts`) och sidan
+   (halkvakt-admin `kvalitet.html`) ändras. Kamerahalvorna och marsdomen (§10) gäller som förut.
+4. **Olycksfacit står kvar i sin helhet,** som felsökningslista.
+
+**Skälet.** Bengt bad 28/11 om *"en oberoende bedömning av dessa två"* (olycksfacit och kvalitetsfliken), och beslutet kom ur samtalet
+efter den:
+- Halkvakts eget bidrag ligger där ingen annan varnar: prognoserna där Trafikverket inte säger något, småvägarna och storstäderna.
+  Tavlans källor står vid de statliga vägarna och friktionsgivarna, där det bidraget inte syns.
+- Täckningen går att nå genom att varna jämt, och lyftet kan aldrig bli större än ett delat med basen. Betygen följer därför hur
+  vanligt det är att det är halt, inte reglerna.
+- Bengt 28/11: en halkvarning i Norrland ska inte säga att det är vinterväg, *"jag hade gärna velat ha en varning som säger det här är
+  något annat än normalt vinterväglag"*, och i södra Sverige är svaret ett annat. Måtten som frågar om det låg is eller snö på vägen
+  mäter tillståndet, inte avvikelsen.
+- Mätningarna hade byggts på varandra utan att ge besked (Bengt: *"vi lägger till en mätning efter en annan mätning utan att vi kommer
+  närmare"*). Sidan säger *vet inte än* i klartext i stället för att en ny mätning fyller luckan.
+
+**Det sedda, och regel L.** Tavlans tal och färger var lästa 27–28/11 när beslutet fattades. De står inte här (mätplanen §7). Gränserna
+i §8 lättas inte och flyttas inte: de visas inte längre, och inget tal bedöms mot dem. Tavlan är en redovisning och ingen grind (§1),
+så ingen dom ändras. Skälet är följden för den som läser sidan (L4 a), inte utfallet.
+
+**Kvar, inte byggt.** (1) Norr och söder var för sig. (2) Varningen ska ha gällt när olyckan började: i dag räknas ett lager som
+varnande i timmen om det varnade någon gång under den, också efter olyckan (`scripts/kvalitetstavlan.ts`), och det gynnar A1.
+(3) Snöflingan räknas bara inom 2 km från en station. (1) och (2) kräver ett ord om gränsen och en omräkning bakåt (bedömningen
+§4.2). Sidan säger det under frågan.
+
+**Ordningen i driften.** Sidan i halkvakt-admin läser både det gamla och det nya svaret och slås ihop först. Sedan Halkvakts PR och
+`admin` med deploy-knappen, på Bengts ord. Beviset är sidan med månaderna i väljaren.
+
+**Numret.** Beslutet skrevs 28/11 som #989. Medan PR:en väntade tog CarPlay-beslutet det numret på main (29/11), och det här blev
+#990. Sidan i halkvakt-admin slogs ihop med det gamla numret i sin text (PR #11) och rättas där.
+
+**Alternativ.** Att ta bort fliken helt (förkastat: den relativa risken är det enda måttet som når alla vägtyper utan att någon bedömer
+om det var halt). Att behålla tavlan utan färger (förkastat: täckningen och lyftet säger samma sak utan färg). Att räkna om först och
+byta sida sedan (inte valt: omräkningen kräver ett ord om gränsen, och sidan säger vad som saknas).
+
+**Stomdokument:** MAT (månadsuppföljningen i stället för kvalitetstavlans sida), SYS (vyn och sidan i admin), BED §4.2 (frågan om norr och söder)
