@@ -64,6 +64,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import se.halkvakt.app.AgeGate
 import se.halkvakt.app.AlertEntry
 import se.halkvakt.app.Favoriter
 import se.halkvakt.app.FavoritNotis
@@ -264,7 +265,7 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
     val behorighet by activity.behorighetLage.collectAsStateWithLifecycle()
     val (nekad, kanVakna) = remember(behorighet) {
         val lage = activity.platsLage()
-        (lage == MainActivity.Plats.INGEN) to (lage == MainActivity.Plats.EXAKT && activity.bakgrundOk() && activity.sjalvstartBehorigheter())
+        activity.platsNekad() to (lage == MainActivity.Plats.EXAKT && activity.bakgrundOk() && activity.sjalvstartBehorigheter())
     }
     val vaknar = autostart && kanVakna
     // Den närmaste faran inom sex mil, utan fartkamerorna: en kamera säger ingenting om väglaget.
@@ -296,8 +297,11 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 120.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         // Lampan: grön när inget är rapporterat nära, gul när något är det eller platsen saknas.
-        DesignTopBar(if (snapshot == null) "Hämtar" else "Live",
-            if (snapshot == null) Muted2 else if (harPlats && narmast == null) Brand.green else Brand.yellow)
+        // På ett läge äldre än röstens gräns för väglag säger sidan inte Live eller att inget är rapporterat (DECISIONS #991).
+        val lagetFran by activity.lagetFranMs.collectAsStateWithLifecycle()
+        val farskt = lagetFran > 0 && System.currentTimeMillis() - lagetFran < AgeGate.WEATHER_MAX_MIN * 60_000
+        DesignTopBar(if (snapshot == null) "Hämtar" else if (farskt) "Live" else "Gammalt läge",
+            if (snapshot == null || !farskt) Muted2 else if (harPlats && narmast == null) Brand.green else Brand.yellow)
         overst()
         if (spara) Box(Modifier.padding(top = 14.dp)) {
             Row(Modifier.fillMaxWidth().background(Brand.panel, RoundedCornerShape(18.dp))
@@ -337,7 +341,7 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
             }
         }
         if (tur.isEmpty() && !spara && !erbjudRad && !tipsa) Plinth(R.drawable.plinth_logo) else Spacer(Modifier.height(24.dp))
-        val laget = harPlats && snapshot != null
+        val laget = harPlats && snapshot != null && farskt
         Text(when {
             nekad -> "Vakten kan inte varna"
             !laget -> "Redo."
@@ -348,6 +352,7 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
         val gorSa = if (vaknar) "Vakten vaknar själv när du kör." else "Tryck Starta vakten innan du kör."
         Text(when {
             nekad -> "Utan platsen vet Halkvakt inte vad som ligger framför dig."
+            snapshot != null && !farskt -> "Läget kunde inte hämtas just nu. Halkvakt försöker igen."
             !laget -> (if (vaknar) "Vakten vaknar själv när du kör. " else "") + "Din position skickas aldrig till Halkvakt av sig själv."
             narmast == null -> "Inget inom sex mil just nu. $gorSa"
             else -> gorSa
@@ -356,7 +361,8 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
         if (tur.isEmpty()) {
             val pa = listOf("Halka" to HazardKind.SLIPPERY_SEGMENT, "Vilt" to HazardKind.WILDLIFE, "Olyckor" to HazardKind.ACCIDENT,
                 "Frysrisk" to HazardKind.ICING_POINT, "Kameror" to HazardKind.CAMERA).filter { it.second !in disabled }.map { it.first }
-            MonoLabel(if (pa.isEmpty()) "Alla källor av" else pa.joinToString(" · "), modifier = Modifier.padding(top = 18.dp))
+            // Raden med farornas namn är borta (DECISIONS #981 punkt 1). Kvar står bara beskedet att alla är avstängda.
+            if (pa.isEmpty()) MonoLabel("Alla källor av", modifier = Modifier.padding(top = 18.dp))
         } else {
             Spacer(Modifier.height(24.dp))
             Kvitto(tur, start, slutMs, km)
@@ -371,7 +377,11 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
         // Knapparna följer vad föraren har valt för platsen (DECISIONS #981). Ingen plats: vägen in i inställningarna, utan
         // knappar som inte kan göra något. Självstart: bara Planera resa. Annars båda, med länken till självstarten.
         if (nekad) YellowPill("Öppna inställningar") { activity.openAppSettings() }
-        else if (vaknar) YellowPill("Planera resa", onClick = planera)
+        else if (vaknar) {
+            YellowPill("Planera resa", onClick = planera)
+            // Självstarten vilar fem minuter efter ett stopp för hand. Den som kör vidare ska kunna starta själv (DECISIONS #991).
+            MonoLink("Starta vakten nu") { activity.onToggle() }
+        }
         else {
             YellowPill("Starta vakten", play = true) { activity.onToggle() }
             Spacer(Modifier.height(12.dp))
