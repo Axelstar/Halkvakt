@@ -8,7 +8,7 @@ import HalkvaktEngine
 struct RapportView: View {
     let ruttId: String
     /// Skärmen föraren kom ifrån: Favoriter, eller Planera (kort #659).
-    var tillbaka = "Favoriter"
+    var tillbaka = "Resor"
     @State private var fav = Favoriter.shared
     @State private var rapporten = Rapporten.shared
     @State private var hem = false
@@ -172,7 +172,8 @@ struct RapportInnehall: View {
     }
 }
 
-private struct RapportRadVy: View {
+/// Också i PlaneradResaView (DECISIONS #930).
+struct RapportRadVy: View {
     let titel: String
     let text: String
     var gul = false

@@ -38,9 +38,20 @@ Define success criteria. Loop until verified.
   counted as one row per day, app, app version, cohort (new or existing install), event and value — no id, no time finer
   than the day, no position and no distance: a guard session is only its start method, its length in four buckets and how
   it ended. Always on and stated in integritet.html (variant A). One exception since 14/11 (Axel, DECISIONS
-  #870, #872), on iPhone: the start page and a planned trip show Apple's map, so MapKit fetches map tiles from Apple for the
-  area shown without the driver pressing anything, and when the driver searches an address the search text, the driver's
-  position and the destination go to Apple — never to Halkvakt. Stated in integritet.html and next to the map and the search. Rewritten 20/9 by Axel
+  #870, #872), on iPhone: the start page and a planned trip show Apple's map (the planned trip drew the route on its own outline of Sweden in
+  0.4.1 (68)–(70), DECISIONS #930, and is back on Apple's map from (71): Apple's terms allow their route only on their map, DECISIONS #933), so MapKit fetches map tiles from Apple for the
+  area shown without the driver pressing anything, and when the driver searches an address, or saves or opens a saved searched trip
+  (DECISIONS #985, #986), the search text, the driver's position and the destination go to Apple — never to Halkvakt. Stated in integritet.html and next to the map and the search.
+  The same on Android since 21/11 (Axel, DECISIONS #941, #943), from 0.4.1 (72), with Google in Apple's place: when the driver searches
+  an address in Planera resa the search text goes to Google, when the driver picks a suggestion the driver's position and the
+  chosen place go to Google, and the map on the planned trip fetches map tiles from Google for the area along the route —
+  never to Halkvakt, and nothing before the driver searches. Stated in integritet.html and next to the search and the map.
+  One more exception since 20/11 (Axel and Bengt, DECISIONS #917, #918), on iPhone and ONLY in TestFlight builds until the words are
+  changed everywhere: after the driver's yes on its own screen, `{id, app, kommun, erbj, token}` goes to `app-enhet` — a random id made in the
+  app, the code of the municipality the phone was last in (worked out on the phone, `Kommunkarta`), the choice about offers, and, once the driver has allowed notifications,
+  the address Apple gives the app for sending a notification to that phone (DECISIONS #924). Never
+  coordinates, never a trip; sent only while the car stands still; one row per id, overwritten, deleted by *Radera min data* or after
+  30 days. An App Store build neither asks nor sends (`Platsord.testbygge`). Rewritten 20/9 by Axel
   (DECISIONS #264) because the old wording ("Full stop") became untrue on 16/9 when S4 shipped, and
   stayed in four documents for four days. Change what the app sends ⇒ this line, the Play Data Safety
   file, integritet.html in the map repo and the product book change in the SAME commit.
@@ -75,7 +86,9 @@ Define success criteria. Loop until verified.
 - Battery budget on device: < 8 %/h screen-off while active. Treat regressions as
   release blockers.
 - Secrets (Trafikverket key etc.) live in GitHub Actions secrets / local `.env`; never
-  in code, snapshots, or the client app.
+  in code, snapshots, or the client app. One exception (Axel 21/11, DECISIONS #941): the Google Maps key in the Android app,
+  which the map requires. It is locked in Google Cloud to the app's package, the signing keys and three services. It is read
+  from the secret `GOOGLE_MAPS_KEY` when the app is built and is never written in the code.
 - Log significant choices in DECISIONS.md (date, decision, alternatives, why). Varje nytt beslut slutar med raden
   `**Stomdokument:** MAT, SYS` eller `**Stomdokument:** inga — skälet` (DOKUMENTSYNKEN nedan; stomvakten i md-vakt fäller annars). Ett beslut = ett
   unikt nummer, nästa är högsta + 1 (`scripts/beslutsnumren.ts` i CI fäller dubbletter). Hänvisa
@@ -106,6 +119,9 @@ Allt i repot är publikt och går inte att ta tillbaka: filerna, historiken, är
   med `KUVOS_LASNYCKEL` och skriver bara klart eller fel: inga parametrar, särdrag, tal eller modellutskrifter i logg, sammanfattning eller ärende.
   *Undantag* (Bengt och Axel 6/11, DECISIONS #804): driftens rörarbete för storstädernas punkter (B och C som K) får ligga här — tabellen,
   laddaren, radarn, regeln, kedjans steg — och deras varningar står i `live.json` som K:s. Punkterna, särdragen, historiken och fysiken bor kvar i kuvösen. Stomdokumenten beskriver samma rörarbete, utan punkter, särdrag, kuvösens tal och fysik (DECISIONS #810).
+  *Samma undantag för småvägsrösten* (Bengt 19/11, DECISIONS #910): röstens rörarbete i driften (#828) — tabellerna, flödena, regeln,
+  brytarna och betavarningen i appen — beskrivs i stomdokumenten som storstädernas. Punkterna, särdragen, fysiken och kuvösens
+  småvägsprov (P-II, kartans ord) bor kvar i kuvösen.
 - Varje fil under `data/` står i `data/KALLOR.json` med källa och licens; publikvakten (`scripts/publikvakt.ts`, i ci) fäller en fil som
   saknas där, en fil över 20 MB och kända mönster (Trafikverkets leveransfiler, `.npy`, `oof`, exporter av testarnas svar).
 - Osäker? Lägg det i hinken, inte i repot, och fråga.
@@ -319,8 +335,9 @@ en körning skrev nådde aldrig synken, som läser beslut och commits, inte utsk
    handtext* i `--lage`, och där står det kvar. Läs den listan också, och skriv texten när skälet inte längre håller. Ett tal förs bara in om det står i källan (DECISIONS, STATUS, koden, en körning) — aldrig ur minnet.
    **Kuvösen, fysiken och småvägarna** (DECISIONS #768, #769): synken skriver ingen sådan text i Halkvakt, varken i docs/,
    projektkartan, MATNINGAR eller STATUS. De stäms av i halkvakt-kuvos. Driftens rörarbete är inte kuvös: tabellerna, flödena,
-   regeln och brytarna för kandidaten och storstäderna skrivs i Halkvakts stomdokument, utan punkter, särdrag, kuvösens tal och
-   fysik (DECISIONS #804, #810).
+   regeln och brytarna för kandidaten, storstäderna och småvägsrösten, och småvägsröstens betavarning i appen, skrivs i Halkvakts
+   stomdokument, utan punkter, särdrag, kuvösens tal och fysik (DECISIONS #804, #810, #910). Ett beslut om det rörarbetet bokförs
+   alltså inte som *hör till halkvakt-kuvos*.
 5. `projektkartan.ts` och `kortkartan.ts`, sedan `--check` på båda, `kartsynk.ts --check`, `fristvakten.ts --check` och
    `stomvakten.ts --tillatna`.
 6. En rad i STATUS.md: *Dokumentsynk <datum>:* vad som rättades per dokument, eller *inget att stämma av* — en tyst morgon ska inte

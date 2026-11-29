@@ -25,7 +25,7 @@ import {
   angDiffDeg, bearingDeg, boxOf, distToSegmentM, haversineM, isAhead, minDistToBoxM, reachWindow, samplePolyline, type Box,
   type LonLat,
 } from "./geo.ts";
-import { alertText, EFTERHALKA_TEXT, type AccidentStep } from "./texts.ts";
+import { alertText, EFTERHALKA_TEXT, halkaText, smavagText, type AccidentStep } from "./texts.ts";
 import { farorLangsRutten } from "./rutfilter.ts";
 
 interface FiredState { t: number; odometerM: number; }
@@ -49,12 +49,24 @@ interface Candidate {
 // Swedish word-start boundary: "Isfläckar"/"Svår halka" match; "fläckvis Våt" must NOT
 // (the substring 'is' inside "fläckvis" produced 8 false halka-segments on real August
 // data — see test "fläckvis is not halka").
-const SLIPPERY_INFO = /(?<![a-zåäö])(is|halka|halkrisk|halkig|halt|mycket besvärligt)/i;
+// Slush since 20/11 (Bengt: "lägg till ordet modd", DECISIONS #915): Trafikverket writes "Moddig vägbana" and "Moddsträngar",
+// with or without "fläckvis", and none of them matched. Word start, like the others; vectors v61–v63 lock it in three ports.
+// Exported only so that the value guard's word list is checked against the engine's own answer (test/halkorden.test.ts).
+export const SLIPPERY_INFO = /(?<![a-zåäö])(is|halka|halkrisk|halkig|halt|mycket besvärligt|modd)/i;
 // Snow and frost count INSIDE compounds too (kort #97, Bengt 16/9): the word-start rule above made
 // "Nysnö", "Rimfrost", "Blötsnö" and "Nattfrost" silent on code 1 — the operator wrote the word, so
 // it speaks. "halk" is NOT a stem: "Halkbekämpning" and "Halkskydd" are countermeasures, not hazards,
 // so only halka/halkrisk/halkig are listed above. Vector v24 locks all of it in three ports.
-const SLIPPERY_STAM = /(snö|frost)/i;
+export const SLIPPERY_STAM = /(snö|frost)/i;
+// Which A1 line a stretch that speaks gets (Axel 24/11; vectors v72–v75). Reported — "halka rapporterad" — when a ConditionInfo word
+// is one of the words above, or the class is 3 (Mycket besvärligt) or 4 (Is- och snövägbana). Otherwise, which for a stretch that
+// speaks is class 2 (Besvärligt (risk för)) with no such word, the line says risk (HALKRISK_TEXT). Whether the stretch speaks is
+// not decided here. Samma tal i Engine.kt och Engine.swift (kontraktsgrinden).
+export const HALKA_RAPPORTERAD_KOD = 3;
+export function halkaRapporterad(meta: SegmentHazard["meta"]): boolean {
+  return (meta?.code != null && meta.code >= HALKA_RAPPORTERAD_KOD) ||
+    (meta?.info ?? []).some((i) => SLIPPERY_INFO.test(i) || SLIPPERY_STAM.test(i));
+}
 
 // THE GRID (DECISIONS #795). Until 5/11 every fix evaluated every hazard; 16 000 more kandidat points made step() seven times
 // slower. Every candidate needs its distance within a reach the configuration bounds (reachOf below), so a hazard is listed in
@@ -128,7 +140,7 @@ function cellKey(r: number, c: number): number { return r * 65536 + c; }
 export class AlertEngine {
   private readonly cfg: EngineConfig;
   private points: PointHazard[] = [];
-  private segments: { h: SegmentHazard; samples: LonLat[]; box: Box }[] = [];
+  private segments: { h: SegmentHazard; samples: LonLat[]; box: Box; pa: LonLat[] }[] = [];
   private kandidater: { h: KandidatHazard; samples: LonLat[] }[] = [];
   private pointGrid = new HazardGrid();
   private segmentGrid = new HazardGrid();
@@ -159,6 +171,11 @@ export class AlertEngine {
   private lastSmavagOdoM = 0;
   /** Skuggmotorn lyssnar här (#127 a): vad spärren kastar syns annars ingenstans. */
   onSuppressed?: (c: { kind: HazardKind; hazardId: string; distM: number; by: HazardKind; sinceS: number; zon?: string }) => void;
+  /** Halkans vägtest (DECISIONS #963, #967): skuggmotorn lyssnar här, för vad vägtestet stoppar syns annars ingenstans. Called for a
+   *  stretch that would have been a candidate (slippery, ahead, within the lead) but failed the road test: distM ahead, and the
+   *  nearest of its lines from the fix (linjeM) with the course's difference from that line's direction (vinkel). Utan krok är
+   *  motorn byte för byte densamma, och kroken ändrar inget utfall — vektorerna rörs inte. */
+  onVagtestStopp?: (c: { hazardId: string; t: number; distM: number; linjeM: number; vinkel: number }) => void;
   /** FÖRSPRÅNGET (kort #153 beslut 1, docs/TROSKLAR-FORSPRANG.md §4): valfri krok som ger förvarningsavståndet per fara. Utan
    *  krok är motorn byte för byte densamma — vektorerna rörs inte. Svaret klämms till leadMinM och MOTORNS leadMaxM (3 000 m),
    *  inte till appens reglage (kort #275 väg (a)). Bara skuggan sätter den i vinter; portarna får den först vid steg 7, efter domen. */
@@ -188,7 +205,7 @@ export class AlertEngine {
       if (h.kind === "slippery_segment") {
         const samples = samplePolyline(h.line, this.cfg.segmentSampleM);
         this.segmentGrid.add(this.segments.length, samples, this.reachOf(h.kind));
-        this.segments.push({ h, samples, box: boxOf(samples) });
+        this.segments.push({ h, samples, box: boxOf(samples), pa: this.paLinje(h.line) });
       } else if (h.kind === "kandidat") {
         const samples = h.points.map(([lon, lat]) => ({ lon, lat }));
         this.kandidatGrid.add(this.kandidater.length, samples, this.reachOf(h.kind));
@@ -204,6 +221,26 @@ export class AlertEngine {
         this.points.push(h);
       }
     }
+  }
+
+  /**
+   * A1, the road test: the stretch's break points without repeats, with one point added before the first and one after the last,
+   * straight on along the first and the last line as far as the longest lead. A car coming along the same road is then on the
+   * line before it reaches the stretch, and the warning still comes ahead of the ice. Fewer than two different points give no
+   * line, and such a stretch never speaks.
+   */
+  private paLinje(line: [number, number][]): LonLat[] {
+    const pts: LonLat[] = [];
+    for (const [lon, lat] of line) {
+      const f = pts[pts.length - 1];
+      if (f === undefined || f.lon !== lon || f.lat !== lat) pts.push({ lon, lat });
+    }
+    if (pts.length < 2) return [];
+    const ut = (a: LonLat, b: LonLat): LonLat => {
+      const k = this.reachOf("slippery_segment") / haversineM(a, b);
+      return { lon: a.lon + (a.lon - b.lon) * k, lat: a.lat + (a.lat - b.lat) * k };
+    };
+    return [ut(pts[0], pts[1]), ...pts, ut(pts[pts.length - 1], pts[pts.length - 2])];
   }
 
   /**
@@ -240,12 +277,18 @@ export class AlertEngine {
 
   /** Feed one GPS fix. Returns the spoken alert, or null (the normal case: silence). */
   step(fix: Fix): Alert | null {
+    // GPS-kvalitet: a position this uncertain is not a car's GPS position (wifi or cell mast, indoors or in a pocket). Dropped
+    // before anything is remembered, so its jump is neither a speed, a heading nor a driven distance for the next fix.
+    if ((fix.accuracyM ?? 0) > this.cfg.maxAccuracyM) return null;
     const { speedKmh, headingDeg } = this.kinematics(fix);
     if (this.prevFix) this.odometerM += haversineM(this.prevFix, fix);
     this.prevFix = fix;
     if (headingDeg !== null) this.lastHeadingDeg = headingDeg;
 
     if (speedKmh === null || speedKmh < this.cfg.minSpeedKmh) return null;
+    // Ej bil: faster than any car on a Swedish road, or higher than any Swedish road ⇒ a plane or a fast train. Silent, like the
+    // floor above: the odometer and the heading are kept, nothing is evaluated and nothing is remembered as said.
+    if (speedKmh > this.cfg.maxSpeedKmh || (fix.altitudeM ?? 0) > this.cfg.maxAltitudeM) return null;
     const heading = this.lastHeadingDeg;
     if (heading === null) return null;
 
@@ -351,7 +394,10 @@ export class AlertEngine {
       hazardId: win.hazard.id,
       kind: win.kind,
       distanceM: Math.round(win.distM),
-      text: win.beta && win.kind === "icing_point" ? EFTERHALKA_TEXT : alertText(win.kind, win.distM, pointHazard, win.step),
+      text: win.beta && win.kind === "icing_point" ? EFTERHALKA_TEXT
+        : win.hazard.kind === "slippery_segment" ? halkaText(halkaRapporterad(win.hazard.meta), win.hazard.meta?.road)
+        : win.hazard.kind === "smavag" ? smavagText(win.hazard.road)
+        : alertText(win.kind, win.distM, pointHazard, win.step),
       ...(win.step ? { step: win.step } : {}),
       ...(win.beta ? { beta: true as const } : {}),
     };
@@ -469,7 +515,7 @@ export class AlertEngine {
   }
 
   private evaluateSegment(
-    fix: Fix, heading: number, s: { h: SegmentHazard; samples: LonLat[]; box: Box }, leadM: number,
+    fix: Fix, heading: number, s: { h: SegmentHazard; samples: LonLat[]; box: Box; pa: LonLat[] }, leadM: number,
   ): Candidate | null {
     const meta = s.h.meta ?? {};
     const slippery =
@@ -487,7 +533,40 @@ export class AlertEngine {
       if (ahead && (best === null || distM < best)) best = distM;
     }
     if (best === null || best > leadM) return null;
+    if (!this.paHalkan(fix, heading, s.pa)) {
+      if (this.onVagtestStopp) this.onVagtestStopp({ hazardId: s.h.id, t: fix.t, distM: best, ...this.narmastPa(fix, heading, s.pa) });
+      return null;
+    }
     return { hazard: s.h, kind: "slippery_segment", distM: best, alertKey: s.h.id };
+  }
+
+  /** For the shadow only (onVagtestStopp): the nearest of the road test's lines and the course's difference from its direction. */
+  private narmastPa(fix: Fix, heading: number, pa: LonLat[]): { linjeM: number; vinkel: number } {
+    let linjeM = Infinity;
+    let vinkel = 180;
+    for (let k = 1; k < pa.length; k++) {
+      const m = distToSegmentM(fix, pa[k - 1], pa[k]);
+      if (!(m < linjeM)) continue;
+      const r = bearingDeg(pa[k - 1], pa[k]);
+      linjeM = m;
+      vinkel = Math.min(angDiffDeg(r, heading), angDiffDeg((r + 180) % 360, heading));
+    }
+    return { linjeM, vinkel };
+  }
+
+  /**
+   * A1, the road test: the text says "på vägen framför dig", so the car must be on the stretch's road — within halkaPaM of one of
+   * its lines (paLinje: the stretch and its two ends drawn straight on) and at most halkaPaGrader from that line's direction,
+   * either way along the road. The corridor alone let a stretch on another road speak when it began ahead of the car (Skeppsbron
+   * 24/11: väg 222 begins at Slussen). The small roads' test (smavagPa, DECISIONS #844) on the stretch's own line, one fix at a time.
+   */
+  private paHalkan(fix: Fix, heading: number, pa: LonLat[]): boolean {
+    for (let k = 1; k < pa.length; k++) {
+      if (!(distToSegmentM(fix, pa[k - 1], pa[k]) <= this.cfg.halkaPaM)) continue;
+      const r = bearingDeg(pa[k - 1], pa[k]);
+      if (Math.min(angDiffDeg(r, heading), angDiffDeg((r + 180) % 360, heading)) <= this.cfg.halkaPaGrader) return true;
+    }
+    return false;
   }
 
   /**

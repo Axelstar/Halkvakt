@@ -78,6 +78,7 @@ import se.halkvakt.app.Prefs
 import se.halkvakt.app.R
 import se.halkvakt.app.Tipsa
 import se.halkvakt.engine.HazardKind
+import se.halkvakt.engine.WarningCard
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -103,6 +104,9 @@ fun rubrik(k: HazardKind) = when (k) {
     HazardKind.KANDIDAT -> "Halka"   // #577: kortets rubrik, märkt BETA på kortet
     HazardKind.SMAVAG -> "Halka"     // #828: småvägsrösten, märkt BETA på kortet som K
 }
+
+/** The same for a spoken warning: a stretch is Halkrisk when the voice said risk (WarningCard.halkrubrik). */
+fun rubrik(k: HazardKind, text: String) = if (k == HazardKind.SLIPPERY_SEGMENT) WarningCard.halkrubrik(text) else rubrik(k)
 
 /* ---------- Delar som återkommer ---------- */
 
@@ -222,12 +226,12 @@ fun GreenToggleRow(title: String, sub: String?, checked: Boolean, onChange: (Boo
 fun Plinth(res: Int, height: Dp = 220.dp) =
     Image(painterResource(res), null, modifier = Modifier.fillMaxWidth().height(height))
 
-/** Den flytande flikraden: Vakten / Favoriter / Inställningar, 104 × 52 dp per flik — tre i bredd ryms på 360 dp (kort #357). */
+/** Den flytande flikraden: Vakten / Resor / Inställningar, 104 × 52 dp per flik — tre i bredd ryms på 360 dp (kort #357). */
 @Composable
 fun FloatingTabBar(tab: Int, onTab: (Int) -> Unit) {
     Row(Modifier.background(Brand.panel, RoundedCornerShape(32.dp)).border(1.dp, Line, RoundedCornerShape(32.dp)).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        listOf("VAKTEN", "FAVORITER", "INSTÄLLNINGAR").forEachIndexed { i, title ->
+        listOf("VAKTEN", "RESOR", "INSTÄLLNINGAR").forEachIndexed { i, title ->
             Column(Modifier.size(104.dp, 52.dp).background(if (tab == i) Raised else Color.Transparent, RoundedCornerShape(26.dp))
                 .clickable(role = Role.Tab) { onTab(i) }.semantics { selected = tab == i },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -248,7 +252,7 @@ fun FloatingTabBar(tab: Int, onTab: (Int) -> Unit) {
 /* ---------- 01 REDO och 01b REDO EFTER TUR ---------- */
 
 @Composable
-fun RedoScreen(activity: MainActivity, overst: @Composable () -> Unit) {
+fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Composable () -> Unit) {
     val ctx = LocalContext.current
     val historik by Prefs.history(ctx).collectAsStateWithLifecycle(initialValue = emptyList())
     val start by Prefs.tripStart(ctx).collectAsStateWithLifecycle(initialValue = 0L)
@@ -270,7 +274,7 @@ fun RedoScreen(activity: MainActivity, overst: @Composable () -> Unit) {
     val pass by remember { Prefs.vaktPass(ctx) }.collectAsStateWithLifecycle(initialValue = 0)
     val tipsaDold by remember { Prefs.tipsaDold(ctx) }.collectAsStateWithLifecycle(initialValue = true)
     val kor by GuardService.runningFlow.collectAsStateWithLifecycle()
-    val tipsa = !spara && !erbjudRad && Tipsa.visaKortet(pass, tipsaDold, kor)
+    val tipsa = Tipsa.KORTET_VISAS && !spara && !erbjudRad && Tipsa.visaKortet(pass, tipsaDold, kor)
     val tur = remember(historik, start, slutMs) {
         if (start <= 0L || slutMs < start) emptyList() else historik.filter { it.t in start..slutMs }.sortedBy { it.t }
     }
@@ -281,11 +285,11 @@ fun RedoScreen(activity: MainActivity, overst: @Composable () -> Unit) {
         overst()
         if (spara) Box(Modifier.padding(top = 14.dp)) {
             Row(Modifier.fillMaxWidth().background(Brand.panel, RoundedCornerShape(18.dp))
-                .clickable(role = Role.Button, onClickLabel = "Öppnar Favoriter") { Favoriter.visaFliken.value = true }
+                .clickable(role = Role.Button, onClickLabel = "Öppnar Resor") { Favoriter.visaFliken.value = true }
                 .padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     MonoLabel(if (dagens.size == 1) "1 resa att spara" else "${dagens.size} resor att spara")
-                    Text("${FavoritNotis.km(dagens.last().km)}. Ge den ett namn i Favoriter.", color = Text2, fontFamily = Typo.sans, fontSize = 14.sp)
+                    Text("${FavoritNotis.km(dagens.last().km)}. Ge den ett namn under Resor.", color = Text2, fontFamily = Typo.sans, fontSize = 14.sp)
                 }
                 Text("›", color = Brand.dim, fontFamily = Typo.sans, fontSize = 20.sp)
             }
@@ -332,8 +336,16 @@ fun RedoScreen(activity: MainActivity, overst: @Composable () -> Unit) {
             Spacer(Modifier.height(24.dp))
             Kvitto(tur, start, slutMs, km)
         }
+        // Den planerade resan (DECISIONS #983): ett tryck öppnar den under Resor.
+        val plan by se.halkvakt.app.Resplan.plan.collectAsStateWithLifecycle()
+        plan?.takeIf { se.halkvakt.app.Resplan.kommande() != null }?.let { p ->
+            MonoLabel("Planerad resa", modifier = Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 10.dp, start = 4.dp))
+            PlaneradRad(p) { se.halkvakt.app.AvreseNotis.visaResan.value = true }
+        }
         Spacer(Modifier.height(32.dp))
         YellowPill("Starta vakten", play = true) { activity.onToggle() }
+        Spacer(Modifier.height(12.dp))
+        NeutralPill("Planera resa", planera)   // kort #659
         Problemrader(activity)
         MonoLabel(if (tur.isEmpty()) "Ingen tur än" else "${tur.size} ${if (tur.size == 1) "varning" else "varningar"} · visas tills nästa tur",
             Muted2, modifier = Modifier.padding(top = 16.dp))
@@ -355,7 +367,7 @@ private fun Kvitto(tur: List<AlertEntry>, start: Long, slut: Long, km: Float) {
                 Text(klockslag(v.t), color = Brand.dim, fontFamily = Typo.mono, fontWeight = FontWeight.Medium, fontSize = 12.sp)
                 if (k != null) HazardIcon(k, 22.dp, Brand.text)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(k?.let(::rubrik) ?: v.kind, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                    Text(k?.let { rubrik(it, v.text) } ?: v.kind, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 15.sp)
                     Text("”${v.text}”", color = Text2, fontFamily = Typo.sans, fontSize = 13.sp)
                 }
             }
@@ -504,7 +516,7 @@ private fun NearRow(n: NearbyItem, divider: Boolean) {
         Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             HazardIcon(n.kind, 20.dp, Brand.dim)
             Text(Nearby.distText(n.distM).uppercase(), color = Brand.text, fontFamily = Typo.mono, fontSize = 14.sp, modifier = Modifier.width(70.dp))
-            Text(rubrik(n.kind), color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            Text(if (n.halkrisk) WarningCard.halkrubrik(rapporterad = false) else rubrik(n.kind), color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 15.sp, modifier = Modifier.weight(1f))
             n.secondary?.let { MonoLabel(it, Muted2) }
         }
         if (divider) DashedDivider()
@@ -642,6 +654,9 @@ private fun Undersida(sida: Sida, activity: MainActivity, open: (Sida) -> Unit, 
                 RowPanel { GreenToggleRow("Vaknar själv när du kör", "Startar när telefonen märker att du åker bil, direkt om bilens Bluetooth kopplas",
                     autostart) { activity.onAutostartToggle() } }
                 MonoLabel("Stoppar själv efter 15 min parkerad", Muted2, modifier = Modifier.padding(top = 16.dp, start = 4.dp))
+                // 27/11: what the phone has said, so a self-start that never comes can be read here (AutostartManager.status).
+                val sjalvstartLage = remember(autostart) { se.halkvakt.app.AutostartManager.status(ctx) }
+                if (sjalvstartLage != null) MonoLabel(sjalvstartLage, Muted2, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) { Problemrader(activity) } }
             }
             Sida.ROSTEN -> {
@@ -706,7 +721,7 @@ private fun Undersida(sida: Sida, activity: MainActivity, open: (Sida) -> Unit, 
                     // #772: räknaren är alltid på och står här — texten "inget skickas" var sann till 0.3.15. #787: de sex områdena.
                     Text("Appen räknar anonymt vilka behörigheter som väljs, hur ofta och ungefär hur länge vakten är på, vilka varningar som sägs, vilka inställningar som ändras och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du kör eller vem du är.",
                         color = Text2, fontFamily = Typo.sans, fontSize = 14.sp, lineHeight = 21.sp)
-                    Text("Slår du på Erbjud att spara resor under Favoriter sparas vägarna du väljer, bara i telefonen och aldrig i en säkerhetskopia. Du tar bort dem där.",
+                    Text("Slår du på Fråga om jag vill spara resan under Resor sparas vägarna du väljer, bara i telefonen och aldrig i en säkerhetskopia. Du tar bort dem där.",
                         color = Text2, fontFamily = Typo.sans, fontSize = 14.sp, lineHeight = 21.sp)
                 }
                 Spacer(Modifier.height(10.dp))

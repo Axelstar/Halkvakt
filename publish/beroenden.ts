@@ -32,8 +32,10 @@ export type Beroende = {
 // map-core.ts och skuggmotorn 12/9, och restiderna och färjorna ur favoritprovet 11/10 (DECISIONS #532). scripts/beroendekartan.ts
 // har en driftvakt som läser om dem ur koden och fäller om listan här slutar stämma. Vägnummer (NVDB, scripts/vagdata-vagnummer.ts,
 // DECISIONS #553) kom till 13/10; vägdatalagrets sex NVDB-typer byggs ur en variabel i vagdata-hamta.ts och syns inte för vakten.
+// Gatunamn (NVDB, scripts/stadsgator-hamta.ts, DECISIONS #935) kom till 21/11; samma skripts FunktionellVägklass och Vägtrafiknät byggs
+// ur en variabel och syns inte för vakten.
 export const TRV_OBJEKT = ["weathermeasurepoint", "roadcondition", "situation", "trafficsafetycamera", "camera",
-  "traveltimeroute", "ferryannouncement", "ferryroute", "vägnummer"];
+  "traveltimeroute", "ferryannouncement", "ferryroute", "vägnummer", "gatunamn"];
 
 export const KARTAN: Beroende[] = [
   // ── PRODUKTION ───────────────────────────────────────────────────────────────────────
@@ -108,6 +110,26 @@ export const KARTAN: Beroende[] = [
   { vard: "api.appstoreconnect.apple.com", roll: "verktyg",
     matar: "byggsignalerna: byggen, granskning, installationer per bygge och testarna (kort #288, DECISIONS #447)",
     brister: "kartsynken bockar inte iPhone-stegen; kartan säger att App Store Connect inte läses", bevakad: "", signal: "OKÄND" },
+  // Apples tjänst för notiser (supabase/functions/app-push, DECISIONS #924). Bara prov till en telefon än.
+  { vard: "api.push.apple.com", roll: "verktyg",
+    matar: "utskicket av notiser till iPhone ur push_utskick (app-push, DECISIONS #924)",
+    brister: "notiserna når inte telefonerna; raden i push_utskick får antalet fallna och Apples svar. Varningarna i appen påverkas inte",
+    bevakad: "", signal: "OKÄND" },
+  // Maestros installationsskript (.github/workflows/maestro.yml, DECISIONS #984). Hämtas bara när flödet körs med knappen.
+  { vard: "get.maestro.mobile.dev", roll: "verktyg",
+    matar: "verktyget som kör appens flöden i en iPhone-simulator (maestro.yml, DECISIONS #984)",
+    brister: "flödena körs inte och ger inga skärmbilder; appen och byggena påverkas inte", bevakad: "", signal: "OKÄND" },
+  // Googles adressökning och ruttberäkning för Planera resa i Android-appen (Vagtjanst.kt, DECISIONS #870, #941). Anropas
+  // bara när föraren själv söker; Halkvakts servrar är inte med.
+  { vard: "places.googleapis.com", roll: "verktyg",
+    matar: "adressökningen i Planera resa i Android-appen (Places API (New), DECISIONS #941)",
+    brister: "inga förslag i söklistan; varningarna och de sparade resorna påverkas inte", bevakad: "", signal: "OKÄND" },
+  { vard: "routes.googleapis.com", roll: "verktyg",
+    matar: "bilvägen till en sökt adress i Planera resa i Android-appen (Routes API, DECISIONS #941)",
+    brister: "vägen kan inte räknas ut; varningarna och de sparade resorna påverkas inte", bevakad: "", signal: "OKÄND" },
+  { vard: "maps.googleapis.com", roll: "verktyg",
+    matar: "kartbilderna på skärmen Planerad resa i Android-appen (Maps SDK for Android, DECISIONS #943); adressen är Googles och anropas av deras bibliotek",
+    brister: "kartan visas tom; sträckorna under den och varningarna påverkas inte", bevakad: "", signal: "OKÄND" },
   { vard: "thredds.met.no", roll: "verktyg",
     matar: "MET Nordics arkiverade prognoser för kuvösens prognosläge (kuvos/metnordic-prognos.ts, DECISIONS #519) — hämtas en gång, inte i drift",
     brister: "hämtningen av kuvos-metnordic-prognos-2024-25 står still", bevakad: "", signal: "OKÄND" },

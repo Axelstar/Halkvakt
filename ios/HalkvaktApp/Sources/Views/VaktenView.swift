@@ -8,11 +8,10 @@
 // `frame(minHeight:)` ger Spacer-arna skärmhöjden när innehållet är kort, så "Redo." står där det stod.
 import SwiftUI
 import CoreLocation
+import UserNotifications
 import HalkvaktEngine
 
 struct VaktenView: View {
-    /// Ändras vid varje tryck på fliken Vakten (RootView): undersidorna stängs och startsidan visas (DECISIONS #874).
-    var hem = 0
     @State private var guardM = GuardManager.shared
     @State private var prefs = Prefs.shared
     @State private var fav = Favoriter.shared
@@ -20,13 +19,13 @@ struct VaktenView: View {
     @State private var facitNu: String?   // kort #999: varningen som besvarades medan skärmen visades
     // Kort #659: kartan Nära dig, Planera en resa och den planerade resan med avresetid.
     @State private var plan = Resplan.shared
+    @State private var delning = Platsdelning.shared
+    @State private var notiser: UNAuthorizationStatus = .notDetermined
     @State private var plats: (lon: Double, lat: Double)?
-    @State private var visaPlanera = false
-    @State private var visaPlan = false
+    @State private var valdFara: String?   // DECISIONS #922: faran föraren tryckt på
     @Environment(\.scenePhase) private var fas
 
     var body: some View {
-        // Kort #659: Planera en resa och den planerade resan glider in från höger, som sidorna under Favoriter.
         NavigationStack {
             ZStack {
                 Brand.bg.ignoresSafeArea()
@@ -42,16 +41,17 @@ struct VaktenView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(isPresented: $visaPlanera) { PlaneraView() }
-            .navigationDestination(isPresented: $visaPlan) { PlaneradResaView() }
-        }
-        .onChange(of: hem) { _, _ in
-            visaPlanera = false
-            visaPlan = false
         }
         .task { await guardM.refreshSnapshot() }
         // Om igen när platstillståndet ändras: den som just svarat i iOS ruta ska få kartan över sitt område direkt.
         .task(id: guardM.authStatus) { await hamtaPlats() }
+        // Och när appen kommer fram igen (DECISIONS #991): sidan lever hela processen, och läget och platsen från i går kväll
+        // stod annars kvar som Live på morgonen.
+        .onChange(of: fas) { _, ny in
+            if ny == .active { Task { await guardM.refreshSnapshot(); await hamtaPlats() } }
+        }
+        // Notisernas läge för raden Varning före resan: om igen när appen kommer fram och när bladet stängs.
+        .task(id: "\(fas)\(delning.visaBladet)") { notiser = await HeadsUpService.shared.status() }
         .onDisappear { if tipsatt { prefs.tipsaDold = true }; facitNu = nil }
         .onChange(of: fas) { _, ny in if ny != .active, tipsatt { prefs.tipsaDold = true } }
     }
@@ -59,9 +59,12 @@ struct VaktenView: View {
     private var innehall: some View {
         let resa = efterResan
         let tur = senasteTuren
+        // Lampan (DECISIONS #981): grön när inget är rapporterat nära, gul när något är det eller platsen saknas.
+        let lugnt = harPlats != nil && naraFaror.isEmpty
+        let farskt = farsktLage
         return VStack(spacing: 0) {
-            BrandHeader(trailing: guardM.snapshotInfo == nil ? "Hämtar" : "Live",
-                        trailingColor: guardM.snapshotInfo == nil ? Brand.faint : Brand.yellow)
+            BrandHeader(trailing: guardM.snapshotInfo == nil ? "Hämtar" : farskt ? "Live" : "Gammalt läge",
+                        trailingColor: guardM.snapshotInfo == nil || !farskt ? Brand.faint : lugnt ? Brand.green : Brand.yellow)
 
             // Kort #203: frågan om resan står överst, före allt annat — den som öppnar appen efter
             // en körning ska se den utan att leta. Försvinner när allt är besvarat, och efter ett dygn.
@@ -78,7 +81,7 @@ struct VaktenView: View {
             if spara { attSpara.padding(.top, 14) }
             if erbjud { erbjudKort.padding(.top, 14) }
             // DECISIONS #829: en gång, efter femte passet, och aldrig samtidigt som ett kort om resorna.
-            let tipsa = !spara && !erbjud && Tipsa.visaKortet(pass: prefs.vaktPass, dold: prefs.tipsaDold, vaktenKor: guardM.running)
+            let tipsa = Tipsa.kortetVisas && !spara && !erbjud && Tipsa.visaKortet(pass: prefs.vaktPass, dold: prefs.tipsaDold, vaktenKor: guardM.running)
             if tipsa { tipsaKort.padding(.top, 14) }
 
             // Kort #659: en planerad resa med avresetid står här tills sex timmar efter avresan.
@@ -101,42 +104,72 @@ struct VaktenView: View {
             }
             .padding(.top, 28)
 
-            // Bredvid varandra (Axel 14/11, DECISIONS #874), lika breda.
-            HStack(spacing: 10) {
-                Button { guardM.requestPermissionAndStart() } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "play.fill").font(.system(size: 12))
-                        Text("Starta vakten").font(Typo.sans(16, .semibold)).lineLimit(1).minimumScaleFactor(0.85)
-                    }
-                    .foregroundStyle(Brand.bg)
-                    .frame(maxWidth: .infinity).frame(height: 56)
-                    .background(Brand.yellow, in: Capsule())
-                }
-                .buttonStyle(PressScale())
-                Button { visaPlanera = true } label: {
-                    Text("Planera resa").font(Typo.sans(16, .semibold)).lineLimit(1).minimumScaleFactor(0.85)
-                        .foregroundStyle(Brand.text)
+            // Knapparna följer vad föraren har valt för platsen (DECISIONS #981, Malins förslag). Nekad plats: vägen in i
+            // inställningarna, utan knappar som inte kan göra något. Självstart: bara Planera resa. Annars båda, bredvid
+            // varandra och lika breda (Axel 14/11, DECISIONS #874), med länken till självstarten.
+            if nekad {
+                LocationDeniedRow().padding(.top, 14)
+            } else if wakes {
+                YellowPill(title: "Planera resa") { plan.begarSok() }.padding(.top, 24)
+                // Självstarten vilar tio minuter efter ett stopp för hand. Den som kör vidare ska kunna starta själv (DECISIONS #991).
+                MonoLink(title: "Starta vakten nu") { guardM.requestPermissionAndStart() }.padding(.top, 4)
+            } else {
+                HStack(spacing: 10) {
+                    Button { guardM.requestPermissionAndStart() } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "play.fill").font(.system(size: 12))
+                            Text("Starta vakten").font(Typo.sans(16, .semibold)).lineLimit(1).minimumScaleFactor(0.85)
+                        }
+                        .foregroundStyle(Brand.bg)
                         .frame(maxWidth: .infinity).frame(height: 56)
-                        .background(Brand.panel, in: Capsule())
-                        .overlay(Capsule().strokeBorder(Brand.trackOff, lineWidth: 1))
+                        .background(Brand.yellow, in: Capsule())
+                    }
+                    .buttonStyle(PressScale())
+                    Button { plan.begarSok() } label: {
+                        Text("Planera resa").font(Typo.sans(16, .semibold)).lineLimit(1).minimumScaleFactor(0.85)
+                            .foregroundStyle(Brand.text)
+                            .frame(maxWidth: .infinity).frame(height: 56)
+                            .background(Brand.panel, in: Capsule())
+                            .overlay(Capsule().strokeBorder(Brand.trackOff, lineWidth: 1))
+                    }
+                    .buttonStyle(PressScale())
+                }
+                .padding(.top, 24)
+                MonoLink(title: "Låt vakten starta själv", action: latStartaSjalv).padding(.top, 4)
+            }
+            // Raden Varning före resan (DECISIONS #979 punkt 5, #981 punkt 5): läget, och ett tryck öppnar bladet. Inte utan plats.
+            if Platsdelning.tillaten && !nekad {
+                Button { delning.visaBladet = true } label: {
+                    // Egen rad och inte NavRowLabel: det längsta läget (Av · notiser avstängda) får krympa i stället för att klippas.
+                    HStack(spacing: 12) {
+                        Text(Foreresanord.rad).font(Typo.sans(16, .medium)).foregroundStyle(Brand.text).lineLimit(1).layoutPriority(1)
+                        Spacer(minLength: 8)
+                        Text(foreResanLage.uppercased()).font(Typo.mono(11, .medium)).tracking(1.3)
+                            .foregroundStyle(delning.svar == nil ? Brand.yellow : Brand.dim).lineLimit(1).minimumScaleFactor(0.6)
+                        Text("→").font(Typo.mono(13)).foregroundStyle(Brand.dim)
+                    }
+                    .frame(height: 56).padding(.horizontal, 20)
+                    .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
                 }
                 .buttonStyle(PressScale())
+                .padding(.top, 20)
             }
-            .padding(.top, 24)
-            if guardM.locationDenied { LocationDeniedRow().padding(.top, 10) }
 
             if let tur { kvitto(tur).padding(.top, 24) }
 
-            naraDig(nara).padding(.top, 28)
+            // Inte medan vakten går (DECISIONS #991): sidan ligger kvar under körläget, och kartan hämtade annars bilder från
+            // Apple längs hela den körda vägen.
+            if !guardM.running { naraDig(nara).padding(.top, 28) }
 
-            Text(tur.map { "\($0.varningar.count) \($0.varningar.count == 1 ? "VARNING" : "VARNINGAR") · VISAS TILLS NÄSTA TUR" } ?? (prefs.lastTripEnd == nil ? "INGEN TUR ÄN" : "INGA VARNINGAR SENASTE TUREN"))
-                .font(Typo.mono(10)).tracking(1.4).foregroundStyle(Brand.faint)
-                .padding(.top, 24)
-            Text(kallor).font(Typo.mono(10)).tracking(1.4).foregroundStyle(Brand.dim)
-                .multilineTextAlignment(.center).padding(.top, 8)
+            // Raden om senaste turen står bara när turen hade varningar, och raden med farornas namn är borta (DECISIONS #981).
+            if let tur {
+                Text("\(tur.varningar.count) \(tur.varningar.count == 1 ? "VARNING" : "VARNINGAR") · VISAS TILLS NÄSTA TUR")
+                    .font(Typo.mono(10)).tracking(1.4).foregroundStyle(Brand.faint)
+                    .padding(.top, 24)
+            }
             // Löftet står i underrubriken när platsen saknas, annars här.
             if harPlats != nil {
-                Text("Din position skickas aldrig till Halkvakt av sig själv.")
+                Text(Platsord.lofte)
                     .font(Typo.sans(13)).foregroundStyle(Brand.faint).multilineTextAlignment(.center).padding(.top, 8)
             }
 
@@ -155,7 +188,16 @@ struct VaktenView: View {
 
     /// Platsen för kartan Nära dig: vaktens senaste när den finns, annars en enda avläsning när skärmen visas. Den stannar i
     /// telefonen; kartbilderna för området hämtas från Apple (NaraDigKarta).
-    private var harPlats: (lon: Double, lat: Double)? { guardM.lastLoc ?? plats }
+    /// Medan vakten går läses inte dess plats här: den ändras varje sekund, och sidan syns inte då (DECISIONS #991).
+    private var harPlats: (lon: Double, lat: Double)? { guardM.running ? plats : guardM.lastLoc ?? plats }
+
+    /// Platsen är nekad. Läst ur tillståndet, så att läget syns utan ett tryck på Starta vakten (DECISIONS #991).
+    private var nekad: Bool { guardM.locationDenied || guardM.authStatus == .denied || guardM.authStatus == .restricted }
+
+    /// Lägesfilen är yngre än röstens åldersgräns för väglag. På ett äldre läge säger sidan inte Live eller att inget är rapporterat.
+    private var farsktLage: Bool {
+        guardM.lagetFran.map { Date.now.timeIntervalSince($0) < AgeGate.weatherMaxMin * 60 } ?? false
+    }
 
     private func hamtaPlats() async {
         let manager = CLLocationManager()
@@ -177,6 +219,11 @@ struct VaktenView: View {
     }
 
     /// iOS frågar bara en gång. Har föraren redan svarat öppnas appens sida i Inställningar.
+    /// Länken under knapparna: med Alltid slås självstarten på, annars leder den till platsvalet.
+    private func latStartaSjalv() {
+        if guardM.authStatus == .authorizedAlways { prefs.autoWake = true } else { slaPaPlatsen() }
+    }
+
     private func slaPaPlatsen() {
         if CLLocationManager().authorizationStatus == .notDetermined {
             guardM.requestLocationPermission()
@@ -199,51 +246,57 @@ struct VaktenView: View {
 
     /// "Halka 12,4 km bort", "Inget rapporterat nära dig", eller "Redo." när platsen eller vägdatan saknas.
     private func rubrikNu(_ nara: [NearbyItem]) -> String {
-        guard harPlats != nil, guardM.snapshotInfo != nil else { return "Redo." }
+        if nekad { return "Vakten kan inte varna" }
+        guard harPlats != nil, guardM.snapshotInfo != nil, farsktLage else { return "Redo." }
         guard let forst = nara.first else { return "Inget rapporterat nära dig" }
-        return "\(Self.rubrik(forst.kind.rawValue)) \(Nearby.distText(forst.distM)) bort"
+        return "\(forst.rubrik) \(Nearby.distText(forst.distM)) bort"
     }
 
     private func underrubrik(_ nara: [NearbyItem]) -> String {
+        if nekad { return "Utan platsen vet Halkvakt inte vad som ligger framför dig." }
+        if guardM.snapshotInfo != nil, !farsktLage { return "Läget kunde inte hämtas just nu. Halkvakt försöker igen." }
         guard harPlats != nil, guardM.snapshotInfo != nil else { return subtitle }
         let start = wakes ? "Vakten vaknar själv när du kör." : "Tryck Starta vakten innan du kör."
         return nara.isEmpty ? "Inget inom sex mil just nu. \(start)" : start
     }
 
-    /// Kartan, de närmaste farorna och antalet fartkameror inom sex mil.
+    /// Ett tryck väljer faran, ett tryck till på samma eller bredvid kartan släpper den.
+    private func valj(_ id: String?) { valdFara = id == valdFara ? nil : id }
+
+    /// Kartan och de närmaste farorna. Utan något nära står bara kartan: rubriken har redan sagt det (DECISIONS #981).
     private func naraDig(_ nara: [NearbyItem]) -> some View {
-        let kameror = harPlats.map { p in
-            guardM.hazards.filter { Self.arKamera($0) && Nearby.distanceM($0, lon: p.lon, lat: p.lat) <= Nearby.maxM }.count
-        } ?? 0
-        return VStack(alignment: .leading, spacing: 0) {
-            NaraDigKarta(faror: guardM.hazards, plats: harPlats)
+        VStack(alignment: .leading, spacing: 0) {
+            NaraDigKarta(faror: guardM.hazards, plats: harPlats, valt: valdFara, vidTryck: { valj($0) }, hojd: nara.isEmpty ? 236 : 170)
             // Sagt där kartan står (DECISIONS #872): kartbilderna hämtas från Apple.
+            Kartforklaring(sista: .du).padding(.top, 10).padding(.horizontal, 4)
             MonoLabel(text: "Kartan kommer från Apple", color: Brand.faint).padding(.top, 8).padding(.horizontal, 4)
-            MonoLabel(text: harPlats == nil ? "Halkan i landet just nu" : "Nära dig just nu")
-                .padding(.top, 16).padding(.bottom, 10).padding(.horizontal, 4)
+            // Faran föraren tryckt på, på kartan eller i listan (DECISIONS #922). Försvinner den ur läget försvinner kortet.
+            if let fara = guardM.hazards.first(where: { $0.id == valdFara }) {
+                FaraKort(fara: fara, distM: harPlats.map { Nearby.distanceM(fara, lon: $0.lon, lat: $0.lat) },
+                         lagetFran: guardM.lagetFran)
+                    .padding(.top, 12)
+            }
             if harPlats == nil {
+                MonoLabel(text: "Halkan i landet just nu").padding(.top, 16).padding(.bottom, 10).padding(.horizontal, 4)
                 Text("Slå på platsen för att se vad som finns nära dig.").font(Typo.sans(14)).foregroundStyle(Brand.text2)
                     .padding(.horizontal, 4)
                 MonoLink(title: "Slå på platsen", action: slaPaPlatsen).padding(.horizontal, 4)
-            } else if nara.isEmpty {
-                Text("Inget rapporterat inom sex mil.").font(Typo.sans(14)).foregroundStyle(Brand.text2).padding(.horizontal, 4)
-            } else {
+            } else if !nara.isEmpty {
+                MonoLabel(text: "Nära dig just nu").padding(.top, 16).padding(.bottom, 10).padding(.horizontal, 4)
                 RowPanel {
                     ForEach(Array(nara.enumerated()), id: \.element.id) { i, item in
-                        NearbyRow(item: item, divider: i < nara.count - 1)
+                        Button { valj(item.id) } label: { NearbyRow(item: item, divider: i < nara.count - 1) }
+                            .buttonStyle(.plain)
+                            .accessibilityHint(item.id == valdFara ? "Döljer kortet om faran" : "Visar mer om faran")
                     }
                 }
-            }
-            if kameror > 0 {
-                MonoLabel(text: kameror == 1 ? "1 fartkamera inom sex mil" : "\(kameror) fartkameror inom sex mil", color: Brand.faint)
-                    .padding(.top, 12).padding(.horizontal, 4)
             }
         }
     }
 
     /// "PLANERAD RESA · Till Kristianstad · Avresa 15 nov. 07:15" — ett tryck öppnar resan med rapporten.
     private func planeradRad(_ p: Resplan.Plan) -> some View {
-        Button { visaPlan = true } label: {
+        Button { plan.begarResan() } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
                     MonoLabel(text: "Planerad resa")
@@ -261,13 +314,13 @@ struct VaktenView: View {
         .accessibilityHint("Öppnar den planerade resan")
     }
 
-    /// "1 RESA ATT SPARA · 34 km. Ge den ett namn i Favoriter." — ett tryck byter flik.
+    /// "1 RESA ATT SPARA · 34 km. Ge den ett namn under Resor." — ett tryck byter flik.
     private var attSpara: some View {
         Button { fav.visaFliken = true } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
                     MonoLabel(text: fav.dagens.count == 1 ? "1 resa att spara" : "\(fav.dagens.count) resor att spara")
-                    Text("\(FavoritNotis.kmText(fav.dagens.last?.km ?? 0)). Ge den ett namn i Favoriter.")
+                    Text("\(FavoritNotis.kmText(fav.dagens.last?.km ?? 0)). Ge den ett namn under Resor.")
                         .font(Typo.sans(14)).foregroundStyle(Brand.text2)
                 }
                 Spacer(minLength: 0)
@@ -277,7 +330,7 @@ struct VaktenView: View {
             .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Öppnar Favoriter")
+        .accessibilityHint("Öppnar Resor")
     }
 
     /// Brytaren av efter en lång resa: ett tryck slår på Spara resor. Resan som slutade samlades inte in och kan inte sparas.
@@ -340,7 +393,8 @@ struct VaktenView: View {
                         HazardIcon(kind: k, size: 22).foregroundStyle(Brand.text)
                     }
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(Self.rubrik(v.kind)).font(Typo.sans(15, .medium)).foregroundStyle(Brand.text)
+                        Text(v.kind == HazardKind.slippery_segment.rawValue ? WarningCard.halkrubrik(v.text) : Self.rubrik(v.kind))
+                            .font(Typo.sans(15, .medium)).foregroundStyle(Brand.text)
                         Text("”\(v.text)”").font(Typo.sans(13)).foregroundStyle(Brand.text2)
                     }
                     Spacer(minLength: 0)
@@ -389,19 +443,18 @@ struct VaktenView: View {
     }
 
     private var wakes: Bool { prefs.autoWake && guardM.authStatus == .authorizedAlways }
+    private var foreResanLage: String {
+        switch delning.svar {
+        case nil: Foreresanord.radNytt
+        case .nej: Foreresanord.radAv
+        case .ja: notiser == .denied ? Foreresanord.radAvNotiser : Foreresanord.radPa
+        }
+    }
 
     private var subtitle: String {
         // "skickas aldrig till Halkvakt av sig själv" — samma ord som Android, introduktionen och produktboken (DECISIONS #900, fråga 9):
         // "lämnar inte telefonen" (#320) blev osant med kartan från Apple (0.4.1), och "av sig själv" står kvar för betatestets facitsvar.
-        (wakes ? "Vakten vaknar själv när du kör. " : "") + "Din position skickas aldrig till Halkvakt av sig själv."
-    }
-
-    /// "HALKA · VILT · OLYCKOR · FRYSRISK · KAMEROR" — bara de källor som är på.
-    private var kallor: String {
-        let items: [(String, Bool)] = [("Halka", prefs.slippery), ("Vilt", prefs.wildlife), ("Olyckor", prefs.accident),
-                                       ("Frysrisk", prefs.icing), ("Kameror", prefs.camera)]
-        let on = items.filter { $0.1 }.map { $0.0.uppercased() }
-        return on.isEmpty ? "ALLA KÄLLOR AV" : on.joined(separator: " · ")
+        (wakes ? "Vakten vaknar själv när du kör. " : "") + Platsord.lofte
     }
 }
 
@@ -416,7 +469,7 @@ struct NearbyRow: View {
                 Text(Nearby.distText(item.distM).uppercased())
                     .font(Typo.mono(14)).foregroundStyle(Brand.text)
                     .frame(width: 70, alignment: .leading)
-                Text(VaktenView.rubrik(item.kind.rawValue)).font(Typo.sans(15, .medium)).foregroundStyle(Brand.text)
+                Text(item.rubrik).font(Typo.sans(15, .medium)).foregroundStyle(Brand.text)
                 Spacer(minLength: 8)
                 if let s = item.secondary {
                     Text(s.uppercased()).font(Typo.mono(10)).tracking(1.2).foregroundStyle(Brand.faint).lineLimit(1)

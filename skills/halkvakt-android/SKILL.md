@@ -33,6 +33,14 @@ Allt nedan är destillat av projektets beslut (DECISIONS.md) och Play-dossiern.
   nätverksvillkor.
 - Activity Recognition (`IN_VEHICLE`) är väckningen — appen startar sig själv när körning
   upptäcks. Ingen "kom ihåg att öppna appen".
+- **Övergångarna räcker inte (27/11, DECISIONS #974).** På Bengts Galaxy J6 (Android 10) kom
+  `ActivityTransition` ENTER aldrig fram: ny installation, alla behörigheter, vippan på, ingen
+  notis, ingen start. De avlästa lägena (`requestActivityUpdates`, var 30:e sekund) kom fram samma
+  kväll. Självstarten lyssnar därför på båda (`sampleStarts` i Autostart.kt). Tre saker till:
+  svaret på en registrering är en `Task` och ett nej syns bara med `addOnFailureListener`;
+  registreringen överlever varken omstart eller en uppdatering av appen, så den görs om på
+  `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED` och när appen öppnas; och ett fel i självstarten går
+  inte att se utan en rad på skärmen (`AutostartManager.status`), för föraren ser bara en tyst app.
 - Anta att processen dödas när som helst (Samsung/Xiaomi är aggressivast — vår testmobil
   är Samsung A just därför). ALLT tillstånd (aktiva varningszoner, senaste positionshink,
   TTS-kö) måste återskapas ur persistens vid kallstart, tyst och snabbt.
@@ -79,6 +87,16 @@ Allt nedan är destillat av projektets beslut (DECISIONS.md) och Play-dossiern.
   rubrik, åldersgrind, I närheten, vakten, läsarprovet) och filer som importerar motorns typer en och en. Motorns egen modul
   kompilerade grönt medan appen föll på en saknad import i `Guard.kt` (12/11, DECISIONS #844). Bara android.yml kompilerar appen:
   kör den med knappen på grenen innan en PR med en ny farotyp kallas klar.
+- Vakten har TVÅ trådar: `GuardService` laddar ny vägdata på en egen tråd (`loadSnapshot`), och positionerna stegar motorn på
+  huvudtråden. Motorn byter sina listor före sina rutnät, så ett steg mitt i bytet läste den ena mängden med den andras nummer
+  (25/11: `GuardTest.snapshotSwapDuringAFixNeverBreaksTheStep` kastade IndexOutOfBounds inom några byten). iOS är main-actor
+  och har inte felet, så det syns aldrig i den delade motorns vektorer. Regel: allt som laddtråden byter och huvudtråden läser
+  går genom `Guard`s lås (`@Synchronized`), och ett fält som sätts på laddtråden är `@Volatile`.
+
+- `Location.hasSpeed()` falskt eller en noggrannhet sämre än motorns `maxAccuracyM` är inget bil-läge (wifi, mobilmast, inomhus).
+  Utan telefonens fart räknar motorn fart och kurs ur hoppet mellan två lägen, och ett hopp på 150 m inomhus blev 108 km/h och
+  en halkvarning (v87, 25/11). Appen lämnar bara färska lägen med noggrannhet och egen fart till motorn; självstoppet får de
+  dåliga som tid, aldrig som förflyttning.
 
 ## 6 · Innan du kodar
 1. Läs bedömningen (`docs/BEDOMNING-*.md`) + relevant kort på tavlan (BACKLOG avvecklad 26/9).

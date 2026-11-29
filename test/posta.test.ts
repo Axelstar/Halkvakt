@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-ignore — .mjs utan typer
-import { valjLan, rad, bildtext, rubrik, html } from "../marknadsforing/posta.mjs";
+import { valjLan, rad, bildtext, rubrik, html, attPosta, postasKl } from "../marknadsforing/posta.mjs";
 
 const l = (kort: string, halt: number, kalla: number, extra = {}) =>
   ({ kort, slug: kort.toLowerCase(), halt, vagavsnitt: 40, kalla, kallast: null, olyckor: 0, ...extra });
@@ -189,6 +189,13 @@ test("App Store-länken står i Facebook-texten, inte i Instagram-texten", () =>
   assert.ok(!bildtext(alla, "2026-11-12T05:30:00Z", "instagram").includes("apps.apple.com"));
 });
 
+test("båda butikerna står i varje inlägg: länkarna på Facebook, orden på Instagram (DECISIONS #944)", () => {
+  const alla = [l("A", 1, 0)], fb = bildtext(alla, "2026-11-12T05:30:00Z"), ig = bildtext(alla, "2026-11-12T05:30:00Z", "instagram");
+  assert.match(fb, /https:\/\/play\.google\.com\/store\/apps\/details\?id=se\.halkvakt\.app/);
+  assert.ok(!ig.includes("play.google.com"));
+  for (const t of [fb, ig]) assert.match(t, /I appen säger Halkvakt till direkt, med rösten, innan du är där\. Gratis för iPhone och Android/);
+});
+
 test("varje inlägg säger att Halkvakt är oberoende och var siffrorna kommer från", () => {
   const t = bildtext([l("A", 1, 0)], "2026-11-12T05:30:00Z");
   assert.match(t, /Halkvakt är en oberoende app och sajt, inte en del av Trafikverket\. Siffrorna kommer från Trafikverkets öppna data\./);
@@ -258,4 +265,17 @@ test("veckorad: sums the week's metrics and picks the most-viewed post (DECISION
   const rad = veckorad("2026-10-26T04:50:00Z", [p("1", 40, 2, 1, 0, 1), p("2", 120, 5, 2, 1, 0)]);
   assert.deepEqual(rad, { tid: "2026-10-26T04:50:00Z", inlagg: 2, visningar: 160, gillningar: 7, delningar: 4, svar: 1, basta: { id: "2", visningar: 120, text: "Rad 2" } });
   assert.equal(veckorad("2026-10-26T04:50:00Z", []).basta, null);
+});
+
+// Utkasten (DECISIONS #918): admin kan ändra texten eller slänga dagslägets inlägg innan passet går.
+test("utkastet: slängt postas inte, ändrad text vinner, utan rad gäller filen", () => {
+  const fil = { text: "fb", textIg: "ig" };
+  assert.equal(attPosta(fil, { status: "slangd", text: "x", text_ig: "y" }), null);
+  assert.deepEqual(attPosta(fil, { status: "vantar", text: "fb2", text_ig: "ig2" }), { text: "fb2", textIg: "ig2" });
+  assert.deepEqual(attPosta(fil, null), { text: "fb", textIg: "ig" });
+  assert.deepEqual(attPosta({ text: "fb" }, null), { text: "fb", textIg: "fb" });
+});
+
+test("utkastet postas på minut 50 i samma timme som det ritades", () => {
+  assert.equal(postasKl("2026-11-20T04:20:31.000Z"), "2026-11-20T04:50:00.000Z");
 });

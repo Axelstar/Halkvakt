@@ -37,13 +37,47 @@ public struct PointMeta {
     }
 }
 
+public extension PointMeta {
+    /// Whether an icing_point meets the rule the voice warns by, without the distance (DECISIONS #922): a station at +1 °C or
+    /// colder with moisture, a bridge at +3 °C or colder with moisture, or S3 (the beta, only when `rainH` is present). The
+    /// start page and the list show only these. Mirror of the `.icing_point` branch in `AlertEngine` and of frysriskGaller in Types.kt.
+    func frysriskGaller(_ cfg: EngineConfig = EngineConfig()) -> Bool {
+        guard let t = surfaceTempC else { return false }
+        if t <= (bridge ? 3 : 1), moisture { return true }
+        guard !bridge, let rainH, let fall30C else { return false }
+        return t >= cfg.efterhalkaYtaMinC && t <= cfg.efterhalkaYtaMaxC && fall30C >= cfg.efterhalkaFall30C && rainH <= cfg.efterhalkaRegnH
+    }
+}
+
 /// Which utterance of a serious accident this is (DECISIONS #28). Mirrors AccidentStep in texts.ts.
 public enum AccidentStep: String { case early, reminder, late }
 
 public struct SegmentMeta {
     public var code: Int? = nil
     public var info: [String] = []
-    public init(code: Int? = nil, info: [String] = []) { self.code = code; self.info = info }
+    /// The stretch's road, "E4" or "40" (live.json `road`, DECISIONS #882); the voice says it (DECISIONS #965).
+    public var road: String? = nil
+    public init(code: Int? = nil, info: [String] = [], road: String? = nil) { self.code = code; self.info = info; self.road = road }
+    /// Which A1 line a stretch that speaks gets — mirror of halkaRapporterad in engine.ts (Axel 24/11; vectors v72–v75). True when a
+    /// ConditionInfo word is a halkord, or the class is 3 (Mycket besvärligt) or 4 (Is- och snövägbana): "halka rapporterad". False,
+    /// which for a stretch that speaks is class 2 (Besvärligt (risk för)) with no such word: the line, the card and the lists say risk.
+    public var halkaRapporterad: Bool { (code ?? 0) >= Halkord.halkaRapporteradKod || info.contains(where: Halkord.traff) }
+}
+
+/// The engine's halkord, one copy for the engine and for halkaRapporterad above.
+enum Halkord {
+    // Mirrors engine.ts SLIPPERY_INFO, word start; modd (slush) since 20/11, DECISIONS #915, vectors v61–v63.
+    static let info = try! NSRegularExpression(
+        pattern: "(?<![a-zåäö])(is|halka|halkrisk|halkig|halt|mycket besvärligt|modd)",
+        options: [.caseInsensitive])
+    // Snow/frost also count inside compounds — "Nysnö", "Rimfrost" (kort #97). Mirrors engine.ts SLIPPERY_STAM.
+    static let stam = try! NSRegularExpression(pattern: "(snö|frost)", options: [.caseInsensitive])
+    /// Mirror of HALKA_RAPPORTERAD_KOD in engine.ts (kontraktsgrinden).
+    static let halkaRapporteradKod = 3
+    static func traff(_ ord: String) -> Bool {
+        let r = NSRange(ord.startIndex..., in: ord)
+        return info.firstMatch(in: ord, range: r) != nil || stam.firstMatch(in: ord, range: r) != nil
+    }
 }
 
 public enum Hazard {
@@ -55,14 +89,15 @@ public enum Hazard {
     /// S — one state road without road-condition measurement (DECISIONS #828, #844), mirror of SmavagHazard in types.ts: its points
     /// [lon, lat] in order along the road and the indices of those that warn. Roads without a warning point belong here too: the
     /// road test first decides which road the car is on, among all of them.
-    case smavag(id: String, points: [[Double]], warn: [Int])
+    /// `road`: the road's number, "E4" or "1052" (the point file's `nummer`, DECISIONS #965); the voice says it.
+    case smavag(id: String, points: [[Double]], warn: [Int], road: String? = nil)
 
     public var id: String {
         switch self {
         case .point(let id, _, _, _, _, _): return id
         case .segment(let id, _, _): return id
         case .kandidat(let id, _, _): return id
-        case .smavag(let id, _, _): return id
+        case .smavag(let id, _, _, _): return id
         }
     }
 }
@@ -70,8 +105,16 @@ public enum Hazard {
 public struct Fix {
     public let t: Double, lon: Double, lat: Double
     public let speedKmh: Double?, headingDeg: Double?
-    public init(t: Double, lon: Double, lat: Double, speedKmh: Double? = nil, headingDeg: Double? = nil) {
+    /// Metres above sea level, only when the platform says the value is valid (CLLocation.verticalAccuracy > 0). A phone above
+    /// maxAltitudeM is not in a car.
+    public let altitudeM: Double?
+    /// The radius of uncertainty of the position in metres (CLLocation.horizontalAccuracy when it is not negative). A fix worse
+    /// than maxAccuracyM is not a car's GPS position and is dropped.
+    public let accuracyM: Double?
+    public init(t: Double, lon: Double, lat: Double, speedKmh: Double? = nil, headingDeg: Double? = nil, altitudeM: Double? = nil,
+                accuracyM: Double? = nil) {
         self.t = t; self.lon = lon; self.lat = lat; self.speedKmh = speedKmh; self.headingDeg = headingDeg
+        self.altitudeM = altitudeM; self.accuracyM = accuracyM
     }
 }
 
@@ -95,6 +138,13 @@ public struct Alert: Equatable {
 public struct EngineConfig {
     public var corridorHalfAngleDeg = 35.0
     public var minSpeedKmh = 15.0
+    // Ej bil: above this speed, or above this altitude when the fix carries one, the phone cannot be in a car on a Swedish road
+    // and the step is silent. Proposed start values — the same numbers as engine/src/types.ts (kontraktsgrinden).
+    public var maxSpeedKmh = 160.0
+    public var maxAltitudeM = 1500.0
+    // GPS-kvalitet: a fix whose reported accuracy is worse than this is dropped. Proposed start value — the same number as
+    // engine/src/types.ts (kontraktsgrinden).
+    public var maxAccuracyM = 50.0
     public var globalCooldownS = 10.0   // #127: var 45; prioritetsmedveten nu
     public var repeatMinS = 600.0
     public var repeatMinM = 5000.0
@@ -119,6 +169,10 @@ public struct EngineConfig {
     // Halkzonen (DECISIONS #624): sträckor inom så här många meter är en zon för reprisregeln — samma tal som engine/src/types.ts
     // (kontraktsgrinden).
     public var halkZonM = 500.0
+    // A1, vägtestet (Skeppsbron 24/11): en hal sträcka talar bara när bilen är inom så här många meter och grader från sträckans
+    // linje eller dess raka förlängning — samma tal som engine/src/types.ts (kontraktsgrinden).
+    public var halkaPaM = 80.0
+    public var halkaPaGrader = 30.0
     // S, vägtestet (DECISIONS #844): inom så här många meter och grader från linjen mellan två grannpunkter, så många fixar i rad;
     // grannar längre isär än smavagKordaMaxM har ingen linje — samma tal som engine/src/types.ts (kontraktsgrinden).
     public var smavagPaM = 80.0
@@ -222,7 +276,22 @@ enum Texts {
     /// Kandidatens betavarning (DECISIONS #562, #573) — spegel av KANDIDAT_TEXT i texts.ts.
     static let kandidatText = "Halkvakt tror: halka framöver."
     /// Småvägsröstens betavarning (DECISIONS #828) — spegel av SMAVAG_TEXT i texts.ts.
-    static let smavagText = "Betavarning: risk för halka på småvägarna framöver."
+    static let smavagText = "Risk för halka på småvägarna framöver."
+    /// A1 when the report names no ice, snow, frost, slush or slipperiness (SegmentMeta.halkaRapporterad is false) — spegel av
+    /// HALKRISK_TEXT i texts.ts.
+    static let halkriskText = "Risk för halka på vägen framför dig."
+
+    /// A1 with the road's number when the data has one — spegel av halkaText i texts.ts (Bengt 25/11, DECISIONS #965).
+    static func halkaText(rapporterad: Bool, road: String?) -> String {
+        let on = roadPhrase(road)
+        if on.isEmpty { return rapporterad ? "Varning: halka rapporterad på vägen framför dig." : halkriskText }
+        return rapporterad ? "Varning: halka rapporterad\(on) framför dig." : "Risk för halka\(on) framför dig."
+    }
+    /// S with the road's number when the point file has one — spegel av smavagText i texts.ts (DECISIONS #965).
+    static func smavagMedVag(_ road: String?) -> String {
+        let on = roadPhrase(road)
+        return on.isEmpty ? smavagText : "Risk för halka\(on) framöver."
+    }
 
     /// " på E18" / " på väg 25" / "" när numret saknas.
     static func roadPhrase(_ road: String?) -> String {
@@ -339,10 +408,10 @@ struct HazardGrid {
 public final class AlertEngine {
     private let cfg: EngineConfig
     private struct Point { let id: String; let kind: HazardKind; let lon, lat: Double; let bearing: Double?; let meta: PointMeta }
-    private struct Segment { let id: String; let meta: SegmentMeta; let samples: [[Double]]; let line: [[Double]] }
+    private struct Segment { let id: String; let meta: SegmentMeta; let samples: [[Double]]; let line: [[Double]]; let pa: [[Double]] }
     private struct Kandidat { let id: String; let points: [[Double]]; let segmentHazardId: String? }
     /// S (DECISIONS #844): one small road, and whether the line to the previous point exists (neighbours within smavagKordaMaxM).
-    private struct Smavag { let id: String; let points: [[Double]]; let warn: [Int]; let linje: [Bool] }
+    private struct Smavag { let id: String; let points: [[Double]]; let warn: [Int]; let linje: [Bool]; let road: String? }
     private var points: [Point] = []
     private var segments: [Segment] = []
     private var kandidater: [Kandidat] = []
@@ -374,11 +443,8 @@ public final class AlertEngine {
     /// Halkzonen (kort #360): whether two stretches are neighbours, per sorted id pair (the geometry does not change).
     private var zonGrannar: [String: Bool] = [:]
 
-    private let slipperyInfo = try! NSRegularExpression(
-        pattern: "(?<![a-zåäö])(is|halka|halkrisk|halkig|halt|mycket besvärligt)",
-        options: [.caseInsensitive])
-    // Snow/frost also count inside compounds — "Nysnö", "Rimfrost" (kort #97). Mirrors engine.ts SLIPPERY_STAM.
-    private let slipperyStam = try! NSRegularExpression(pattern: "(snö|frost)", options: [.caseInsensitive])
+    private let slipperyInfo = Halkord.info
+    private let slipperyStam = Halkord.stam
 
     public init(_ hazards: [Hazard], _ cfg: EngineConfig = EngineConfig()) {
         self.cfg = cfg
@@ -403,17 +469,17 @@ public final class AlertEngine {
             case .segment(let id, let line, let meta):
                 let samples = Geo.samplePolyline(line, cfg.segmentSampleM)
                 segmentGrid.add(segments.count, samples, reachOf(.slippery_segment))
-                segments.append(Segment(id: id, meta: meta, samples: samples, line: line))
+                segments.append(Segment(id: id, meta: meta, samples: samples, line: line, pa: paLinje(line)))
             case .kandidat(let id, let pts, let seg):
                 kandidatGrid.add(kandidater.count, pts, reachOf(.kandidat))
                 kandidater.append(Kandidat(id: id, points: pts, segmentHazardId: seg))
-            case .smavag(let id, let pts, let warn):
+            case .smavag(let id, let pts, let warn, let road):
                 let linje = pts.indices.map { k in
                     k > 0 && Geo.haversineM(pts[k - 1][0], pts[k - 1][1], pts[k][0], pts[k][1]) <= cfg.smavagKordaMaxM
                 }
                 smavagGrid.add(smavagar.count, Geo.samplePolyline(pts, cfg.segmentSampleM), reachOf(.smavag))
                 smavagById[id] = smavagar.count
-                smavagar.append(Smavag(id: id, points: pts, warn: warn, linje: linje))
+                smavagar.append(Smavag(id: id, points: pts, warn: warn, linje: linje, road: road))
             }
         }
     }
@@ -447,12 +513,16 @@ public final class AlertEngine {
     public func updateHazards(_ hazards: [Hazard]) { ingest(hazards) }
 
     public func step(_ fix: Fix) -> Alert? {
+        // GPS-kvalitet: a position this uncertain is not a car's GPS position. Dropped before anything is remembered.
+        if (fix.accuracyM ?? 0) > cfg.maxAccuracyM { return nil }
         let (speedKmhOpt, headingOpt) = kinematics(fix)
         if let p = prevFix { odometerM += Geo.haversineM(p.lon, p.lat, fix.lon, fix.lat) }
         prevFix = fix
         if let h = headingOpt { lastHeadingDeg = h }
 
         guard let speedKmh = speedKmhOpt, speedKmh >= cfg.minSpeedKmh else { return nil }
+        // Ej bil: faster than any car on a Swedish road, or higher than any Swedish road ⇒ a plane or a fast train. Silent.
+        if speedKmh > cfg.maxSpeedKmh || (fix.altitudeM ?? 0) > cfg.maxAltitudeM { return nil }
         guard let heading = lastHeadingDeg else { return nil }
 
         let speedMps = speedKmh * 1000 / 3600
@@ -549,7 +619,7 @@ public final class AlertEngine {
                 let (ahead, distM) = isAhead(fix, heading, pt[0], pt[1])
                 if ahead && (best == nil || distM < best!) { best = distM }
             }
-            if let b = best, b <= leadM {
+            if let b = best, b <= leadM, paHalkan(fix, heading, s.pa) {
                 candidates.append(Candidate(id: s.id, kind: .slippery_segment, distM: b, limit: nil, alertKey: s.id))
             }
         }
@@ -620,15 +690,51 @@ public final class AlertEngine {
         if win.kind == .kandidat { lastKandidatT = fix.t }
         if win.kind == .smavag { lastSmavagT = fix.t; lastSmavagOdoM = odometerM }
         fired[win.alertKey] = (fix.t, odometerM)
+        let segMeta = win.kind == .slippery_segment ? segments.first(where: { $0.id == win.id })?.meta : nil
+        let smavagRoad = win.kind == .smavag ? smavagById[win.id].map { smavagar[$0].road } ?? nil : nil
         return Alert(
             t: fix.t, hazardId: win.id, kind: win.kind,
             distanceM: Int(win.distM.rounded()),
             text: win.beta && win.kind == .icing_point ? Texts.efterhalkaText
-                           : Texts.alertText(win.kind, win.distM, win.limit, win.step, win.endTimeLocal, win.bridge, win.road),
+                           : segMeta.map { Texts.halkaText(rapporterad: $0.halkaRapporterad, road: $0.road) }
+                           ?? (win.kind == .smavag ? Texts.smavagMedVag(smavagRoad)
+                           : Texts.alertText(win.kind, win.distM, win.limit, win.step, win.endTimeLocal, win.bridge, win.road)),
             step: win.step, beta: win.beta)
     }
 
     public func run(_ trace: [Fix]) -> [Alert] { trace.compactMap { step($0) } }
+
+    /// A1, the road test, mirror of paLinje in engine.ts: the stretch's break points without repeats, with one point added before the
+    /// first and one after the last, straight on along the first and the last line as far as the longest lead. Fewer than two
+    /// different points give no line, and such a stretch never speaks.
+    private func paLinje(_ line: [[Double]]) -> [[Double]] {
+        var pts: [[Double]] = []
+        for p in line {
+            if let f = pts.last, f[0] == p[0], f[1] == p[1] { continue }
+            pts.append(p)
+        }
+        if pts.count < 2 { return [] }
+        func ut(_ a: [Double], _ b: [Double]) -> [Double] {
+            let k = reachOf(.slippery_segment) / Geo.haversineM(a[0], a[1], b[0], b[1])
+            return [a[0] + (a[0] - b[0]) * k, a[1] + (a[1] - b[1]) * k]
+        }
+        return [ut(pts[0], pts[1])] + pts + [ut(pts[pts.count - 1], pts[pts.count - 2])]
+    }
+
+    /// A1, the road test, mirror of paHalkan in engine.ts: the car is on the stretch's road when the fix lies within halkaPaM of one
+    /// of its lines (the stretch and its two ends drawn straight on) and the heading is at most halkaPaGrader from that line's
+    /// direction, either way. The corridor alone let a stretch on another road speak (Skeppsbron 24/11).
+    private func paHalkan(_ fix: Fix, _ heading: Double, _ pa: [[Double]]) -> Bool {
+        for k in stride(from: 1, to: pa.count, by: 1) {
+            let a = pa[k - 1], b = pa[k]
+            if !(Geo.distToSegmentM(fix.lon, fix.lat, a[0], a[1], b[0], b[1]) <= cfg.halkaPaM) { continue }
+            let r = Geo.bearingDeg(a[0], a[1], b[0], b[1])
+            if min(Geo.angDiffDeg(r, heading), Geo.angDiffDeg((r + 180).truncatingRemainder(dividingBy: 360), heading)) <= cfg.halkaPaGrader {
+                return true
+            }
+        }
+        return false
+    }
 
     /// S, the road test (DECISIONS #844), mirror of smavagPa in engine.ts: the nearest straight line between two neighbouring points
     /// of any small road within smavagPaM of the fix and within smavagPaGrader of its direction, either way. The same road on

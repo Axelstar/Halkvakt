@@ -8,6 +8,7 @@ struct InstallningarView: View {
     @State private var prefs = Prefs.shared
     @State private var guardM = GuardManager.shared
     @State private var matningen = Matningen.shared
+    @State private var provkorning = Provkorning.shared
 
     enum Sida: Hashable { case varnaFor, forvarning, start, rosten, betatest, integritet, om }
 
@@ -47,7 +48,7 @@ struct InstallningarView: View {
 
                     VStack(alignment: .leading, spacing: 6) {
                         MonoLabel(text: "Löftet")
-                        Text("Din position skickas aldrig till Halkvakt av sig själv.").font(Typo.sans(15)).foregroundStyle(Brand.text2)
+                        Text(Platsord.lofte).font(Typo.sans(15)).foregroundStyle(Brand.text2)
                     }
                     .padding(.top, 24).padding(.horizontal, 4)
                 }
@@ -83,6 +84,16 @@ struct InstallningarView: View {
 
     static func avstand(_ m: Double) -> String {
         m >= 1000 ? String(format: "%.1f km", m / 1000).replacingOccurrences(of: ".", with: ",") : "\(Int(m)) m"
+    }
+
+    /// "86 km/h · höjd 40 m · ±12 m · läget 0,4 s gammalt · sagd efter 0,3 s"
+    private static func sparText(_ s: Varningsspar) -> String {
+        func tal(_ v: Double, _ decimaler: Int = 0) -> String {
+            String(format: "%.\(decimaler)f", v).replacingOccurrences(of: ".", with: ",")
+        }
+        return ["\(tal(s.kmh)) km/h", s.hojdM.map { "höjd \(tal($0)) m" } ?? "ingen höjd", "±\(tal(s.noggrM)) m",
+                "läget \(tal(s.alderS, 1)) s gammalt", s.sagdEfterS.map { "sagd efter \(tal($0, 1)) s" } ?? "inte sagd"]
+            .joined(separator: " · ")
     }
 
     @ViewBuilder private func innehall(_ sida: Sida) -> some View {
@@ -195,27 +206,69 @@ struct InstallningarView: View {
                     }
                 }
             }
+            // Provkörningen (DECISIONS #989): en påhittad resa förbi påhittade faror, för att pröva rösten, bannern och bilens skärm.
+            MonoLabel(text: "Provkörning").padding(.top, 28).padding(.bottom, 6).padding(.horizontal, 4)
+            Text("En påhittad resa på fem minuter förbi en halksträcka, en fartkamera och en frysrisk. Rösten och bannern är de riktiga. Ingenting räknas, sparas eller skickas, och din plats används inte.")
+                .font(Typo.sans(13)).lineSpacing(3).foregroundStyle(Brand.dim)
+                .padding(.bottom, 10).padding(.horizontal, 4)
+            RowPanel {
+                VStack(alignment: .leading, spacing: 12) {
+                    if provkorning.aktiv {
+                        Text("Pågår. \(provkorning.kvarS / 60) min \(provkorning.kvarS % 60) s kvar.")
+                            .font(Typo.sans(15, .medium)).foregroundStyle(Brand.text)
+                        ForEach(provkorning.sagt) { r in
+                            Text("\(r.t.klockslag)  \(r.text)").font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
+                        }
+                        NeutralPill(title: "Avbryt provkörningen") { provkorning.stoppa() }
+                    } else {
+                        NeutralPill(title: "Provkör") { provkorning.starta() }
+                    }
+                }
+                .padding(.vertical, 15).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            // Felsökningen (DECISIONS #987): vad GPS:en sa när de senaste varningarna bestämdes. Ingen position, och inget skickas.
+            MonoLabel(text: "Felsökning").padding(.top, 28).padding(.bottom, 6).padding(.horizontal, 4)
+            Text("Vad telefonens GPS sa när de senaste varningarna kom: fart, höjd och noggrannhet. Ingen position. Stannar i telefonen.")
+                .font(Typo.sans(13)).lineSpacing(3).foregroundStyle(Brand.dim)
+                .padding(.bottom, 10).padding(.horizontal, 4)
+            RowPanel {
+                if prefs.varningsspar.isEmpty {
+                    Text("Inga varningar än.").font(Typo.sans(15)).foregroundStyle(Brand.dim)
+                        .padding(.vertical, 15).frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    ForEach(Array(prefs.varningsspar.reversed().enumerated()), id: \.element) { i, s in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("\(s.t.dagOchKlockslag) · \(s.kind)").font(Typo.sans(15, .medium)).foregroundStyle(Brand.text)
+                            Text(Self.sparText(s)).font(Typo.mono(11)).foregroundStyle(Brand.text2).textSelection(.enabled)
+                        }
+                        .padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
+                        if i < prefs.varningsspar.count - 1 { DashedDivider() }
+                    }
+                }
+            }
         case .integritet:
             Rubrik(titel: "Integritet", text: nil)
             VStack(alignment: .leading, spacing: 12) {
                 MonoLabel(text: "Löftet", size: 11)
-                Text("Din position skickas aldrig till Halkvakt av sig själv.").font(Typo.sans(20, .medium)).foregroundStyle(Brand.text)
+                Text(Platsord.lofte).font(Typo.sans(20, .medium)).foregroundStyle(Brand.text)
                 // Kort #357 (DECISIONS #616, #625): "ingen spårning" blev osant när resor kan sparas — en sparad resa är ett spår,
                 // även om det bara finns hos föraren. Texten säger var de ligger och hur de tas bort.
                 Text(Prefs.betatestTillaten
-                     ? "All matchning mot vägdata sker lokalt i appen. Inget konto. Undantaget är betatestet — bara om du själv slår på det."
+                     ? "All matchning mot vägdata sker lokalt i appen. Inget konto. Två undantag, bara om du själv säger ja: betatestet, och platsdelningen, som sparar vilken kommun du är i."
                      : "All matchning mot vägdata sker lokalt i appen. Inget konto.")
                     .font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
                 // #772: räknaren är alltid på och står här — texten "inget skickas" var sann till 0.3.15. #787: de sex områdena.
                 Text("Appen räknar anonymt hur många som går igenom introduktionen, vilka behörigheter som väljs, hur ofta och ungefär hur länge vakten är på, vilka varningar som sägs, vilka inställningar som ändras och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du kör eller vem du är.")
                     .font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
-                Text("Slår du på Erbjud att spara resor under Favoriter sparas vägarna du väljer, bara i telefonen och aldrig i en säkerhetskopia. Du tar bort dem där.")
+                Text("Slår du på Fråga om jag vill spara resan under Resor sparas vägarna du väljer, bara i telefonen och aldrig i en säkerhetskopia. Du tar bort dem där.")
                     .font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
             .padding(.top, 24)
+            // Platsdelningen (DECISIONS #917, #918): bara i TestFlight tills orden är bytta överallt.
+            if Platsdelning.tillaten { DinDataView().padding(.top, 28).padding(.bottom, 18) }
             RowPanel {
                 if Prefs.betatestTillaten {
                     NavigationLink(value: Sida.betatest) { NavRowLabel(title: "Betatest", value: prefs.facitOn ? "På" : "Av") }
@@ -396,30 +449,42 @@ private struct GenvagarGuide: View {
     }
 }
 
-/// Tre flikar under en flytande kapsel (designen v2, DECISIONS #444; Favoriter i mitten sedan kort #357, #616) — Vakten,
-/// Favoriter och Inställningar. Ingen flikrad medan vakten kör: körläget täcker allt.
+/// Tre flikar under en flytande kapsel (designen v2, DECISIONS #444; Resor i mitten, förut Favoriter, kort #357, #616, #982) — Vakten,
+/// Resor och Inställningar. Ingen flikrad medan vakten kör: körläget täcker allt.
 struct RootView: View {
     @State private var tab = 0
-    /// Räknas upp vid varje tryck på fliken Vakten; VaktenView går då hem från Planera en resa (DECISIONS #874).
-    @State private var hem = 0
+    @State private var resplan = Resplan.shared
     @State private var guardM = GuardManager.shared
     @State private var fav = Favoriter.shared
+    @State private var prefs = Prefs.shared
+    @State private var plats = Platsdelning.shared
+    @State private var notis = Servernotis.shared
+    @State private var tangentbord = false
+    @State private var resorHem = 0
+    @Environment(\.scenePhase) private var fas
     var body: some View {
         ZStack(alignment: .bottom) {
             // Flikarna lever hela tiden, som i TabView: ingen omladdning och ingen tappad undersida vid flikbyte.
-            VaktenView(hem: hem).opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0).accessibilityHidden(tab != 0)
-            FavoriterView(synlig: tab == 1).opacity(tab == 1 ? 1 : 0).allowsHitTesting(tab == 1).accessibilityHidden(tab != 1)
+            VaktenView().opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0).accessibilityHidden(tab != 0)
+            FavoriterView(synlig: tab == 1, hem: resorHem).opacity(tab == 1 ? 1 : 0).allowsHitTesting(tab == 1).accessibilityHidden(tab != 1)
             InstallningarView().opacity(tab == 2 ? 1 : 0).allowsHitTesting(tab == 2).accessibilityHidden(tab != 2)
             LinearGradient(colors: [Brand.bg.opacity(0), Brand.bg], startPoint: .top, endPoint: .init(x: 0.5, y: 0.6))
                 .frame(height: 130).allowsHitTesting(false)
                 .ignoresSafeArea(edges: .bottom)
                 .ignoresSafeArea(.keyboard, edges: .bottom)
+                .opacity(tangentbord ? 0 : 1)
             // Flikraden står kvar längst ner när tangentbordet kommer upp (Eget namn i Spara resan?) och göms bakom det,
-            // i stället för att flyta upp över innehållet (Axels skärmbild 24/10).
-            FloatingTabBar(tab: $tab, vidVakten: { hem += 1 }).padding(.bottom, 8)
+            // i stället för att flyta upp över innehållet (Axels skärmbild 24/10). Under Resor flöt den ändå upp över
+            // sökningens text (Maestros skärmbild 28/11), så den göms också medan tangentbordet är uppe.
+            // Ett tryck på Resor när fliken redan visas går hem till listan, som i en vanlig flikrad (Axels inspelning 28/11:
+            // trycket gjorde ingenting från en planerad resa).
+            FloatingTabBar(tab: Binding(get: { tab }, set: { if $0 == 1 && tab == 1 { resorHem += 1 }; tab = $0 })).padding(.bottom, 8)
                 .ignoresSafeArea(.keyboard, edges: .bottom)
+                .opacity(tangentbord ? 0 : 1).allowsHitTesting(!tangentbord)
         }
         .background(Brand.bg)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in tangentbord = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in tangentbord = false }
         // Skärmens bakgrund bakom klockan: flikarna döljer navigeringsfältet, så texten rullade annars upp under statusfältet
         // (Bengts skärmbilder 18/10, DECISIONS #643). Gäller flikarna och sidorna under dem; körläget är en egen skärm.
         .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 0).background(Brand.bg) }
@@ -427,11 +492,27 @@ struct RootView: View {
         .fullScreenCover(isPresented: $guardM.running) { KorlageView() }
         // Favoriter 2a (#817): notisen och raden på Redo öppnar fliken med dagens resor överst.
         .onChange(of: fav.visaFliken) { _, visa in if visa { tab = 1; fav.visaFliken = false } }
+        // Startsidans Planera resa och raden Planerad resa (DECISIONS #982): fliken Resor, som själv ställer markören eller öppnar resan.
+        .onChange(of: resplan.sokBegard) { _, _ in tab = 1 }
+        .onChange(of: resplan.resanBegard) { _, _ in tab = 1 }
+        // Ett tryck på en varning från servern (DECISIONS #926): startsidan med kartan Nära dig. Ett erbjudande: bladet.
+        .onChange(of: notis.visaStart) { _, visa in if visa { tab = 0; notis.visaStart = false } }
+        .sheet(item: $notis.erbjudande) { ErbjudandeBlad(erbjudande: $0) }
+        // Frågan om varningen före resan för den som redan har appen (DECISIONS #979): ett blad över startsidan, en gång av sig
+        // självt, bara med platsen på och aldrig under körning. Sedan öppnas det från raden på startsidan.
+        .sheet(isPresented: $plats.visaBladet) { ForeResanBlad() }
+        .onChange(of: fas, initial: true) { _, f in
+            if f == .active && prefs.onboardingDone && guardM.platsTillaten && !guardM.running { plats.appenOppnad() }
+        }
+        .onChange(of: prefs.onboardingDone) { _, klar in
+            if klar && guardM.platsTillaten && !guardM.running { plats.appenOppnad() }
+        }
     }
 }
 
 @main
 struct HalkvaktApp: App {
+    @UIApplicationDelegateAdaptor(Appdelegat.self) private var delegat
     @State private var prefs = Prefs.shared
     @Environment(\.scenePhase) private var scenePhase
 
@@ -451,6 +532,7 @@ struct HalkvaktApp: App {
             Task { @MainActor in
                 let p = Prefs.shared
                 p.onboardingDone = true   // annars täcker introduktionen skärmen på en färsk simulator
+                Platsdelning.shared.svara(ja: false)   // platsdelningens fråga likaså (#917)
                 p.facitOn = true
                 // Kort #203: en påhittad RESA, inte bara en varning — så att efter-resan-kortet syns
                 // överst på Redo. utan en körning. Samma tidsstämplar i historiken och i "Senast sagt",
@@ -484,6 +566,7 @@ struct HalkvaktApp: App {
                 if phase == .active { Task {
                     Raknare.notiser(await HeadsUpService.shared.status())   // #787: en gång per enhet och värde
                     _ = await FacitSender.flush(); await Raknare.flush()
+                    Platsdelning.shared.uppdatera()   // #917: kommunen, bara efter ett ja och bara i TestFlight (#918)
                 } }
             }
             // DECISIONS #36: introduktionen är det första man ser, en gång.

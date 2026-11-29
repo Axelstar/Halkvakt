@@ -102,6 +102,10 @@ fun HazardIcon(k: HazardKind, size: Dp = 24.dp, tint: Color = Brand.yellow) {
 fun HalkvaktApp(activity: MainActivity) {
     MaterialTheme(colorScheme = Scheme) {
         var tab by rememberSaveable { mutableStateOf(0) }
+        // Planera resa på startsidan (DECISIONS #982): fliken Resor med markören i sökrutan. Ett tryck på fliken medan den
+        // visas går hem till listan (resorHem byter nyckel, så fliken börjar om).
+        var sokFokus by remember { mutableStateOf(false) }
+        var resorHem by remember { mutableStateOf(0) }
         // Introduktionen (kort #652): visas för en ny installation tills den är genomgången eller överhoppad, och igen från
         // Inställningar. En installation som redan gett platsen har använt appen förut och får den inte påtvingad.
         val ctxIntro = LocalContext.current
@@ -116,6 +120,9 @@ fun HalkvaktApp(activity: MainActivity) {
         // Favoriter 2a (#817): notisen och raden på Redo öppnar fliken med dagens resor överst.
         val visaFavoriter by se.halkvakt.app.Favoriter.visaFliken.collectAsStateWithLifecycle()
         LaunchedEffect(visaFavoriter) { if (visaFavoriter) { tab = 1; se.halkvakt.app.Favoriter.visaFliken.value = false } }
+        // Den planerade resan (DECISIONS #983): fliken Resor öppnar den och nollar flaggan.
+        val visaResan by se.halkvakt.app.AvreseNotis.visaResan.collectAsStateWithLifecycle()
+        LaunchedEffect(visaResan) { if (visaResan) tab = 1 }
         val warning by GuardService.currentWarning.collectAsStateWithLifecycle()
         val running by GuardService.runningFlow.collectAsStateWithLifecycle()
         DisposableEffect(running) {
@@ -133,15 +140,16 @@ fun HalkvaktApp(activity: MainActivity) {
                 // Ingen flikrad medan vakten kör: körläget täcker allt (designen v2, DECISIONS #444).
                 if (running) PaVaktScreen(activity)
                 else when (tab) {
-                    0 -> RedoScreen(activity) { BetaOverst(activity) }
-                    1 -> FavoriterScreen(activity)   // kort #357, DECISIONS #616: den mittersta fliken
+                    0 -> RedoScreen(activity, planera = { sokFokus = true; tab = 1 }) { BetaOverst(activity) }
+                    // Kort #357, #659, DECISIONS #616, #982: den mittersta fliken, Resor, med sökningen och den planerade resan.
+                    1 -> key(resorHem) { FavoriterScreen(activity, fokusera = sokFokus) { sokFokus = false } }
                     else -> SettingsScreen(activity) { visaIntro = true }
                 }
             }
             if (!running) {
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(130.dp).background(TabFade))
                 Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 8.dp)) {
-                    FloatingTabBar(tab) { tab = it }
+                    FloatingTabBar(tab) { if (it == 1 && tab == 1) resorHem++; tab = it }
                 }
             }
             // Kort ersätter kort (designen 04): det nya glider upp och täcker, det gamla krymper och tonar bort.

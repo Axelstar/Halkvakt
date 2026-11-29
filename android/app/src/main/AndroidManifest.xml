@@ -20,6 +20,8 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:icon="@mipmap/ic_launcher">
+        <!-- Kartan på Planerad resa (kort #659). Nyckeln läggs in av bygget ur hemligheten GOOGLE_MAPS_KEY (DECISIONS #941). -->
+        <meta-data android:name="com.google.android.geo.API_KEY" android:value="${GOOGLE_MAPS_KEY}"/>
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -29,10 +31,12 @@
         <service android:name=".GuardService" android:exported="false"
                  android:foregroundServiceType="location"/>
         <receiver android:name=".DrivingTransitionReceiver" android:exported="false"/>
+        <receiver android:name=".DrivingSampleReceiver" android:exported="false"/>
         <!-- Notisens "Ja, alla stämde" (kort #203). Inte exporterad: bara appens egen notis får trycka. -->
         <receiver android:name=".FacitSvarReceiver" android:exported="false"/>
         <receiver android:name=".FavoritSvarReceiver" android:exported="false"/>
         <receiver android:name=".StoppaVaktenReceiver" android:exported="false"/>
+        <receiver android:name=".AvreseReceiver" android:exported="false"/>
         <receiver android:name=".BluetoothCarReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.bluetooth.device.action.ACL_CONNECTED"/>
@@ -42,6 +46,7 @@
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
             </intent-filter>
         </receiver>
     </application>

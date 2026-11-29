@@ -62,7 +62,9 @@ aldrig till Halkvakt av sig själv."* (första meningen bara när vakten kan vak
 under den *INGEN TUR ÄN*.
 
 **Startsidan från 0.4.1 (55) (DECISIONS #873, #874; bara iPhone).** Rubriken är svaret om området: *"Halka 12,4 km bort"* (den närmaste
-faran som inte är en fartkamera) eller *"Inget rapporterat nära dig"*, och under den *"Vakten vaknar själv när du kör."* eller
+faran som inte är en fartkamera; förslag 25/11, från nästa bygge: *"Halkrisk 12,4 km bort"* när sträckans rapport är *Besvärligt (risk för)*
+utan is, snö, frost, modd eller halka, och samma ord, *Halkrisk*, i listan, i kortet om en vald fara, i körlägets lista *På din väg* på
+Android och i raden för en sagd varning efter resan; inga nya skärmbilder är tagna för förslaget) eller *"Inget rapporterat nära dig"*, och under den *"Vakten vaknar själv när du kör."* eller
 *"Tryck Starta vakten innan du kör."* *"Redo."* står bara när platsen eller vägdatan saknas. Direkt under står ▶ *Starta
 vakten* och *Planera resa* bredvid varandra (DECISIONS #874), sedan kartan och listan. Ett tryck på fliken *Vakten* går
 alltid hem till startsidan, också från Planera resa. På kartan är fartkamerorna små grå prickar och förarens plats vit.
@@ -78,19 +80,67 @@ Från 0.4.1 (56) startar vakten i samma tryck (DECISIONS #875), när platsen red
 *"Vakten startar när du öppnar kartappen."* Är platsen inte tillåten öppnas bara kartappen, och raden står inte.
 
 **Nära dig och Planera en resa (14/11, kort #659, DECISIONS #870 och #872; bara iPhone, från 0.4.1, för alla).** På 01 Redo står
-Apples karta där sockeln stod: farorna inom sex mil, halkan som gula streck längs vägen och de andra farorna som gula
-punkter, raden *KARTAN KOMMER FRÅN APPLE*, och under den *NÄRA DIG JUST NU* med de tre närmaste (avstånd, fara, detalj) eller *"Inget rapporterat inom sex
+Apples karta där sockeln stod: det närmaste omkring föraren (från 0.4.1 (60), DECISIONS #919: en och en halv gång så långt som
+den närmaste faran, minst en mil och högst sex; förut alltid sex mil), halkan som gula streck längs vägen och de andra farorna som gula
+punkter, raden *KARTAN KOMMER FRÅN APPLE*, och under den (från 0.4.1 (63), DECISIONS #922: ett tryck på ett märke, ett streck eller en
+rad i listan visar ett kort under kartan med vad det är, mätningen eller rapportens ord, avståndet som fågelvägen, källan och när
+läget skrevs, och den valda faran får en vit kant; fartkamerorna går inte att trycka på; en frysrisk står bara när den uppfyller
+röstens regel, +1 °C eller kallare med fukt, och förut stod varje station på +3 °C eller kallare; ingen ny skärmbild än) *NÄRA DIG JUST NU* med de tre närmaste (avstånd, fara, detalj) eller *"Inget rapporterat inom sex
 mil."* Utan plats visar kartan hela landet med bara halkan, under *HALKAN I LANDET JUST NU*, och raden *"Slå på platsen
 för att se vad som finns nära dig."* och länken *SLÅ PÅ PLATSEN* (iOS ruta första gången, annars appens sida i
-Inställningar). Under ▶ *Starta vakten* står knappen *Planera en resa*. Den öppnar **Vart ska du?**:
+Inställningar). **Från 0.4.3 (28/11, DECISIONS #981, byggt i grenen och inte släppt)** följer startsidans knappar platsvalet:
+med *Alltid* och självstarten på visas bara *Planera resa*; annars *Starta vakten* och *Planera resa* bredvid varandra med länken
+*LÅT VAKTEN STARTA SJÄLV* under (med *Alltid* slår den på självstarten, annars leder den till platsvalet); med nekad plats står
+rubriken *"Vakten kan inte varna"*, *"Utan platsen vet Halkvakt inte vad som ligger framför dig."* och rutan *Platsen är avstängd
+för Halkvakt* med *Öppna Inställningar*, utan de två knapparna. Lampan vid *LIVE* är grön när inget är rapporterat nära och gul
+annars. Borta: *NÄRA DIG JUST NU* med *"Inget rapporterat inom sex mil."* när listan är tom, raden om antalet fartkameror, raden
+*INGA VARNINGAR SENASTE TUREN* och raden med farornas namn. Kartans utsnitt är inte ändrat än. Under ▶ *Starta vakten* står knappen *Planera en resa*. Den öppnar **Vart ska du?**:
 *"Se läget längs vägen innan du åker."*, sökrutan *Sök adress eller ort* och under den *DINA RESOR* med de sparade
 resorna (ett tryck öppnar resans rapport, som i Favoriter). Medan föraren skriver visas upp till sex förslag från Apple.
-Ett tryck på ett förslag räknar ut bilvägen dit från där föraren är (*"Räknar ut vägen …"*) och öppnar **Till {målet}**:
+Ett tryck på ett förslag räknar ut bilvägen dit från där föraren är (*"Räknar ut vägen …"*) och öppnar **Till {målet}**.
+**Från 0.4.3 (28/11, kort #659, byggt i grenen och inte släppt):** Sök-tangenten väljer det första förslaget. Ger sökningen inga
+förslag står *"Inga träffar. Prova en annan stavning eller en ort i närheten."*, och går den inte att göra *"Sökningen gick inte.
+Kontrollera nätet och försök igen."* Den som redan har en planerad resa ser under sökrutan *"Du har en planerad resa till {målet}.
+En ny sökning ersätter den och tar bort påminnelsen."* Går påminnelsen inte att sätta slås reglaget *Påminn mig före avresan* av
+igen, och felraden står kvar. Påminnelsen kommer med ljud; bannern under körning är tyst som förut.
+**Från 0.4.3 (28/11, DECISIONS #983, byggt i grenen och inte släppt)** har resans skärm två lägen. Överst väljer föraren *Åker
+nu* eller *Åker senare*. *Åker nu:* omdömet, ▶ *Starta vakten* och länkarna till kartapparna, som förut. *Åker senare:* raden *Jag
+åker* med datum och tid, reglaget *Påminn mig en kvart innan* (*En notis som öppnar resan*), omdömet och raden *"Det här är läget
+nu. Halkvakt hämtar det färskt när du öppnar påminnelsen eller appen."*; *Starta vakten* visas inte. Skärmen öppnas på *Åker nu*,
+och på *Åker senare* när en avresetid väntar. Klocktiderna vid sträckorna räknas från nu eller från den valda tiden. Lugna sträckor
+i följd står som en rad (*"Lugnt i 611 km. Inget halt rapporterat."*); en ensam lugn sträcka går att öppna som förut. Inuti en
+sträcka visas inte restidssträckorna. *ÖVRIGT PÅ VÄGEN* är en mening (*"Också längs vägen: vägarbeten (21), fartkameror (92) och
+vilt (1). Öppna en sträcka för att se vad det är."*) i stället för rader med antal, och vilt räknas för sig och inte som hinder.
+*HALKVAKT TROR · BETA* visas bara när beräkningen varnar. Blocket *NÄR ÅKER DU?* längst ner finns inte längre. *Spara resan* är inte
+byggd än, och raden *RESAN SPARAS INTE* står kvar.
+**Från 0.4.1 (68) (DECISIONS #930, Axels ritning 20/11)** är skärmen ny: under rubriken *{längd} · CA {restid}*; kortet
+*JUST NU* med *KOLLAT {tid}*, en rubrik (*Lugnt hela vägen.*, *Halt från {ort}.*, *Frysrisk redan från start.*), en mening om var
+det börjar, och när något är halt eller har frysrisk tre tal: *HALA STRÄCKOR*, *PLATSER MED FRYSRISK* och *SMHI-VARNINGAR*; ▶
+*Starta vakten* och länkarna till kartapparna; *LÄNGS VÄGEN, I DEN ORDNING DU KÖR* med vägen ritad på Sveriges kontur (gult
+streck *HALT*, gult prickat *FRYSRISK*, grått *LUGNT*) och sträckorna under, var och en med orten den börjar vid, hur långt in
+på resan och klocktiden där, läget och det som räknats på sträckan, och ett tryck öppnar sträckans rader; *ÖVRIGT PÅ VÄGEN*
+(*LÄNGS VÄGEN* när resan är lugn, och då visas varken konturen eller sträckorna); *HALKVAKT TROR · BETA* som förut; *NÄR ÅKER
+DU?* som förut; och sist *RESAN SPARAS INTE* och *VÄGEN KOMMER FRÅN APPLE*. Klocktiderna säger när föraren är vid sträckan,
+inte hur vägen är då: allt på skärmen är läget nu. Ur en lägesfil äldre än 45 minuter säger kortet *Väglaget är för gammalt.*
+Från (69) (DECISIONS #931) börjar alla sträckor stängda, raderna under *ÖVRIGT PÅ VÄGEN* visar bara rubriken tills föraren
+öppnar dem, och ett ortnamn på konturen som skulle hamna över ett annat skrivs inte. Från (70) (DECISIONS #932) visar *ÖVRIGT PÅ VÄGEN* bara antalet av varje slag (*VÄGARBETEN 9*, *FARTKAMEROR 4*) och SMHI:s
+varningar när sträckorna visas, med raden *Vad det är står under varje sträcka.*; en lugn resa visar raderna som förut.
+**Från (71) (Förslag A, DECISIONS #933):** kortet överst säger omdömet i en mening (*Halt på 11 ställen, först efter
+Helsingborg.*) och *KOLLAT 22:44*, utan de tre talen. Kartan är Apples i gråskala med vägen grå, en gul prick per halksträcka
+och en gul ring per plats med frysrisk; under den *HALKA · FRYSRISK · VÄGEN* och *KARTAN KOMMER FRÅN APPLE*. Sträckorna bryts
+vid varje större ort och slås inte ihop: *Halt på 4 ställen* med etiketten *4 STÄLLEN* i gult och underraden *Fläckvis is och
+moddsträngar. Frysrisk vid en mätstation.*; en lugn sträcka säger *Inget halt rapporterat.* Stapeln är grå. *ÖVRIGT PÅ VÄGEN*
+har en rad per sort (*OLYCKOR*, *VÄGARBETEN*, *FARTKAMEROR*, *HINDER*, *TRAFIK*) med raden *Öppna en sträcka för att se vad
+det är.* Innehållet slutar ovanför flikraden. Startsidans karta har samma märken (gul prick för halka, gul ring för frysrisk,
+vit prick för föraren), teckenförklaringen *HALKA · FRYSRISK · DU* och inga fartkameror. Från nästa version (DECISIONS #964) heter en sträcka som bara är *risk för halka* (kod 2 utan halkord, som rösten, #963) *Halkrisk på 2 ställen*, en blandad *Halt på 1 ställe, halkrisk på 3 ställen*, och omdömet överst säger detsamma; utan ord står *Risk för halka rapporterad.* I favoriternas rapport heter raden *Halkrisk på {väg}* i stället för *Halt väglag på {väg}*. Skärmbilderna tas med versionen. Från (72) (DECISIONS #934) säger en sträcka
+vars rader bara bär ordet vått *Vått. Besvärligt väglag enligt Trafikverket.*
+Ingen skärmbild än. **Till och med (67):**
 vägen som en gul linje på kartan, längden och *RESAN SPARAS INTE*, samma rapport som en sparad resa (*Läget från*,
 *Rapporten från*, *LÄNGS VÄGEN JUST NU*, *HALKVAKT TROR · BETA*), sedan *NÄR ÅKER DU?* med vippan *Påminn mig före
 avresan* (*En notis en kvart innan*) och en tid, och ▶ *Starta vakten*. Under vippan: *"Notisen säger inte vad som finns
 längs vägen. Den öppnar Halkvakt, där läget hämtas färskt."* Notisen lyder *"Dags att se vägen till {målet}"*, *"Du åker om
-en kvart. Öppna Halkvakt och se läget längs vägen."* En resa med avresetid står överst på Redo som *PLANERAD RESA*,
+en kvart. Öppna Halkvakt och se läget längs vägen."* (från 0.4.3 (82): *"{målet} om en kvart"*, *"Öppna Halkvakt och se läget
+längs vägen."*, eftersom rubriken klipptes på låsskärmen) En resa med avresetid står överst på Redo som *PLANERAD RESA*,
 *Till {målet}*, *Avresa {dag och tid}. Se läget längs vägen.*, tills sex timmar efter avresan, och *TA BORT RESAN* tar
 bort den. Under sökrutan står *NÄR DU SÖKER*: *"Apple slår upp adressen och räknar ut vägen, och får då veta var du är och
 vart du ska. Halkvakt får aldrig veta det. Resan sparas inte."* **Löftets rad på Redo är inte ändrad** (#872): vad Apple får veta
@@ -144,6 +194,7 @@ krymper och tonar bort; stapeln börjar om.
 | Allvarlig olycka, påminnelse | *Sakta ner* — *Olycksplats strax framför dig* | *STRAX FRAMFÖR* | *PÅMINNELSE* |
 | Allvarlig olycka, sent | *Allvarlig olycka* | *2 KM* | *ALLVARLIG · SENT*, vägskylt, *Sakta ner* |
 | Halka | *Halka* | *FRAMFÖR DIG* | — |
+| Halkrisk (förslag 25/11, från nästa bygge): rösten sa *"Risk för halka på vägen framför dig."* | *Halkrisk* | *FRAMFÖR DIG* | Samma kort och ikon som halkan; bara rubriken och repliken skiljer |
 | Frysrisk vid station | *Frysrisk* — *Vägbanan nära noll grader* | *FRAMÖVER* | — |
 | Frysrisk efter regnet (beta, S3) | *Frysrisk* — *Halkvakt tror — efter regnet* | *FRAMÖVER* | *BETA* |
 | Halka enligt kandidaten (beta, nivå 2) | *Halka* — *Halkvakt tror — modellerat* | *FRAMÖVER* | *BETA*, halkans ikon |
@@ -218,7 +269,32 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
 
 Under panelerna: *LÖFTET — Din position skickas aldrig till Halkvakt av sig själv.*
 
+**Planera resa på Android (21/11, kort #659, DECISIONS #943; från 0.4.1 (72)).** Under ▶ *Starta vakten* på Redo står knappen
+*Planera resa*. Den öppnar **Vart ska du?**: *"Se läget längs vägen innan du åker."* och sökrutan *Sök adress eller ort*. Från 0.4.3 (28/11, inte släppt) frågas Google först när föraren har skrivit tre tecken.
+Medan föraren skriver visas upp till sex förslag från Google, med raden *Google Maps* under. Ett tryck på ett förslag räknar
+ut bilvägen dit från där föraren är (*"Räknar ut vägen …"*) och öppnar **Till {kommunen}**. Målet heter som kommunen det
+ligger i, ur Halkvakts egen tabell, eftersom Googles namn på platsen inte får stå bredvid en karta. Skärmen är iPhones
+(Förslag A): *{längd} · CA {restid}* och *KOLLA IGEN*; kortet *JUST NU* med *KOLLAT {tid}* och omdömet i en mening
+(*Lugnt hela vägen.*, *Halt på 3 ställen, först efter {ort}.*); ▶ *Starta vakten* och *ÖPPNA I GOOGLE MAPS*; när något är
+halt eller har frysrisk *LÄNGS VÄGEN, I DEN ORDNING DU KÖR* med Googles karta i mörkt läge (vägen grå, en gul prick per
+halksträcka, en gul ring per frysrisk), förklaringen, *KARTAN KOMMER FRÅN GOOGLE* och sträckorna, som öppnas med ett tryck;
+*ÖVRIGT PÅ VÄGEN* med en rad per sort; *HALKVAKT TROR · BETA*; och sist *RESAN SPARAS INTE* och *VÄGEN KOMMER FRÅN GOOGLE*.
+Under sökrutan står *NÄR DU SÖKER*: *"Det du skriver går till Google, som föreslår platser. När du väljer en plats får
+Google veta var du är och vart du ska, för att räkna ut vägen. Halkvakt får inget av det: läget längs vägen räknas ut i
+telefonen."* Android har inte påminnelsen före avresan, kartan Nära dig eller dra-för-att-uppdatera än. Inga skärmbilder
+än: fotostudions byggen saknar kartnyckeln, och skärmarna är inte sedda på en telefon.
+
 ## Favoriter (18/10, kort #357 — steg 2 och 3)
+
+**På iPhone från 0.4.3 (28/11, DECISIONS #982, byggt i grenen och inte släppt) heter fliken *Resor*,** och sökrutan från Planera
+resa står överst i den. Överst *"Vart ska du?"* och *"Se läget längs vägen innan du åker."*, sökrutan *Sök adress eller ort* med
+förslagen under, sedan *PLANERAD* (resan med avresetid, när det finns en), *DAGENS RESOR*, *DINA RESOR* och sist reglaget, som
+heter *Fråga om jag vill spara resan* (*Efter en resa. Högst fem resor.*), texten *NÄR DU SÖKER* om vad Apple får veta, och
+*BARA I TELEFONEN*. Utan sparade resor står *"Inga sparade resor än. …"*. Knappen *Planera resa* på startsidan byter till fliken
+och ställer markören i sökrutan; raden *PLANERAD RESA* på startsidan öppnar resan i fliken; *← RESOR* leder tillbaka från en resa
+och från en rapport. Skärmen *Vart ska du?* som egen sida finns inte längre. Texter som nämner fliken säger *Resor*: *"Ge den ett
+namn under Resor."*, *"Du ser läget längs den under Resor."* Att spara en sökt resa och resans två lägen (DECISIONS #983) är inte
+byggda än. Android har samma flik från bygget efter 0.4.3 (83) (28/11): *Resor* med sökrutan överst, den planerade resan som undersida och reglaget *Fråga om jag vill spara resan*; *Spara resan* för en sökt resa är inte byggd på Android än. Från nästa bygge (28/11, DECISIONS #983) har en planerad resa på Android de två lägena *Åker nu* och *Åker senare*, som på iPhone: i *Åker senare* väljs dag och klockslag med Androids egna väljare, reglaget *Påminn mig en kvart innan* lägger en notis (*"{målet} om en kvart"*, *"Öppna Halkvakt och se läget längs vägen."*) som öppnar resan, och raden *Planerad* under Resor och *Planerad resa* på startsidan visar resan till sex timmar efter avresan. Notisen kan komma några minuter efter tiden, eftersom Android inte får ett exakt larm utan en egen behörighet. *Ta bort resan* står längst ner. Listan är också kortad som på iPhone: lugna sträckor i följd står som en rad (*Lugnt i 42 km. Inget halt rapporterat.*), *Övrigt på vägen* är en mening (*Också längs vägen: vägarbeten (21) och fartkameror (3). Öppna en sträcka för att se vad det är.*), hinder och vilt räknas var för sig, och rutan *Halkvakt tror · beta* visas bara när beräkningen varnar. Resten av avsnittet beskriver fliken som den var till och med 0.4.2.
 
 ![Spara resan? på Redo.](produktbok/shot-10-spara-resan.png) ![Fliken Favoriter med resans läge](produktbok/shot-11-favoriter.png) ![Rapporten för en sparad resa](produktbok/shot-12-rapporten.png)
 
@@ -264,35 +340,126 @@ Sist i **Inställningar**, under etiketten *HALKVAKT*, tre rader:
 
 På **Redo.**, efter det femte avslutade vaktpasset och bara när vakten inte kör, står kortet *FEM PASS MED VAKTEN* — *"Kör någon du
 känner samma vägar?"* — *"Tipsa om Halkvakt. Du skickar bara en länk, inget om dig."* med knappen **Tipsa en vän** och länken
-*INTE NU*. Båda döljer kortet för gott. Det visas aldrig samtidigt som ett kort om resorna.
+*INTE NU*. Båda döljer kortet för gott. Det visas aldrig samtidigt som ett kort om resorna. **Kortet visas inte just nu** (Axel
+20/11, DECISIONS #920: felplacerat på startsidan), i iPhone från 0.4.1 (61) och i Android från nästa bygge. Raderna under
+Inställningar står kvar.
 
 Appen skickar ingenting själv: delningen går genom telefonens delningsark, mejlet genom förarens mejlapp och betyget genom
 butiken. Integritetstexterna är oförändrade.
 
+## Platsdelningen (iPhone, bara i TestFlight — 20/11, DECISIONS #917, #918)
+
+Från 0.4.1 (59) frågar iPhone-appen i TestFlight om den får dela vilken kommun telefonen är i. Ett bygge från App Store frågar inte.
+Skärmbilder saknas: fotostudion tar inte iPhones skärmar, och de här är inte prövade på en telefon än. Skisserna ligger på
+Design-duken *Halkvakt: platsdelning och erbjudanden, skärmar*.
+
+**Frågan** står i introduktionen från (62), som ett eget steg efter platsen (DECISIONS #921). Den som redan gått igenom
+introduktionen får den som en egen skärm som täcker appen tills föraren svarat, bara med platsen på. Etiketten *Nytt i Halkvakt*, rubriken *Vill du ha en varning innan
+du kör?* och texten *Då behöver vi veta vilken kommun du är i, så att vi kan säga till när det är halt där.* En panel säger vad som
+gäller: *Vi sparar* din kommun, senaste läget · *Aldrig* var du kör, dina resor · *Kopplas till* ett slumpat nummer · *Tas bort* när
+du vill, under Integritet. Under den: *Vi vet vilken kommun du är i, aldrig var du kör.* och *Säger du nej fungerar Halkvakt som i
+dag. Testbygge: notiserna är inte påslagna än.* Knappen *Ja, dela min kommun*, och länken *Inte nu*.
+
+**Valet om erbjudanden** kommer efter ett ja. Från (66) (DECISIONS #926): ett tryck på en varning från servern öppnar startsidan med kartan *Nära dig*, och varningen visas också med appen öppen. Ett tryck på ett erbjudande öppnar ett blad med *ERBJUDANDE FRÅN* och partnerns namn, notisens rubrik och text, raden *Halkvakt berättar inte för partnern vem du är eller var du är. Länken öppnas i din webbläsare. Du stänger av erbjudanden under Integritet.*, knappen *Visa erbjudandet* och länken *STÄNG*. Under körning öppnas inget erbjudande. Från (67) (DECISIONS #927) läggs ett erbjudande som kommer medan appen är öppen i notiscentret, utan banner; till och med (66) försvann det. Ingen skärmbild än. Från (65) (DECISIONS #924) skickar appen också notisadressen som Apple ger den, när föraren har tillåtit notiser, och *Din data* har raden *Notiser* med *Adress sparad* eller *Ingen adress sparad*. Inga notiser skickas till förare än, bara prov till en enda telefon. Från (64) (DECISIONS #923): rubriken *Vill du ha erbjudanden nära dig?*, raden *Rabatter och tips från våra partner, utvalda för där du bor.*, två rutor, *Ja tack* (*Aldrig när du kör.*) och *Nej tack* (*Bara varningar*), och under dem *Våra partner får aldrig veta vem eller var du är. Du kan ändra dig under Integritet.* Till och med (63) stod *för ditt län*, *Högst två i månaden* och en panel med tre rader. Ingen ruta är
+förvald från (61) (DECISIONS #920; i (59) var *Nej tack* förvald) och *Fortsätt* väntar på valet, och en panel: *Från*
+företag som betalar Halkvakt · *De får* aldrig veta vem eller var du är · *Ändra* när du vill, under Integritet. Knappen *Fortsätt*.
+Först då skickas något.
+
+**Från 0.4.3, efter (82) (DECISIONS #981 punkt 2): startsidans karta.** Kartans mitt flyttas en bit från föraren mot landets
+mitt, så att Sverige fyller bilden, och föraren och den närmaste faran är kvar i bild. Kartan är högre när inget är rapporterat
+nära och lägre när listan *Nära dig just nu* står under den. Ingen skärmbild än.
+**Från 0.4.3 (85) (DECISIONS #991), på iPhone: rättningar efter granskningen.** Startsidan hämtar läget och platsen om när
+appen kommer fram. På ett läge äldre än 45 minuter står *Gammalt läge* i stället för *Live*, rubriken *Redo.* och raden *Läget
+kunde inte hämtas just nu. Halkvakt försöker igen.* Kartan *Nära dig* ritas inte medan vakten går. I läget där vakten startar
+själv står länken *Starta vakten nu* under *Planera resa*. Läget *Vakten kan inte varna* syns så fort platsen är nekad. Öppnar
+föraren en sparad sökt resa medan en planerad resa med påminnelse finns frågar appen först: *Du har en planerad resa. Öppnar du
+den här resan tas den planerade resan och dess påminnelse bort.* Påminnelsen före avresan visas också med appen framme, och ett
+tryck öppnar resan. I CarPlay säger översta raden *Vakten är på* under det närmaste, och *Stäng av vakten* är en egen rad sist.
+Zonen kring en flygbana är 60 m (förut 300 m). Ingen skärmbild än.
+
+**Från 0.4.3, efter (83) (DECISIONS #989), på iPhone: bilens skärm och provkörningen.** I CarPlay står överst det närmaste som
+rubrik när vakten är på (*Frysrisk 33 km bort* eller *Inget rapporterat nära dig*) med raden *Vakten är på. Du får en varning
+innan du är framme.*; ett tryck slår av eller på vakten. Under den står *Nära dig* med de tre närmaste farorna och avståndet,
+*Senast sagt*, *Planerad resa* och *Dina resor*. Raden med antalet faror i filen är borta. Under Betatest (bara TestFlight) står
+*Provkörning*: knappen *Provkör* spelar en påhittad resa på fem minuter förbi en halksträcka, en fartkamera och en frysrisk, med
+den riktiga rösten och bannern, och visar vad som sagts. Ingenting räknas, sparas eller skickas. Ingen skärmbild än.
+
+**Från 0.4.3, efter (82) (DECISIONS #988), på iPhone: på en flygbana talar vakten inte.** Inom 300 m från en flygbana på en
+svensk flygplats med reguljär trafik säger rösten ingenting och vakten startar inte av sig själv. Inget syns på skärmen.
+
+**Från 0.4.3, efter (82) (DECISIONS #987), på iPhone: vakten minns att telefonen inte är i en bil.** Efter två lägen i rad som
+inte kan vara en bil (över 160 km/h, över 1 500 m, eller en förflyttning ingen bil hinner) tiger rösten tills telefonen har gett
+två minuter av lägen som kan vara en bil. En replik som fått vänta mer än tio sekunder på ljudet sägs inte. Under Betatest står
+*Felsökning*: för de tjugo senaste varningarna farten, höjden, noggrannheten, lägets ålder och hur länge rösten dröjde. Ingen
+position, och inget skickas. Ingen skärmbild än.
+
+**Från 0.4.3, efter (81) (DECISIONS #985): en sökt resa går att spara.** Under en planerad resa står knappen *Spara resan*. Ett
+tryck öppnar en ruta med namnet (adressen är förvald) och raden *Adressen sparas i telefonen. Vägen hämtas från Apple varje gång
+du öppnar resan.* Sparad resa visar *Sparad under Resor*. I fliken *Resor* står listan *Sökta resor*, högst fem, med namnet och
+raden *Öppna för att se läget*; ett tryck söker adressen igen och öppnar resan, och krysset tar bort den efter en fråga.
+Från samma bygge (DECISIONS #986) slår appen upp adressen där föraren är när *Spara resan* trycks, och rutan har knapparna *Spara
+åt båda hållen* och *Spara bara dit*. En resa åt båda hållen har raden *Båda hållen · Öppna för att se läget*, och den som står
+vid målet får vägen tillbaka. Ett tryck på fliken *Resor* medan den visas går hem till listan. Avståndet på startsidan står utan
+decimal från en mil (*Frysrisk 40 km bort*), i båda apparna. Texten
+*När du söker* säger att Apple får veta var du är och vart du ska också när en sparad sökt resa öppnas. Ingen skärmbild än.
+
+**Från 0.4.3, efter (81) (DECISIONS #979, #980): frågan till den som redan har appen är ett blad, och valet om erbjudanden är
+borta.** Skärmen som täckte appen finns inte längre. Första gången appen öppnas efter uppdateringen, med platsen på, kommer ett
+blad över startsidan med etiketten *Nytt i Halkvakt* och samma innehåll som introduktionens fråga: rubriken *Vill du ha en varning
+innan du kör?*, ett exempel på notisen, tre rader om vad som sparas, knappen *Ja, varna mig* och länken *Inte nu*. Bladet kommer
+av sig självt en gång. Den som har appen i bakgrunden och inte öppnar den får i stället en notis när en resa är slut, en gång:
+*Nytt i Halkvakt. Vill du ha en varning innan du kör, när det är halt i din kommun? Tryck för att välja.* Ett tryck öppnar bladet.
+Efter ett ja frågar iOS om notiser. Den som har nekat notiser får läget *Notiserna är avstängda* med knappen *Öppna
+Inställningar*. Är varningen på säger bladet *Varningen före resan är på* och att den stängs av med *Radera min data*.
+På startsidan står raden *Varning före resan* under knapparna, med läget *Nytt*, *På*, *Av* eller *Av · notiser avstängda*; ett
+tryck öppnar bladet. Raden visas inte utan plats. Steget *Vill du ha erbjudanden nära dig?* och växlaren *Erbjudanden* under Din
+data är borta, och ett ja till erbjudanden från ett tidigare testbygge nollas. Meningen under Din data är *Din exakta position
+skickas inte till Halkvakt.* Allt detta gäller bara TestFlight; ett bygge från App Store frågar inte. Ingen skärmbild än.
+
+**Din data** står under Inställningar → Integritet. För den som sagt ja: kommunen, när raden skickades, växlaren *Erbjudanden*, det
+slumpade numret och knappen *Radera min data*. Går servern inte att nå står det *Det gick inte att nå servern. Inget är raderat.*
+För den som sagt nej: *Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss.* och länken *Visa frågan igen*.
+
+**Orden i testbygget:** på Redo, i introduktionen och under Integritet står *Din exakta position skickas aldrig till Halkvakt av sig
+själv.* Under Integritet står från (60) också *Två undantag, bara om du själv säger ja: betatestet, och platsdelningen, som sparar
+vilken kommun du är i.* App Store-bygget och Android bär den gamla meningen tills platsdelningen släpps.
+
 ## Första gången — introduktionen (iOS)
 
-Sex steg (ombyggd 13/11, DECISIONS #851). Överst till höger står var du är: *VÄLKOMMEN*, *STEG 1 AV 4* till *STEG 4 AV 4* och
-*KLART*, med gult ljus tills platsen är *Alltid*, sedan grönt. Varje steg har en knapp nederst, och ibland en länk under den.
-Före varje ruta från iOS står vilken knapp du ska välja, och varje svar har sitt eget läge. Allt går att ändra senare i
+Ombyggd 13/11 (DECISIONS #851) och 28/11 (DECISIONS #979, byggd i grenen för 0.4.3, inte släppt): en välkomst i tre bilder,
+platsen, notiserna och en slutskärm. Överst till höger står var du är: *VÄLKOMMEN*, *STEG 1 AV 2*, *STEG 2 AV 2* och *KLART*, med
+gult ljus tills platsen är *Alltid*, sedan grönt. Varje steg har en knapp nederst, och ibland en länk under den. Före varje ruta
+från iOS om platsen står vilken knapp du ska välja, och varje svar har sitt eget läge. Allt går att ändra senare i
 Inställningar, och introduktionen kan visas igen därifrån.
 
-1. **Välkommen** — *"Rösten som varnar innan du är där"*, *"Halkvakt säger till med rösten om faror på vägen framför dig."*
-   Under *SÅ FUNGERAR DET*: *Du kör som vanligt* (*Med vilken kartapp du vill, eller ingen alls.*), *Halkvakt håller koll på
-   vägen framför dig* (*Halka, fartkameror, olyckor, vilt och frysrisk.*) och *Rösten säger till innan du är framme* (*I bilens
-   högtalare om telefonen är kopplad till bilen, annars i telefonens.*). Under *BRA ATT VETA*: *"Halkvakt är ett stöd, inte en
-   garanti. Den varnar för halka främst på de större vägarna där Trafikverket rapporterar väglaget, och är ofta tyst på mindre
-   vägar och gator. Att den är tyst betyder inte att vägen är fri från halka. Kör alltid efter väglaget."* (18/11, DECISIONS #899) Knappen *Visa mig*, länken *HOPPA ÖVER* (som
-   går till sista steget). Först hur det fungerar, sedan vad man gör: platsen står i steget där den slås på (13/11).
-2. **Varningarna** (steg 1 av 4) — *"Halka, fartkameror och mer"*, *"Fem slags varningar, alla påslagna från början."* Fem rader
-   med ikon: *Halka* (*Rapporterade hala vägsträckor*), *Fartkameror* (*Fasta kameror på din väg, 500 meter innan och med
-   hastighetsgränsen*), *Olyckor och hinder* (*Trafikverkets pågående lägen*), *Vilt* (*Djur på vägen*) och *Frysrisk*
-   (*Vägbanan nära noll och vått, även på broar*). Under listan: *DU VÄLJER SJÄLV VILKA I INSTÄLLNINGAR*. Knappen *Nästa*.
-3. **Så märks en varning** (steg 2 av 4) — *"Du hör den först"*, *"Rösten säger vad som ligger framför dig, ungefär 30 sekunder
-   innan du är framme."* Ett litet varningskort i gult (*HALKVAKT VARNAR*, *Halka*, *FRAMFÖR DIG* och repliken *"Varning: halka
-   rapporterad på vägen framför dig."*) och tre rader: *Rösten säger till* (*I bilens högtalare om telefonen är kopplad till bilen, annars i telefonens.*),
-   *Gult kort i åtta sekunder* (*Syns på skärmen, vilken app du än har framme.*) och *Tyst annars* (*Vakten talar
-   bara när det finns något att varna för.*). Knappen *Nästa*.
-4. **Platsen** (steg 3 av 4) — fem lägen, efter vad iOS svarar:
+**I TestFlight ett steg efter platsen (DECISIONS #921, #979):** frågan om varningen före resan, en skärm. *"Vill du ha en varning
+innan du kör?"*, *"När det är halt i din kommun säger Halkvakt till före resan."*, under *EXEMPEL PÅ NOTIS* en notis som den ser
+ut på låsskärmen (*"Risk för halka i din kommun i morse. Kör försiktigt."*) och tre rader med bock: *Vi sparar din kommun och en
+kod som gör att notisen hittar den här telefonen*, *Kopplat till ett slumpat nummer som appen hittar på. Vi vet inte vem du är* och
+*Tas bort när du vill under Integritet, eller när du inte har använt appen på 30 dagar*. Under dem *Testbygge: notiserna är inte
+påslagna än.* och *"Lagerlöf Labs HB ansvarar för uppgifterna. De används till varningen före resan och till statistik per kommun.
+Säger du nej fungerar Halkvakt som i dag. Vill vi spara något mer frågar vi först."* med länken *Läs integritetspolicyn*. Knappen
+*Ja, varna mig* sparar svaret och öppnar iOS ruta om notiser; länken *INTE NU* går till steget Notiserna. Steget om erbjudanden
+finns inte längre i introduktionen. Orden är utkast tills Harald har läst dem. På slutskärmen står raden *Varning
+före resan* med *PÅ* eller *AV*. Den som inte har platsen på får inte steget. Skärmen för den som redan har appen (under
+*Platsdelningen* ovan) är inte ändrad än.
+
+1. **Välkommen** — tre bilder som byts av sig själva efter 5,5 sekunder och stannar på den sista; ett tryck byter bild, och tre
+   streck överst visar vilken som syns. Med VoiceOver byts bilden bara av ett tryck, och med Minska rörelse står bilderna stilla.
+   - *Kartan:* *"Varnad innan du är framme"*, *"Kör som vanligt. Halkvakt säger till i bilens högtalare."* En väg med en gul
+     sträcka märkt *HALKA*, en prick märkt *DU KÖR* som rör sig mot den, och ett gult kort (*HALKVAKT VARNAR*, *"Risk för halka på
+     väg 40 framför dig."*) som kommer innan pricken är framme.
+   - *Rösten:* *"En röst i bilen, inget att titta på"*, *"Halkvakt säger till när något ligger framför dig. Sedan är den tyst."*
+     Staplar som rör sig som ljud, och repliken *"Olycka rapporterad på E6 2 kilometer framför dig."* ord för ord.
+   - *Ikonerna:* *"Vi varnar för"*, *"Fem slags varningar, alla påslagna från början."* Fem rader med appens ikoner: *Halka*
+     (*Rapporterade hala vägsträckor*), *Fartkameror* (*500 meter innan, med hastighetsgränsen*), *Olyckor och hinder*
+     (*Trafikverkets pågående lägen*), *Vilt* (*Djur på vägen*) och *Frysrisk* (*Vägbanan nära noll och vått*).
+
+   Under bilderna står ansvaret, som förut: *"Halkvakt är ett stöd, inte en garanti. Den varnar för halka främst på de större
+   vägarna där Trafikverket rapporterar väglaget, och är ofta tyst på mindre vägar och gator. Att den är tyst betyder inte att
+   vägen är fri från halka. Kör alltid efter väglaget."* (DECISIONS #899) Knappen *Kom igång*. Stegen *Varningarna* och *Så märks
+   en varning* och länken *HOPPA ÖVER* finns inte längre.
+2. **Platsen** (steg 1 av 2) — fem lägen, efter vad iOS svarar:
    - *Inte frågad:* *"Nu slår vi på vakten"*, *"Telefonen ställer två frågor. Den första gäller platsen: vakten behöver veta
      var du är för att kunna varna."* Under *DIN PLATS*: *"Din position skickas aldrig till Halkvakt av sig själv. Appen hämtar samma vägdata till alla
      och jämför med var du är, i din telefon. Kartan på startsidan kommer från Apple, som får veta ungefär vilket område den visar. Inget konto behövs."* och *"Sparar du resor som favoriter stannar de också i
@@ -318,12 +485,12 @@ Inställningar, och introduktionen kan visas igen därifrån.
    Halkvakt av sig själv. Kartan på startsidan och sökningen i Planera resa kommer från Apple, som får veta ungefär
    vilket område det gäller."* Och vid *Alltid*: *"Med "Alltid" startar vakten av sig själv när du börjar köra.
    Jämförelsen sker i telefonen, och din position skickas aldrig till Halkvakt av sig själv."*
-5. **Notiserna** (steg 4 av 4) — *"Se varningen på skärmen"*, *"Rösten varnar alltid. Med notiser syns varningen också som en
+3. **Notiserna** (steg 2 av 2) — *"Se varningen på skärmen"*, *"Rösten varnar alltid. Med notiser syns varningen också som en
    banner överst på skärmen, vilken app du än har framme."*, en svävande exempelbanner (*FARTKAMERA · 500 M — "Fartkamera om
    500 meter. Gränsen är 80."*) och under *HALKVAKT SKICKAR*: *Varningar medan du kör* och *En fråga efter resan, om du vill
    spara den*. Knappen *Fortsätt* öppnar iOS egen ruta, länken *INTE NU* hoppar över den. Påslagna: raden *Notiser PÅ*.
    Avslagna: bannern bleknar, *"Notiserna är avslagna. Rösten varnar ändå, bara utan banner."* och *SLÅ PÅ I INSTÄLLNINGAR*.
-6. **Slutskärmen** — tre lägen:
+4. **Slutskärmen** — tre lägen:
    - *Alltid:* *"Vakten är redo"*, *"Nästa gång du kör säger rösten till om något ligger framför dig."* Under *DET HÄR HAR DU
      NU*: *Varningar 5 AV 5*, *Start SJÄLV NÄR DU KÖR* och *Banner på skärmen PÅ* (eller *AV* med *"Rösten varnar ändå."*).
      Under *SÅ FUNGERAR DET*: *Du kör iväg* (*Vakten startar själv.*), *Rösten säger till* (*Innan du är framme vid faran.*)
@@ -347,7 +514,24 @@ rutor: fem steg i stället för fyra, eftersom självstarten är ett eget steg. 
 till *STEG 5 AV 5* och *KLART*. Introduktionen visas för en ny installation; den som redan gett appen platsen får den inte
 påtvingad, men kan visa den från Inställningar (*Visa introduktionen igen*, sist i den andra panelen).
 
-1. **Välkommen**, 2. **Varningarna** och 3. **Så märks en varning** har samma texter som på iPhone.
+De tre första stegen är de iPhone hade före 28/11 (DECISIONS #979 är inte byggt på Android än):
+
+1. **Välkommen** — *"Rösten som varnar innan du är där"*, *"Halkvakt säger till med rösten om faror på vägen framför dig."*
+   Under *SÅ FUNGERAR DET*: *Du kör som vanligt* (*Med vilken kartapp du vill, eller ingen alls.*), *Halkvakt håller koll på
+   vägen framför dig* (*Halka, fartkameror, olyckor, vilt och frysrisk.*) och *Rösten säger till innan du är framme* (*I bilens
+   högtalare om telefonen är kopplad till bilen, annars i telefonens.*). Under *BRA ATT VETA*: *"Halkvakt är ett stöd, inte en
+   garanti. Den varnar för halka främst på de större vägarna där Trafikverket rapporterar väglaget, och är ofta tyst på mindre
+   vägar och gator. Att den är tyst betyder inte att vägen är fri från halka. Kör alltid efter väglaget."* (18/11, DECISIONS #899) Knappen *Visa mig*, länken *HOPPA ÖVER* (som
+   går till sista steget). Först hur det fungerar, sedan vad man gör: platsen står i steget där den slås på (13/11).
+2. **Varningarna** (steg 1 av 5) — *"Halka, fartkameror och mer"*, *"Fem slags varningar, alla påslagna från början."* Fem rader
+   med ikon: *Halka* (*Rapporterade hala vägsträckor*), *Fartkameror* (*Fasta kameror på din väg, 500 meter innan och med
+   hastighetsgränsen*), *Olyckor och hinder* (*Trafikverkets pågående lägen*), *Vilt* (*Djur på vägen*) och *Frysrisk*
+   (*Vägbanan nära noll och vått, även på broar*). Under listan: *DU VÄLJER SJÄLV VILKA I INSTÄLLNINGAR*. Knappen *Nästa*.
+3. **Så märks en varning** (steg 2 av 5) — *"Du hör den först"*, *"Rösten säger vad som ligger framför dig, ungefär 30 sekunder
+   innan du är framme."* Ett litet varningskort i gult (*HALKVAKT VARNAR*, *Halka*, *FRAMFÖR DIG* och repliken *"Varning: halka
+   rapporterad på vägen framför dig."*) och tre rader: *Rösten säger till* (*I bilens högtalare om telefonen är kopplad till bilen, annars i telefonens.*),
+   *Gult kort i åtta sekunder* (*Syns på skärmen, vilken app du än har framme.*) och *Tyst annars* (*Vakten talar
+   bara när det finns något att varna för.*). Knappen *Nästa*.
 4. **Platsen** (steg 3 av 5) — fyra lägen:
    - *Inte frågad:* *"Nu slår vi på vakten"*, *"Först platsen: vakten behöver veta var du är för att kunna varna."* Under *DIN
      PLATS* samma text som på iPhone. Under *I NÄSTA RUTA FRÅN ANDROID* står rutans val, *Exakt*, *När du använder appen*, *Bara
@@ -400,11 +584,11 @@ tillverkare kan ha andra ord. Inte provat på en telefon. Skärmbilder ur fotost
 | **Allvarlig olycka — tidigt ropet, ca 10 km** | "Allvarlig olycka **på E18** 10 kilometer framför dig — stor påverkan på trafiken. Överväg annan väg. Beräknas röjd vid 14:20." |
 | **Allvarlig olycka — påminnelsen, ca 2 km** | "Sakta ner — olycksplats strax framför dig." |
 | **Allvarlig olycka du kom nära utan att höra det tidiga ropet** | "Allvarlig olycka 2 kilometer framför dig — stor påverkan. Sakta ner." |
-| Rapporterad halka på din väg — kod 2 eller högre, eller kod 1 med is, snö, frost, halka, halt, halkrisk, halkig eller *mycket besvärligt* (det sista sedan 22/9, kort #156; sedan 16/9 även i sammansättningar: *Rimfrost*, *Nysnö*, *Blötsnö*; motåtgärder som *Halkbekämpning* tiger) | "Varning: halka rapporterad på vägen framför dig." |
+| Rapporterad halka på din väg — kod 2 eller högre, eller kod 1 med is, snö, frost, halka, halt, halkrisk, halkig, *mycket besvärligt* eller modd (*mycket besvärligt* sedan 22/9, kort #156; modden, *Moddig vägbana* och *Moddsträngar*, sedan 20/11, DECISIONS #915, från nästa bygge; sedan 16/9 även i sammansättningar: *Rimfrost*, *Nysnö*, *Blötsnö*; motåtgärder som *Halkbekämpning* tiger) | "Varning: halka rapporterad på vägen framför dig." när rapporten själv nämner is, snö, frost, modd eller halka (ett av orden ovan), eller klassen är *Mycket besvärligt* (kod 3) eller *Is- och snövägbana* (kod 4). **Förslag 25/11, från nästa bygge, väntar på Bengts ord:** "Risk för halka på vägen framför dig." när klassen är *Besvärligt (risk för)* (kod 2) och inget av orden står i rapporten, till exempel bara *Våt*. Till och med bygget före sa rösten *halka rapporterad* också då (Axel 24/11). Om en sträcka talar är oförändrat; bara orden ändras. Vektorerna v72–v75 låser raden i tre språk. **Från nästa bygge (DECISIONS #965, Bengt 25/11):** har sträckan ett vägnummer i lägesfilen säger rösten det, *"Varning: halka rapporterad på E4 framför dig."* och *"Risk för halka på väg 40 framför dig."*; utan nummer som ovan (vektorerna v81 och v82). |
 | Mätstation visar frysrisk | "Isrisk framöver — vägbanan nära noll grader." |
 | **Efter regnet, märkt beta (S3):** ytan +1…+3 °C, fallit minst 0,8 °C på 30 minuter och regn inom 2 timmar — vägbanan är fortfarande över fryspunkten men på väg ned (DECISIONS #222, #524) | "Halkvakt tror: frysrisk framöver." |
 | **Halka enligt kandidaten, märkt beta (nivå 2):** modellens vägyta 0 °C eller kallare och ett mätt fuktbesked — Trafikverkets *Våt* på sträckan eller nederbörd på radarn — ingen varm station inom 15 km och stationerna runt omkring överens; en gång per sträcka och högst en gång per 10 minuter (DECISIONS #562–#577, #606) | "Halkvakt tror: halka framöver." |
-| **Halka på småvägarna, märkt beta (S):** på statliga vägar där Trafikverket inte mäter väglaget — småvägarna och vägarna nära väglagsnätet — när vädermodellen säger att vägbanan fryser och det faller nederbörd, i modellen eller på radarn; ett besked per halkområde, sedan tyst tills både 30 minuter och 20 km har gått (DECISIONS #828, #844, #863, #866) | "Betavarning: risk för halka på småvägarna framöver." |
+| **Halka på småvägarna, märkt beta (S):** på statliga vägar där Trafikverket inte mäter väglaget — småvägarna och vägarna nära väglagsnätet — när vädermodellen säger att vägbanan fryser och det faller nederbörd, i modellen eller på radarn; ett besked per halkområde, sedan tyst tills både 30 minuter och 20 km har gått (DECISIONS #828, #844, #863, #866) | "Betavarning: risk för halka på småvägarna framöver." **Från nästa bygge (DECISIONS #965, #966, Bengt 25/11):** utan ordet *Betavarning*: *"Risk för halka på småvägarna framöver."*, och har vägen ett nummer i punktfilen *"Risk för halka på väg 1052 framöver."* (vektorn v83). Kortet är fortfarande märkt BETA. |
 | Djur på vägen enligt Trafikverket — älg, hjort, vildsvin, men också lösa kor och får (sedan 22/9, DECISIONS #318; polisens länspunkter är borta) | "Viltrisk framöver." |
 | Fartkamera (hastighetsgränsen sägs inte: Trafikverkets kameradata bär ingen) | "Fartkamera om 500 meter." |
 
@@ -681,6 +865,10 @@ inställningarna, kort #226). Sedan lär sig appen varje Bluetooth-enhet som kop
 hörlurar — och startar vakten när en av dem kopplar upp igen. Rörelseigenkänningen startar vakten i bilar
 utan Bluetooth. En vakt som startat av sig själv stannar när bilen kopplas från eller rörelseigenkänningen ser att du
 lämnat bilen, och varje vakt stannar efter en kvart stilla, som på iPhone (kort #248, 24/9).
+*Från 0.4.2 (78), 27/11 (DECISIONS #974):* bara en enhet som säger sig vara en bil lärs in som bilens Bluetooth, inte hörlurar och
+klockor. Appen frågar också telefonen var trettionde sekund vad föraren gör, och svaret *i ett fordon* startar vakten, utom den
+första fem minuterna efter att föraren själv har stoppat den (från (79), DECISIONS #975; i (78) en halvtimme). Under vippan står om telefonen lyssnar och när den senast märkte ett
+fordon, till exempel *Lyssnar sedan 27/11 17.41 · senaste fordonssignal 27/11 17.41*.
 
 *Rättat 1/10 (kort #262 Å4):* brytarens undertext sa *"Startar när bilens Bluetooth kopplas"* — men rörelseigenkänningen är
 huvudspåret och startar vakten i vilket fordon som helst, också som passagerare i en buss. Nu: *"Startar när telefonen märker att
@@ -692,11 +880,13 @@ timmar. Knappen gör samma sak som *Avsluta vakten* i appen, också för autosta
 
 **iPhone — vakten vaknar själv (0.3.2):** ge Halkvakt platsen **Alltid**. Då ber appen iOS
 väcka den när telefonen lämnar platsen där bilen senast stod (150 meter), följer farten i upp till en och en
-halv minut och startar vakten vid 15 km/h. Första resan efter installation, när ingen parkering är känd,
+halv minut och startar vakten när farten har varit minst 30 km/h i fem sekunder (från 0.4.2, DECISIONS #969; förut 15 km/h på ett enda
+läge, som en cykel nådde). Första resan efter installation, när ingen parkering är känd,
 väcks den i stället av iOS större platsbyten (Apple anger ungefär 500 meter). Kostar nästan inget batteri.
 Inget mer att ställa in. Kan stängas av under Inställningar → *Vaknar själv när du kör*.
 
-*(CarPlay är avslaget i bygget från 0.4.0 (49), DECISIONS #858, och stycket nedan gäller igen när det slås på.)*
+*(CarPlay var avslaget i byggena 0.4.0 (49) till 0.4.1 (61), DECISIONS #858. Det är påslaget igen från 0.4.1 (62), DECISIONS #921,
+för prov i bil i TestFlight. Appen i App Store har det inte än.)*
 
 **iPhone — vakten startar när Halkvakt öppnas i CarPlay (11/11, DECISIONS #840, kort #380):** öppnas Halkvakt på bilens skärm startar
 vakten, om platsen redan är tillåten, *Alltid* eller *Vid användning*, eftersom CarPlay räknas som att appen är öppen. Ingen fråga om

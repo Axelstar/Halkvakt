@@ -129,6 +129,10 @@ export function rapport(utfall: Utfall[]): boolean {
 // ── DE VAKTADE KONTRAKTEN ──────────────────────────────────────────────────────────────
 // Resans rapport: källan, dess två buntar och telefonernas två tvillingar (favoriterna steg 3a).
 const RAPPORTEN = /publish\/rapport-core\.ts$|functions\/favorit(?:er|prov)\/index\.ts$|HalkvaktEngine\/Rapport\.swift$|engine\/Rapport\.kt$/;
+// Halkorden före modden (DECISIONS #915): facit som döms eller räknas på orden de skrevs med — efterhalkans uppspelning (sql/028 och dess
+// mätfil), olycksfacit (084, 085, 095, 096, 108, 110) och säsongsfacit (099, veckorapportens falsklarm och lägesfilens A1 i 141, som räknar på samma F1) — och
+// sql/117, vars funktion sql/129 ersätter. Varje annan kopia, också en ny, ska bära motorns ord.
+const HALKORD_FORE_915 = /^(?:sql\/(?:028|084|085|095|096|099|108|110|117|139|141)_|scripts\/matningar\/uppspelning-varianter\.sql$|scripts\/veckorapporten\.ts$|scripts\/kvalitetstavlan\.ts$)/;
 
 export const KONTRAKT: Kontrakt[] = [
   // ── HEALTHCHECKENS TRÖSKLAR (kort #87). PERMANENTA — läs den här raden innan du rör dem.
@@ -321,9 +325,22 @@ export const KONTRAKT: Kontrakt[] = [
     // desamma tecken för tecken; "fläckvis Våt" får aldrig matcha på delsträngen 'is'.
     former: [/SLIPPERY_INFO\s*=\s*\/\(\?<!\[a-zåäö\]\)\(([^)]+)\)/,
               /HALKORD\s*=\s*"([^"]+)"/,
-              /~\* '\(\^\|\[\^a-zåäö\]\)\(([^)]+)\)'/],
-    // Länssidorna (#458) säger "halt" med motorns ord: publish/lanssidor.ts och publicera-bunten som bär den.
-    golv: 7,
+              /~\* '\(\^\|\[\^a-zåäö\]\)\(([^)]+)\)'/,
+              // Kotlin och Swift sedan 20/11 (#915): telefonernas motorer, som strängar. Vektorerna låser beteendet, formen orden.
+              /"\(\?<!\[a-zåäö\]\)\(([^)]+)\)"/],
+    // Länssidorna (#458) säger "halt" med motorns ord: publish/lanssidor.ts och publicera-bunten som bär den. Vägens hala tid läses
+    // i sql/129, som ersätter sql/117:s definition (#915). Facit på orden före modden står i nästa kontrakt.
+    filer: new RegExp(`^(?!${HALKORD_FORE_915.source.slice(1)})`),
+    golv: 11,
+  },
+  {
+    // DECISIONS #915: modden följde inte med hit. Facit som döms eller räknas på de ord de skrevs med ändras på Bengts ord (och
+    // Axels för KB-B), i en ny migration, inte i förbifarten — och de ska fortfarande vara samma ord sinsemellan.
+    namn: "Halkorden före modden — facit på orden de skrevs med, och sql/117",
+    varfor: "Olycksfacit, säsongsfacit och efterhalkans uppspelning läser motorns ord som de var före #915. Driver en av dem räknar facit på olika ord.",
+    former: [/~\* '\(\^\|\[\^a-zåäö\]\)\(([^)]+)\)'/],
+    filer: HALKORD_FORE_915,
+    golv: 17,   // sql/139 (DECISIONS #942) bär efterkontrollen ur sql/110 ord för ord; veckorapporten.ts och sql/141 (två) säsongsfacits F1 (#954, #955); kvalitetstavlan.ts samma F1 (#973)
   },
   {
     // Kort #97 (16/9): snö och frost räknas även INUTI sammansättningar ("Nysnö", "Rimfrost"). Egen lista,
@@ -544,6 +561,48 @@ export const KONTRAKT: Kontrakt[] = [
     // `(?![\d.])`, inte `\b`: med `\b` lästes en kopia som blivit 500.5 som 500 och gick igenom (motprov 17/10).
     former: [/halkZonM(?::\s*\w+)?\s*[:=]\s*(\d+)(?:\.0)?(?![\d.])/],
     filer: /engine\/src\/types\.ts|engine\/Types\.kt|HalkvaktEngine\/Engine\.swift/,
+    golv: 3,
+  },
+  {
+    namn: "Ej bil — över så här många km/h tiger motorn",
+    varfor: "Motorns tre portar ska tiga i samma fart; en port med högre gräns talar på ett snabbtåg eller i ett flygplan där de andra tiger.",
+    former: [/\bmaxSpeedKmh(?::\s*\w+)?\s*[:=]\s*(\d+)(?:\.0)?(?![\d.])/],
+    filer: /engine\/src\/types\.ts|engine\/Types\.kt|HalkvaktEngine\/Engine\.swift/,
+    golv: 3,
+  },
+  {
+    namn: "Ej bil — över så här många meter över havet tiger motorn",
+    varfor: "Motorns tre portar ska tiga på samma höjd; en port med högre gräns talar i ett flygplan där de andra tiger.",
+    former: [/\bmaxAltitudeM(?::\s*\w+)?\s*[:=]\s*(\d+)(?:\.0)?(?![\d.])/],
+    filer: /engine\/src\/types\.ts|engine\/Types\.kt|HalkvaktEngine\/Engine\.swift/,
+    golv: 3,
+  },
+  {
+    namn: "GPS-kvalitet — sämre noggrannhet än så här många meter utvärderas inte",
+    varfor: "Motorns tre portar ska kasta samma lägen; en port med högre gräns varnar på ett läge ur wifi eller mobilmasten där de andra tiger.",
+    former: [/\bmaxAccuracyM(?::\s*\w+)?\s*[:=]\s*(\d+)(?:\.0)?(?![\d.])/],
+    filer: /engine\/src\/types\.ts|engine\/Types\.kt|HalkvaktEngine\/Engine\.swift/,
+    golv: 3,
+  },
+  {
+    namn: "Halkans vägtest — så här många meter från den hala sträckans linje eller dess raka förlängning",
+    varfor: "Motorns tre portar ska känna igen samma väg (Skeppsbron 24/11); en port med vidare marginal säger 'på vägen framför dig' om en väg bredvid den bilen kör på.",
+    former: [/\bhalkaPaM(?::\s*\w+)?\s*[:=]\s*(\d+)(?:\.0)?(?![\d.])/],
+    filer: /engine\/src\/types\.ts|engine\/Types\.kt|HalkvaktEngine\/Engine\.swift/,
+    golv: 3,
+  },
+  {
+    namn: "Halkans vägtest — så här många grader från linjens riktning",
+    varfor: "Motorns tre portar ska skilja en korsande hal väg från den bilen följer lika (Skeppsbron 24/11).",
+    former: [/\bhalkaPaGrader(?::\s*\w+)?\s*[:=]\s*(\d+)(?:\.0)?(?![\d.])/],
+    filer: /engine\/src\/types\.ts|engine\/Types\.kt|HalkvaktEngine\/Engine\.swift/,
+    golv: 3,
+  },
+  {
+    namn: "Halka rapporterad — från den här väglagsklassen säger rösten rapporterad halka också utan halkord",
+    varfor: "Motorns tre portar ska välja samma rad, risk eller rapporterad halka (Axel 24/11, v72–v75); en port med annan klass säger mer eller mindre än rapporten bär.",
+    former: [/halka_?rapporterad_?kod\s*=\s*(\d+)(?![\d.])/i],
+    filer: /engine\/src\/engine\.ts|engine\/Types\.kt|HalkvaktEngine\/Engine\.swift/,
     golv: 3,
   },
   {
@@ -926,6 +985,12 @@ export const KONTRAKT: Kontrakt[] = [
     golv: 2,
   },
   {
+    namn: "GPS-kvalitet — ett läge äldre än så här många sekunder utvärderas inte",
+    varfor: "Driver talen isär varnar den ena appen på ett gammalt läge som den andra kastar.",
+    former: [/const val MAX_FIX_AGE_MS = (\d+)_000L/, /static let maxFixAgeS: TimeInterval = (\d+)/],
+    golv: 2,
+  },
+  {
     namn: "Självstoppet — fönstret i sekunder",
     varfor: "Samma som ovan.",
     former: [/const val WINDOW_MS = (\d+)_000L/, /static let windowS: TimeInterval = (\d+)/],
@@ -983,9 +1048,18 @@ export const KONTRAKT: Kontrakt[] = [
   {
     namn: "Spridningsspärrens F1 — minoritetens viktandel kring noll som tystar kandidaten",
     varfor: "Den frystas och den nyas regel ska tystas av samma gräns (sql/087, DECISIONS #800). Driver den talar appen olika i den frystas och den nyas timmar.",
-    former: [/k\.frys_min >= ([\d.]+) THEN 'spridning'/],
-    filer: /sql\/087_|sql\/091_|sql\/094_/,  // sql/091 (#804) skapar om båda regelfunktionerna med stadspunkterna
-    golv: 6,
+    // sql/127 (#907): the moisture shadow counts F1 again for the city points, the dry ones too, and must block where the rule blocks.
+    former: [/k\.frys_min >= ([\d.]+) THEN 'spridning'/, /l\.frys_min >= ([\d.]+)\) IS TRUE AS f1/],
+    filer: /sql\/087_|sql\/091_|sql\/094_|sql\/127_|sql\/146_/,  // sql/091 (#804) skapar om båda regelfunktionerna med stadspunkterna; 146 (#972)
+    golv: 9,
+  },
+  {
+    // The anchors of F1 were copied without a contract in 087, 091 and 094; the moisture shadow (sql/127, #907) is the fourth file.
+    namn: "Spridningsspärrens F1 — minsta antal ankare där spärren kan tysta",
+    varfor: "Den frystas och den nyas regel och fuktskuggan ska spärra vid samma antal ankare. Driver det räknar skuggan andra punkter i P0 än regeln.",
+    former: [/coalesce\(\w\.n_ank, 0\) >= (\d+) AND \w\.frys_min/],
+    filer: /sql\/087_|sql\/091_|sql\/094_|sql\/127_|sql\/146_/,
+    golv: 9,
   },
   // Den nya kandidatens skugga (sql/068, DECISIONS #692) bär regelns tal en gång till: samma regel på den nyas värden, så att domen i
   // ersättningsregeln §5 räknas likadant för båda. Den kopian vaktas här med de andra (golven höjda med ett).
@@ -997,24 +1071,35 @@ export const KONTRAKT: Kontrakt[] = [
     namn: "Kandidatens kalla yta — regeln och facitläsningen",
     varfor: "Driver gränsen läser kuvösen andra kalla timmar än regeln varnar på (DECISIONS #562, #593).",
     former: [/l\.pb <= ([\d.]+)\s+-- YTA_GRANS_C/, /export const KALL_C = ([\d.]+);/],
-    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|kuvos\/facit-trv\.ts$/,
-    golv: 11,
+    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/146_|kuvos\/facit-trv\.ts$/,
+    golv: 15,
   },
   {
     namn: "Kandidatens radargräns för fukt — regeln och facitläsningen",
     varfor: "Driver gränsen räknar kuvösen fukt där regeln ser torrt (DECISIONS #565, #593).",
-    former: [/coalesce\(r\.mmh, 0\) >= ([\d.]+)\) THEN 'torr'/, /export const RADAR_MMH = ([\d.]+);/],
+    former: [/coalesce\(r\.mmh, 0\) >= ([\d.]+)\) THEN 'torr'/, /export const RADAR_MMH = ([\d.]+);/, /coalesce\(x\.radar_mmh, 0\) >= ([\d.]+) AS r0/,
+      /rs\.rate_mean_mmh >= ([\d.]+) AND rs\.observed_at <= now\(\)/,
+      // sql/146 (#972): Trafikverkets Våt räknas bara med radarn över samma gräns de senaste timmarna, och uppehållet tystar under den.
+      /interval '\d+ hours' AND r\.rate_mean_mmh >= ([\d.]+)\s+-- VAT_REGN_TIMMAR/, /coalesce\(r\.mmh, 0\) < ([\d.]+) AND rg\.segment_id IS NULL/],
     // R = 0,1 sedan 26/10 (#725): 069 bär driftens gräns; 091 är driftens regel sedan #804; 105 är småvägsröstens (#828); 110 är
-    // olycksfacits lager för småvägsrösten, regeln räknad vid olyckans start (#852)
-    filer: /sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$/,  // smavag-regel.ts: sql/105 utanför databasen (#843)
-    golv: 9,
+    // olycksfacits lager för småvägsrösten, regeln räknad vid olyckans start (#852); 127 is R0 in the moisture shadow (#907) and the
+    // radar of S-1h … S-4h, the same threshold over longer windows (#908, halkvakt-kuvos F75 §2.4)
+    filer: /sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|sql\/127_|sql\/146_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$/,  // smavag-regel.ts: sql/105 utanför databasen (#843)
+    golv: 17,
   },
   {
     namn: "Kandidatens radarfönster — regeln och facitläsningen",
     varfor: "Driver fönstret läser kuvösen radarn längre eller kortare bakåt än regeln (DECISIONS #573, #593).",
     former: [/r\.observed_at > (?:now\(\)|o\.t) - interval '(\d+) minutes'/, /export const RADAR_MIN = (\d+);/],
-    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$/,  // 105: småvägsröstens regel (#828); smavag-regel.ts dess kopia (#843); 110 vid olyckans start (o.t, #852)
-    golv: 13,
+    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|sql\/146_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$/,  // 105: småvägsröstens regel (#828); smavag-regel.ts dess kopia (#843); 110 vid olyckans start (o.t, #852)
+    golv: 17,
+  },
+  {
+    namn: "Kandidatens regn för Våt — hur många timmar bakåt radarn ska ha visat nederbörd",
+    varfor: "Den frystas och den nyas regel ska räkna Trafikverkets Våt som fukt efter samma nederbörd (sql/146, DECISIONS #972). Driver de isär talar Prognos olika beroende på vilken kandidat som talar.",
+    former: [/interval '(\d+) hours' AND r\.rate_mean_mmh >= [\d.]+\s+-- VAT_REGN_TIMMAR/],
+    filer: /sql\/146_/,
+    golv: 2,
   },
   // KANDIDATENS TIMME (sql/056, 057, 068) och de som läser den: olycksfacit (095, 096, 100) och småvägsrösten (105, #828). En timme
   // är färsk högst två timmar och fullständig med minst 95 % av punkterna. Driver en kopia talar en regel på en timme som en annan
@@ -1051,22 +1136,22 @@ export const KONTRAKT: Kontrakt[] = [
     namn: "Kandidatens vetofönster — regeln och facitläsningen",
     varfor: "Driver fönstret vetar kuvösen andra timmar än regeln (DECISIONS #566, #593).",
     former: [/w\.sample_time > now\(\) - interval '(\d+) minutes' AND w\.surface_temp_c >/, /export const VETO_MIN = (\d+);/],
-    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|kuvos\/facit-trv\.ts$/,
-    golv: 7,
+    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/146_|kuvos\/facit-trv\.ts$/,
+    golv: 9,
   },
   {
     namn: "Kandidatens vetoyta — regeln och facitläsningen",
     varfor: "Driver gränsen vetar kuvösen på andra stationer än regeln (DECISIONS #566, #593).",
     former: [/AND w\.surface_temp_c > (\d+)\s+-- VETO_MIN/, /export const VETO_YTA_C = (\d+);/],
-    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|kuvos\/facit-trv\.ts$/,
-    golv: 7,
+    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/146_|kuvos\/facit-trv\.ts$/,
+    golv: 9,
   },
   {
     namn: "Kandidatens vetoavstånd i meter — regeln och facitläsningen",
     varfor: "Driver avståndet vetar kuvösen med fler eller färre stationer än regeln (DECISIONS #566, #593).",
     former: [/k\.geom::geography, (\d+)\)\s+-- VETO_KM/, /export const VETO_M = (\d+);/],
-    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|kuvos\/facit-trv\.ts$/,
-    golv: 7,
+    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/146_|kuvos\/facit-trv\.ts$/,
+    golv: 9,
   },
   {
     namn: "Spridningsgrindens ankarantal — regeln och facitläsningen",
@@ -1081,8 +1166,105 @@ export const KONTRAKT: Kontrakt[] = [
     namn: `Storstädernas marsfönster — ${s}`,
     varfor: "Den frystas och den nyas regel ska tiga i samma timmar och på samma breddgrader. Driver de isär talar storstädernas K olika beroende på vilken kandidat som talar.",
     former: [new RegExp(`(\\d+)\\)?\\s+-- STAD_MARS_${k}\\b`)],
-    filer: /sql\/091_|sql\/094_/,   // sql/094 (#813) skapar om båda regelfunktionerna med stadsgrenens timme som underfråga
-    golv: 4,
+    // sql/094 (#813) skapar om båda regelfunktionerna med stadsgrenens timme som underfråga. sql/128 (#913) räknar marsfönstrets
+    // timmar för sig i säsongsfacit för storstäderna (TROSKLAR-SASONGSFACIT §11.4): driver kopian där isär räknas tystnaden fel.
+    filer: /sql\/091_|sql\/094_|sql\/128_|sql\/146_/,
+    golv: 7,
+  })),
+  // SÄSONGSFACITS TID PÅ DYGNET (TROSKLAR-SASONGSFACIT §5): natt 22–05, morgonrusning 06–09, dag 10–15, kvällsrusning 16–18 och kväll
+  // 19–21, i svensk tid. sql/099 delar K:s sträcktimmar och olyckorna, sql/128 (#913) storstädernas timmar. Driver de isär jämförs
+  // storstädernas avsnitt med huvudtabellen på olika timmar.
+  ...(["morgonrusning", "dag", "kvällsrusning", "kväll"] as const).map((del) => ({
+    namn: `Säsongsfacits tid på dygnet — ${del}`,
+    varfor: "Säsongsfacits huvudtabell och storstädernas avsnitt ska dela dygnet i samma timmar (§5). Driver kopiorna isär hamnar samma timme i olika delar.",
+    former: [new RegExp(`BETWEEN (\\d+ AND \\d+) THEN '${del}'`)],
+    filer: /sql\/099_|sql\/128_/,
+    golv: 3,
+  })),
+  {
+    namn: "Storstädernas säsong i säsongsfacit — sista dygnet",
+    varfor: "Dygnsaggregatet och avsnittet i veckorapporten ska sluta samma dag (TROSKLAR-SASONGSFACIT §2, §11.2). Driver de isär räknar avsnittet dygn som aggregatet inte har, och stannar på ett fel.",
+    former: [/DATE '(\d{4}-\d\d-\d\d)' THEN RETURN 'utanför perioden'; END IF;\s+-- SASONG_SLUT/, /SASONG_SLUT = "(\d{4}-\d\d-\d\d)";/],
+    filer: /sql\/128_|scripts\/sasongsfacit-stad\.ts$/,
+    golv: 2,
+  },
+  // THE MOISTURE SHADOW IN THE CITIES (sql/127, DECISIONS #907; halkvakt-kuvos F74 §2.3): K1 and K2a are read as the kuvös reading of the
+  // friction reads them (its preciseringar 2, 9 and 10), so its constants are copied into the migration. The kuvös files lie over the
+  // checkout in ci, as for kuvos/facit-trv.ts above; without them these contracts are under the floor. Drift means the shadow counts
+  // another source than the one the preregistration names, and the reading's verdict rests on it.
+  ...([
+    ["K1:s grannradie i km", /export const K1_KM = (\d+)/, /::geography, (\d+) \* 1000\)\s+-- K1_KM/, /kuvos-fukten-staderna-2026-11\.ts$/, 2],
+    ["K1:s fjärrytor — stationerna som aldrig är grannar", /const FJARRYTA = \/([^/\n]+)\/;/, /station_id !~ '([^']+)'\s+-- FJARRYTA/,
+      /kuvos-fukten-staderna-2026-11\.ts$/, 2],
+    ["K1:s daggpunkt — nedre gränsen i °C", /DAGG_SPANN: \[number, number\] = \[(-?\d+), -?\d+\]/, /BETWEEN (-?\d+) AND -?\d+\s+-- DAGG_SPANN/,
+      /kuvos-friktionen-staderna-2026-12\.ts$/, 2],
+    ["K1:s daggpunkt — övre gränsen i °C", /DAGG_SPANN: \[number, number\] = \[-?\d+, (-?\d+)\]/, /BETWEEN -?\d+ AND (-?\d+)\s+-- DAGG_SPANN/,
+      /kuvos-friktionen-staderna-2026-12\.ts$/, 2],
+    ["K1:s daggpunktsvakt — yta minus daggpunkt, °C", /export const DAGG_VAKT_C = (-?\d+);/, /dagg >= (-?\d+), false\) AS k1_rim,\s+-- DAGG_VAKT_C/,
+      /kuvos\/daggpunktsvagen\.ts$/, 2],
+    ["K1:s yta — värdevaktens nedre gräns i °C", /surface_temp_c: \[(-?\d+), -?\d+, "°C"\]/, /surface_temp_c BETWEEN (-?\d+) AND -?\d+\s+-- SPANN surface_temp_c/,
+      /scripts\/vardevakten\.ts$/, 2],
+    ["K1:s yta — värdevaktens övre gräns i °C", /surface_temp_c: \[-?\d+, (-?\d+), "°C"\]/, /surface_temp_c BETWEEN -?\d+ AND (-?\d+)\s+-- SPANN surface_temp_c/,
+      /scripts\/vardevakten\.ts$/, 2],
+    ["K2a:s avstånd till väglagssträckan i meter", /export const PAR_M = (\d+);/, /::geography, (\d+)\)\) AS k2a\w*,?\s+-- PAR_M/,
+      /kuvos\/facit-trv\.ts$/, 3],
+  ] as const).map(([s, kuvos, sql, fil, golv]) => ({
+    namn: `Fuktskuggan — ${s}`,
+    varfor: "Skuggan ska räkna källan så som förregistreringen säger, alltså som kuvösens läsning av friktionen. Driver de isär läses en annan källa än den som är förregistrerad.",
+    former: [kuvos, sql],
+    filer: new RegExp(`${fil.source}|sql\\/127_`),
+    golv,
+  })),
+  {
+    namn: "Fuktskuggan — K1:s nederbördsord",
+    varfor: "Skuggan ska räkna samma ord som nederbörd som kuvösens läsning av friktionen. yes, no och Dry är aldrig fukt (DECISIONS #907).",
+    former: [/export const NEDERBORD = new Set\(\[([^\]]*)\]\)/, /precipitation IN \(([^)]*)\)\) AS k1_nb,\s+-- NEDERBORD/],
+    filer: /kuvos-friktionen-staderna-2026-12\.ts$|sql\/127_/,
+    golv: 2,
+    lista: true,
+  },
+  // SVARTIS AND RIMFROST IN THE SAME SHADOW (sql/126, sql/127, DECISIONS #908; halkvakt-kuvos F75 §2.2 and §2.4). M-dagg is F15's
+  // daggfukt with the combination AVGOR in kuvos/daggpunktsvagen.ts, so M, U and H are copied into the migration; the kuvös file lies
+  // over the checkout in ci. Drift means the shadow counts another M-dagg than the preregistered one.
+  ...([
+    ["M-dagg:s marginal M över MET:s daggpunkt, °C", /export const AVGOR: Komb = \{ m: (-?[\d.]+), u: \d+, h: [\d.]+ \};/,
+      [/count\(\*\) FILTER \(WHERE l\.pb <= m\.met_td_c \+ (-?[\d.]+)\) AS vid_dagg,\s+-- DAGG_M/], 2],
+    ["M-dagg:s timmar i följd (U)", /export const AVGOR: Komb = \{ m: -?[\d.]+, u: (\d+), h: [\d.]+ \};/,
+      [/m\.tid > h\.tid - interval '(\d+) hours' AND m\.tid <= h\.tid\s+-- DAGG_U/, /coalesce\(d\.timmar, 0\) = (\d+) AS dagg_finns,\s+-- DAGG_U/], 3],
+    // H is a fraction in both, as MET's rh2m (scripts/vardevakten.ts SPANN rh2m): 0.9, never 90.
+    ["M-dagg:s fuktighet (H), som andel", /export const AVGOR: Komb = \{ m: -?[\d.]+, u: \d+, h: ([\d.]+) \};/,
+      [/d\.rh >= ([\d.]+), false\) AS dagg_under,\s+-- DAGG_H/], 2],
+  ] as const).map(([s, kuvos, sql, golv]) => ({
+    namn: `Fuktskuggan — ${s}`,
+    varfor: "Skuggans M-dagg ska vara F15:s daggfukt med AVGOR, som förregistreringen säger (F75 §2.2). Driver de isär läses en annan variant än den förregistrerade.",
+    former: [kuvos, ...sql],
+    filer: /kuvos\/daggpunktsvagen\.ts$|sql\/127_/,
+    golv,
+  })),
+  {
+    namn: "MET:s fuktighet som andel — värdevaktens spann och Magnus klippning i kuvösen",
+    varfor: "MET:s rh2m är en andel 0–1 i värdevakten, i Magnus formel och i skuggans H (DECISIONS #908, F75 §2.4). Som procent hade varje fuktighet räknats som mättad.",
+    former: [/rh2m: \[0, (\d+), "andel/, /Math\.min\(Math\.max\(rh, [\d.]+\), (\d+)\)/],
+    filer: /scripts\/vardevakten\.ts$|kuvos\/daggpunktsvagen\.ts$/,
+    golv: 2,
+  },
+  ...([["nedre", /DAGG_SPANN: \[number, number\] = \[(-?\d+), -?\d+\]/, /met_td_c: \[(-?\d+), -?\d+, "/],
+    ["övre", /DAGG_SPANN: \[number, number\] = \[-?\d+, (-?\d+)\]/, /met_td_c: \[-?\d+, (-?\d+), "/]] as const).map(([s, kuvos, vakt]) => ({
+    namn: `MET:s daggpunkt vid stadspunkterna — värdevaktens ${s} gräns mot F38:s spann, °C`,
+    varfor: "Förregistreringen ger MET:s daggpunkt F38:s spann (F75 §8). Driver de isär besiktigas fältet mot ett annat spann än läsningen prövar.",
+    former: [kuvos, vakt],
+    filer: /kuvos-friktionen-staderna-2026-12\.ts$|scripts\/vardevakten\.ts$/,
+    golv: 2,
+  })),
+  // S-1h … S-4h (#908, F75 §2.2 and question 3 (a)): the column's name is its window, and the reading takes S-3h, the one that
+  // decides, from the column's name. A window changed without its name fails here.
+  ...[1, 2, 3, 4].map((n) => ({
+    namn: `Fuktskuggan — S-${n}h:s fönster i timmar är kolumnens namn`,
+    varfor: "Läsningen tar varianten ur kolumnens namn. Ett fönster som ändras utan namnet läses som en annan variant (DECISIONS #908).",
+    former: [new RegExp(`bool_or\\(rs\\.observed_at > now\\(\\) - interval '(\\d+) hours?'\\) AS s${n}h,?\\s+-- S_TIMMAR`),
+      new RegExp(`^\\s+s(${n})h_punkter\\s+int NOT NULL,`)],
+    filer: /sql\/127_/,
+    golv: 2,
   })),
 ];
 

@@ -135,3 +135,81 @@ export function farorVidLinjen(hazards: Hazard[], line: [number, number][]): Haz
   const valda = new Set(farorLangsRutten(hazards, line, FARA_MARGINAL_KM * 1000).map((x) => x.hazard));
   return hazards.filter((h) => valda.has(h));
 }
+
+/** Punkten `langsM` meter längs linjen (den sista punkten om linjen är kortare). */
+export function punktLangs(line: [number, number][], langsM: number): [number, number] {
+  let kvar = langsM;
+  for (let i = 0; i < line.length - 1; i++) {
+    const a = line[i], b = line[i + 1];
+    const d = haversineM({ lon: a[0], lat: a[1] }, { lon: b[0], lat: b[1] });
+    if (kvar <= d || i === line.length - 2) {
+      const f = d === 0 ? 0 : Math.min(1, kvar / d);
+      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    }
+    kvar -= d;
+  }
+  return line[line.length - 1];
+}
+
+/** RÄCKVIDDEN SOM EN FARA — en SKUGGA, aldrig appens regel (Bengt 21/11: *"på 2 gör vi ny skugga"*, *"bygg in"*; DECISIONS #949,
+ *  #950). Väderstationerna som kan tala som A2 (yta <= +1 °C och fukt, inte broar) inom `rackviddM` från rutten läggs på rutten, och
+ *  en kedja där nästa ligger högst `zonM` längre fram är EN fara, på den första stationens punkt och med dess id: motorns regel om
+ *  samma fara (10 min / 5 km) gäller då hela kedjan, som halkzonen (DECISIONS #624) för sträckorna. Stationer som inte kan tala, broar
+ *  och alla andra faror står kvar som de är. Bara i TypeScript: skuggmotorn och `scripts/fuktskuggan-takt.ts`. */
+export function stationerSomEnFara(hazards: Hazard[], line: [number, number][], rackviddM = 15_000, zonM = 15_000): Hazard[] {
+  const talar = (h: Hazard) => h.kind === "icing_point" && !h.meta?.bridge && h.meta?.surfaceTempC != null &&
+    h.meta.surfaceTempC <= 1 && h.meta?.moisture === true;
+  const zoner: Hazard[] = [];
+  let forra = -Infinity;
+  for (const x of farorLangsRutten(hazards.filter(talar), line, rackviddM)) {
+    if (x.langsM - forra > zonM) { const [lon, lat] = punktLangs(line, x.langsM); zoner.push({ ...x.hazard, lon, lat } as Hazard); }
+    forra = x.langsM;
+  }
+  return [...hazards.filter((h) => !talar(h)), ...zoner];
+}
+
+/** En hal sträcka som halkans vägtest stoppade i en skuggkörning (DECISIONS #967). */
+export interface VagtestRad {
+  id: string;
+  /** Sträckans vägnummer ur lägesfilen, eller null. */
+  vag: string | null;
+  /** Hur många GPS-lägen vägtestet stoppade sträckan på, före dess första varning i körningen. */
+  n: number;
+  /** Första stoppet: körningens sekund och hur långt fram sträckan låg då, i meter. */
+  forstaT: number;
+  forstaM: number;
+  /** Närmast bilen kom sträckans linjer bland stoppen, i meter, och kursens vinkel mot linjen där, i grader (0–90). */
+  linjeM: number;
+  vinkel: number;
+  /** När och hur långt fram sträckan talade senare i samma körning, eller null: vägtestet tystade den hela vägen. */
+  talade: { t: number; distanceM: number } | null;
+}
+
+/** HALKANS VÄGTEST I SKUGGAN (Bengt 26/11: *"Sätt igång en mätning av den"*; DECISIONS #963, #967). Motorns krok `onVagtestStopp`
+ *  ger ett stopp per GPS-läge; här blir de en rad per sträcka. Bara stoppen FÖRE sträckans första varning räknas: efter den har sträckan
+ *  redan talat, och ett stopp när bilen lämnat vägen säger inget om vad testet kostar. En rad med `talade: null` är en varning som den
+ *  gamla motorn sannolikt hade sagt (spärren och halkzonen kunde ha tystat den ändå); en rad med `talade` är en varning som kom senare,
+ *  och `forstaM - talade.distanceM` är ungefär den förvarning som gick förlorad. Bara i TypeScript: skuggmotorn. */
+export function vagtestRader(
+  stopp: { hazardId: string; t: number; distM: number; linjeM: number; vinkel: number }[],
+  alerts: { t: number; hazardId: string; distanceM: number }[],
+  vag: (id: string) => string | null,
+): VagtestRad[] {
+  const forstaVarning = new Map<string, { t: number; distanceM: number }>();
+  for (const a of alerts) if (!forstaVarning.has(a.hazardId)) forstaVarning.set(a.hazardId, { t: a.t, distanceM: a.distanceM });
+  const rader = new Map<string, VagtestRad>();
+  for (const s of stopp) {
+    const talade = forstaVarning.get(s.hazardId) ?? null;
+    if (talade && s.t >= talade.t) continue;
+    const r = rader.get(s.hazardId);
+    const linjeM = Math.round(s.linjeM), vinkel = Math.round(s.vinkel);
+    if (!r) {
+      rader.set(s.hazardId, { id: s.hazardId, vag: vag(s.hazardId), n: 1, forstaT: s.t, forstaM: Math.round(s.distM), linjeM, vinkel,
+        talade: talade ? { t: talade.t, distanceM: talade.distanceM } : null });
+    } else {
+      r.n++;
+      if (linjeM < r.linjeM) { r.linjeM = linjeM; r.vinkel = vinkel; }
+    }
+  }
+  return [...rader.values()];
+}

@@ -18,6 +18,9 @@ det och bär den gamla lydelsen. ✅ **FASTSTÄLLT 2026-11-13 av Bengt och Axel*
 
 **§12 (K-lagret följer den kandidat som talade) tillades och FASTSTÄLLDES 13/11 av Bengt och Axel** (DECISIONS #856). Det ändrar §9.1.
 
+**§14 (missarna mot facit som inte bygger på stationen) förregistrerades 21/11 på Bengts ord** (DECISIONS #946, kort #676). Det ändrar §9.5
+med en punkt 9, och ingen klass.
+
 **Varifrån det kommer.** Bengt 6/11: *"Analys av olyckor är ett av de mest effektiva metoderna för att se om varningssystemen fungerar.
 Olyckan fungerar som facit."*
 - Steg 1 (DECISIONS #796) fryser vad varje varningslager sa när olyckan började.
@@ -74,10 +77,11 @@ och små bokstäver. Ett ord räknas bara som eget ord, inte inuti ett annat.
 | 1 | **INTE** (vilt) | Texten nämner vilt, älg, rådjur, hjort, vildsvin, ren eller djur |
 | 2 | **TYDLIG** | Texten har ett halkord (*hal, halt, halk…, is, isen, isig…, ishalk…, sladd…, glashal…, blixthalk…*) **och** `yta_min` ≤ +1 °C |
 | 3 | **TROLIG** | Olycksarten är *ett fordon* eller *flera fordon* (§11.2) **och** `yta_min` ≤ 0 °C **och** fukt eller rimfrost. Skälet för *flera fordon* är *kollision*. (Ändrat 13/11, §11, D3 och D2. Förut: *Texten säger singel…*.) |
+| 3b | **TROLIG, väglaget** | `halka_efter` (Trafikverket satte halka på A1:s sträcka inom sex timmar efter starten, §3) **och** `yta_min` ≤ +1 °C eller okänd. Skälet börjar med *väglaget efteråt*. (Tillagt 21/11, §13.) |
 | 4 | **INTE** (varmt) | `yta_min` > +3 °C |
 | 5 | **OKLAR** | Allt annat, också när ingen vaktad station finns inom 15 km |
 
-Utan station är ytan okänd. Då kan bara regel 1 och regel 5 ge en klass. Reglerna står ordagrant i `sql/085_olycksfacit_klassning.sql`
+Utan station är ytan okänd. Då kan bara regel 1, regel 3b och regel 5 ge en klass. Reglerna står ordagrant i `sql/085_olycksfacit_klassning.sql`
 (`olycksfacit_efterkontroll`), och integrationsprovet #797 prövar varje regel och varje vakt med en fälla. Sedan 13/11 står de i
 `sql/110_olycksfacit_upplagg.sql`, med olycksarten i `olycksart()`; integrationsproven #852 prövar ändringarna med ett motprov var.
 
@@ -213,7 +217,13 @@ Två tillägg i ärendet från §5:
   5. säsongen sedan 6/11: halkkopplade olyckor, RÄTT VARNING i antal och andel, och missarna per område;
   6. nämnaren: per klass hur ofta Halkvakt varnade, med INTE delad på viltet och ytan över +3 °C och TROLIG på ett fordon och kollision
      (tillagt 13/11, §11, E);
-  7. veckans missar utan förifylld åtgärd, en rad var att åtgärda (tillagt 13/11, §11, B).
+  7. veckans missar utan förifylld åtgärd, en rad var att åtgärda (tillagt 13/11, §11, B);
+  8. lagren tillsammans vid de halkkopplade olyckorna, för veckan och säsongen: både A1 och K, bara A1, bara K, varken A1 eller K men
+     ett annat lager, och inget lager. Raderna utesluter varandra och summerar till de halkkopplade. *Bara K* är där kandidaten varnade
+     och väglaget inte. Det är redovisning och ändrar ingen klassning, bedömning eller regel (tillagt 20/11, DECISIONS #925).
+  9. veckans och säsongens missar delade på facit som inte bygger på stationen och facit bara på stationen (tillagt 21/11, §14).
+  10. topplistorna per vägbit för säsongen, halkolyckorna (TYDLIG och TROLIG) för sig och alla olyckor, med veckans antal och hur
+      många där Halkvakt varnade (tillagt 23/11, §15).
 - **Förslagen.** Ett område med minst **två** missar under veckan är återkommande. Det står som en rad att åtgärda, med ett kort på tavlan, en fråga i bedömningens §4.2 eller *ingen åtgärd* med skälet.
 - **Stängning.** Ärendet stängs när varje rad har sin åtgärd. Utan ett återkommande område och utan en miss att läsa stängs det direkt. Ett öppet ärende påminns var sjunde dygn, som dagens. (Ändrat 13/11, §11. Förut: *Utan ett återkommande område stängs det direkt*.)
 - **Publikt.** Som i §5 bär ärendet bara väg, tid, läge, koder och antal.
@@ -452,3 +462,106 @@ frysta talar räknas därför stadspunkterna inte, och fångsten bokför dem som
 - förslaget `docs/FORSLAG-OLYCKSFACIT-DRIFTLARM-2026-11-08.md` (§10);
 - DECISIONS #247, #245, #564, #649, #784, #796, #797, #841 och #842;
 - `publish/snapshot-core.ts`: vakterna och fukten.
+
+## 13. Tillägg 21/11 2026: TROLIG, väglaget (DECISIONS #942)
+
+Förslaget `docs/FORSLAG-OLYCKSFACIT-OKLARA-2026-11-21.md`, signerat 21/11 av Bengt för båda (*"Vi signerar 1770 också"*).
+
+### 13.1 Vad som ändras
+
+- **Regel 3b i §4.** En olycka som annars blir OKLAR blir *TROLIG, väglaget* när `halka_efter` är sant och ytan är högst +1 °C eller
+  okänd. I tabellen står den som `klass` TROLIG med ett skäl som börjar med *väglaget efteråt*, så att den är halkkopplad överallt där
+  TROLIG räknas: i nämnaren, i missarna och i bedömningen (§9.2). En tyst olycka i klassen är en miss och får en åtgärdsrad. En
+  kollision får ingen, som för all TROLIG (D2, §11).
+- **Rätt varning i klassen redovisas för sig**, med lagret som varnade. Den får inte anföras utåt (§9.6): facit och A1 läser samma
+  källa, Trafikverkets väglag.
+- **Radarn klassar inte**, och **ytan +1 till +3 °C och torrt** prövas först när en hel vinter är läst (förslaget §4 B och C).
+
+### 13.2 Säsongen
+
+Olyckorna sedan 6/11 räknas om på de mått som sparades vid kontrollen, som `sql/137`: bara OKLAR rörs, och bara till den nya klassen.
+
+### 13.3 Signaturer
+
+| Vem | Datum | Hur |
+| :-- | :-- | :-- |
+| Bengt | 21/11 2026 | *"Vi signerar 1770 också"* |
+| Axel | 21/11 2026 | Signerad av Bengt för båda, inte av Axel själv |
+
+## 14. Tillägg 21/11 2026: missarna mot facit som inte bygger på stationen (DECISIONS #946)
+
+**Status:** FÖRREGISTRERAT 21/11 på Bengts ord (*"förregistrera rättelse och 676 veckosammanställning ska räkna..."*), före det första
+veckoärendet som bär raden (2026-V47, som skrivs måndagen 23/11) och före varje beslut om A2:s fuktregel (kort #676).
+
+### 14.1 Varför
+
+TROLIG (regel 3) läser ytan, fukten och rimfrosten vid den närmaste vaktade stationen inom 15 km (§3, §4). A2 och kandidaten läser
+stationerna också. En miss som bara TROLIG på stationen bär kan därför fångas av en regeländring som läser samma station, utan att
+något mer om vägen är känt: samma station både varnar och avgör facit. Underlaget för fuktregeln 21/11
+(`docs/FORSLAG-FUKTREGELN-2026-11-21.md` §5 och §5c) visade det: förslag 2 fångade 52 av 56 missar, men bara sju av de 56 var missar också
+med halkordet eller väglaget efteråt, och förslaget fångade sex av dem.
+
+### 14.2 Vad som räknas
+
+- **Facit som inte bygger på stationen** är halkordet i texten (TYDLIG, regel 2) eller Trafikverkets väglag efteråt: `halka_efter` är
+  sant (§3), vilket också gäller TROLIG, väglaget (regel 3b, §13).
+- **Facit bara på stationen** är varje annan miss: TROLIG på ett fordon eller kollision utan väglaget efteråt.
+- Missarna är bedömningen MISS i §9.2, utan dubbletter. Veckans ärende (§9.5 punkt 9) visar båda raderna för veckan och för
+  säsongen sedan 6/11.
+
+### 14.3 Vad det används till
+
+- **En ändring av ett lager som läser stationen** (A2, kandidaten K, småvägsrösten) prövas på missarna med facit som inte bygger på
+  stationen. Missarna bara på stationen redovisas bredvid men bär inte ett beslut.
+- **Ingen klass ändras.** Raden är redovisning, som punkt 8: TYDLIG, TROLIG och OKLAR klassas som förut, och åtgärdsraderna i dagens
+  och veckans ärende är desamma.
+- *Väglaget efteråt* är inte oberoende av A1, som läser samma väglag (§13). För en ändring av A1 är bara halkordet oberoende.
+
+### 14.4 Det sedda talet
+
+Säsongen 6–21/11, läst i underlaget före förregistreringen (`fuktskuggan-larmtid`, körning 44905288117): 56 missar, varav 7 med facit
+som inte bygger på stationen (1 TYDLIG och 6 TROLIG med väglaget efteråt). Talet räknades före regel 3b (§13), så veckoärendets säsong
+kan visa fler: OKLAR med väglaget efteråt är nu TROLIG, väglaget.
+
+### 14.5 Signaturer
+
+| Vem | Datum | Hur |
+| :-- | :-- | :-- |
+| Bengt | 21/11 2026 | *"förregistrera rättelse och 676 veckosammanställning ska räkna..."* |
+| Axel | — | inte signerat |
+
+## 15. Tillägg 23/11 2026: vägbitarna med flest olyckor (DECISIONS #957)
+
+**Status:** INFÖRT 23/11 på Bengts ord (*"jamen sätt igång"*), på förslaget om en topplista per vägbit i veckans ärende. Det är
+redovisning, som §9.5 punkt 8 och 9.
+
+### 15.1 Varför
+
+Bengt 23/11: statistik över vilka vägar som drabbas mest av olyckor, löpande, så att samband kan tas fram senare. Veckans ärende bär
+redan väg och läge per olycka. Listan samlar dem per vägbit, så att en vägbit som återkommer syns utan att någon räknar för hand.
+
+### 15.2 Vad som räknas
+
+- **En vägbit** är en väg inom en fast ruta om ungefär 10 × 10 km. Banden är 0,09 grader latitud, och varje band delas i längdgrad så
+  att rutan blir 10 km bred i bandets mitt. Vägen läses med vägbeteckningarna (DECISIONS #882), så *Väg 40* och *40* är samma väg, och
+  en olycka utan väg hamnar på *okänd väg*. Vägbiten heter efter vägen och rutans mitt. Rutan är fast, så samma vägbit har samma namn
+  varje vecka och kan jämföras med en annan vinter.
+- **Två listor:** halkolyckorna (TYDLIG och TROLIG) och alla olyckor, utan dubbletter. Varje lista visar de 10 vägbitarna med flest
+  olyckor under säsongen sedan 6/11, och bara vägbitar med minst två. Kolumnerna är säsongen, veckan och hur många av säsongens olyckor
+  där Halkvakt varnade (§9.1).
+- **Bara summor.** Listan bär inga enskilda olyckor och ingen text ur Trafikverkets meddelanden (§5).
+
+### 15.3 Vad det inte är
+
+- **Ingen risk.** Antalet följer trafiken och väglängden i rutan, och en vägbit med mycket trafik har fler olyckor utan att vara farligare.
+  Risk per fordon och per halktimme kräver trafikflödet och halktimmarna och är ett senare steg.
+- **Inte i varningarna.** Listan ändrar ingen klass, bedömning, regel eller varning. Ett samband som ska användas i en varning prövas
+  först med en förregistrering.
+- Rutan delar ibland en verklig fläck i två. Det godtas, eftersom en fast ruta behövs för att jämföra veckor och vintrar.
+
+### 15.4 Signaturer
+
+| Vem | Datum | Hur |
+| :-- | :-- | :-- |
+| Bengt | 23/11 2026 | *"jamen sätt igång"*, på förslaget om topplistan per vägbit i veckans ärende |
+| Axel | — | inte signerat |

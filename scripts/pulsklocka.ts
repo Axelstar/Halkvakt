@@ -47,6 +47,11 @@ const NYA: { namn: string; schema: string; fil: string }[] = [
   { namn: "puls-live-morgon", schema: "50 4 * * *", fil: "halkvakt-live.yml" },
   { namn: "puls-live-lunch", schema: "50 10 * * *", fil: "halkvakt-live.yml" },
   { namn: "puls-live-kvall", schema: "50 15 * * *", fil: "halkvakt-live.yml" },
+  // DECISIONS #937: dagslägets inlägg ritas 30 min före passet och väntar som utkast, som admin.halkvakt.se kan
+  // ändra eller slänga; passen ovan postar det. ~1 min per körning.
+  { namn: "puls-live-utkast-morgon", schema: "20 4 * * *", fil: "halkvakt-utkast.yml" },
+  { namn: "puls-live-utkast-lunch", schema: "20 10 * * *", fil: "halkvakt-utkast.yml" },
+  { namn: "puls-live-utkast-kvall", schema: "20 15 * * *", fil: "halkvakt-utkast.yml" },
   // Kort #281 (Axel 17/10, DECISIONS #627): larmen — SMHI-varning och höstens första — när det händer, inte vid nästa pass.
   // :07 och :37, sju minuter efter publicera (:00/:30) som skriver lan.json; minuterna är lediga i databasens klocka.
   // Inget larm ⇒ körningen slutar efter koll-steget (~20 s), inget installeras eller committas.
@@ -112,13 +117,18 @@ const NYA: { namn: string; schema: string; fil: string }[] = [
   { namn: "puls-smavag-vakt", schema: "19 6 * * *", fil: "smavag-vakt.yml" },
   { namn: "puls-smavag-avbrott", schema: "39 6 * * *", fil: "kuvos-smavag-avbrott.yml" },
   { namn: "puls-smavag-uppfoljning", schema: "36 8 * * *", fil: "kuvos-smavag-uppfoljning.yml" },
+  // Reserven för timkörningen (DECISIONS #971, Bengt 26/11: "ja bygg"): 25/11 15:47 gick startsignalen ut men ingen körning
+  // startade, och småvägsrösten saknade timmen. :54 startar timkörningen om den saknas, :58 försöker igen och larmar. Två jobb och
+  // inte en lista (kadensTimmar, #558). :54 och :58 är lediga i databasens klocka och bland pulsjobben. ~15 s per körning.
+  { namn: "puls-timme-reserv-1", schema: "54 * * * *", fil: "timme-reserv.yml" },
+  { namn: "puls-timme-reserv-2", schema: "58 * * * *", fil: "timme-reserv.yml" },
 ];
 
 // Vakthundens check 6a bär samma tal som golv (kort #222, DECISIONS #255): ett puls-jobb som
 // avaktiveras eller raderas ska larma, inte tyst falla ur bevakningslistan. Vakthunden kör i Deno
 // hos Supabase och kan inte importera den här filen, så talet är en KOPIA — kontraktsgrinden vaktar
 // att kopiorna bär samma värde, och raden under vaktar att värdet stämmer med listan ovan.
-const ANTAL_NYA = 34;
+const ANTAL_NYA = 39;
 if (NYA.length !== ANTAL_NYA) {
   console.error(`NYA har ${NYA.length} jobb men ANTAL_NYA säger ${ANTAL_NYA} — uppdatera båda, och vakthundens PULS_GOLV.`);
   process.exit(1);

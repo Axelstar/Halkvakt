@@ -21,7 +21,11 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
         let mal: String
         let punkter: [[Double]]   // [lon, lat], WGS84
         let km: Double
+        /// Apples restid i sekunder. nil i en resa som sparades före DECISIONS #930.
+        var restidS: Double?
         var avresa: Date?
+        /// Adressen som text, så att resan kan sparas och sökas igen (DECISIONS #985). nil i en resa från före det.
+        var fraga: String?
     }
 
     /// Ett förslag i söklistan: namnet och raden under.
@@ -32,11 +36,20 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
     }
 
     enum Lage: Equatable { case vilar, soker, fel(String) }
+    /// Vad söklistan säger när den är tom fast föraren har skrivit något.
+    enum Soksvar { case inget, ingaTraffar, fel }
 
     /// Så länge ligger en resa med avresetid kvar efter avresan.
     static let kvarEfterAvresaS: TimeInterval = 6 * 3600
 
     private(set) var forslag: [Forslag] = []
+    private(set) var soksvar = Soksvar.inget
+    /// Startsidan ber fliken Resor om sökrutan eller om den planerade resan (DECISIONS #982). Räknare, så att flera lyssnare
+    /// kan följa samma begäran utan att någon nollställer den.
+    private(set) var sokBegard = 0
+    private(set) var resanBegard = 0
+    func begarSok() { sokBegard += 1 }
+    func begarResan() { resanBegard += 1 }
     private(set) var plan: Plan?
     private(set) var lage: Lage = .vilar
     private var traffar: [MKLocalSearchCompletion] = []
@@ -64,6 +77,7 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
             completer.cancel()
             traffar = []
             forslag = []
+            soksvar = .inget
         } else {
             completer.queryFragment = t
         }
@@ -71,9 +85,11 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
 
     nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
         let nya = Array(completer.results.prefix(6))
+        let fragade = !completer.queryFragment.isEmpty
         Task { @MainActor in
             self.traffar = nya
             self.forslag = nya.enumerated().map { Forslag(id: $0.offset, titel: $0.element.title, under: $0.element.subtitle) }
+            self.soksvar = nya.isEmpty && fragade ? .ingaTraffar : .inget
         }
     }
 
@@ -81,6 +97,7 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
         Task { @MainActor in
             self.traffar = []
             self.forslag = []
+            self.soksvar = .fel
         }
     }
 
@@ -88,19 +105,73 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
 
     /// Slår upp förslaget och räknar ut bilvägen dit från där föraren är. Sant när resan finns i `plan`.
     func planera(_ val: Forslag) async -> Bool {
-        guard val.id < traffar.count else { return false }
+        // Förslagen kan ha bytts mellan att raden ritades och trycket: slå upp raden på det föraren såg, inte på dess plats i listan.
+        guard let traff = traffar.first(where: { $0.title == val.titel && $0.subtitle == val.under }) else {
+            lage = .fel("Förslagen ändrades. Välj adressen igen.")
+            return false
+        }
         let status = CLLocationManager().authorizationStatus
         guard status == .authorizedWhenInUse || status == .authorizedAlways else {
             GuardManager.shared.requestLocationPermission()
             lage = .fel("Halkvakt behöver platsen för att räkna ut vägen härifrån. Slå på den och sök igen.")
             return false
         }
+        return await rakna(MKLocalSearch.Request(completion: traff), mal: val.titel,
+                           fraga: val.under.isEmpty ? val.titel : "\(val.titel), \(val.under)")
+    }
+
+    /// En sparad sökt resa öppnas (DECISIONS #985): adressen söks igen hos Apple, och vägen räknas härifrån.
+    /// `fran` är adressen resan sparades från, för en resa som gäller åt båda hållen (DECISIONS #986): står föraren vid målet
+    /// räknas vägen dit i stället.
+    func planera(sokt fraga: String, fran: String?) async -> Bool {
+        let status = CLLocationManager().authorizationStatus
+        guard status == .authorizedWhenInUse || status == .authorizedAlways else {
+            GuardManager.shared.requestLocationPermission()
+            lage = .fel("Halkvakt behöver platsen för att räkna ut vägen härifrån. Slå på den och försök igen.")
+            return false
+        }
+        let f = MKLocalSearch.Request()
+        f.naturalLanguageQuery = fraga
+        return await rakna(f, mal: Self.kort(fraga), fraga: fraga, fran: fran)
+    }
+
+    /// Adressen där föraren är, som text: gatan med nummer och orten. Apple slår upp den, och får då positionen. Används när en
+    /// sökt resa sparas åt båda hållen (DECISIONS #986). nil utan plats eller svar.
+    func harAdress() async -> String? {
+        guard let har = CLLocationManager().location,
+              let p = try? await CLGeocoder().reverseGeocodeLocation(har).first else { return nil }
+        let gata = [p.thoroughfare, p.subThoroughfare].compactMap { $0 }.joined(separator: " ")
+        let delar = [gata.isEmpty ? nil : gata, p.locality].compactMap { $0 }
+        return delar.isEmpty ? nil : delar.joined(separator: ", ")
+    }
+
+    /// Så nära målet räknas föraren som framme, och en resa åt båda hållen vänder.
+    private static let framkomstM = 500.0
+    /// Första ledet i en adress: "Bellevuevägen 53, Malmö" blir "Bellevuevägen 53".
+    private static func kort(_ adress: String) -> String {
+        adress.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? adress
+    }
+
+    private func rakna(_ sokning: MKLocalSearch.Request, mal namn: String, fraga text: String, fran: String? = nil) async -> Bool {
         lage = .soker
         do {
-            let svar = try await MKLocalSearch(request: MKLocalSearch.Request(completion: traffar[val.id])).start()
-            guard let mal = svar.mapItems.first else {
+            var namn = namn
+            let svar = try await MKLocalSearch(request: sokning).start()
+            guard var mal = svar.mapItems.first else {
                 lage = .fel("Adressen hittades inte. Prova en annan.")
                 return false
+            }
+            // Åt båda hållen: den som står vid målet ska till adressen resan sparades från.
+            if let fran, let har = CLLocationManager().location, let dit = mal.placemark.location,
+               har.distance(from: dit) < Self.framkomstM {
+                let hem = MKLocalSearch.Request()
+                hem.naturalLanguageQuery = fran
+                guard let andra = try await MKLocalSearch(request: hem).start().mapItems.first else {
+                    lage = .fel("Adressen hittades inte. Prova en annan.")
+                    return false
+                }
+                mal = andra
+                namn = Self.kort(fran)
             }
             let fraga = MKDirections.Request()
             fraga.source = MKMapItem.forCurrentLocation()
@@ -113,7 +184,8 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
             let n = vag.polyline.pointCount
             var koord = [CLLocationCoordinate2D](repeating: kCLLocationCoordinate2DInvalid, count: n)
             vag.polyline.getCoordinates(&koord, range: NSRange(location: 0, length: n))
-            plan = Plan(mal: val.titel, punkter: koord.map { [$0.longitude, $0.latitude] }, km: vag.distance / 1000, avresa: nil)
+            plan = Plan(mal: namn, punkter: koord.map { [$0.longitude, $0.latitude] }, km: vag.distance / 1000,
+                        restidS: vag.expectedTravelTime, avresa: nil, fraga: text)
             Self.radera()
             AvreseNotis.taBort()
             lage = .vilar

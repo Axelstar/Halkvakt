@@ -1,6 +1,7 @@
 // Halkvakt live — inlägg till Facebook-sidan och Instagram (kort #281; DECISIONS #598, #599, #600).
 // Körs i halkvakt-live.yml tre gånger om dygnet (morgon, lunch, kväll) och i halkvakt-larm.yml var 30:e minut (DECISIONS #627):
-//   node marknadsforing/posta.mjs bild    → väljer händelsen, skriver inlagg/DATUM-PASS.jpg + .json och live-historik.json
+//   node marknadsforing/posta.mjs bild    → väljer händelsen, skriver inlagg/DATUM-PASS.jpg + .json och live-historik.json,
+//                                           och lägger utkastet i social_utkast (DECISIONS #937): bild körs 30 min före passet
 //   node marknadsforing/posta.mjs koll    → finns ett larm att posta? (har=ja|nej i GITHUB_OUTPUT; ritar och skriver inget)
 //   node marknadsforing/posta.mjs bild --live → ritar larmet till inlagg/DATUM-live-HHMM.jpg + .json (ingen historik)
 //   node marknadsforing/posta.mjs skicka  → postar bilden och texten (bilden måste vara pushad: Meta hämtar den via raw-URL);
@@ -10,6 +11,7 @@
 //   node marknadsforing/posta.mjs matning-x → veckans siffror för våra egna X-inlägg till x-matning.json (måndag morgon)
 //                                           HV_NAMN väljer filerna, annars dagens pass
 // Utan META_PAGE_ID/META_PAGE_TOKEN är "skicka" en torrkörning: texten skrivs ut, inget postas.
+// Med DATABASE_URL läser "skicka" dagslägets utkast i social_utkast: slängt i admin ⇒ inget postas, ändrad text ⇒ den postas.
 // HV_NU=<ISO-tid> låter en torrkörning låtsas att klockan är en annan.
 //
 // Urvalet är larmdisciplinen i appen överförd till flödet: EN vinnare per körning, i prioritetsordning.
@@ -94,10 +96,12 @@ const LANK = {
   facebook: "Läget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan",
   instagram: "Läget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.",
 };
-// Facebook får App Store-länken klickbar i varje inlägg; på Instagram ligger den först i profilen (DECISIONS #601).
+// Facebook får länkarna till båda butikerna klickbara i varje inlägg; på Instagram ligger länken först i profilen (DECISIONS #601).
+// Raden säger vad appen gör som inlägget inte gör, och att den finns för båda telefonerna (Axel 21/11, DECISIONS #944).
 const APP = {
-  facebook: "Halkvakt säger till med rösten innan du är där. Gratis för iPhone: https://apps.apple.com/se/app/halkvakt/id6806939784",
-  instagram: "Halkvakt säger till med rösten innan du är där. Gratis för iPhone, länken finns i vår profil.",
+  facebook: "I appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\n" +
+    "iPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app",
+  instagram: "I appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.",
 };
 const lanTagg = l => "#" + l.kort.replace(/s? län$/, "").replace(/\s+/g, "");
 
@@ -410,7 +414,8 @@ export function html(h) {
   .stapel{flex:1;display:flex;flex-direction:column;align-items:center;gap:12px;font:600 34px var(--mono)}
   .stapel i{display:block;width:100%;border-radius:10px;background:#26323A}.stapel i.halt{background:#A9B5BB}
   .stapel span{font:500 24px var(--mono);color:#8FA0A9;text-transform:uppercase}
-  .fot{margin-top:auto;padding-top:28px;display:flex;justify-content:space-between;align-items:center;font:500 20px var(--mono);letter-spacing:.12em;color:#6F7C83}
+  .app{margin-top:auto;padding-top:28px;font:500 22px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#E9EFF2}.live .app{color:#080B0D}
+  .fot{margin-top:20px;padding-top:28px;display:flex;justify-content:space-between;align-items:center;font:500 20px var(--mono);letter-spacing:.12em;color:#6F7C83}
   .fot .lock{display:flex;align-items:center;gap:13px;font:600 22px var(--mono);letter-spacing:.12em;color:#E9EFF2}
   .fot .h{display:flex;gap:1.2em}.fot .u{color:#8FA0A9;letter-spacing:.04em;text-transform:none}
   /* Live: hela ytan gul, bläck #080B0D, sekundär text #3A2E0B. */
@@ -436,9 +441,32 @@ export function html(h) {
   ${rader ? (live ? `<div class="rader">${rader}</div>` : `<div class="panel">${rader}</div>`) : ""}
   ${fler ? `<p class="fler">+ ${fler} län till</p>` : ""}
   ${staplar}
+  <p class="app">Varningen direkt i appen · iPhone och Android</p>
   <div class="fot"><span class="lock"><svg width="40.5" height="35.8" viewBox="3 3 94 83"><path fill-rule="evenodd" fill="${ink}" d="${MARKE}"/></svg>HALKVAKT</span>
     <span class="h"><span>KÄLLA ${esc(kalla.toUpperCase())}</span><span class="u">halkvakt.se/lan</span></span></div>
 </body></html>`;
+}
+
+// ---------- Utkasten (DECISIONS #937) ----------
+// Dagslägets inlägg ritas 30 minuter före passet och väntar i social_utkast, där admin.halkvakt.se kan ändra texten eller
+// slänga det. Bilden ändras inte. Larmen väntar inte: ett larm är bara värt något när det är färskt.
+// Går databasen inte att nå postas inlägget som det ritades, som före #937: ett utkast som ingen rört ska inte tappas.
+
+/** Texterna att posta ur utkastets rad, eller null när utkastet är slängt. Utan rad gäller filens texter. */
+export function attPosta(inlagg, rad) {
+  if (rad?.status === "slangd") return null;
+  return rad ? { text: rad.text, textIg: rad.text_ig } : { text: inlagg.text, textIg: inlagg.textIg ?? inlagg.text };
+}
+
+// Passet går på minut 50 i samma timme som bild (pulsklockan: utkast :20, live :50).
+export const postasKl = nu => { const d = new Date(nu); d.setUTCMinutes(50, 0, 0); return d.toISOString(); };
+
+async function databas(fn) {
+  if (!process.env.DATABASE_URL) return undefined;
+  const { default: pg } = await import("pg");
+  const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await db.connect();
+  try { return await fn(db); } finally { await db.end(); }
 }
 
 // ---------- Stegen ----------
@@ -514,6 +542,15 @@ async function bild(larm, bara_koll) {
   const { lan: valda, staplar, bilder, ...resten } = h;
   writeFileSync(join(dir, `${namn}.json`), JSON.stringify({ ...resten, ...(bilder ? { antal: bilder.length } : {}),
     datum: dag(nu), generated_at: d.generated_at, lan: valda.map(l => l.slug) }, null, 2) + "\n");
+  if (!larm) {
+    // Ett nytt utkast ersätter ett som ingen rört; ett som någon redan ändrat eller slängt för samma pass står kvar.
+    await databas(db => db.query(
+      `INSERT INTO social_utkast (namn, typ, pass, postas, antal, text, text_ig) VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (namn) DO UPDATE SET typ = EXCLUDED.typ, postas = EXCLUDED.postas, antal = EXCLUDED.antal, text = EXCLUDED.text,
+         text_ig = EXCLUDED.text_ig, skapad = now() WHERE social_utkast.andrad IS NULL AND social_utkast.status = 'vantar'`,
+      [namn, h.typ, h.pass, postasKl(nu), bilder?.length ?? null, h.text, h.textIg]));
+    console.log(`Utkast ${namn} väntar till ${tid(postasKl(nu))}${process.env.DATABASE_URL ? "" : " (ingen DATABASE_URL: inget utkast i databasen)"}.`);
+  }
   console.log(`Inlägg ${namn} (${h.typ}):\n\n${h.text}`);
 }
 
@@ -703,6 +740,13 @@ async function skicka() {
   if (inlaggIdag(postat, nu).some(p => p.namn ? p.namn === namn : !larm && p.pass === inlagg.pass)) return console.log(`Redan postat ${namn}.`);
   const stopp = sparr(postat, nu, larm);
   if (stopp) return console.log(`Postar inte ${namn}: ${stopp}.`);
+  let rad = null;
+  if (!larm) rad = await databas(async db => (await db.query("SELECT status, text, text_ig, andrad, andrad_av FROM social_utkast WHERE namn = $1", [namn])).rows[0] ?? null)
+    .catch(e => { console.log(`Utkastet gick inte att läsa (${e.message}); postar som det ritades.`); return null; });
+  const ut = attPosta(inlagg, rad);
+  if (!ut) return console.log(`Postar inte ${namn}: slängt i admin av ${rad.andrad_av ?? "okänd"} ${rad.andrad ? tid(rad.andrad) : ""}.`);
+  if (rad?.andrad) console.log(`Texten ändrad i admin av ${rad.andrad_av} kl. ${tid(rad.andrad)}.`);
+  inlagg.text = ut.text; inlagg.textIg = ut.textIg;
   const namnen = bildNamn(namn, inlagg), urls = namnen.map(n => `${RAW}/${n}.jpg`), url = urls[0];
   const { META_PAGE_ID: page, META_PAGE_TOKEN: token, META_IG_ID: ig } = process.env;
   if (!page || !token) return console.log(`TORRKÖRNING (META_PAGE_ID/META_PAGE_TOKEN saknas). Skulle posta ${urls.join(", ")}:\n\n${inlagg.text}`);
@@ -725,6 +769,7 @@ async function skicka() {
     if (x) kvitto.x = await postaX(namnen.map(n => join(dir, `${n}.jpg`)), textX(inlagg.textIg ?? inlagg.text), process.env);
   } finally {
     spara();
+    if (rad) await databas(db => db.query("UPDATE social_utkast SET status = 'postad' WHERE namn = $1", [namn])).catch(e => console.log(`Utkastet ${namn} blev inte markerat som postat: ${e.message}`));
   }
 }
 

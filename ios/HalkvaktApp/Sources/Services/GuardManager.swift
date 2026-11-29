@@ -16,6 +16,8 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
     var running = false
     var authStatus: CLAuthorizationStatus = .notDetermined
     var snapshotInfo: String?
+    /// När lägesfilen skrevs, för kortet om en vald fara på startsidan (DECISIONS #922).
+    var lagetFran: Date?
     var nearby: [NearbyItem] = []
     var lastLoc: (lon: Double, lat: Double)?
     var currentWarning: Alert?
@@ -60,16 +62,26 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
     // Favoriter 2a (DECISIONS #817): resan räknas som slut för frågan Spara resan? när bilens CarPlay eller Bluetooth kopplas
     // bort, eller när bilen stått still i tio minuter — före vaktens eget stopp efter en kvart, och aldrig medan bilen rullar.
     private static let favoritStillaS: TimeInterval = 10 * 60
+    // GPS-kvalitet: a position older than this is not evaluated. Proposed start value, the same as Android's MAX_FIX_AGE_MS
+    // (kontraktsgrinden): far above a normal delivery (a second or two), and at 120 km/h the car has moved 330 m, less than
+    // the shortest lead (400 m).
+    private static let maxFixAgeS: TimeInterval = 10
     private var favoritFragadThisStop = false
     private var lastKmh = 0.0
 
     // Vakna själv (DECISIONS #40): med "Alltid" ber vi iOS väcka appen vid betydande
     // förflyttning (~500 m, även när appen är stängd — iOS startar om oss i bakgrunden).
-    // När vi väcks PROVAR vi: full positionsström i högst 90 s. Ser vi bilfart startar
-    // vakten på riktigt; annars släcks strömmen igen. Det är iOS-motsvarigheten till
+    // När vi väcks PROVAR vi: full positionsström i högst 90 sekunder. Ser vi bilfart (30 km/h
+    // fem lägen i rad) startar vakten på riktigt; annars släcks strömmen igen. Det är iOS-motsvarigheten till
     // Androids rörelseigenkänning. Apples lås gäller Bluetooth, inte plats.
-    // Fartkollen (90 s, 15 km/h) bor i motorpaketet, där ci provar den (Fartkollen.swift, kort #359).
+    // Fartkollen (90 s, 30 km/h fem lägen i rad) bor i motorpaketet, där ci provar den (Fartkollen.swift, kort #359).
     private var fartkoll = Fartkollen()
+    /// Ej bil, ihågkommet (DECISIONS #987). Tidpunkten överlever en omstart av appen; den säger inget om var telefonen är.
+    /// På en flygbana (DECISIONS #988): flygplatsernas banor ur appens egen tabell.
+    private let flygbanor = Bundle.main.url(forResource: "flygbanor", withExtension: "json")
+        .flatMap { try? Data(contentsOf: $0) }.flatMap { try? Flygbanor(data: $0) }
+    private var ejbil = Ejbil(sedan: UserDefaults.standard.object(forKey: "k.ejbil.sedan") as? Double)
+    private var ejbilSparad = UserDefaults.standard.object(forKey: "k.ejbil.sedan") as? Double
     /// Den här körningen startades av självväckningen (för kvittots körtid).
     private var autoWoke = false
     /// Vila efter misslyckat prov — annars kan en sen positionsleverans starta nästa direkt.
@@ -157,6 +169,7 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
             let df = DateFormatter(); df.dateFormat = "HH:mm"
             let tid = snap.generatedAt > .distantPast ? df.string(from: snap.generatedAt) : "okänd tid"
             snapshotInfo = "\(gate.hazards.count) faror · väglag \(tid)"
+            lagetFran = gen
             recomputeNearby()
         } catch {
             // Behåll förra snapshoten; UI visar gammal info-rad tills nästa lyckade.
@@ -357,6 +370,8 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
         dismissTask?.cancel()
         currentWarning = nil
         efterResan()     // kort #203: frågan kommer till föraren, inte tvärtom
+        if korde { Platsdelning.shared.uppdatera() }   // #917: kommunen där resan slutade, bara efter ett ja
+        if korde { Platsdelning.shared.resanSlut() }   // #979 fall 2: frågan som notis, en gång, till den som inte sett bladet
         fenceParking()   // nästa resa börjar här
     }
 
@@ -419,12 +434,31 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
 
     private func handle(_ loc: CLLocation) {
         lastLoc = (loc.coordinate.longitude, loc.coordinate.latitude)
-        if let p = prevLoc { distanceKm += loc.distance(from: p) / 1000 }
-        prevLoc = loc
+        // GPS-kvalitet: only a fresh position with a known accuracy inside the engine's limit is a car's GPS position. A position
+        // from wifi or the cell mast (indoors, in a pocket) jumps hundreds of metres, and a jump is neither a driven distance,
+        // a speed for the self-start nor a displacement for the idle stop.
+        let fresh = Date.now.timeIntervalSince(loc.timestamp) <= Self.maxFixAgeS
+        let exact = fresh && loc.horizontalAccuracy >= 0 && loc.horizontalAccuracy <= EngineConfig().maxAccuracyM
+        var ejBil = false
+        if exact {
+            if let p = prevLoc { distanceKm += loc.distance(from: p) / 1000 }
+            prevLoc = loc
+            ejBil = ejbil.onFix(t: loc.timestamp.timeIntervalSince1970, lon: loc.coordinate.longitude, lat: loc.coordinate.latitude,
+                                kmh: loc.speed >= 0 ? loc.speed * 3.6 : nil, altitudeM: loc.verticalAccuracy > 0 ? loc.altitude : nil)
+            // Sparas när regeln låses eller öppnas, och sedan högst en gång i minuten.
+            if (ejbil.sedan == nil) != (ejbilSparad == nil) || (ejbil.sedan ?? 0) - (ejbilSparad ?? 0) >= 60 {
+                ejbilSparad = ejbil.sedan
+                UserDefaults.standard.set(ejbil.sedan, forKey: "k.ejbil.sedan")
+            }
+            // På en flygbana (DECISIONS #988): ett flygplan som rullar har bilfart på marken. Där talar vakten inte.
+            if flygbanor?.pa(lon: loc.coordinate.longitude, lat: loc.coordinate.latitude) == true { ejBil = true }
+        }
         recomputeNearby()
 
         if fartkoll.active {
-            switch fartkoll.onFix(t: Date.now.timeIntervalSince1970, kmh: loc.speed >= 0 ? loc.speed * 3.6 : 0) {
+            // Ett läge på en flygbana räknas inte som bilfart (DECISIONS #988), så att självstarten inte tänder vakten där.
+            switch fartkoll.onFix(t: Date.now.timeIntervalSince1970, kmh: exact && !ejBil && loc.speed >= 0 ? loc.speed * 3.6 : nil,
+                                  altitudeM: loc.verticalAccuracy > 0 ? loc.altitude : nil) {
             case .startGuard: endProbe(startGuard: true)
             case .sleep: endProbe(startGuard: false)
             case .waiting: break
@@ -441,6 +475,7 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
         if loc.horizontalAccuracy >= 0 { Favoriter.shared.fix(lon: loc.coordinate.longitude, lat: loc.coordinate.latitude) }   // #357
         if takten.borja(nu: Date.now.timeIntervalSince1970) { Task { await koll(fresh: false) } }   // #258: också när första laddningen föll
         guard let engine else { return }
+        guard fresh else { return }   // GPS-kvalitet: an old position says where the car was, not where it is
 
         let kmh = loc.speed >= 0 ? loc.speed * 3.6 : 0
         lastKmh = kmh
@@ -456,18 +491,27 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
             favoritResanSlut()
         }
         // Självstopp: en kvart utan att bilen kört (förflyttning, inte ett mätvärde) är slutet på resan.
-        if idleStop.onFix(t: loc.timestamp.timeIntervalSince1970, lon: loc.coordinate.longitude, lat: loc.coordinate.latitude) {
+        if idleStop.onFix(t: loc.timestamp.timeIntervalSince1970, lon: loc.coordinate.longitude, lat: loc.coordinate.latitude,
+                          exact: exact) {
             stop(parkerad: true)
             manualStoppedAt = nil   // självstopp ⇒ nästa resa får väcka oss direkt
             print("[Vakten] stillastående en kvart — stoppar själv")
             return
         }
 
+        // GPS-kvalitet: no warning decision on a poor position, and none without the phone's own speed. Without it the engine
+        // works the speed and the heading out of the jump between two positions (kept for the vectors and the shadow engine).
+        guard exact, loc.speed >= 0 else { return }
+        // Ej bil, ihågkommet (DECISIONS #987): efter två lägen i rad som inte kan vara en bil tiger vakten tills telefonen har
+        // gett två minuter av lägen som kan vara det.
+        guard !ejBil else { return }
         let fix = Fix(t: loc.timestamp.timeIntervalSince1970,
                       lon: loc.coordinate.longitude,
                       lat: loc.coordinate.latitude,
-                      speedKmh: loc.speed >= 0 ? loc.speed * 3.6 : nil,
-                      headingDeg: loc.course >= 0 ? loc.course : nil)
+                      speedKmh: loc.speed * 3.6,
+                      headingDeg: loc.course >= 0 ? loc.course : nil,
+                      altitudeM: loc.verticalAccuracy > 0 ? loc.altitude : nil,   // ej bil: the engine is silent above its maxAltitudeM
+                      accuracyM: loc.horizontalAccuracy)
         guard let alert = engine.step(fix) else { return }
         guard Prefs.shared.enabled(alert.kind) else { return }  // munnen tiger, minnet består
 
@@ -487,6 +531,10 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
             AlertEntry(t: nu, kind: alert.kind.rawValue, text: alert.text, id: alert.hazardId))
         history.insert(alert, at: 0)
         if history.count > 50 { history.removeLast() }
+        // Felsökningen (DECISIONS #987): vad GPS:en sa när varningen bestämdes. Bara i telefonen, och ingen position.
+        Prefs.shared.varningsspar = Array((Prefs.shared.varningsspar + [Varningsspar(
+            t: nu, kind: alert.kind.rawValue, kmh: loc.speed * 3.6, hojdM: loc.verticalAccuracy > 0 ? loc.altitude : nil,
+            noggrM: loc.horizontalAccuracy, alderS: nu.timeIntervalSince(loc.timestamp), sagdEfterS: nil)]).suffix(Varningsspar.max))
         SpeechService.shared.speak(alert.text)
         headsUpTask?.cancel()
         headsUpTask = Task {

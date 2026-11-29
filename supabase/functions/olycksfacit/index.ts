@@ -6,11 +6,13 @@
 // förifylld åtgärd, och de övriga läses i veckans ärende. Sedan samma sak för varje ISO-vecka vars söndag är i går eller tidigare, så
 // att veckans ärende skrivs måndagen efter veckan (olycksfacit_veckor, sql/088; TROSKLAR-OLYCKSFACIT §9.5): en vecka utan återkommande
 // förbättringsområde och utan miss att läsa stängs direkt. Öppna ärenden påminns var sjunde dygn. ?torrt=1 visar ärendena utan att
-// skriva något.
+// skriva något. Med ?drift=1 skriver den i stället driftlarmets ärenden (drift.ts, sql/142, DECISIONS #959).
 import postgres from "https://deno.land/x/postgresjs@v3.4.4/mod.js";
 import { nyckelGiltig } from "../_shared/nyckel.ts";
-import { DYGN_EFTER, ETIKETT, FORSTA_DAG, MARK, MARKV, type Olycka, PAMINN_DYGN, TILLDELAD, arendeKropp, arendeTitel, behoverAtgard, forifylld,
+import { DYGN_EFTER, ETIKETT, FORSTA_DAG, MARK, MARKV, PAMINN_DYGN, TILLDELAD, arendeKropp, arendeTitel, behoverAtgard, forifylld,
   paminnelse, veckaKropp, veckaPaminnelse, veckaTitel, veckansForslag, veckansLasrader } from "./arende.ts";
+import { hamta as hamtaOlyckor } from "./hamta.ts";
+import { DRIFT_ETIKETT, DRIFT_FELTYPER, type Driftrad, driftKommentar, driftKropp, driftMark, driftTitel } from "./drift.ts";
 
 const REPO = "Axelstar/Halkvakt";
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 1, prepare: false });
@@ -25,22 +27,7 @@ async function gh(path: string, method = "GET", body?: unknown): Promise<any> {
 
 const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status, headers: { "Content-Type": "application/json" } });
 
-/** Olyckorna som började mellan två svenska dygn (båda med), med lagren som varnade vid starten. */
-async function hamta(fran: string, till: string): Promise<Olycka[]> {
-  return (await sql`
-    SELECT f.start_time, f.road_number, ST_X(f.geom) AS lon, ST_Y(f.geom) AS lat, f.utfall, f.orsaker, f.klass, f.klass_skal, f.dubblett_av,
-           coalesce((SELECT array_agg(l.lager ORDER BY array_position(ARRAY['A1', 'K', 'A2', 'smavag'], l.lager)) FROM olycksfacit_lager l
-                     WHERE l.deviation_id = f.deviation_id AND l.talar), '{}') AS talade,
-           f.art,
-           (SELECT l.orsak FROM olycksfacit_lager l WHERE l.deviation_id = f.deviation_id AND l.lager = 'smavag') AS smavag,
-           coalesce((SELECT (l.detalj->>'flackvis_vat')::boolean FROM olycksfacit_lager l
-                     WHERE l.deviation_id = f.deviation_id AND l.lager = 'K'), false) AS flackvis_vat
-    FROM olycksfacit f WHERE (f.start_time AT TIME ZONE 'Europe/Stockholm')::date BETWEEN ${fran}::date AND ${till}::date
-    ORDER BY f.start_time, f.deviation_id`).map((r: any) => ({
-      tid: new Date(r.start_time).toISOString(), vag: r.road_number, lon: Number(r.lon), lat: Number(r.lat), utfall: r.utfall,
-      orsaker: r.orsaker ?? [], klass: r.klass, skal: r.klass_skal, dubblett: r.dubblett_av !== null, talade: r.talade ?? [],
-      art: r.art, smavag: r.smavag, flackvisVat: r.flackvis_vat === true }));
-}
+const hamta = (fran: string, till: string) => hamtaOlyckor(sql, fran, till);   // hamta.ts, delad med admin (DECISIONS #936)
 
 /** Ett ärende med etiketten: finns det redan (skrivet men inte bokfört, om förra körningen föll mellan stegen) tas dess nummer,
  *  annars skrivs det. Utan något att åtgärda stängs ett nytt ärende direkt. */
@@ -53,9 +40,49 @@ async function skrivArende(titel: string, mark: string, kropp: string, atgarda: 
   return nr;
 }
 
+/** Driftlarmets ärenden (drift.ts, DECISIONS #959): varje ny rad av de valda feltyperna blir ett ärende per feltyp och svenskt dygn,
+ *  eller en kommentar på dygnets ärende. Anropas av pg_cron tio minuter efter fångsten (?drift=1, sql/142). En rad markeras skickad
+ *  först när GitHub tagit emot den, så ett fel mitt i tas om nästa varv. */
+async function driftArenden(torrt: boolean) {
+  const rader = await sql`
+    SELECT d.deviation_id, d.feltyp, d.halka, d.sedan, f.start_time, f.road_number, ST_X(f.geom) AS lon, ST_Y(f.geom) AS lat,
+           ((d.upptackt_at AT TIME ZONE 'Europe/Stockholm')::date)::text AS dag
+    FROM olycksfacit_driftlarm d JOIN olycksfacit f USING (deviation_id)
+    WHERE d.skickad_at IS NULL AND d.feltyp = ANY(${DRIFT_FELTYPER as unknown as string[]})
+    ORDER BY d.upptackt_at, d.deviation_id, d.feltyp`;
+  const ut: unknown[] = [];
+  for (const x of rader as any[]) {
+    const r: Driftrad = { feltyp: x.feltyp, halka: x.halka, sedan: x.sedan === null ? null : new Date(x.sedan).toISOString(),
+      tid: new Date(x.start_time).toISOString(), vag: x.road_number, lon: Number(x.lon), lat: Number(x.lat) };
+    if (torrt) { ut.push({ dag: x.dag, feltyp: r.feltyp, titel: driftTitel(x.dag, r.feltyp), kropp: driftKropp(x.dag, r) }); continue; }
+    const [finns] = await sql`SELECT nr FROM olycksfacit_drift_arenden WHERE dag = ${x.dag}::date AND feltyp = ${r.feltyp}`;
+    let nr: number;
+    if (finns) {
+      nr = finns.nr;
+      await gh(`/issues/${nr}/comments`, "POST", { body: driftKommentar(r) });
+    } else {
+      // Skrivet men inte bokfört (förra varvet föll mellan stegen): ta dess nummer i stället för att skriva ett till.
+      const mark = driftMark(x.dag, r.feltyp);
+      const gammal = ((await gh(`/issues?state=all&labels=${DRIFT_ETIKETT}&per_page=100`)) as any[])
+        .find((i) => (i.body ?? "").includes(mark));
+      nr = gammal ? gammal.number : (await gh("/issues", "POST", { title: driftTitel(x.dag, r.feltyp), body: driftKropp(x.dag, r),
+        labels: [DRIFT_ETIKETT], assignees: [TILLDELAD] })).number;
+      await sql`INSERT INTO olycksfacit_drift_arenden (dag, feltyp, nr) VALUES (${x.dag}::date, ${r.feltyp}, ${nr}) ON CONFLICT DO NOTHING`;
+    }
+    await sql`UPDATE olycksfacit_driftlarm SET skickad_at = now(), arende_nr = ${nr}
+      WHERE deviation_id = ${x.deviation_id} AND feltyp = ${r.feltyp}`;
+    ut.push({ dag: x.dag, feltyp: r.feltyp, nr });
+  }
+  return json({ ok: true, torrt, drift: ut });
+}
+
 Deno.serve(async (req) => {
   if (!(await nyckelGiltig(req))) return new Response("forbidden", { status: 403 });  // nyckeln i databasen, DECISIONS #571
-  const torrt = new URL(req.url).searchParams.get("torrt") === "1";
+  const url = new URL(req.url);
+  const torrt = url.searchParams.get("torrt") === "1";
+  if (url.searchParams.get("drift") === "1") {
+    try { return await driftArenden(torrt); } catch (e) { return json({ ok: false, fel: String(e).slice(0, 300) }, 500); }
+  }
   try {
     // Dygnen utan ärende, från FORSTA_DAG till i går (svensk tid), med antalet olyckor som inte är kontrollerade än.
     const dygn = await sql`
@@ -110,25 +137,28 @@ Deno.serve(async (req) => {
       veckorna.push({ vecka: v.vecka, nr, forslag });
     }
 
-    // Påminnelsen: öppna ärenden som stått sju dygn sedan de skrevs eller påmindes senast, dygnens och veckornas.
+    // Påminnelsen: öppna ärenden som stått sju dygn sedan de skrevs eller påmindes senast, dygnens och veckornas. Ett öppet
+    // ärende läses varje morgon, så att sidan Olyckor (admin, vyn.ts) ser att det stängts samma dygn och inte först vid påminnelsen.
     const paminda: unknown[] = [];
     const oppna = await sql`
-      SELECT 'dag' AS slag, dag::text AS nyckel, nr, skapad_at FROM olycksfacit_arenden
-      WHERE NOT stangd AND coalesce(paminnd_at, skapad_at) < now() - ${PAMINN_DYGN}::int * interval '1 day'
+      SELECT 'dag' AS slag, dag::text AS nyckel, nr, skapad_at, coalesce(paminnd_at, skapad_at) < now() - ${PAMINN_DYGN}::int * interval '1 day' AS dags FROM olycksfacit_arenden
+      WHERE NOT stangd
       UNION ALL
-      SELECT 'vecka', vecka, nr, skapad_at FROM olycksfacit_veckor
-      WHERE NOT stangd AND coalesce(paminnd_at, skapad_at) < now() - ${PAMINN_DYGN}::int * interval '1 day'
+      SELECT 'vecka', vecka, nr, skapad_at, coalesce(paminnd_at, skapad_at) < now() - ${PAMINN_DYGN}::int * interval '1 day' FROM olycksfacit_veckor
+      WHERE NOT stangd
       ORDER BY 1, 2`;
     for (const a of oppna as any[]) {
-      if (torrt) { paminda.push({ slag: a.slag, nyckel: a.nyckel, nr: a.nr }); continue; }
+      if (torrt) { if (a.dags) paminda.push({ slag: a.slag, nyckel: a.nyckel, nr: a.nr }); continue; }
       const issue = await gh(`/issues/${a.nr}`);
       const dagar = Math.floor((Date.now() - new Date(a.skapad_at).getTime()) / 86_400_000);
       if (a.slag === "dag") {
         if (issue.state === "closed") { await sql`UPDATE olycksfacit_arenden SET stangd = true WHERE dag = ${a.nyckel}::date`; continue; }
+        if (!a.dags) continue;
         await gh(`/issues/${a.nr}/comments`, "POST", { body: paminnelse(a.nyckel, dagar) });
         await sql`UPDATE olycksfacit_arenden SET paminnd_at = now() WHERE dag = ${a.nyckel}::date`;
       } else {
         if (issue.state === "closed") { await sql`UPDATE olycksfacit_veckor SET stangd = true WHERE vecka = ${a.nyckel}`; continue; }
+        if (!a.dags) continue;
         await gh(`/issues/${a.nr}/comments`, "POST", { body: veckaPaminnelse(a.nyckel, dagar) });
         await sql`UPDATE olycksfacit_veckor SET paminnd_at = now() WHERE vecka = ${a.nyckel}`;
       }

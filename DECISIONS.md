@@ -18087,3 +18087,2324 @@ görs bara på Bengts ord.
 kolumnnamnet och inte tabellen, och värdevakten läser inte jsonb.
 
 **Stomdokument:** MAT säsongsfacit, BED §4.2
+
+## #905 (19/11 2026) Statistikens flikar Appen och Annonser tillbaka: besok_stat får sina nycklar igen (sql/125, kort #670)
+
+**Fyndet.** `sql/118` (DECISIONS #900, körd 18/11 med DB-knappen, 44399484171) skrev om `besok_stat` utifrån 075 för att ta bort
+listan `tyngsta`. 075 är äldre än 076, 077 och 102, som lade in nycklarna `apple_ads`, `appen` och `annonstratten` genom att läsa
+funktionens definition ur databasen, så omskrivningen tog bort dem. Sedan 18/11 kväll får statistik.html inga data till flikarna
+Appen och Annonser (`ritaAds(d.apple_ads)`, `ritaAppen(d.appen)`). Återskapat i en lokal Postgres 16 med 067–102, 118 och 119:
+alla fyra nycklarna före 118, ingen efter.
+
+**Beslut.** `sql/125` lägger in de tre nycklarna efter `'genererad'` på samma sätt som 076, 077 och 102, bara om definitionen
+saknar dem och funktionen finns; en andra körning gör ingenting. `tyngsta` kommer inte tillbaka. Provet
+`test/besok-stat-nycklar.test.ts` fäller en migration som skriver om `besok_stat` utan nycklarna, om ingen senare migration lägger
+tillbaka dem (fälls utan 125, grönt med). Migrationen körs med DB-knappen efter sammanslagningen.
+
+**Alternativ.** Skriva in nycklarna i 118: den är redan körd, och en ändrad körd migration syns inte i databasen. Skriva om
+`besok_stat` hel i 125: dubblerar 118:s kropp och gör nästa omskrivning lika lätt att missa.
+
+**Stomdokument:** inga — rättar en regression i statistikens dataväg, ingen ändring av vad som mäts eller visas
+
+## #906 (19/11 2026) Svartis och rimfrost i kuvösens skugga: förregistreringen signerad, och givarvakten i TROSKLAR-RIMFROST §3 gäller rösten (körlistan C7, kort #656)
+
+**Beslut.** Bengt 19/11: *"allt ok utom 2 som ska vara b) och del B 1 som ska vara samma"*, och för Axel: *"Ja, fortsätt så, Axel signerar också"*. Förregistreringen för svartis och rimfrost är
+signerad i halkvakt-kuvos (F75, PR #98). Den prövar väckare utan nederbörd för kandidaten i storstäderna och för småvägsrösten, i
+skugga, och läses mot friktionen tidigast 1/4 2027. Varianterna, talen och villkoren står i kuvösen.
+
+**Givarvakten (TROSKLAR-RIMFROST §3).** Skuggan räknar grannstationens rimfrost utan korsgivarkontrollen (fuktigheten ≥ 90 %), som
+fuktskuggans K1 (PR #1697), men med #75:s vakt och daggpunktens vakt. §3 säger att vakten *"får skärpas men aldrig mjukas upp,
+oavsett signaturer"*. Bengt och Axel valde det med §3 framför sig, och avsteget avgränsas så här:
+- **Bara mätningen.** Skuggan talar aldrig.
+- **Rösten har hela vakten.** Föreslås en variant med grannstationens rimfrost för rösten, gäller §3:s hela vakt i rösten, och
+  beslutet redovisar vad vakten tar bort.
+
+**Fuktskuggans fönster** börjar tidigast dygnet efter läsfrågan för friktionen (halkvakt-kuvos F74 §15). Annars hade läsfrågan
+redovisat dygn ur skuggans fönster innan skuggan läses (regel L, #564, L2).
+
+**Alternativ.** Korsgivarkontrollen i båda skuggorna, som var Claudes rekommendation. Vakten hade då varit hel, men grannstationens
+rimfrost hade inte varit samma regel i de två skuggorna.
+
+**Varför.** Skuggan talar aldrig, och med samma regel i båda skuggorna går de att jämföra rad för rad.
+
+**Stomdokument:** BED §4.2
+
+## #907 (19/11 2026) Fuktskuggan i storstäderna: byggd som tyst skugga efter stadsloggen (körlistan C4)
+
+**Bakgrund.** Förregistreringen av fuktskuggan signerades 19/11 (halkvakt-kuvos F74). Skuggan räknar varje timme vad fler fuktkällor
+hade gett vid storstädernas punkter: grannstationen (K1), väglagets *Våt* (K2a) och varianten utan fuktvillkor. Radarn (R0) står bredvid,
+eftersom den är storstädernas enda fukt i regeln (`sql/091`, `sql/094`). Skuggan skriver bara en logg och talar aldrig. Förregistreringens
+§13 listar vad som byggs här. Det här beslutet är punkterna 1–5. Punkt 6, DB-knappen och deployen, görs bara på Bengts ord.
+
+**Numret.** Beslutet skrevs som #905 med migrationen `sql/125`. PR #1699 tog samma nummer och samma migrationsnummer, så beslutet
+heter #907 och migrationen `sql/127_fuktskuggan_stad.sql`. Innehållet är detsamma.
+
+**Bygget.**
+- **`sql/127_fuktskuggan_stad.sql`:**
+  - **Tabellerna.** `ny_kandidat_fuktskugga_stad` har en rad per grupp och timme, bara för grupper med punkter i P0. Raden bär
+    antalet punkter i P0 med fukt per variant och antalet utan värde. `ny_kandidat_fuktskugga_stad_korning` har en rad per körning:
+    *räknad*, *tyst* eller *av*, och brytarna som var på.
+  - **Funktionen** `ny_kandidat_logga_fuktskugga()` är plpgsql med fast sökväg (#784) och UTC.
+  - **Gallringen** sker efter 14 dygn, som stadsloggen.
+  - **Rättigheterna:** `service_role` i samma fil (#653), RLS utan policy och REVOKE, vaktat på `pg_roles`.
+  - **Exporten** till hinken går samma väg som `sql/114`. Listan `TABELLER` i `supabase/functions/arkivexport` ändras i samma commit.
+- **Punkterna** är regelns egna rader vid stadspunkterna, lästa i skuggans anrop. Brytarna och marsfönstret är alltså regelns. P0 är
+  raderna utan veto och utan spärren F1. F1 räknas om för varje rad, också de torra, ur regelns ankare och `ny_kandidat_live.frys_min`
+  (förregistreringen §2.3 punkt 2).
+- **Anropet** sker i `ny-kandidat-timme.yml`, sist i stadsomgången:
+  - Det är ett eget steg med `continue-on-error`, och det körs bara när stadsloggen är skriven (`STADSLOGG=1`).
+  - Kommandot är `ingest/ny-kandidat-db.ts fuktskugga`. Utskriften visas inte, bara klart eller fel (#768).
+- **Värdevakten:**
+  - Båda tabellerna står i `TID`, och varje antal har ett eget spann i `SPANN`.
+  - `ORD` har ordlistor för `status`, `brytare`, `omrade` och `lager`, och för `condition_info`.
+  - Inga flaggor finns i tabellerna.
+- **Kontraktsgrinden** vaktar kopiorna: R0:s radargräns och F1:s två tal mot regeln, och K1:s och K2a:s definitioner mot kuvösens
+  läsning av friktionen och mot värdevaktens spann för ytan.
+
+**Tiden e.** Skuggan läser regeln i ett eget anrop direkt efter stadsloggen. Det är förregistreringens reserv (§2.3 punkt 1). Skälet är att
+samma anrop hade krävt en deltransaktion i stadsloggens transaktion. En deltransaktion skyddar bara mot ett vanligt fel. En tidsgräns gäller
+hela satsen, och en krasch eller ett minnesfel i skuggan hade tagit stadsloggen med sig. Varje rad i skuggan bär sin tid (`raknad_at`), och
+stadsloggens rader bär sin (`skriven_at`). Kontrollen i §8 kan därför visa båda tiderna för varje grupptimme där de skiljer sig.
+
+**Spannen.** Gränserna kommer ur schemat. En punkts id är en bokstav och fem siffror, och en grupp har ett lager (`sql/089`). En grupp rymmer
+därför högst 100 000 punkter, och en körning högst 200 000 grupper. Spannen säger alltså ingenting om hur stora grupperna är.
+- **#904 svar 5 (a)** kräver gränser ur schemat för stadstabellerna, aldrig ur punktlistan.
+- **F74 fråga 4 (ja)** tillåter den största gruppens antal som övre gräns, men kräver det inte.
+- Gränser ur schemat följer båda besluten. Någon motsägelse i vad som ska göras finns inte. Skälen skiljer sig: F74 räknar inte gruppens
+  storlek som kuvösens tal, medan #904 inte vill att spannet röjer den. Tillståndet i F74 används inte.
+
+**Tillägg och val i bygget, utöver förregistreringens text:**
+- **`r0_f1_punkter`:** punkterna med R0 som F1 tystar. Utan fältet kan kontrollen i §8 (*dess spridning*) inte göras.
+  - Raderna gäller bara grupper med punkter i P0 (§4).
+  - Spridningen prövas därför bara där skuggan har en rad. *Varnar* prövas överallt, eftersom en varnande punkt alltid ligger i P0.
+- **`brytare` är en textlista,** inte jsonb som i stadsloggen, så att värdevakten kan läsa den. Innehållet är detsamma.
+- **`condition_info`** har bara de fyra ord som repot har sett i arkivet (`docs/TILL-AXEL-HALKORDEN.md`). Vinterns ord är inte lästa
+  härifrån. De står som OKÄNT ORD i värdevakten tills en människa har läst dem, och det gäller också `road_conditions`.
+- **Avstånden** mäts på jordellipsoiden (geography), som regelns veto. Kuvösens skript räknar med haversine.
+- **Daggpunkten** tas ur den senaste giltiga raden, som förregistreringen säger. Läsfrågan för friktionen tar den ur halvtimmens senaste
+  rad.
+- **Ytan** ska ligga inom värdevaktens spann (läsfrågans precisering 2).
+- **Nederbörden** räknas i varje rad hos grannen i timmen, också en rad som vakterna fäller. Grannen själv måste ha en giltig rad.
+
+**Provat.**
+- Integrationsprovet #907 körs i ci mot PostGIS med 17 platser:
+  - Det visar att raderna bär innehåll plats för plats.
+  - Det visar att ingen regelfunktion ändras (md5, och `kandidat_skugga_meta` stämmer).
+  - `talande_regel()` och `ny_kandidat_regel()` ger samma rader före och efter skuggan.
+  - Det visar kontrollen mot stadsloggen, *av* och *tyst*, en andra körning, gallringen och exporten.
+  - Provet har 17 motprov på funktionen, och vart och ett ska fällas av minst en plats.
+- `test/fuktskugga-stad.test.ts` utan databas visar att filen bara skriver sina två tabeller och skapar inga regelfunktioner. Det visar
+  också att exportlistan är densamma på båda ställena, att värdevakten känner varje fält med schemats gränser, och flödets ordning.
+- Inte provat i drift och inte i Supabases avbild.
+
+**Ordningen i driften (Bengts ord):**
+1. Förregistreringens §8 kräver *full skala utanför driften* före DB-knappen: en hel timme med alla brytare på i Supabases egen avbild,
+   med `EXPLAIN (VERBOSE)`, tiden per körning och storleken.
+2. DB-knappen med *migrera* och `sql/127_fuktskuggan_stad.sql`.
+3. Deployen av `arkivexport`. I omvänd ordning vägrar `arkiv2_tabell` de nya namnen.
+
+Mellan sammanslagningen och migreringen faller flödets nya steg varje timme med en varning, och jobbet förblir grönt.
+
+**Kvar.** Beviset efter driftsättningen: körningsloggen har en rad för varje timme under ett helt dygn, minst en rad i skuggan bär
+innehåll, och skuggans första dygn är bokfört i `arkiv_export_tabell`.
+
+**Alternativ.**
+- **Samma anrop som stadsloggen, med en deltransaktion:** avvisat, se *Tiden e*.
+- **Den största gruppens antal som gräns:** avvisat. Det är förenligt med F74 men inte med #904.
+- **`brytare` som jsonb, som i stadsloggen:** avvisat, eftersom värdevakten inte läser jsonb (§11.7).
+
+**Stomdokument:** SYS 2 — fuktskuggan i kandidatens timkedja efter stadsloggen, MAT 5 — storstädernas fukt i skugga
+
+## #908 (19/11 2026) Svartis och rimfrost i storstäderna: MET:s fukt vid stadspunkterna och skuggans nya kolumner (körlistan C7, kort #656)
+
+**Beslut.** Bengt 19/11: *"gör alla delar du har i rutan ovan"*. Förregistreringen för svartis och rimfrost är signerad i halkvakt-kuvos
+(F75; här #906). Det här beslutet bygger storstädernas del av dess §12 punkterna 1–5 i Halkvakt: rörarbetet i driften, utan punkter,
+särdrag, kuvösens tal eller fysik (#804, #810). Punkt 6, DB-knappen och deployen, görs bara på Bengts och Axels ord. Skuggan talar aldrig
+(F75 §3): regeln, rösten, lägesfilen och appen ändras inte.
+
+**Småvägarnas del av C7 drogs tillbaka 19/11 på Bengts order** och står kvar på kort #656. Skälet enligt Bengt: det var redan
+överenskommet att småvägarna inte kan mätas på samma sätt som storstäderna, och att mäta småvägarnas varianter mot friktionen var ett
+avsteg. Inget byggs här för småvägsrösten: `smavag_live`, `ingest/smavag-live-db.ts`, småvägskedjan och underlaget till hinken är som på
+main.
+
+**Bygget.**
+- **`sql/126_stadens_met_fukt.sql`:**
+  - Tabellen `ny_kandidat_met_stad` har en rad per stadspunkt och timme, med MET Nordics daggpunkt, fuktigheten som andel och körningen.
+  - Nyckeln och ersättningen är `ny_kandidat_ph`:s. Raden för en timme kommer alltså ur den körning vars PH del B läste för timmen.
+  - Skrivaren gallrar rader äldre än 48 timmar.
+  - Rättigheterna ges till `service_role` i samma fil (#653), med RLS utan policy och REVOKE, vaktat på `pg_roles`.
+- **`sql/127_fuktskuggan_stad.sql`** (#907) får nya kolumner i samma rader och med samma P0:
+  - `g_rim_utan_varde`. G-rim är K1:s rimfrostdel, alltså `k1_rim_punkter` (F75 fråga 2 b). Kolumnen räknar punkterna vars giltiga
+    granne saknar en daggpunkt inom spannet.
+  - `m_dagg_punkter` och `m_dagg_utan_varde`. M-dagg betyder att kandidatens värde är vid eller under MET:s daggpunkt i timmen och i
+    timmen före, och att MET:s fuktighet är minst 0,9 i timmen. Det är F15:s daggfukt med kuvösens `AVGOR`. Ett saknat värde räknas
+    som *utan värde*, aldrig som fukt.
+  - `s1h_punkter` till `s4h_punkter`. Radarn i gruppen ska vara minst 0,1 mm/h inom 1, 2, 3 eller 4 timmar. S-3h avgör (fråga 3 a).
+  - `c7_alla_punkter`: R0, G-rim, M-dagg eller S-3h.
+  - Varje variant har fukt där R0 har det. Funktionen är plpgsql med fast sökväg och UTC, och ingen regelfunktion ändras.
+- **Kedjan.** `ny-kandidat-fysik.yml` får ett eget steg efter stadspunkternas PH, med `continue-on-error`. Kuvösens kedja
+  (`kuvos/stadens-fukt.ts`) läser samma körningsfil och samma punkter och timmar som PH. Sedan skriver `ingest/ny-kandidat-db.ts
+  skriv-met-stad` raderna. Loggen säger bara klart eller fel.
+- **Värdevakten** (F75 §8):
+  - `TID` får `ny_kandidat_met_stad`.
+  - `TID` får också `smavag_live`, `radar_stad` och `radar_smavag`, och `FLAGGOR` får `ned`. Regeln läser de tabellerna redan, men deras
+    fält skannades aldrig (F75 §13 punkt 1). Det är en lucka oberoende av C7, och därför står det kvar sedan småvägarnas del drogs tillbaka.
+  - `SPANN` får `met_td_c` med F38:s spann, som är strängare än `dewpoint_c`, och schemats gränser för de nya antalen.
+- **Kontraktsgrinden** vaktar fem saker:
+  - M, U och H mot kuvösens `AVGOR`;
+  - att fuktigheten är en andel, i värdevakten och i Magnus formel;
+  - `met_td_c`:s spann mot F38:s;
+  - S-fönstren mot kolumnernas namn;
+  - radargränsen i S-fönstren mot regelns.
+
+**Avsteg från F75 §12 punkt 2.** Där står att MET:s daggpunkt ska ligga i `ny_kandidat_live`. Den ligger i en egen tabell, av två skäl:
+- Kandidatens timme är den senaste timmen i `ny_kandidat_live` (`ny_kandidat_timme()`), och körningen skriver timmar framåt. Rader där
+  hade flyttat regelns timme.
+- `ny_kandidat_live` skrivs med samma sats som den frystas, och självtesten i `ingest/ny-kandidat-db.ts` och `sjalvtest_levande.py`
+  kräver det.
+
+Innehållet är det F75 beskriver: MET:s luft och fuktighet för samma punkt, körning och timme som PB.
+
+**Provat.**
+- Integrationsprovet #907 #908 körs i ci mot PostGIS, med 26 platser och F75 §9:s motprov:
+  - G-rim ger rimfrost vid fuktigheten 89 %.
+  - M-dagg kräver båda timmarna och fuktigheten 0,9 i timmen, och ett saknat värde räknas som *utan värde*.
+  - S-fönstren prövas vid sina kanter, och 0,09 mm/h räknas aldrig.
+  - Varje variant har fukt där R0 har det. Veto och F1 kommer aldrig in i P0.
+  - Varje motprov på funktionen fälls av minst en plats.
+  - `sql/126` och `sql/127` ändrar ingen regelfunktion (md5).
+- `test/fuktskugga-stad.test.ts` prövar filerna, flödet och värdevakten utan databas.
+- **Motprovet i ci:** commit 20a9d231 lät M-dagg pröva fuktigheten i timmen före i stället för i kandidatens timme. Felet ligger utanför
+  kontraktsgrinden, som höll. ci-körningen 44599693472 föll bara på integrationsprovet #907 #908, i FS3 vid platsen S19
+  (`test/integration.test.ts:5002`). Nästa commit återställde felet.
+- Inte provat i drift och inte i Supabases avbild.
+
+**Ordningen i driften (Bengts och Axels ord):**
+1. Full skala utanför driften (F75 §9), som för #907.
+2. DB-knappen med *migrera*: `sql/126`, sedan `sql/127`.
+3. Deployen av `arkivexport` (#907).
+4. Kuvösens PR #99 (`claude/c7-kedjan`). Därefter skriver kedjan MET:s fukt.
+
+Före punkt 4 står `ny_kandidat_met_stad` tom, och M-dagg har inget värde. Före punkt 2 och 4 faller det nya steget med en varning, och
+jobbet förblir grönt.
+
+**Kvar.** Beviset efter driftsättningen:
+- en rad i `ny_kandidat_met_stad` för stadspunkterna varje timme;
+- skuggans nya kolumner med innehåll i en rad.
+
+**Alternativ.**
+- **MET:s fukt i `ny_kandidat_live`:** avvisat, se avsteget.
+- **En egen skugga för C7:** avvisat i F75 fråga 4 (a).
+
+**Stomdokument:** SYS 2 — svartisens och rimfrostens kolumner i fuktskuggan, MAT 5 — svartis och rimfrost i skugga
+
+## #909 (19/11 2026) Stadsmiljöns reserv startade aldrig: den körs nu också sist i småvägskedjan (körlistan B1, DECISIONS #894)
+
+**Beslut.** Bengt 19/11: *"Börja med det"*, på frågan om rättelsen av reserven. Reserven för stadsmiljön (#894) står i en gemensam del,
+`.github/actions/stadens-reserv`, som två flöden kör sist: `kuvos-stad`, som förut, och `kuvos-smavag`, som får `actions: write`
+för det.
+
+**Vad som var fel.** Reserven startar bara när ingen annan körning väntar i MET-kön, eftersom en ny väntande körning ersätter den som
+väntar (#884). Småvägskedjan startas av pulsklockan vid R + 51 minuter. Kuvos-stad går från R + 6.36 till omkring R + 7.00 och håller
+kön, så när reserven prövas sist i kuvos-stad väntar småvägskedjan nästan alltid. 19/11 sköt reserven upp körningen 20261119T00Z två
+gånger med samma skäl, kl. 13.01 och 19.00 UTC. Ingen mätning hade visat det, eftersom reserven aldrig hade behövts i drift förut
+(körlistan B1: *inte visad i drift*).
+
+**Rättelsen.** Sist i småvägskedjan väntar ingen annan körning, och där prövas reserven också:
+- Kandidaterna räknas från småvägskedjans körning R. Stadsmiljöns fil för R kommer först med kuvos-stad vid R + 6.36.
+- Kontrollen att hinken svarar är att någon av kandidaternas filer går att läsa. I kuvos-stad är den som förut körningens egen fil.
+- En kuvos-stad som redan går räknas som väntande, eftersom den kan vara en efterräkning av samma körning.
+- Steget får aldrig fälla småvägskedjan (`continue-on-error`).
+Gränsen för efterräkningen är oförändrad (60 timmar, `efterrakning.py` i det privata repot), så 20261119T00Z går att räkna till omkring
+21/11 kl. 12 UTC.
+
+**Alternativ.**
+- Reserven startar en efterräkning trots att en körning väntar. Det avbryter den väntande småvägskedjan.
+- Ett eget flöde som startar när småvägskedjan är klar (`workflow_run`). Det är fler rörliga delar för samma sak.
+- Låta reserven vänta i kuvos-stad. Det går inte, eftersom kuvos-stad håller kön så länge den går.
+
+**Varför.** Reserven ska räkna en saknad körning medan MET har den kvar, och sist i småvägskedjan står kön tom. En gemensam del gör att
+stegen står på ett ställe.
+
+**Stomdokument:** SYS 2 — stadsmiljöns kedja och reserven
+
+## #910 (19/11 2026) Småvägsröstens rörarbete får storstädernas undantag i stomdokumenten, och båda spåren rättas ikapp (kort #304)
+
+**Beslut.** Bengt 19/11: *"Ja, båda spåren"*, på frågan om småvägsröstens rörarbete ska få samma undantag som storstäderna, så att båda spåren
+rättas. Frågan stod i bedömningen §4.2 sedan 11/11 (dokumentsynken).
+
+**Undantaget.** Röstens rörarbete i driften (#828) beskrivs i Halkvakts stomdokument som storstädernas (#804, #810):
+- tabellerna, flödena, regeln och brytarna;
+- betavarningen i appen.
+Punkterna, särdragen, fysiken och kuvösens småvägsprov (P-II, kartans ord) bor kvar i halkvakt-kuvos (#768). Instruktionen står i
+CLAUDE.md, i avsnittet PUBLIKT REPO och i dokumentsynkens steg 4. Morgonrutinens egen text (punkt 3) säger samma sak, och den
+ändras när CLAUDE.md är ihopslagen.
+
+**Vad som var fel** (läst 19/11 kväll på main 8b1047ed). Synken har gått varje morgon 10–19/11, men:
+- **Småvägsrösten** nämns inte i handtexten i mätningarna, systembilden, appen eller integrationskartan. Synkens instruktion uteslöt
+  *småvägarna*, och undantaget gällde bara kandidaten och storstäderna. Därför står tolv beslut som *bokförda utan handtext* med skälet
+  *hör till halkvakt-kuvos*: #828, #844, #846–#849, #857, #859, #881, #883, #884 och #885.
+- **Storstäderna** står i mätningarna och systembilden som om brytarna vore av (*"Ingenting av storstäderna når föraren förrän brytarna
+  slås på"*). Brytarna slogs på 8/11 17.35 UTC (tillägget till #816). Tillägget nådde aldrig handtexten: #816 nämndes redan där, och
+  stomvakten flaggar bara besluten efter numret. Appens handtext nämner inte storstäderna.
+- **Projektkartan** har ingen del för storstäderna. Deras steg ligger i *L4 räckvidden: segmentprognosen*, och det sista är bokfört
+  10/11.
+
+**Ikapprättningen** (i samma PR): handtexten i MAT, SYS, APP och KAR för båda spåren, utan kuvösens tal, och en egen del för
+storstäderna i projektkartan. Stomvakten ändras inte: att den ska flagga ett tillägg till ett gammalt beslut är ett förslag som väntar
+på Bengts ord.
+
+**Alternativ.**
+- Rätta #828:s rad **Stomdokument:** till *inga*. Då hade rösten, som förarna hör, saknats i appens och systembildens beskrivning.
+- Låta rösten stå bara i kuvösen. Men rörarbetet och betavarningen finns i Halkvakt och i appen, inte i kuvösen.
+
+**Varför.** Stomdokumenten är Bengts facit för var bygget står. Det föraren hör och det som går i driften ska stå där, vem som än äger
+fysiken bakom.
+
+**Stomdokument:** MAT, SYS, APP, KAR — båda spårens rörarbete i handtexten
+
+## #911 (19/11 2026) Svartis och rimfrost: småvägsdelen struken ur kuvösens prov, som bara gäller storstäderna (körlistan C7, kort #656)
+
+**Beslut.** Bengt 19/11: *"Nej det här är något som är fel. När vi tidigare jobbat fram småvägar har vi varit eniga om att vi inte kan göra samma mätningar på småvägar som storstäder. Det är fortfarande det som gäller. Om du/jag nu gjort avsteg från det får du backa"*.
+
+**Vad som backas.** Förregistreringen för svartis och rimfrost (#906, halkvakt-kuvos F75) prövade också småvägsröstens varianter, mot
+friktionen vid stationerna och med storstädernas villkor. Småvägarna mäts inte som storstäderna, så det var ett avsteg. Kuvösen stryker
+allt som gäller småvägsrösten (F76, förregistreringens §16 post 1), och provet gäller bara kandidaten i storstäderna.
+- Ur byggena tas småvägarnas flaggor och läsfråga bort.
+- Storstädernas delar står kvar.
+- Inget var byggt i drift eller läst för småvägsdelen.
+
+**Kvar.** Svartis och rimfrost på småvägarna står på kort #656. Prövas de, förregistreras de på småvägarnas sätt i ett eget dokument.
+#906 står som beslut om signeringen. Det här beslutet gäller före dess text om småvägsrösten.
+
+**Stomdokument:** BED §4.2
+
+## #912 (19/11 2026) Körlistans B7 struken: batteriet under driftens villkor mäts inte (kort #378, #647)
+
+**Beslut.** Bengt 19/11: *"B7 kan du stryka den kommer inte att genomföras"*.
+
+**Vad som stryks.** B7 skulle visa batteriet under driftens villkor: en resa per plattform med skärmen släckt och storstädernas punkter i
+lägesfilen, och vad som händer över 8 %/h efter småvägsröstens påslag (#778, #838, #878). Resan görs inte, och projektkartans steg för
+batteriet med stadspunkterna tas bort.
+
+**Vad som står kvar** tills ett eget beslut ändrar det:
+- villkoret i #878 att batteriet mäts efter småvägsröstens påslag;
+- batteribudgeten i CLAUDE.md, under 8 %/h med skärmen släckt.
+Med B7 struken mäts ingen av dem i driften. Det står här så att det inte ser ut som om de vore visade.
+
+**Stomdokument:** BED §4.2
+
+## #913 (20/11 2026) Storstäderna i säsongsfacit: dygnsaggregatet, värdevaktens spann och avsnittet i veckorapporten (körlistan C3, kort #381)
+
+**Beslut.** Bengt 19/11: *"börja bygga c3 och B10"*. Tillägget `docs/TROSKLAR-SASONGSFACIT.md` §11 är signerat med Claudes
+rekommendationer (#904). Det här är bygget av dess tre delar:
+- dygnsaggregatet med pg_cron före gallringen (svar 2 a);
+- stadstabellernas egna spann i värdevakten, med gränser ur schemat (svar 5 a, planen V1–V5 i §11.7);
+- avsnittet i veckorapporten (§11.8), internt och utan publicering tills stadsmiljöns dom i kuvösen är fälld (svar 6 a).
+
+Migrationen, värdevaktens knapp och flöden görs bara på Bengts ord. Inget mått är räknat i drift.
+
+**Bygget.**
+- **`sql/128_sasongsfacit_stad.sql`:**
+  - `sasongsfacit_stad_dag` har en rad per svenskt dygn, cell (brytarens område och lager, `sql/089`), tid på dygnet (§5) och nivå
+    (§11.2). Raden bär timmarna per klass (§11.3), de kalla och de varnande grupp-timmarna och timmarna med varning i cellen. Den bär
+    också punkterna per skäl i de kalla grupp-timmar som inte varnade, marsfönstrets timmar, *ytan över 0* och cellens grupper det
+    dygnet (§11.4). Inga grupper och inga punkter.
+  - `sasongsfacit_stad_undantag` bär undantagen i §11.2 punkt 2, med raden 19/11 07.42–08.14 UTC (#903). Ett senare larm från
+    vakthundens kontroll 3c blir en egen rad, och dygnet räknas om medan loggen finns i databasen.
+  - En kärna och två vägar in: databasens egna rader (`sasongsfacit_stad_rakna`, som pg_cron kör 03.37 UTC för gårdagen) och hinkens
+    dygnsfiler (`sasongsfacit_stad_rakna_ur_hinken`, en gång för ett gallrat dygn). Kärnan är densamma, alltså är definitionerna det.
+  - Provet i §11.4: en rad i stadsloggen där punkterna inte är summan av skälen stoppar dygnet med ett fel som bara nämner dygnet.
+  - En sats per dygn och ingen funktion per rad (#783). Fast sökväg och UTC i definitionerna (#784, #439). RLS utan policy och bara
+    `service_role` (#653). Funktionerna svarar med ord, aldrig med ett tal (#768). Ingen regelfunktion skapas eller ändras.
+  - Migrationen räknar dygnen sedan den första räknade körningen, där pg_cron finns.
+- **Värdevakten (`scripts/vardevakten.ts`, §11.7):**
+  - V1: stadsloggen och dess körningar, `olycksfacit_lager` (hela tabellen, den har ingen tidskolumn) och aggregatet står i `TID`.
+  - V2: en deklaration under `tabell.kolumn` går före kolumnens namn, för spann, ordlistor och flaggor. Stadsloggens och aggregatets
+    antal har egna spann. Gränserna kommer ur schemat och aldrig ur punktlistan: 100 000 punkter per grupp eller cell, 200 000 grupper
+    per körning och 25 timmar per dygn. `varnande_km` har ett spann i km. Domloggens 0–64 är orört.
+  - V3: ordlistor för körningens `status`, olycksfacits `lager` och stadsdetaljens `orsak`, `omrade` och `lager`, och flaggor för
+    lagrens `talar` och stadsdetaljens `aktiv` och `talar`. Orden i `orsak` är de nio i §11.5.
+  - V4: listan `JSONB` deklarerar nycklarna i jsonb, och värdevakten läser dem som tal, ord, flaggor eller en lista ord. `brytare`
+    besiktas som en lista, så att en okänd kombination inte tyst räknas som *brytaren av*.
+  - Värdevaktens utskrift går till flödets publika sammanfattning. För storstädernas tabeller (`UTAN_TAL`) skrivs bara domen, utan
+    antal rader, min, max och andelar (§11.8, #768).
+- **Avsnittet (`scripts/sasongsfacit-stad.ts`)** har frågorna mot aggregatet, olycksfacit och `driver_facit`, och skriver avsnittet i
+  Markdown för veckan och säsongen hittills, per cell:
+  - Varningstimmarna står också per månad och tid på dygnet.
+  - Antalet står bredvid varje andel. En andel visas från 20 händelser (val 3), och svarens från 30 (§11.6). Det står att
+    intervallet i §5 saknas tills rapportskriptet i C2 finns. Undantagen står för sig.
+  - Avsnittet stoppar med ett fel i stället för ett tal vid ett fält utan deklaration i värdevakten, ett värde utanför spannet, ett
+    okänt ord och ett dygn som saknas i aggregatet.
+  - Skriptet skriver bara *klart* eller ett fel utan tal, och det vägrar lägga sina filer i repot.
+  - Veckorapporten (körlistan D1) är inte byggd. Avsnittet är den del den tar in.
+- **Kontraktsgrinden:** marsfönstret får sin femte kopia i `sql/128`. Säsongsfacits tid på dygnet vaktas i `sql/099` och `sql/128`, och
+  säsongens sista dygn i `sql/128` och skriptet.
+
+**Läsningarna där §11 inte säger allt**, valda så nära texten som möjligt:
+- **När timmen loggades (undantag 1).** Beslutet i `kandidat_talar` läses när den körning skrevs vars rader timmen bär, annars den
+  första körningen som bär timmen, och utan körning vid timmen. Beslutet läses som `sql/112` läser det.
+- **Undantagens timmar (undantag 2).** En timme är ett undantag när [h, h + 1 h) överlappar intervallet. 19/11 gäller alltså timmarna
+  07 och 08 UTC.
+- **Marsfönstret räknas per cell.** Timmarna tiger när varje punkt i cellen ligger söder om 62° N, som regel B (`sql/091`). Alla tre
+  områdena gör det.
+- **Skälen** räknas i de kalla grupp-timmar som inte varnade, och andelen är av de kalla punkterna i samma grupp-timmar.
+- **Indelningen** på månad och tid på dygnet gäller varningstimmarna, som §11.3 säger. Timmarna per klass, skälen, olyckorna och
+  svaren står per cell för veckan och säsongen.
+- **Perioden** börjar med den första räknade körningen enligt datan: ett tidigare dygn i aggregatet, eller den första räknade körningen
+  bland raderna som dygnet räknas ur. Den slutar 31/3 2027.
+- **Ett gallrat dygn.** `sql/096` gallrar efter 14 dygn. Ett dygn räknas ur databasen så länge det är yngre än 14 dygn eller
+  körningsloggen når tillbaka till det, annars ur hinken. Migreras `sql/128` före 22/11 kl. 00.00 svensk tid finns periodens första
+  dygn, 8/11, kvar i databasen, och hinken behövs inte. Efter det måste 8/11 och de följande gallrade dygnen räknas ur hinken. Den
+  körningen är inte byggd: den kräver hinkens nyckel och ett flöde.
+- **Gruppernas antal** för ett dygn som räknas ur hinken är antalet när det räknas, inte när loggen skrevs.
+- **Olycksfacits och svarens tabeller i värdevakten.** Planen V1 lägger stadsloggens två tabeller och `olycksfacit_lager` i `TID`, inte
+  `olycksfacit` och `driver_facit`. Deras fält i avsnittet (`klass`, `utfall`, `svar`) har databasens CHECK, och `prov` är genererad.
+  `driver_facit` i värdevakten hade dessutom gett testarnas svar i en publik logg (#498). De står utanför, som planen säger.
+- **Utskriften utan tal** gäller också fuktskuggans två tabeller, MET:s fukt vid stadspunkterna och `radar_stad`. De står i `TID` sedan
+  #907 och #908, och utan ändringen hade värdevakten skrivit deras min och max i den publika sammanfattningen varje måndag.
+  Småvägsröstens tabeller (`smavag_live`, `radar_smavag`) är inte ändrade.
+- **Publiceringen.** Inget här publicerar. Avsnittet är märkt internt, och dess filer får inte ligga i repot.
+
+**Provat.**
+- `test/sasongsfacit-stad.test.ts` utan databas:
+  - migrationen skriver bara sina två tabeller, skapar ingen regelfunktion och har fast sökväg och UTC;
+  - värdevakten känner varje fält under sin tabell med schemats gränser, orden ur migrationerna och §11.5, och nycklarna i jsonb;
+  - utskriften för storstädernas tabeller bär inget tal;
+  - avsnittets regler, med ett motprov per regel: 19 händelser och 29 svar ger ingen andel, och ett värde utanför spannet, ett okänt
+    ord och ett saknat dygn stoppar avsnittet.
+- Integrationsprovet #913 körs i ci mot PostGIS, på påhittade dygn i mars 2026 i en transaktion som rullas tillbaka, med två egna celler:
+  - klasserna i sin ordning, brytaren per cell, marsfönstret per cell, nivåerna och skälen, timme för timme;
+  - perioden, omräkningen och dygnen som inte räknas;
+  - provet i §11.4;
+  - hinkens väg ur exportens egna dygnsfiler (`arkiv2_dygn`), som ger samma rader som tabellerna i varje cell;
+  - 15 motprov på migrationen, och vart och ett fälls av minst en plats;
+  - avsnittets frågor mot olycksfacit och `driver_facit`;
+  - värdevakten mot databasen, där en rad med ett känt tal aldrig når utskriften.
+- Den första ci-körningen (44635844463) fällde inte motprovet *beslutet vid timmen, inte när den loggades*. Timmarna 16 och 17 bar
+  likadana rader, så att en nivå som flyttades en timme inte syntes. Raden kl. 16 ändrades (ed470c32), och ci-körningen 44637355771 var
+  grön med alla 15 motprov fällda.
+- **Motprovet i ci:** commit b0611cb1 lät en räknad körning göra timmen räknad i varje cell, utan cellens brytare. Felet ligger utanför
+  kontraktsgrinden, som höll. ci-körningen 44638462703 föll bara på integrationsprovet #913, i SS1 (`test/integration.test.ts:5247`).
+  Nästa commit återställde felet.
+- Inte provat i drift och inte i Supabases avbild.
+
+**Ordningen i driften (Bengts ord):**
+1. DB-knappen med *migrera* och `sql/128_sasongsfacit_stad.sql`, före 22/11 kl. 00.00 svensk tid om hinken inte ska behövas.
+2. Värdevaktens knapp (V5), på grenen eller på main, efter migrationen: inga obesiktigade fält bland stadsloggens, olycksfacits och aggregatets.
+3. Veckorapporten (D1) tar in avsnittet.
+
+**Kvar.** Beviset i drift: `halkvakt-sasongsfacit-stad` har skrivit gårdagens rader, och värdevaktens knapp visar fälten besiktade.
+Körlistans C3 är klar när avsnittet står i veckorapporten (D1).
+
+**Alternativ.**
+- Domloggens namnspann 0–64 för stadsloggen (svar 5 b): avvisat i #904.
+- En läsning varje måndag direkt ur tabellerna och hinken (svar 2 b): avvisat i #904.
+- En kärna per väg in: avvisat, eftersom definitionerna då hade stått två gånger.
+- `olycksfacit` och `driver_facit` i värdevaktens `TID`: avvisat, se läsningarna.
+
+**Stomdokument:** MAT säsongsfacit — storstädernas avsnitt och dygnsaggregatet, SYS — sql/128 och pg_cron-jobbet för storstäderna
+
+## #914 (19/11 2026) Stadsmiljöns dom får sitt steg i kuvos-ny-kandidat: självtestet varje gång, domen först efter domfönstret (körlistan B10, halkvakt-kuvos F32 och F78)
+
+**Beslut.** Bengt 19/11: *"börja bygga c3 och B10"*. Steget `stadsmiljon` i `kuvos-ny-kandidat.yml` kör kuvösens domskript för
+stadsmiljön (halkvakt-kuvos F27 och F32) på kuvos-stad:s dygnsfiler i den privata hinken. Det är bygget som fristen
+`stadsmiljon-domsteget` gäller.
+- Självtestet körs först, varje gång. Sedan kommer datumspärren, som läses ur skriptet så att datumet står på ett ställe. Före datumet
+  hämtas ingenting och domen körs inte, och jobbet slutar grönt med en notis. Så går steget att pröva på main före domen.
+- Efter datumet hämtas dygnsfilerna, sammanfattningarna och identitetsfilerna ur hinken genom arkivdump, och domskriptet kör sina prov
+  före läsningen. Domfilen läggs i hinken under ett fast namn. Den skrivs aldrig över, och filen i hinken prövas byte för byte mot den
+  skrivna.
+- Loggen säger bara klart eller fel. Faller ett prov eller skriptet, läggs skriptets utskrift i hinken.
+
+**Alternativ.**
+- Steget i `kuvos-stad.yml`, bredvid kedjan. Förkastat: det flödet står i MET-kön, där en ny väntande körning ersätter den som väntar
+  (#884). En tryckning på domen kunde då ersätta en väntande kedja. I `kuvos-ny-kandidat` går steget i den andra kön.
+- Rött vid datumspärren, som friktionens läsfråga. Förkastat: fristens bevis är ett grönt självtest i flödet före 31/3, och en röd
+  körning ser ut som ett fel.
+- Ett nytt namn på domfilen för varje körning, som friktionens. Förkastat: en andra körning kunde lägga en annan dom bredvid den första.
+  Med ett fast namn står den första domen.
+
+**Varför.** Förregistreringen säger att domen körs efter 31/3 2027 och att talen bara går till hinken. Steget gör det på samma sätt som
+kuvösens andra domar i flödet.
+
+**Stomdokument:** SYS 2 — stadsmiljöns dom i kuvos-ny-kandidat
+
+## #915 (20/11 2026) Modden är halka: Trafikverkets moddord i motorns halkord, och värdevaktens väglagsord bundna till motorns svar
+
+**Beslut.** Bengt 20/11: *"lägg till ordet modd och gör en koppling mellan de olika"*.
+1. **Modd är ett halkord.** Trafikverket skrev 20/11 *Moddig vägbana*, *fläckvis Moddig vägbana*, *Moddsträngar* och *fläckvis
+   Moddsträngar* (DB-knappen 44695667709). Inget av dem träffade motorns halkord, så en sträcka med bara modd på klassen Normalt
+   (kod 1) gav ingen varning. `modd` står nu sist i motorns `SLIPPERY_INFO`, med ordbörjan som de andra orden:
+   `(?<![a-zåäö])(is|halka|halkrisk|halkig|halt|mycket besvärligt|modd)`. Stammarna (snö, frost) är orörda.
+2. **Ändrat i varje kopia som svarar på vad som får motorn att tala och vad som är halt på sidorna:** motorn (`engine/src/engine.ts`,
+   `Engine.kt`, `Engine.swift`) och skuggmotorns bunt; snapshotens filter (`publish/snapshot-core.ts` och publiceras bunt), som ska
+   vara ett superset av motorn (#307); länssidornas `arHalt` och deras svar på *Vad räknas som halka på sidan?* (`publish/lanssidor.ts`
+   och publiceras bunt), nu *is, snö, modd, frost eller halka*; vägens hala tid (`vaglag_hal_sedan`) i den nya `sql/129`, som ersätter
+   `sql/117`:s definition, eftersom sql/117 är körd i drift och inte ändras; tystnadsfelets `HALKORD`, som är motorns egen lista; och
+   facitfrågan för K-B och R-B (`scripts/uppspelning-facit.ts`), som enligt sin egen definition läser motorns halkord och vars grindar
+   inte har läst något utfall.
+3. **Vektorerna** v61 (*Moddsträngar* på kod 1 talar), v62 (*fläckvis Moddig vägbana* på kod 1 talar) och v63 (*Torrt*, *Våt*,
+   *fläckvis Torrt* och *fläckvis Våt* på kod 1 tiger), skrivna av `engine/gen-vectors.ts`. Förvarningen ligger 11,1 m från fixen på
+   var sida (5-metersregeln). Röstens text är densamma som för andra sträckor: *Varning: halka rapporterad på vägen framför dig.*
+4. **Kopplingen.** Värdevaktens ordlista för väglaget och motorns halkord svarar på två frågor: har en människa läst ordet, och får
+   ordet rösten att tala på kod 1. De förblir två listor men är bundna. Varje väglagsord står i `VAGLAGSORD` i `scripts/vardevakten.ts`
+   med motorns svar, *halt* eller *inte halt*, och `test/halkorden.test.ts` (ci) kör motorns egna `SLIPPERY_INFO` och `SLIPPERY_STAM`
+   över varje ord och fäller när ett svar skiljer sig. Ett nytt ord får alltså båda svaren innan det står i listan. Ett OKÄNT ORD i
+   väglaget skrivs ut med motorns svar, till exempel *"Snömodd" (3; motorn: halt)*. Halt: is-orden, lössnö, packad snö och modden,
+   med och utan fläckvis. Inte halt: torrt, våt, fläckvis torrt och fläckvis våt. Motorn exporterar de två uttrycken för provets skull,
+   utan att något annat ändras.
+5. **Kontraktsgrinden.** *Halkorden i MOTORN* vaktar nu också Kotlins och Swifts strängar, och golvet är 11 (förut 7, med 19
+   förekomster). Kopiorna som står kvar på orden före modden har ett eget kontrakt, *Halkorden före modden*, med golvet 12, så att de
+   inte heller sinsemellan kan glida isär.
+
+**Vad som inte ändras, och varför.**
+- **Olycksfacit** (`sql/084`, `085`, `095`, `096`, `108`, `110`): lagret A1:s *talar* och `halka_efter` bär motorns ord som de var.
+  Klassningen är signerad (TROSKLAR-OLYCKSFACIT), och A1 ska säga vad appen sa när olyckan började. Modden når föraren först med nya
+  byggen, så att räkna den nu vore att kalla appen varnande där den teg. När A1 ska följa med är en fråga i bedömningens §4.2.
+- **Säsongsfacit** (`sql/099`, F1): signerat och räknat varje dygn sedan 1/11. TROSKLAR-SASONGSFACIT §3 beskriver F1 som *halka, is,
+  snö och slask*, så modden hör dit enligt texten. Men koden har sedan säsongen började räknat F1 med motorns ord, där modd på kod 1
+  inte är halt, och en ändring mitt i säsongen är Bengts och Axels beslut. Frågan står i §4.2.
+- **Efterhalkans uppspelning** (`sql/028` och `scripts/matningar/uppspelning-varianter.sql`): körs för hand, och ingen grind eller ett
+  flöde anropar den. Dess facit är KB-B:s, som Axel dömer i januari, och utfallet är blindat. Modden där kräver att hela funktionen
+  skrivs om i en ny migration, och det är ett beslut om domen. Frågan står i §4.2.
+- Vakthundens vintertecken, kodgrindens farlighetsord och marknadsföringens ord (`annonsstyrning.mjs`, reels) svarar på andra frågor
+  (DECISIONS #172, #307) och är orörda. `engine/src/forsprang.ts` och `publish/map-core.ts` bär ingen ordlista.
+
+**Upptäckt utanför repot.** Kartsajtens startsida (Axelstar/halkvakt-karta, `index.html`) räknar *halt* i webbläsaren med en egen kopia
+av halkorden. Den ändras inte här. Utan modd räknar startsidan efter deployen färre hala sträckor än länssidorna och texten som
+publicera skriver in i samma element.
+
+**Alternativ.**
+- `modd` som stam, inuti ord som snö och frost. Förkastat: Trafikverket skriver modden först i ordet, och ordbörjan räcker för de fyra
+  orden. En stam fångar fler ord än någon har läst.
+- En lista i stället för två: värdevakten läser motorns lista. Förkastat: listorna svarar på olika frågor, och torrt och våt ska stå i
+  värdevaktens lista utan att vara halt.
+- `sql/117` rättad på plats. Förkastat: migrationen är körd i drift, och en körd migration ändras inte.
+
+**Varför.** Modd är ett halt vinterväglag som Trafikverket rapporterar, och ordet gav ingen varning. Kopplingen gör att nästa ord som
+Trafikverket börjar skriva inte kan stå i värdevaktens lista utan att någon har sagt vad motorn gör med det.
+
+**Når föraren** först med nästa bygge av apparna, eftersom motorn ligger i appen, och efter deployen av publicera (snapshoten och
+sidorna) och skuggmotor. `sql/129` körs med DB-knappen före deployen av publicera. Inget av det är gjort med beslutet.
+
+**Stomdokument:** APP — vilka ord som ger halka; SYS — motorn och snapshoten och vägens hala tid; MAT — värdevakten och facit på de gamla orden; BED §4.2
+
+## #916 (20/11 2026) Modden i facit: olycksfacits A1 följer med första appbygget, säsongsfacits F1 och KB-B står kvar i vinter (kort #673)
+
+**Beslut.** Bengt 20/11: *"gör 1 och 2 enligt rekommendation"*, på de fyra frågorna i bedömningen §4.2 om de kopior av halkorden som inte fick modd i #915.
+1. **Olycksfacits lager A1 och `halka_efter`** (sql/084, 085, 095, 096, 108, 110) får modd när det första appbygget med modden finns hos
+   förarna, alltså 0.4.1 (58) i App Store och i Google Play. Det görs med en ny migration och med datumet i olycksfacit, eftersom A1 ska
+   säga vad appen sa vid olyckan. Kort #673.
+2. **Säsongsfacits F1** (sql/099) behåller orden från 1/11 den här vintern, så att det som redan är räknat går att jämföra. Tröskeldokumentet
+   (TROSKLAR-SASONGSFACIT §3) säger *halka, is, snö och slask*. Skälet att koden ändå inte tar med modden står här, och F1 prövas igen
+   före nästa vinter.
+3. **KB-B:s facit** i efterhalkans uppspelning (sql/028) står kvar. Det är blindat, och Axel dömer i januari på de ord som gällde när
+   domen förbereddes.
+4. **Kartsajtens startsida** fick modden samma dag som publicera deployades (halkvakt-karta PR 35, 19610a08).
+
+**Alternativ.** Att låta alla facit följa motorn genast. Det hade räknat appen som varnande för modd innan något bygge med modden fanns,
+och ändrat två signerade mått mitt i vintern.
+
+**Stomdokument:** MAT 3 — olycksfacit och säsongsfacit, BED §4.2
+
+## #917 (20/11 2026) Platsdelningen: appen skickar kommunen den senast var i, med förarens ja; löftet byts; serverns del byggd (kort #674)
+
+**Beslut** (Axel 20/11: *"Vi har bestämt oss nu att vi kommer att behöva kräva platsdelning av våra användare"*; om Bengt: *"pappa har sagt ja"*; och *"Ja börja bygga"*).
+- **Vad appen skickar:** ett slumpat id som appen själv skapar, plattformen, pushtoken, kommunen telefonen senast var i och valet om
+  erbjudanden. Bara senaste läget, ingen historik. Exakt position, körspår, resor och favoriter stannar i telefonen som förut.
+  Nivån kan bli finare än kommun senare (Axel), och då görs riskbedömningen om först.
+- **Vad det används till:** en notis när risken för halka är hög där föraren är, kvällen före eller på morgonen; statistik per län som
+  sammanräknade tal, också till partner, aldrig under tio telefoner; och erbjudanden från företag som betalar, som push och i appen.
+- **Erbjudanden är ett eget val, avstängt från början.** Högst två pushar i månaden, aldrig samma dag som en varning, aldrig i samma
+  notis och aldrig när vakten kör.
+- **Förarens ja.** Inget skickas förrän föraren har godkänt det på en egen skärm, och befintliga förare får skärmen vid uppdateringen.
+  Den som säger nej behåller appen som i dag, utan notiser före resan, och syns inte i statistiken.
+- **Radering:** *Radera min data* i appen, när pushtoken slutat gälla, och av sig själv efter 30 dygn utan kontakt.
+- **Löftet** *"Din position lämnar inte telefonen av sig själv"* (redan på väg ut, #900 fråga 9) blir *"Vi vet vilken kommun du är i,
+  aldrig var du kör."*
+- **Produktinvarianten i CLAUDE.md står kvar tills appen skickar något.** Raden, Play-filen, integritet.html och produktboken ändras
+  i samma commit som appens första anrop, som invarianten själv kräver. Den här posten är beslutet de ändringarna vilar på.
+
+**Byggt 20/11, inte i drift:** `sql/130_app_enhet.sql` (tabellen `app_enhet`, dubbellåst; gallringen `gallra_app_enhet()` varje natt
+03.35 UTC; `app_enhet_lan_stat()`, per län och aldrig under tio) och funktionen `app-enhet` (POST skriver över installationens enda
+rad, DELETE raderar den; reglerna i `regler.ts` avvisar varje okänt fält, så en position kan inte följa med). Prövat:
+`test/app-enhet.test.ts`, och migrationen körd två gånger mot en lokal Postgres 16 med gallringen och tiogränsen lästa. Migrationen
+körs med DB-knappen och funktionen deployas på Bengts eller Axels ord.
+
+**Inte byggt:** utskicket (kräver en nyckel hos Apple och ett Firebase-projekt hos Google, och Googles FCM-bibliotek i Android-appen),
+vilken risk som ger en notis, appens skärmar och appens läsning av kommunen ur positionen i telefonen.
+
+**Alternativ.** Län som föraren väljer själv, utan position: höll det gamla löftet, men når inte den som aldrig gör ett val och följer
+inte med på resan. En tyst push som telefonen själv filtrerar: inget lämnar telefonen, men iPhone stryper tysta pushar. Exakt position:
+ger rörelsemönster som kan peka ut en person, och behövs inte för en notis per kommun.
+
+**Underlaget** (riskbedömningen, texten till integritetssidan, skärmarna) ligger utanför repot, hos Axel.
+
+**Öppet** (bedömningen §4.2): juristen (#901 strök steget, Axel sade 20/11 att en jurist ska läsa underlaget); lovet enligt LEK 9 kap.
+28 § (läsningen i #900 talar för att skärmen måste vara ett samtycke); flytten av appen till Lagerlöf Labs HB i butikerna.
+
+**Stomdokument:** APP 7 — vad som lämnar telefonen; SYS — tabellen och funktionen med gallringen; BED §4.2
+
+## #918 (20/11 2026) Platsdelningen i iPhone: byggd, men bara i TestFlight tills orden är bytta överallt (kort #674)
+
+**Beslut** (Claude 20/11, på Axels ord *"Ja börja bygga"*, *"kör ihop och så vi kan testa det på testflight"* och *"extremt viktigt att
+vi går igenom alla sidor på hemsidan, i appen och allt så det är uppdaterat och korrekt"*; Axel och Bengt kan ändra det).
+- **Platsdelningen (DECISIONS #917) finns i iPhone-appen från 0.4.1 (59), men bara i TestFlight och i utvecklarbyggen.** Ett bygge
+  från App Store frågar inte, skickar inget och bär de gamla orden. Skälet: main är grenen som släpps. Utan spärren hade nästa bygge
+  till App Store burit platsdelningen medan 371 sidor på sajten, butikernas texter och Android-appen fortfarande säger att positionen
+  aldrig skickas. Spärren är samma som betatestets (#681): kvittots namn. Den tas bort i samma commit som orden byts överallt.
+- **Frågan** täcker appen efter introduktionen tills föraren svarat, i två steg: *Ja, dela min kommun* eller *Inte nu*, och för den som
+  sagt ja valet om erbjudanden, med *Nej tack* förvalt. Inget skickas förrän steg två är klart. Skärmen är byggd som ett samtycke
+  (bedömningen §4.2, LEK): ett uttryckligt ja, ett nej som lämnar appen som den var, och *Radera min data* som tar tillbaka det.
+- **Kommunen räknas i telefonen** ur en tabell med kommunernas förenklade gränser (`data/kommuner/kommuner.json`, 290 kommuner,
+  367 kB, samma fil i appen). En position i en glipa längs en kust får närmaste kommuncentrum inom 15 km; längre bort än så, utomlands
+  eller till havs, ger ingen kommun och då skickas inget nytt.
+- **När det skickas:** när appen öppnas, när vakten stannar och när föraren svarar eller ändrar valet om erbjudanden. Aldrig under
+  körning. Raden skickas om kommunen är ny, valet ändrat eller förra sändningen är äldre än ett dygn (servern gallrar efter 30).
+- **Din data** under Integritet visar kommunen, när raden skickades, valet om erbjudanden och det slumpade numret, och knappen
+  *Radera min data*. Når appen inte servern raderas inget, och det står på skärmen.
+- **Orden i testbygget:** *"Din exakta position skickas aldrig till Halkvakt av sig själv."* Meningen från #917, *"Vi vet vilken kommun
+  du är i, aldrig var du kör"*, står på frågan och under Din data, men inte som appens allmänna löfte: för den som sagt nej är den
+  osann, eftersom vi då inte vet någon kommun. iPhones två platsfrågor fick ordet *exakta*; de gäller alla byggen och är sanna i båda.
+- **Apples integritetsmanifest** säger nu att ungefärlig plats är kopplad och att ett enhets-id samlas in. Det gäller alla byggen och
+  är för mycket sagt för App Store-bygget, vilket är åt det säkra hållet.
+
+**Inte byggt:** notiserna (utskicket, nyckeln hos Apple), Android, och erbjudandena själva. Testbygget säger på frågan att notiserna
+inte är påslagna än.
+
+**Kommungränsernas licens är inte bekräftad** (`data/KALLOR.json` säger det): filen kommer från okfse/sweden-geojson, som skriver
+*Feel free to reuse* utan licensfil. Den bekräftas eller byts mot Lantmäteriets eller SCB:s öppna gränser före ett bygge till App Store.
+
+**Alternativ.** Släppa till alla direkt: kräver att app, sajt och butiker byter ord samma dag, och det arbetet är inte gjort. En
+brytare i Inställningar: Axel avvisade en brytare för Planera resa 14/11, och en brytare säger inget om vem som får frågan. Apples
+omvända geokodning i stället för en egen tabell: skickar positionen till Apple vid varje uppslag.
+
+**Stomdokument:** APP 7 — platsdelningen i testbygget; BED §4.2
+
+## #919 (20/11 2026) Kartan Nära dig zoomar in på det närmaste, och en avbruten hämtning får inte skriva över bilden (kort #659)
+
+**Beslut** (Axel 20/11, om startsidan i 0.4.1 (59): *"Detta ser väldigt dumt ut så detta måste vi få mycket mer inzoomat"*).
+- **Utsnittet följer den närmaste faran.** Kartan når en och en halv gång så långt från föraren som den närmaste faran, minst en mil
+  och högst sex, i steg om fem kilometer. Finns ingen fara inom sex mil visas en och en halv mil omkring föraren. Fartkamerorna styr
+  inte utsnittet. Förut visades alltid sex mil åt varje håll (#873, #876), och en fara sju kilometer bort låg då mitt i en bild över
+  halva länet. Listan under kartan bär de faror som hamnar utanför bilden, som förut.
+- **Felet i Axels inspelning** var större än så: kartan visade hela Nordeuropa fast platsen fanns. Bilden över hela landet hämtas
+  innan platsen kommit, och den nya hämtningen för platsen startar när den kommer. Blev den första klar sist skrev den över den nya.
+  En avbruten hämtning kastas nu. Orsaken är läst ur koden och inspelningen, inte återskapad på en telefon.
+- **Texten under Integritet i testbygget** nämner nu platsdelningen bredvid betatestet (#918), utan långt tankstreck.
+
+Bygget är 0.4.1 (60).
+
+**Alternativ.** Alltid en mil: en fara två mil bort syns då inte alls. De tre närmaste i bild: i Axels fall två och en halv mil, fortfarande
+långt utzoomat.
+
+**Stomdokument:** APP 4 — kartan Nära dig
+
+## #920 (20/11 2026) Kortet Tipsa en vän visas inte på startsidan just nu, och inget val om erbjudanden är förvalt (kort #674)
+
+**Beslut** (Axel 20/11, efter att ha prövat 0.4.1 (59) på telefonen).
+- **Kortet *Fem pass med vakten* på Redo. visas inte just nu**, i någon av apparna. Axel: *"Jag tycker vi tar bort det om tipsa en
+  vän just nu"* och, om kortet på startsidan: *"Det är här jag menar. Det känns bara felplaserat"*. Raden *Tipsa en vän* under
+  Inställningar står kvar, och Tyck till och Betygsätt likaså. Koden och proven för kortet står kvar bakom en konstant
+  (`Tipsa.kortetVisas`, `Tipsa.KORTET_VISAS`), eftersom beslutet gäller just nu. Ändrar #829, som Axel och Bengt tog 10/11.
+- **Inget av de två valen om erbjudanden är förvalt** i platsdelningens fråga (#918 hade *Nej tack* förvalt). Axel frågade om ja
+  kunde vara förvalt. Ett förkryssat ja är inget giltigt samtycke till reklam, så det avråddes, och Axel valde mellanläget: *"Och då
+  kör vi med inget förvalt alls"*. *Fortsätt* väntar tills föraren valt, och ja står först.
+
+iPhone-bygget är 0.4.1 (61). Android får ändringen i sitt nästa bygge.
+
+**Alternativ.** Ja förvalt: se ovan. Ta bort kortets kod helt: beslutet säger just nu, och då kostar det ett varv att bygga om det.
+
+**Stomdokument:** APP 4 — startsidan utan kortet; APP 7 — valet om erbjudanden
+
+## #921 (20/11 2026) Frågan om kommunen är ett steg i introduktionen, och CarPlay är påslaget igen i bygget (kort #674, #380)
+
+**Beslut** (Axel 20/11, efter provet av 0.4.1 (59) och (61)).
+- **Platsdelningens fråga står i introduktionen**, som ett eget steg efter platsen och före notiserna. Axel: *"bör inte detta vara ett
+  steg i onboardingen? Nu känns det som den kommer efter onboardingen är över"*. Förut täckte en egen skärm appen när introduktionen
+  var klar (#918). Stegen räknas *av 5* när steget finns. Den som inte har platsen på får inte steget, och den som redan svarat får
+  det inte när introduktionen visas igen. Befintliga förare får frågan som förut, som en egen skärm, men nu bara med platsen på:
+  utan plats finns ingen kommun att dela. Fortfarande bara i TestFlight (#918).
+- **CarPlay är påslaget igen** (#858 slog av det 13/11 inför granskningen av 0.4.0). Axel: *"snart måste vi få ut det"*, och ja till
+  att slå på det i samma bygge. Det är inte prövat i en bil sedan dess. **Main bär nu CarPlay**: nästa bygge till App Store får det
+  med sig om brytaren inte slås av före inlämningen, och det avgör Axel och Bengt då.
+
+Bygget är 0.4.1 (62).
+
+**Alternativ.** Frågan sist i introduktionen, efter notiserna: då kan notissteget inte säga vad notisen före resan är till för.
+Ett eget bygge för CarPlay: varje uppladdning skapar ett certifikat hos Apple, och taket slog till i dag (STATUS 20/11).
+
+**Stomdokument:** APP 4 — introduktionen; APP 5 — CarPlay
+
+## #922 (20/11 2026) Startsidan visar bara frysrisk som uppfyller röstens regel, och farorna på kartan går att trycka på (kort #659)
+
+**Beslut** (Axel 20/11, efter startsidan i 0.4.1 (62): *"vart kommer dessa varningar ifrån, ser att de är halkrisk i oxie och svedala
+men då jag planerar min resa står där inget"*, och *"en möjlighet att jobba lite på kartan så att man kan klicka på faran"*; hans ja
+till båda samma kväll).
+- **Felet.** Lägesfilen bär varje vägväderstation med vägyta på +3 °C eller kallare, för att motorn ska kunna pröva sin regel. Listan
+  *Nära dig* och kartan visade var och en av dem som *Frysrisk*, också de torra. Rösten och resans rapport varnar först vid +1 °C
+  eller kallare med fukt på vägbanan (broar +3 °C med fukt; efterhalkan bara för betatestare). Läst ur lägesfilen 20/11 16:56 UTC:
+  stationen vid Oxie +2,4 °C och torr, den vid Svedala +1,2 °C och torr, och 254 av filens 834 stationer uppfyllde regeln. Startsidan
+  sade alltså mer än mätningen bar. Rösten var aldrig påverkad.
+- **Rättningen.** Listan och kartan visar en frysrisk bara när den uppfyller röstens regel, utan avståndet (`frysriskGaller` i
+  motorpaketet, på iPhone och Android, bredvid regeln den speglar). Det gäller också listan *I närheten* i körläget och startsidans
+  rubrik. På Android följer rättningen med nästa bygge.
+- **Farorna går att trycka på.** Ett tryck på ett märke eller ett gult streck på kartan *Nära dig*, eller på en rad i listan under,
+  visar ett kort under kartan: vad det är, mätningen eller rapportens ord, avståndet som fågelvägen, källan och när lägesfilen
+  skrevs. Den valda faran får en vit kant. Ett tryck till, eller ett tryck bredvid, tar bort kortet. Fartkamerorna går inte att
+  trycka på: de är för många och för små. Kortet säger ingenting som inte står i lägesfilen.
+
+Bygget är 0.4.1 (63). Inte prövat på en telefon när beslutet skrivs.
+
+**Alternativ.** Visa de torra stationerna som en egen rad, *Vägytan +2,4°, torrt*: det är sant, men startsidan ska visa faror, och
+en rad per station inom sex mil dränker dem. En rörlig karta med Apples egna märken: den går inte att färga om (#876).
+
+**Stomdokument:** APP 4 — listan och kartan Nära dig och kortet om en vald fara; FAV — inga ändringar i rapporten som redan följde regeln
+
+## #925 (20/11 2026) Olycksfacits veckoärende visar lagren tillsammans: både A1 och K, bara A1, bara K (TROSKLAR-OLYCKSFACIT §9.5 punkt 8)
+
+**Beslutet.** Bengt 20/11: *"Ja, bygg det"*, på frågan om veckans olycksärende ska få överlappet mellan lagren som en egen tabell. Vid de
+halkkopplade olyckorna (TYDLIG och TROLIG) visar ärendet för veckan och säsongen hur många där Trafikverkets väglag (A1) och kandidaten
+(K) varnade på samma plats, bara A1, bara K, varken A1 eller K men ett annat lager, och inget lager. Raderna utesluter varandra och
+summerar till de halkkopplade.
+
+**Varför.** Ärendet visade bara antalet per lager (*A1 varnade vid N, K vid N, A2 vid N*). Det visar inte hur mycket kandidaten tillför
+utöver Trafikverkets väglag, och det var Bengts fråga. Uppgifterna fanns redan i `olycksfacit_lager`: ingen ny fångst och ingen
+migration.
+
+**Det som är byggt.** `overlappRader()` och tabellen i `veckaKropp()` i `supabase/functions/olycksfacit/arende.ts`, med ett prov i
+`test/olycksfacit-arende.test.ts` som tre motprov fäller. Ärendet bär bara antal, som förut (§9.5, *Publikt*). Säljregeln (§9.6) gäller
+oförändrad: ett enskilt fall anförs aldrig utan säsongens andel bredvid.
+
+**Alternativ.** En egen läsning i panelen när frågan kommer, utan ärende. Det hade inte synts vecka för vecka.
+
+**Stomdokument:** MAT 3 — olycksfacits veckoärende
+
+## #923 (20/11 2026) Frågan om erbjudanden lovar inget antal, och texten är kortare (kort #674)
+
+**Beslut** (Axel 20/11, om steget i 0.4.1 (63): *"I really dont undestand the text here, why are we so open about what it might be?"*,
+och om antalet: *"No number, just Aldrig när du kör. I would just do this one"*).
+- **Texten.** Rubriken *Vill du ha erbjudanden nära dig?*, raden *Rabatter och tips från våra partner, utvalda för där du bor.*,
+  valen *Ja tack* (*Aldrig när du kör.*) och *Nej tack* (*Bara varningar*), och under dem *Våra partner får aldrig veta vem eller var
+  du är. Du kan ändra dig under Integritet.* Exemplen (däckbyte, försäkring), orden *företag som betalar Halkvakt* och panelen med
+  tre rader är borta. Det som reglerna kräver står kvar: att det är erbjudanden, att inget är förvalt, att nejet inte kostar något
+  och att valet går att ändra.
+- **Inget antal lovas.** Skärmen sade *Högst två i månaden* (#917). Löftet är struket ur appen. Hur ofta erbjudanden skickas bestäms
+  när utskicket byggs. *Aldrig när du kör* står kvar som löfte. Inga erbjudanden skickas än.
+- **Nära dig i stället för ditt län:** det som sparas är kommunen, och orden lovar varken län eller kommun.
+
+Bygget är 0.4.1 (64), inte uppladdat när beslutet skrivs. integritet.html nämner inget antal och ändras inte.
+
+**Alternativ.** Behålla taket på två i månaden, eller en i veckan: ett tak skyddar varningarna mot att föraren stänger av notiserna
+för hela appen, men binder oss vid ett tal som bara kan höjas genom att fråga igen. Axel valde friheten.
+
+**Stomdokument:** APP — valet om erbjudanden i platsdelningen
+
+## #924 (20/11 2026) Utskicket av notiser: nyckeln hos Apple, adressen från telefonen och en kö som bara SQL kan fylla (kort #674)
+
+**Beslut** (Axel 20/11: *"lets do 3 so we can keep building"*; han skapade nyckeln hos Apple och lade den som hemlighet samma kväll).
+- **Nyckeln.** En APNs-nyckel för laget, för både provmiljön och driften, ligger som hemligheten `APNS_KEY_P8` hos Supabase. Nyckelns
+  id och lagets id är inga hemligheter och står i koden. Nyckelfilen finns bara hos Axel och hos Supabase, aldrig i repot.
+- **Adressen.** Har föraren sagt ja till platsdelningen och tillåtit notiser ber appen Apple om en notisadress och skickar den med
+  raden till `app-enhet` (fältet `token`, som servern tar emot sedan #917). *Din data* visar om en adress är sparad, och *Radera min
+  data* tar bort den och avregistrerar appen hos Apple. Som resten av platsdelningen: bara i TestFlight (#918).
+- **Kön.** Tabellen `push_utskick` (sql/131) bär ett utskick per rad: till en telefon (provet), en kommun eller ett län, med slaget
+  prov, varning eller erbjudande. Funktionen `app-push` tar inte emot något: den läser de öppna raderna, skickar genom Apple och
+  skriver antalet skickade och fallna på raden. Ett utskick kan bara läggas med SQL och tjänsterollen, så anropet är öppet utan att
+  någon utomstående kan skicka något. Ett erbjudande går bara till den som valt erbjudanden. En adress som Apple säger är död tas
+  bort. Ingen rad per telefon sparas: det finns ingen logg över vem som fått vad.
+- **Apple får** notisadressen, rubriken och texten. Aldrig id, kommun eller val.
+- **Inte byggt:** regeln för när en varning ska gå (Bengts), Android (FCM), och hur *Aldrig när du kör* (#923) hålls. Servern vet
+  inte om föraren kör, och en vanlig notis visas ändå. Det måste lösas innan ett erbjudande eller en varning skickas till förare.
+
+Bygget är 0.4.1 (65).
+
+**Alternativ.** En hemlighet i anropet i stället för en kö: någon måste då bära hemligheten, och ett läckt värde räcker för att
+skicka till alla. Firebase också för iPhone: ett led till som får adresserna, utan nytta förrän Android byggs.
+
+**Stomdokument:** APP — notisadressen i platsdelningen; SYS — tabellen push_utskick och funktionen app-push
+
+## #926 (20/11 2026) Vad ett tryck på en notis öppnar, och varningar visas också med appen öppen (kort #674)
+
+**Beslut** (Axel 20/11, efter provnotisen: *"When i click on it, where should i be taken then?"*, och till förslaget: *"i think all
+make sense"*).
+- **Varningen och provet** öppnar startsidan med kartan *Nära dig*. Där står det varningen gällde, och *Starta vakten* är ett tryck bort.
+- **Erbjudandet** öppnar ett blad i appen: *Erbjudande från* och partnerns namn, notisens rubrik och text, och knappen *Visa
+  erbjudandet*, som öppnar partnerns länk i webbläsaren. Föraren ser vad det är innan appen lämnas, och bladet säger att det är ett
+  erbjudande och från vem. Under körning öppnas inget blad.
+- **En varning från servern visas också när appen är öppen.** Provet 20/11 visade att den första notisen kastades: appen har alltid
+  tigit i förgrunden, eftersom dess egna bannrar är till för när den ligger bakom kartan. Ett erbjudande visas fortfarande inte då.
+- **Utskicket bär slaget** till appen, och ett erbjudande bär partnerns namn och en https-länk (sql/132). Inget annat slag får bära dem.
+- **Halkvakt skickar ingenting om föraren till partnern.** Länken öppnas som vilken länk som helst, så partnern ser ett besök men
+  inte från vem.
+
+Bygget är 0.4.1 (66). Inte byggt: räkningen av hur många som såg och öppnade ett erbjudande, och att den fara varningen gäller
+väljs på kartan.
+
+**Alternativ.** Länken direkt ur notisen: föraren hamnar hos partnern utan att ha sett att det var ett erbjudande eller från vem.
+
+**Stomdokument:** APP — notisens tryck och bladet för erbjudanden; SYS — slaget och partnerns länk i push_utskick
+
+## #927 (20/11 2026) Ett erbjudande som kommer medan appen är öppen läggs i notiscentret (kort #674)
+
+**Beslut** (Axel 20/11: *"Yes i think that make sense"*). Ett erbjudande som kommer medan Halkvakt står framme får ingen banner, men
+läggs i notiscentret. I 0.4.1 (66) kastades det (#926), och föraren såg det aldrig: partnern hade då betalat för ett utskick som
+inte nådde någon. Varningen visas som förut med banner. Bygget är 0.4.1 (67), inte uppladdat när beslutet skrivs.
+
+Samma kväll prövades #926 på Axels telefon: varningen med appen öppen, trycket till startsidan och bladet för erbjudandet.
+
+**Alternativ.** En banner också för erbjudandet: det bryter in medan föraren gör något annat i appen, och under körning står
+körläget framme.
+
+**Stomdokument:** APP — notiserna från servern
+
+## #928 (20/11 2026) Livekartan och startsidan ritar storstädernas punkter, som punkter i Prognos-färgen
+
+**Beslutet.** Bengt 20/11: *"Jag tycker att kartan ska rita punkterna"*, efter frågan varför så lite var markerat som halka på Stockholms kommunala gator. Varje varnande
+stadspunkt (storstäderna B och C, DECISIONS #804) ritas i `data/kandidat.geojson` som en punkt där den står, med `stad: true`, och
+karta.html och startsidan ritar den i Prognos-färgen. Punkterna följer Prognos-knappen, och ett tryck visar *Halka framöver, modellerat,
+inte uppmätt*.
+
+**Varför.** Kartan ritade kandidaten som bitar längs Trafikverkets sträckor, och en stadsgrupp har ingen sträcka. Punkterna räknades
+som *ritas inte*: 20/11 18.00 UTC varnade appen på 31 stadspunkter i sydvästra Stockholm, och kartan ritade 3 742 av 3 773
+prognospunkter, alltså inga av dem. Kartan visade därmed färre varningar än appen gav.
+
+**Det som är byggt.**
+- `publish/map-core.ts`: `STADSGRUPP` (sql/089:s `^[BC]-`). Stadspunkterna går inte till frågan om bitar och ritas också när frågan
+  faller. `meta.kandidat` får `stad`, och `ritade` räknar dem.
+- Provet i `test/map-core.test.ts`, som fyra motprov fäller. `supabase/functions/publicera/index.ts` är buntad om.
+- I halkvakt-karta: lagret `kandidat-stad` i karta.html, med ruta, knapp och klickordning, och punkterna på startsidan.
+
+**Inte ändrat.** Vad appen säger, regeln och brytarna. Kartan visar bara det appen redan har i lägesfilen.
+
+**Alternativ.** Att rita en bit längs stadens gata. Det kräver gatornas linjer, som inte finns i databasen.
+
+**Stomdokument:** SYS — livekartan ritar storstädernas punkter
+## #929 (20/11 2026) TestFlight-bygget återkallar sitt eget certifikat, och Xcode 27 får en frist (gamla kort #366)
+
+**Beslut** (Axel 20/11: *"Hur fixar vi det med certifikaten så jag inte behöver ta bort det hela tiden?"*, och till förslaget: *"Ys
+please do that"*).
+- **Städningen.** Varje uppladdning körs på en ny Mac hos GitHub, som skapar ett eget Apple Development-certifikat och lämnar det
+  kvar. Kontot slog i Apples tak 29/10 (#582, kort #366) och igen 20/11 efter fem uppladdningar, och Axel rensade för hand båda
+  gångerna. Flödet läser nu utvecklingscertifikatens id före bygget och återkallar efter uppladdningen dem som kommit till under
+  körningen (`scripts/asc-certifikat.mjs`). Distributionscertifikaten och allt som fanns före rörs inte. Flödet kör ett bygge i
+  taget, så ett annat bygges certifikat kan inte tas. Faller ett av stegen fortsätter bygget, och då återkallas ingenting.
+- **Inte prövat.** Att nyckeln får återkalla certifikat visar sig vid nästa uppladdning. Säger Apple nej står det i körningens logg,
+  och då behöver nyckelns roll höjas i App Store Connect.
+- **Xcode 27.** Apple varnar efter varje uppladdning (ITMS-90725) att bygget från april 2027 måste gå på Xcode 27 med iOS 27 SDK.
+  Fristen 1 mars 2027 står i `docs/fristerna.json`.
+
+**Alternativ.** Ett sparat certifikat som hemlighet (kort #366 steg 2 som det skrevs): en hemlighet till att hålla reda på, och
+bygget står stilla när den går ut efter ett år.
+
+**Stomdokument:** inga — byggflödets inre, ingen del av appen eller driften ändras
+
+## #930 (20/11 2026) Planerad resa: domen överst och resans sträckor på Sveriges kontur, utan fliken När du kör (kort #659)
+
+**Beslut** (Axel 20/11, med en ritning av skärmen och fyra öppna punkter; till förslaget: *"Okay i agree with you on all"*).
+- **Skärmen.** Domen står överst: läget just nu i en rubrik och en mening, och tre tal när något är halt eller har frysrisk. Sedan
+  ▶ *Starta vakten*, vägen ritad på Sveriges kontur, resans sträckor i den ordning föraren kör, resten av rapporten och
+  påminnelsen. Inget av den gamla skärmen är borta: rutan *Halkvakt tror*, raden om det tomma, *När åker du?* och länkarna står kvar.
+- **Sträckorna.** Resan bryts vid de större orter som ligger inom 5 km från vägen, och grannsträckor med samma läge slås ihop,
+  så att en brytpunkt hamnar vid en ort och bara där läget byter. Läget är rapportens eget: halt med minst en halksträcka,
+  frysrisk med minst en station eller bro som uppfyller röstens regel, annars lugnt. En ort närmare starten eller målet än 15 km
+  är ingen brytpunkt, och två brytpunkter ligger minst 20 km isär. Regeln bor i motorpaketet (`Resstrackor`), med prov.
+- **Klocktiden** vid en sträcka är avresan plus sträckans andel av Apples restid. Den säger när föraren är där, inte hur vägen
+  är då.
+- **Fliken *När du kör* byggs inte.** Ritningen visar läget vid den tid föraren passerar. Det kräver en prognos per sträcka, och
+  den finns inte: kandidaten beskriver nu, och prognosens dom faller i mars. Skärmen visar läget nu, och säger det. Frågan står i
+  bedömningens §4.2 för Bengt.
+- **Talen.** Ritningen räknade *stationer nära noll*. Skärmen räknar *platser med frysrisk*, alltså bara dem som uppfyller regeln:
+  samma fälla som frysrisken på startsidan samma dag (#922).
+- **Konturen och orterna** är Natural Earth 1:10m, som är fri att använda (`data/sverige/sverige.json`, 34 orter). Kommunkartan
+  används inte: dess licens är inte bekräftad (#918). Orterna är få norr om Gävle och i inlandet, och där blir sträckorna långa.
+- **Gult på vägen.** Halkan ritas redan gul på kartan *Nära dig* (#873), så detta vidgar ett undantag som finns.
+- **Apple.** Skärmen visar inte längre Apples karta, så telefonen hämtar inga kartbilder för en planerad resa. Vägen är
+  fortfarande Apples, och raden *Vägen kommer från Apple* står under rapporten. Om Apples villkor kräver mer än så är inte
+  prövat. integritet.html säger fortfarande att kartorna i Planera en resa är Apples: det gäller appen i App Store och ändras när
+  bygget släpps.
+
+Bygget är 0.4.1 (68).
+
+**Alternativ.** En fast lista av orter som alltid bryter resan: sträckor som blandar lugnt och halt. Brytpunkter exakt där läget
+byter, utan orter: sträckor som heter *efter 137 km*.
+
+**Stomdokument:** APP — skärmen Planerad resa; FAV — sträckindelningen ur resans rapport
+
+## #931 (20/11 2026) Planerad resa: allt börjar stängt, och Övrigt på vägen öppnas rad för rad (kort #659)
+
+**Beslut** (Axel 20/11, efter en inspelning av 0.4.1 (68) på resan Malmö till Östermalm: *"It looks good! I think the open up /
+close should be for övrigt på vägen också. Ska det inte starta som stängt?"*).
+- **Sträckorna börjar stängda.** I (68) öppnades den första sträckan som inte var lugn av sig själv.
+- **Övrigt på vägen** visar bara radens rubrik, och ett tryck öppnar texten, som för sträckorna. Listan blev annars flera skärmar
+  lång på en lång resa.
+- **Ortnamnen på konturen.** Malmö och Helsingborg stod över varandra i inspelningen. Namnen skrivs nu i turordning (målet, starten,
+  resten), och ett namn som skulle hamna över ett annat skrivs inte.
+
+Sett i samma inspelning och inte ändrat: hela vägen från Helsingborg till Östermalm blev en enda hal sträcka, eftersom varje
+delsträcka mellan två orter hade minst en halksträcka; och det som står under en sträcka står också under *Övrigt på vägen*.
+
+Bygget är 0.4.1 (69).
+
+**Alternativ.** Hela rutan Övrigt på vägen bakom en enda rad: föraren ser då inte vad som finns förrän den öppnas.
+
+**Stomdokument:** APP — skärmen Planerad resa
+
+## #932 (20/11 2026) Planerad resa: Övrigt på vägen räknar bara, när sträckorna visas (kort #659)
+
+**Beslut** (Axel 20/11, till förslaget efter inspelningen: *"Jag gillar dina förslag också"*). När resans sträckor visas står
+varje vägarbete, kamera och hinder redan under sin sträcka, och i 0.4.1 (68) och (69) stod de en gång till under *Övrigt på
+vägen*. Rutan visar nu antalet av varje slag och SMHI:s varningar, som gäller hela resan. En lugn resa har inga sträckor, och där
+står raderna kvar som förut. Restidssträckorna räknas inte: de är mätpunkter och inga händelser.
+
+Det andra förslaget, att en lång sträcka inte ska heta hal för att den har halka på några ställen, är inte byggt. Rapportens
+rader bär var halkan börjar men inte hur lång den är, så en andel går inte att räkna utan att ändra rapporten. Valet står i
+bedömningens §4.2.
+
+Bygget är 0.4.1 (70), inte uppladdat när beslutet skrivs.
+
+**Alternativ.** Ta bort raderna ur sträckorna i stället: då säger sträckan inte vad som finns på den.
+
+**Stomdokument:** APP — skärmen Planerad resa
+
+## #933 (20/11 2026) Planerad resa: Förslag A, och vägen står på Apples karta igen (kort #659)
+
+**Beslut** (Axel 20/11, sexton punkter: *"Bygg Förslag A för resultatskärmen i Planera resa och skicka till TestFlight"*; om
+kartan: *"Okej vi får väl köra med a då"*, läst som den första av tre vägar).
+
+*Sträckorna.* Resan bryts vid varje större ort längs vägen, och sträckorna slås inte längre ihop: i (68) till (70) blev Malmö
+till Östermalm en enda hal sträcka på 55 mil. En sträcka heter *Halt på 4 ställen*, etiketten är antalet i gult (*4 STÄLLEN*),
+och underraden säger vilken sorts halka det är. Ett ställe är en halksträcka i Trafikverkets väglag. Trafikverkets ord skrivs
+som vanlig svenska (*fläckvis Is, Våt* blir *fläckvis is, vått*; *moddig Vägbana* blir *snömodd*); vått och torrt är ingen halka
+i sig och står bara när sträckan öppnas. En lugn sträcka säger *Inget halt rapporterat.* Stapeln är grå som vägen. Omdömet
+överst är en mening (*Halt på 11 ställen, först efter Helsingborg.*); de tre talen och raden om filernas tider är borta.
+
+*Kartan.* Axel bad om en egen ritad karta i stället för Apples, och om att Apples villkor skulle läsas innan bygget gick ut.
+Apples utvecklaravtal, bilaga 6 punkt 2.4, säger att deras kartdata, när den visas på en karta, bara får visas på en
+Apple-karta, och definitionen av kartdata räknar upp koordinater. Vägen Apple räknar ut är koordinater. Den får alltså inte
+ritas på vår egen kontur, och en rad om att vägen kommer från Apple ändrar inte det. Bygge (68) och (69) gjorde just det i
+TestFlight; ingen av dem har gått till App Store. Axel fick tre vägar: Apples karta under märkena, egen kontur utan väg, eller
+en väg från en annan källa. Han valde den första. Kartan är Apples i gråskala, som på startsidan, med vägen grå, en gul prick
+per halksträcka och en gul ring per plats med frysrisk, där de ligger längs vägen. Konturen ur Natural Earth ligger kvar i
+filen men ritas inte. Läsningen är Claudes och ingen jurists.
+
+*Övrigt på vägen* har en rad per sort när sträckorna visas: olyckor, vägarbeten, fartkameror, hinder och trafik. Axel räknade
+upp fyra; olyckorna fick en egen rad, för en olycka ska inte stå som ett hinder.
+
+*Startsidan* behåller Apples karta och får samma märken: en gul prick per halksträcka, mitt på sträckan, en gul ring för
+frysrisk och en vit prick för föraren, med samma teckenförklaring. Fartkamerorna står inte längre på kartan. Olyckor och vilt
+har kvar sina ikoner: de är inga kameror eller vägarbeten, och en olycka nära föraren ska synas.
+
+*Flikraden.* Skärmens innehåll slutar ovanför flikraden; i inspelningen 20/11 syntes texten under och bakom den.
+
+Bygget är 0.4.1 (71). Bara iPhone; Android har varken Planera resa eller kartan på startsidan.
+
+**Alternativ.** Egen kontur med bara märkena: följer avtalet, men utan väg säger kartan inte var resan går. En annan vägtjänst:
+då går resans mål till den tjänsten, vilket är ett nytt löfte och ett större bygge. Rapportens rader med halkans längd, så
+att en sträcka heter hal efter andel (väg b i #932): kräver en gräns och en ändring i rapporten på tre språk.
+
+**Stomdokument:** APP — skärmen Planerad resa och kartan på startsidan
+
+## #934 (21/11 2026) Planerad resa: en sträcka som bara är våt säger det (kort #659)
+
+**Beslut** (Axel 21/11, efter inspelningen av 0.4.1 (71): *"Ja gör det"*). Fyra av sju sträckor Malmö till Östermalm hade
+underraden *Halt väglag rapporterat.* i stället för sorten av halka. Skälet står i datat: i live.json 21/11 00.45 var 111 av
+367 sträckor i Trafikverkets väglag besvärliga (kod 2, sex med kod 3) med bara orden *Våt*, *fläckvis Våt* eller *Torrt*.
+Motorn räknar dem som halt, för regeln är kod 2 eller högre eller ett halkord. Underraden säger nu *Vått. Besvärligt väglag
+enligt Trafikverket.* när sträckans rader inte bär något annat ord; finns ett vinterord står det ordet som förut.
+
+Rubriken *Halt på 2 ställen* och den gula pricken står kvar för en sådan sträcka. Om en våt väg med kod 2 ska heta halt, på
+skärmen och i rösten, är en fråga om motorns regel och står i bedömningens §4.2 för Bengt.
+
+Bygget är 0.4.1 (72).
+
+**Alternativ.** Räkna inte de våta sträckorna som halka på den här skärmen: då säger skärmen och rösten olika saker om samma väg.
+
+**Stomdokument:** APP — skärmen Planerad resa
+
+## #935 (21/11 2026) Livekartan ritar storstädernas varningar som bitar längs vägen eller gatan, och pricken blir reserven
+
+**Beslutet.** Bengt 21/11: *"Bygg linjer"*. Storstädernas varnande punkter (B och C, DECISIONS #804) ritas i `data/kandidat.geojson`
+som bitar längs den väg eller gata de ligger på, i stället för prickar (#928). En punkt utan linje ritas som prick som förut.
+
+**Det som är byggt.**
+- **Elementet per punkt.** Kuvösens driftlista bär `element_id` (halkvakt-kuvos F79): NVDB:s element för B, och för C `rutt:` med
+  elementet eller `gata:` med gatunamnet. Bara id:t, inga särdrag. `stadspunkt` får kolumnen (sql/135), och laddaren
+  (`ingest/stadspunkter-db.ts`) skriver den; en lista utan fältet ger null.
+- **Linjerna.** Tabellen `stadsgata` (sql/135): en MultiLineString per element, med RLS, rättigheter bara för service_role.
+  `scripts/stadsgator-hamta.ts` hämtar linjerna ur Trafikverkets öppna API (NVDB, CC0) med driftens nyckel, med knappen
+  `stadsgator.yml`: prov (räknar, utan databas) eller skriv.
+  - Rekognoseringen (körning 44839886451): filter på `Element_Id` fungerar, ett åt gången och flera i samma förfrågan.
+  - Element och rutter hämtas därför med IN på FunktionellVägklass, 50 per förfrågan.
+  - Gatorna hämtas med Gatunamn: namnet och en cirkel kring gatans punkter.
+  - En punkt och en radie hade träffat flera element i staden.
+- **Provet** (körning 44841688891): nästan alla element hämtade, utan fallen förfrågan, och punkterna ligger på sina linjer. Talen ur
+  punkterna (täckning, avstånd och grannavstånd) står i halkvakt-kuvos F79, inte här (CLAUDE.md: punkterna bor i kuvösen; Bengt 21/11).
+- **Kartkärnan.** `STAD_BITAR_SQL` i `publish/map-core.ts` kopplar varje varnande punkt till sin stadspunkt (samma grupp, närmaste
+  inom 5 m) och därmed till sin linje. Biten är elementets linje inom `STAD_HALV_M` från punkten: B 600 m och C 650 m, i SWEREF 99 TM.
+  Punkterna på samma element skärs ut ur föreningen av sina cirklar, så att överlappande bitar blir en.
+  - Talen är halva grannavståndet längs nätet i provet, till närmaste 50 m. Läsningen står i halkvakt-kuvos F79.
+  - Features får `stad: true`, och `meta.kandidat` räknar `stad_bitar` och `stad_prickar`. `km` räknar stadens bitar också.
+  - Faller frågan, eller saknas linjerna, ritas varje stadspunkt som prick, som före bygget.
+  - `supabase/functions/publicera/index.ts` är buntad om.
+- **Proven.** `test/map-core.test.ts` och integrationsprovet #935 mot PostGIS. Motproven redovisas i PR:en.
+- **I halkvakt-karta:** ett tryck på en stadens linje ger rutan *Prognos · stadens gata*, som pricken. Startsidan ritar linjerna redan.
+
+**Avvikelser från beställningen.**
+- **Bitarna är cirklar, inte intervall.** Beställningen var intervall längs linjen, som vägens bitar (`KANDIDAT_BITAR_SQL`). C:s gator
+  förgrenar sig i körbanor, gafflar och rondeller. I läsningen av provets linjer tog intervallet längs den närmaste linjen därför bara
+  en del av gatan kring punkten, och för många gator under hälften. För B:s element och C:s rutter tog intervallet lika mycket som
+  cirkeln. Talen och läsningen ligger i kuvösen (F79, `fysik/ny_kandidat/stadsgator_analys.py`).
+- **C är inte tätare än B.** Avståndet mellan punkterna på samma väg eller gata är ungefär detsamma. De flesta av C:s gator har bara en
+  punkt.
+- **C:s `element_id` är inte alltid ett NVDB-element.** Ungefär hälften av C:s punkter bär gatunamnet. Gatans linje är alla element som
+  bär namnet kring punkterna.
+
+**Inte ändrat.** Vad appen säger, regeln och brytarna. Kartan visar bara det appen redan har i lägesfilen.
+
+**Kvar, i ordning:**
+1. Kuvösens PR slås ihop.
+2. sql/135 migreras med DB-knappen.
+3. Halkvakts PR slås ihop.
+4. `stadsgator.yml` körs i läget skriv.
+5. Laddaren skriver `element_id`, nästa gång ny-kandidat-fysik kör.
+6. publicera deployas.
+7. Kartrepots PR slås ihop.
+8. Linjerna ses på kartan.
+
+**Alternativ.**
+- Intervallet längs linjen, som beställt: tappar en stor del av gatorna, se ovan.
+- Ett intervall längs nätet genom förgreningarna: kräver en vägsökning per punkt, som databasen inte har.
+- Prickarna kvar.
+
+**Stomdokument:** SYS — livekartan ritar storstädernas bitar längs stadens gator; KAR — stadsgata och hämtaren
+
+## #936 (21/11 2026) Olycksfacit på admin.halkvakt.se: ett eget menyval, Olyckor
+
+**Beställning** (Bengt 21/11: *"Ok bygg en prototyp av detta för placering i admin"*, på fem skisser samma morgon). Olycksfacit syns
+i dag bara i de dagliga och veckovisa ärendena med etiketten `olycka`. Prototypen ger statistiksidan på admin.halkvakt.se en flik
+*Olycksfacit* med skissernas förslag 1, 2, 4 och 5: säsongen sedan 6/11 (halkkopplade olyckor, rätt varning i antal och andel,
+missar), nämnaren per klass, missarna de senaste 30 dygnen med förbättringsområde, åtgärd och länk till dagens ärende, missarna per
+område, bedömningarna vecka för vecka och lagren tillsammans (§9.5 punkt 8). Kartan (förslag 3) väntar.
+
+**Platsen** (Bengt 21/11, av tre upplägg: *"välj alternativ a men kalla den olyckor"*). Prototypen låg först som en sjätte flik i
+Statistik. Den blir ett eget menyval, *Olyckor*, med underflikar (Olyckorna nu; säsongen kan bli en till), så att Statistik förblir
+sajten och appen och behörigheten ges för sig. `sql/136` ger menyvalet en gång till de konton som redan ser statistiken.
+
+**Hur.** Funktionen `admin` får delen `olyckor` (menyvalet olyckor). Den läser säsongens olyckor med samma fråga som ärendena,
+som flyttas ut till `supabase/functions/olycksfacit/hamta.ts`, och räknar dem i `olycksfacit/vyn.ts` med ärendenas egna regler
+(`bedomning`, `omrade`, `forifylld`, nämnaren och lagerraderna exporteras ur `arende.ts`). Inget nytt mått och ingen ny tabell; den enda
+migrationen är menyvalet i sql/136. Svaret bär bara det ärendena får bära, utan läget som koordinater och utan kandidatens tal. Säljregeln (§9.6) följs på
+sidan: andelen står alltid bredvid antalet. Sidan `olyckor.html` i Axelstar/halkvakt-admin visar exempeldata, tydligt märkta, när delen inte svarar.
+
+**Kvar:** deploy av `admin` (nu i deploy-knappens lista) och `olycksfacit` på Bengts ord 21/11 (*"slå ihop 1719 och driftsätt"*), migrationen sql/136 och sidan
+läst live.
+
+**Alternativ.** En ny SQL-funktion i `besok_stat`, som flikarna Appen och Annonser: bedömningen och områdena finns bara i TypeScript,
+så de hade fått skrivas en gång till i SQL och glida isär. En sjätte flik i Statistik (prototypen): hamnar utanför skärmen i en telefon, och periodknapparna gäller inte den. Statistik med
+två nivåer, Användning och Facit: tre rader flikar i en telefon.
+
+**Stomdokument:** SYS edge-funktionerna — admin och delen olyckor, MAT §9 olycksfacit — visas på adminsidan
+
+## #937 (20/11 2026) Halkvakt lives dagsläge väntar 30 minuter som utkast som kan ändras eller slängas i admin.halkvakt.se
+
+**Beslut.** Bengts ja 20/11, framfört av Malin i sessionen. Malin 20/11, på sidan Sociala medier i admin.halkvakt.se (DECISIONS #913): de kommande inläggen ska gå att förhandsvisa
+och redigera innan de går ut, och SMHI-varningarna ska gå ut direkt som idag.
+1. **Dagsläget ritas 30 minuter före passet.** Nya flödet `halkvakt-utkast.yml` kör `posta.mjs bild` på pulsjobben
+   puls-live-utkast-morgon, -lunch och -kvall (04:20, 10:20 och 15:20 UTC) och lägger inlägget i tabellen `social_utkast` (sql/134).
+   `halkvakt-live.yml` postar det som förut på minut 50, men bara postningen. Urvalet, spärrarna och texterna ändras inte.
+2. **Admin kan ändra texten eller slänga utkastet** fram till passet (Sociala medier → Inlägg, menyvalet social, edge-funktionen
+   admin). Facebook- och Instagram-texten ändras var för sig; X-texten räknas ur Instagram-texten som förut. Bilden ändras inte.
+   `posta.mjs skicka` läser raden: slängt ⇒ inget postas och inget kvitto skrivs; ändrad text ⇒ den postas.
+3. **Larmen väntar inte.** SMHI-varning och höstens första postas när det händer (#627) och syns bland de publicerade inläggen.
+4. **Går databasen inte att nå** postas inlägget som det ritades, som före förslaget: ett utkast som ingen rört ska inte tappas.
+
+**Alternativ.** Inget postas utan godkännande (larmen och passen kunde utebli när ingen är vid datorn). Att redigera efter postningen
+(Instagram och X låter inte API:et ändra ett publicerat inlägg). Larmen också i kön (ett larm är bara värt något när det är färskt).
+
+**Kvar före drift.** sql/134 med DB-knappen (migrera); edge-funktionen admin, som flyttar hit till `supabase/functions/admin/`
+ur Axelstar/halkvakt-admin (källan som deployades 20/11 plus delen `social`) och deployas med deploy-knappen (`admin` i listan);
+och pulsklockan körd skarpt så att de tre nya jobben ligger i pg_cron, och först därefter vakthunden deployad (PULS_GOLV 37).
+
+**Stomdokument:** SYS — Halkvakt live och pulsklockan, BED §4.2
+
+*Numret* (21/11): beslutet skrevs som #918 och tabellen som sql/131 på grenen, men båda numren togs på main medan PR #1719 väntade
+(#918 platsdelningen, sql/131 `push_utskick`). Vid sammanslagningen på Bengts ord 21/11 (*"slå ihop 1719 och driftsätt"*) blev det
+#937 och sql/134. Innehållet är oförändrat.
+
+## #938 (21/11 2026) Olyckor i admin: rutan Därför är de oklara
+
+**Beslut** (Bengt 21/11: *"ja"*, på frågan om rutan). Bengt var osäker på den stora andelen OKLAR: 420 av 854 klassade olyckor sedan
+6/11, läst med DB-knappen samma morgon. Sidan Olyckor (DECISIONS #936) får en ruta som delar de oklara på den regel i klassningen
+(sql/110, TROSKLAR-OLYCKSFACIT §4) som inte räckte, i klassningens ordning, med hur ofta Halkvakt varnade:
+ingen station inom 15 km; ytan mellan 0 och +3 °C; kall yta men en olycksart som inte är ett eller flera fordon; kall yta men ingen
+fukt eller rimfrost vid stationen. Raderna summerar till de oklara. Skälet räknas i `olycksfacit/vyn.ts` ur kolumnerna `yta_min`,
+`fukt_efter`, `rimfrost_efter` och `art`, som `hamta.ts` nu läser. Klassningen och ärendena ändras inte.
+
+**Alternativ.** En ny kolumn med skälet i `olycksfacit`: en migration och en ändring i klassningen för något som går att räkna ur de
+kolumner som redan finns.
+
+**Stomdokument:** inga — en ruta på adminsidan, räknad ur klassningens egna kolumner; klassningen, måtten och ärendena är oförändrade
+
+## #939 (21/11 2026) De oklara olyckorna: 5–12/11 räknas om, sju grupper på sidan, väglaget och radarn läses
+
+**Beslut** (Bengt 21/11: *"gör c"*, alla fyra förslagen för de oklara). Bengt ser de oklara (425 av drygt 850 klassade sedan 6/11)
+som en stor del av mörkertalet.
+1. **Omräkningen.** Olyckorna som kontrollerades före sql/110 (5–12/11) saknar olycksart och klassades med den gamla regeln för TROLIG.
+   `sql/137` ger dem arten och klassen enligt tröskeldokumentet §4 och §11.2, på de mått som sparades vid kontrollen. Väderraderna från
+   5–7/11 är redan raderade, så måtten räknas inte om och står kvar med det gamla fönstret (två timmar före till två timmar efter).
+   Läst före körningen med DB-knappen: 17 egna olyckor går från OKLAR till TROLIG, varav 6 tysta, och inga andra klasser ändras.
+2. **Sju grupper på sidan Olyckor.** Rutan *Därför är de oklara* (DECISIONS #938) delar ytan 0 till +3 °C vid +1 °C och efter fukt
+   eller rimfrost vid stationen: ingen station; 0 till +1 °C med fukt; 0 till +1 °C torrt; +1 till +3 °C med fukt; +1 till +3 °C
+   torrt; kall yta men olycksarten säger inte hur; kall yta men torrt. Klassningen ändras inte av grupperna.
+3. **Läsningen.** Väglaget efteråt (`halka_efter`, §3, bokförs men klassar inte) och regn på radarn (lagret radar) läses över
+   säsongen: hur många oklara de skulle flytta, och hur många av dem Halkvakt varnade vid.
+4. **Förslaget.** En ändring av tröskeldokumentet §4 skrivs som förslag och gäller först med Bengts och Axels signatur.
+
+**Alternativ.** En ny efterkontroll av 5–12/11 med dagens fönster: väderraderna finns inte längre, och olyckorna skulle bli *ingen
+station*. Att låta de gamla raderna stå: då jämförs två regler i samma säsong.
+
+**Stomdokument:** MAT §3 (olycksfacits klassning räknas om för 5–12/11)
+
+## #940 (21/11 2026) Fuktskuggan för A2 och basfrekvensen per olycka: väntat antal halkolyckor på sidan Olyckor
+
+**Beslut** (Bengt 21/11: *"jag vill att du sätter upp skuggkörningen och jag utgår från att den kan göra backtester på det material
+vi redan har samlat. Dessutom vill jag att du fortsätter med prototypen"*). En skugga, aldrig en röst: inget i motorn, appen,
+live.json eller någon regel ändras.
+1. **Räkningen per dygn** (`sql/138`, `fuktskugga_rakna(dag)`). Varje svenskt dygn ger stationstimmarna per del av dygnet (dag 07–18
+   svensk tid, natt) och väderhink, och varje klassad olycka (utan dubbletter och vilt) får hinken vid närmaste station inom 15 km i
+   timmen den började. Hinken är ytan i fyra band (över +3, +1 till +3, 0 till +1, kall) och fukt eller torrt. Fukt är nederbörd
+   eller yta under daggpunkten vid stationen, eller nederbörd vid en granne inom 15 km i samma timme. Samma rader bär skuggan av
+   förslag 2: timmarna och olyckorna där A2 i dag (yta högst +1 °C och nederbörd, inom 5 km) och förslag 2 (yta högst +1 °C och
+   nederbörd eller yta under daggpunkten, inom 15 km) hade en station. pg_cron räknar i dag och i går varje timme.
+2. **Hela säsongen ur arkivet** (`fuktskuggan.yml`). Väderdatan finns för hela säsongen: databasen har allt från 7/11 och hinken
+   dygnen 24/8–12/11 (dbknapp 44893297753). #939 punkt 1 sa att väderraderna från 5–7/11 var raderade; de är raderade ur databasen
+   men finns i hinken. Flödet bygger grindarnas tillfälliga databas (kort #323), räknar varje dygn från 6/11 där, skriver bara aggregat
+   i sammanfattningen och kopierar dygnen till driften varje natt. Räkningen prövas där i full skala innan driften räknar något
+   (läxan 3/11, DECISIONS #783).
+3. **Väntat antal halkolyckor** på sidan Olyckor (olycksfacit/vyn.ts `basfrekvens`). Olyckorna per stationstimme i varje hink mot
+   samma del av dygnet när ytan är över +3 °C ger andelen som vädret orsakade (1 − referensen/takten, aldrig under 0). Summan över
+   olyckorna är det väntade antalet, per vecka bredvid de klassade TYDLIG och TROLIG. Klassningen ändras inte.
+
+**Alternativ.** Sannolikheten bara för de oklara: då går måttet inte att jämföra över underlaget (Bengt fick valet 21/11). En skugga i
+motorn: den kräver vektorer och ett beslut av Bengt och Axel; utvärderingen av förslag 2 och ett beslutsutkast görs i en egen tråd.
+Trafikmängden i nämnaren: den finns inte per station och timme.
+
+**Stomdokument:** MAT §3 (olycksfacit: basfrekvensen och fuktskuggan)
+
+## #941 (21/11 2026) Android: Google Cloud och Firebase uppsatta, och kartnyckeln ligger i appen (kort #659, #674)
+
+**Beslut** (Axel 21/11: *"Jag ser gärna att vi håller apparna i sync"*; han satte upp kontona samma förmiddag, steg för steg).
+Android får allt iPhone har: resultatskärmen enligt Förslag A, kartan på startsidan, Planera resa och platsdelningen med notiser.
+
+*Google Cloud.* Projektet heter `halkvakt` och ägs av samma Google-konto som Play Console. Det går på Googles gratisperiod
+till 20/2 2027: under den kan inget dras från kortet. Tre tjänster är påslagna och inga andra: Maps SDK for Android, Places
+API (New) och Routes API (Axels val 14/11, DECISIONS #870).
+
+*Kartnyckeln ligger i appen, och det är ett avsteg från regeln om hemligheter.* En nyckel till Maps SDK måste följa med
+appen: det finns ingen väg runt det på Android. Den är därför låst i Google Cloud till paketet `se.halkvakt.app` och fyra
+signeringsnycklar (Plays nuvarande och förra signeringsnyckel, den postkvantkryptografiska och uppladdningsnyckeln) och till
+de tre tjänsterna. I repot finns den bara som hemligheten `GOOGLE_MAPS_KEY`, som bygget läser. Regeln i CLAUDE.md (inga
+hemligheter i appen) ändras i samma commit som nyckeln byggs in.
+
+*Firebase* är påslaget i samma projekt, utan Google Analytics: Halkvakt mäter inte förarna genom Google. Appens
+inställningsfil ligger som hemligheten `GOOGLE_SERVICES_JSON` och inte i repot. Serverns nyckel för att skicka notiser
+ligger som `FCM_SERVICE_ACCOUNT` hos Supabase och hos Axel, som Apples (DECISIONS #924). Nya Google-konton förbjuder att
+sådana nycklar skapas; spärren (`iam.disableServiceAccountKeyCreation`) är hävd för projektet `halkvakt` och bara där.
+
+*Googles villkor för Europa* (lästa 21/11 i Googles egna sammanfattningar, avtalstexten läses före bygget): av det Places
+ger får bara koordinater och plats-id användas tillsammans med en karta, och av det Routes ger får vägbeskrivningen och
+stegen inte användas med en karta. Sökskärmen har ingen karta, och appen ritar bara vägens linje.
+
+**Kvar:** bygget (Claude); kostnadstaket innan kontot uppgraderas, senast när gratisperioden går ut (frist); Plays
+datablankett när bygget är klart; telefonprovet.
+
+**Alternativ.** Vänta med Firebase till efter släppet: då går apparna isär, och Axel ville ha dem i takt.
+
+**Stomdokument:** APP — Android: kartan och Planera resa och platsdelningen
+
+## #942 (21/11 2026) Olycksfacit: klassen TROLIG, väglaget (förslaget för de oklara signerat)
+
+**Beslut** (Bengt 21/11: *"Vi signerar 1770 också"*; signaturen kom från Bengt för både Bengt och Axel). Förslaget
+`docs/FORSLAG-OLYCKSFACIT-OKLARA-2026-11-21.md` (DECISIONS #939 punkt 4) gäller, och TROSKLAR-OLYCKSFACIT får regel 3b i §4 och §13:
+1. En olycka som annars blir OKLAR blir *TROLIG, väglaget* när Trafikverket satte halka på A1:s sträcka inom sex timmar efter starten
+   (`halka_efter`) och ytan är högst +1 °C eller okänd. Den står som `klass` TROLIG med ett skäl som börjar med *väglaget efteråt*, så att
+   den räknas som halkkopplad överallt där TROLIG räknas; en tyst olycka i klassen är en miss, och en kollision får ingen åtgärd (D2).
+2. Rätt varning i klassen redovisas för sig med lagret som varnade, och får inte anföras utåt (§9.6), eftersom facit och A1 läser samma källa.
+3. Radarn klassar inte. Ytan +1 till +3 °C och torrt prövas först efter en hel vinter.
+4. Säsongens OKLAR sedan 6/11 räknas om på sparade mått, som `sql/137`.
+
+**Alternativ.** En egen `klass`: varje ställe som räknar TYDLIG och TROLIG hade behövt ändras, också säsongsfacit och storstädernas
+avsnitt. Att låta väglaget efteråt klassa utan ytgräns: då blir varma olyckor med en senare halkvarning halkkopplade.
+
+**Stomdokument:** MAT §3 (olycksfacits klassning får regel 3b)
+
+## #943 (21/11 2026) Planera resa i Android-appen: Googles sökning, väg och karta, och målet får kommunens namn (Axel: *"Ja vi kör"*)
+
+**Beslut.** Android-appen får Planera resa som iPhone (kort #659, Förslag A, DECISIONS #933), från 0.4.1 (72). Knappen *Planera
+resa* står under *Starta vakten* på Redo. Sökningen och vägen kommer från Google (Places API (New) och Routes API, `Vagtjanst.kt`),
+och kartan på skärmen *Till {målet}* är Googles (Maps SDK, mörkt läge, stilla): vägen i grått, en gul prick per halksträcka och
+en gul ring per plats med frysrisk. Rapporten längs vägen räknas i telefonen, som för en sparad resa.
+
+*Målets namn* är kommunen målet ligger i, ur Halkvakts egen tabell (`Kommunkarta.kt`, `data/kommuner/kommuner.json`), inte Googles
+namn på platsen (väg a, Axels val 21/11). Googles villkor för Europa säger att av det adressökningen ger får bara koordinater
+och plats-id stå på eller bredvid en karta. Utanför varje kommun i tabellen heter målet *målet*. Under förslagen på
+sökskärmen, som inte har någon karta, står *Google Maps*.
+
+*Det appen skickar.* Söktexten går till Google medan föraren skriver, utan position. När föraren väljer ett förslag går
+förarens position och platsens id till Google, som räknar ut vägen. Kartan hämtar kartbilder från Google för området längs
+vägen. Inget av det går till Halkvakt, och inget sker innan föraren söker. Det står bredvid sökningen och kartan, i
+integritet.html, i `docs/PLAY-DATASAFETY.md` och i produktboken, och raden om produktens löfte i CLAUDE.md är ändrad i samma
+commit. Nyckeln byggs in ur hemligheten `GOOGLE_MAPS_KEY` (DECISIONS #941); ett bygge utan hemligheten får varken förslag,
+väg eller karta.
+
+*Inte med än:* påminnelsen före avresan, den planerade resan med avresetid på startsidan, kartan Nära dig på startsidan och
+platsdelningen. De byggs i egna steg. Skärmen har heller ingen dra-för-att-uppdatera; *KOLLA IGEN* gör samma sak, som i
+rapporten för en sparad resa.
+
+**Bevis hittills:** android.yml grön på grenen (motorns och appens prov, felsökningsbygget och det signerade butiksbygget).
+Ingen har sett skärmarna på en telefon, och Googles tjänster har inte anropats med den riktiga nyckeln: felsökningsbygget
+signeras med en annan nyckel, som Google nekar. Det första riktiga provet är ett bygge ur Play på Axels telefon.
+
+**Alternativ.** Googles namn på platsen i rubriken och ingen karta (väg b): då tappar Android kartan som iPhone har. En egen
+karta ritad i appen: Googles väg får bara ritas på Googles karta eller utan karta, och konturen av Sverige prövades och
+valdes bort på iPhone (DECISIONS #933).
+
+**Stomdokument:** APP — Android: Planera resa med Googles sökning och väg och karta
+
+## #944 (21/11 2026) Inläggen och reelsen: appen för båda telefonerna, och filmen börjar inte svart (kort #281)
+
+**Beslut** (Axel 21/11: *"we need to somehow get users to understand that they can download and get real time updates in the app
+(android and iOS)"* och *"the reels needs to start later so they dont just start with a black image"*; annonserna rörs inte).
+1. **Texten** i Halkvakt live och reels: raden om appen lyder *I appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis
+   för iPhone och Android.* Facebook får en länk till App Store och en till Google Play; Instagram pekar som förut på profilen.
+   Förut stod *Gratis för iPhone* med bara App Store-länken, fast Android är ute sedan 13/11.
+2. **Bilderna:** svepinläggets omslag och varje enbildsinlägg (också larmen) får raden *Varningen direkt i appen · iPhone och
+   Android* ovanför foten, i textfärgen och aldrig i gult. Svepets sista bild säger *Gratis för iPhone och Android* och bär båda
+   butikernas märken.
+3. **Reelsens slutbild** bär *App Store* och *Google Play* och raden *Varningen direkt i appen*.
+4. **Filmen spelas in från 0,6 s** (`START` i reels.mjs), och ljudet klipps lika. Varje film tonar in från svart, så den första
+   bilden, som Instagram och Facebook visar som omslag, var tom. Vid 0,6 s står rubriken fullt synlig i alla elva filmerna
+   (sett i en bild per film). Filmen blir 0,6 s kortare.
+5. Orden säger *direkt*, inte *realtid*: appen läser samma snapshot som sajten och varnar när bilen närmar sig.
+
+Löftesraden i svepets sista bild och i reelsens slutbild (*Din position skickas aldrig till Halkvakt*) är inte ändrad här. Den
+byts med de andra orden när platsdelningen släpps (DECISIONS #917).
+
+**Alternativ.** Att sätta reelens omslag med Instagrams `thumb_offset` och låta filmen börja svart: då börjar den ändå svart
+för den som ser den spelas, och Facebook har ingen motsvarande inställning i samma anrop. Att skriva *i realtid*: det säger mer
+än datan bär.
+
+**Stomdokument:** inga — inläggens och reelsens ordalydelse står inte i stomdokumenten
+
+## #945 (21/11 2026) Fuktskuggan i motorn: förslag 2 spelas upp längs skuggans rutter, mot dagens A2
+
+**Beslut** (Bengt 21/11: *"jag vill att du sätter upp skuggkörningen och jag utgår från att den kan göra backtester på det material
+vi redan har samlat"*). Förslag 2 ur analysen 21/11 (A2 läser stationer inom 15 km, och fukt är nederbörd eller ytan under
+daggpunkten, ytgränsen +1 °C som i dag) skuggas på två sätt, som delar arbetet: `sql/138` räknar stationstimmarna och olyckorna
+(DECISIONS #940), och `scripts/fuktskuggan-takt.ts` räknar det föraren skulle höra.
+1. **Uppspelningen.** Varje halvtimme, eller som stickprov var N:e minut (`--steg`), i fönstret körs skuggans tjugo huvudrutter (ROUTES, längs vägnätet, 80 km/h, som skuggmotorn)
+   genom motorn fyra gånger: dagens A2 (BAS), samma plats med daggpunkten (DAGG), räckvidden ensam (RACKVIDD) och förslag 2 (FORSLAG2);
+   i de två sista flyttas varje station inom 15 km från rutten till närmaste punkt på rutten. A1:s sträckor är med i alla fyra, så att takten är bilens. Vakterna är
+   driftens, importerade. Broarna och efterhalkan (S3) är inte med: förslaget rör dem inte.
+2. **Utskriften.** Aggregat per variant, dygn och rutt: körningar, A2-yttranden, andelen körningar med A2, nya A2 (en station
+   basen inte talade om i samma körning), följder inom 60 s och tätaste följd (DECISIONS #200). Ingen station och ingen tid
+   finare än dygnet; repot är publikt.
+3. **Flödet** `fuktskuggan-takt.yml` läser fönstret ur hinken och driften (kort #323) med knappen, upp till 70 dygn, och varje måndag
+   den gångna veckan. Backtestet från 6/11 kördes på grenen med ett stickprov varannan timme (44920836258).
+   `fuktskuggan-larmtid.yml` (`scripts/fuktskuggan-larmtid.sql`) läser larmtiden per stationstimme och sex varianter som kortar den
+   mot olycksfacit (44905288117). Underlaget till beslutet står i `docs/FORSLAG-FUKTREGELN-2026-11-21.md`.
+4. **Motorn, snapshoten och appen ändras inte.** Ändras A2 sker det med ett eget beslut av Bengt och Axel.
+
+**Alternativ.** En variant i skuggmotorn i driften (som väg C, sql/046): kräver daggpunkten i snapshoten eller en ny läsning i
+funktionen, en ny tabell och en deploy, och kan inte se bakåt. Uppspelningen ur arkivet ger samma svar på redan insamlat material
+och rör ingenting som kör. *15 km som räckvidd i motorn* kan också läsas som att motorn talar när föraren är inom 15 km från en
+station; flytten till närmaste punkt på rutten ger samma sak en gång per station och körning, och motorns disciplin står kvar.
+
+**Stomdokument:** MAT §2 fuktskuggan i motorn bredvid A2 och rimfrosten
+
+## #946 (21/11 2026) Olycksfacit: veckans ärende räknar missarna mot facit som inte bygger på stationen (§14)
+
+**Beslut** (Bengt 21/11: *"förregistrera rättelse och 676 veckosammanställning ska räkna..."*, på rekommendationen i
+`docs/FORSLAG-FUKTREGELN-2026-11-21.md` §7 punkt 5). TROSKLAR-OLYCKSFACIT får §14, förregistrerat före det första veckoärendet som bär
+raden (2026-V47) och före varje beslut om A2:s fuktregel:
+1. Veckans ärende (§9.5 punkt 9) delar veckans och säsongens missar på *facit som inte bygger på stationen* (halkordet, TYDLIG, eller
+   Trafikverkets väglag efteråt, `halka_efter`, också TROLIG, väglaget) och *bara på stationen* (övriga TROLIG).
+2. En ändring av ett lager som läser stationen (A2, K, småvägsrösten) prövas på den första raden. För A1 är bara halkordet oberoende.
+3. Ingen klass och ingen åtgärdsrad ändras. Byggt i `supabase/functions/olycksfacit/arende.ts` (`oberoendeFacit`) och `hamta.ts`
+   (läser `halka_efter`), med prov och motprov i `test/olycksfacit-arende.test.ts`.
+
+**Alternativ.** Att ta bort rimfrosten ur TROLIG: färre olyckor blir halka, en lättnad efter sett utfall (regel L), och den behövs inte
+för att skilja facit från regeln. Att göra TROLIG likt A2:s förslag: då bevisar en fångad miss bara att regeln och klassningen är lika.
+
+**Stomdokument:** MAT §3 olycksfacits veckoärende räknar missarna mot oberoende facit
+
+## #947 (21/11 2026) Ytan i modellen: ingen ändring i modellen (kort #675)
+
+**Beslut.** Kort #675 stängs med *ingen ändring i modellen*, som förregistreringen för rättelsen av kandidatens yta bestämde före
+läsningen (halkvakt-kuvos F82 §5, signerad av Bengt för sig och Axel: *"vi signerar"*). Läsningen av *Ytan i modellen* (halkvakt-kuvos
+F80 och F81) gav utfallet *annat*, och Bengt valde att förregistrera en rättelse (*"förregistrera rättelse"*). Rättelsen prövades på de
+sex vintrarna i `kuvos-ny-kandidat` (steget `rattelsen`, PR #1790, PR #1791; Bengt: *"Slå ihop dessa"*, *"ja"*). Ingen variant klarade
+villkoren (halkvakt-kuvos F83). Missarna förs till området *Täckningen* i olycksfacit.
+
+**Alternativ.** En variant som inte klarade villkoren prövas vidare: förregistreringen ger ingen sådan väg.
+
+**Inte ändrat.** Motorn, regeln, K:s värden och appen (regel L).
+
+**Stomdokument:** MAT §3 kortet om ytan i modellen stängt utan ändring i modellen
+
+## #948 (21/11 2026) Ytan i modellen: missarna står kvar under sitt område i olycksfacit (kort #675)
+
+**Beslut** (Bengt 21/11: *"flytta inte"*). Missarna där kandidaten sa *yta över 0* står kvar under området *Ytan i modellen*
+(TROSKLAR-OLYCKSFACIT §9.3). Det ersätter orden *missarna förs till området Täckningen* i DECISIONS #947, som kom ur förregistreringens
+§5 (halkvakt-kuvos F82) och inte stämmer med §9.3: *Täckningen* är missar där kandidaten saknade värde, och här hade den ett.
+
+**Alternativ.** Att flytta dem till *Täckningen*: då ser missarna ut att bero på otäckta vägar fast kandidaten räknade där.
+
+**Inte ändrat.** Olycksfacits kod och §9.3. Den signerade förregistreringen.
+
+**Stomdokument:** inga — ingen kod, regel eller text i stomdokumenten ändras; olycksfacit klassar som förut.
+
+## #949 (21/11 2026) Fuktskuggan: räckvidden skuggad som en fara per sträcka (kort #676)
+
+**Beslut** (Bengt 21/11: *"på 2 gör vi ny skugga"*). `scripts/fuktskuggan-takt.ts` spelar också upp räckvidden ensam och förslag 2 med
+stationer längs rutten inom 15 km från varandra som en fara, vid den första stationen, som halkzonen (DECISIONS #624). Körningen
+44932577187 (6–21/11, 3 620 körningar): räckvidden som en fara ger A2 på 26,8 % av körningarna med 3 256 yttranden och 720 följder inom
+60 s, mot dagens 20,6 %, 3 546 och 804; förslag 2 som en fara 52,0 %, 6 610 och 1 160. Underlaget §6b och rekommendationen §7.3 i
+`docs/FORSLAG-FUKTREGELN-2026-11-21.md`.
+
+**Alternativ.** Att döma räckvidden på skuggan utan zon (1,8 gånger så många yttranden), eller att slå ihop stationerna i snapshoten.
+
+**Inte ändrat.** Motorn, snapshoten och appen. Ett beslut om räckvidden i motorn väntar på Bengt och Axel.
+
+**Stomdokument:** MAT §2 fuktskuggan i motorn med en fara per sträcka
+
+## #950 (21/11 2026) Räckvidden som en fara byggs som en tyst skugga i skuggmotorn, och utvärderas efter en vecka (kort #676)
+
+**Beslut** (Bengt 21/11: *"bygg in och kom ihåg att påminna mej om en vecka att utvärdering ska ske"*, efter frågan var den ska byggas
+in). Skuggmotorn spelar varje rutt i huvudvarvet i Sverige en gång till, med väderstationerna som kan tala som A2 inom 15 km från
+rutten lagda på rutten och en kedja där nästa ligger högst 15 km längre fram som en fara (`stationerSomEnFara` i
+`engine/src/rutfilter.ts`, bara TypeScript). Det den körningen säger som A2 loggas i `shadow_log.rackvidd` (sql/140). Utvärderingen
+29/11 (`docs/fristerna.json`) jämför takten mot dagens A2 och missarna med oberoende facit i veckans ärende (§14). Därefter, på Bengts
+och Axels ord: regeln i ruttfiltret i alla tre språk med en egen vektor, och en appversion. Den gäller bara när appen känner rutten
+(Planera resa, favoriterna); vakten utan rutt behöver en egen lösning.
+
+**Alternativ.** Direkt i motorn och appen (ingen mätning i drift först), eller bara den historiska skuggan (`fuktskuggan-takt.yml`).
+
+**Inte ändrat.** Motorn i appen, vektorerna, snapshoten, `live.json`, gallringen och dagens A2 i skuggmotorn.
+
+**Stomdokument:** MAT §2 skuggmotorn spelar räckvidden som en fara bredvid A2
+
+## #951 (22/11 2026) Körlistans D1, D2, D3, D5 och B14: veckorapporten varje måndag till Bengt, kalenderns frister, körlistan i synk-ihop och mätknappens rot
+
+**Beslut** (Bengt 22/11: *"ja till alla"*, på rekommendationerna för punkterna som väntade på honom i körlistan):
+- **D1, veckorapporten.** `scripts/veckorapporten.ts` skriver varje måndag en intern rapport för veckan före och säsongen hittills med
+  de fyra nivåerna (TROSKLAR-NYTTAN §2, §7): driften (timmarna per kedja, förlorade timmar och kompletta dygn, publiceringens bygge,
+  ärendena och vaktpassen som slutar *avbruten*), räckvidden ur räknaren (varningar per fara, aktiva förare per dygn och aldrig
+  summerade), riktigheten (säsongsfacits K, J1 och J2 med ledtiden, förarnas svar per varningsslag och *Appen missade*), olyckorna med
+  olycksfacits egna regler (`supabase/functions/olycksfacit/`), storstäderna (`scripts/sasongsfacit-stad.ts`, körlistan C3), småvägarna
+  för sig och fristerna med körlistans öppna punkter. Flödet `veckorapporten.yml` kör måndag 13.07 UTC, efter säsongsfacits räkning
+  12.23 UTC, och 16.07 UTC som reserv. Värdevakten deklarerar de nya fälten (`app_raknare`, `sasongsfacit_dag`, `_ledtid`, `_olyckor`)
+  i samma commit. Det som saknas står i rapporten: säsongsfacits andra del (C2) och provkörningarnas protokoll (C6).
+- **D2, var talen läses.** Rapporten bär tal och läggs därför bara i det privata halkvakt-kuvos, på grenen `veckorapporter`. Claude
+  skickar den till Bengt varje måndag. Loggen säger bara klart eller vilket steg som föll.
+- **D3, kalendern.** Storstäderna och småvägsrösten får egna frister för månadsläsningarna 1/12, 1/1, 1/2 och 1/3 i
+  `docs/fristerna.json`, och C8 får fristen 15/2 2027 för beslutet om småvägskartan, före kuvösens läsning 1/3.
+- **D5, körlistan i synk-ihop.** `docs/KORLISTAN.md` står bland filerna som en bokföring får röra (`OCKSA` i `scripts/stomvakten.ts`).
+  Listan i DECISIONS #731 får alltså en fil till. Körlistan bär bara ord (KÖRLISTEREGELN 7), så en bokföring av ett läge slås ihop utan
+  ett *"slå ihop"*. Axels ord på D5 är inte inhämtat.
+- **B14, mätknappens rot.** `vagarbeten-matning.yml` får Telias rot som `ingest.yml` har sedan 11/11, med samma prov av
+  fingeravtrycket.
+
+**Alternativ.** För D2: en privat sida eller det privata repot som enda läsväg (rekommendationen var filen, eftersom den inte kräver
+något nytt bygge). För D1: körningen måndag morgon, då säsongsfacit ännu inte har räknat söndagen.
+
+**Väntar.** B5 (MET:s svar till 26/11), C6 (testförarna rekryteras av Bengt) och B16 (rösten vilar) följer rekommendationen och är inte
+ändrade.
+
+**Stomdokument:** MAT §9 veckorapporten varje måndag, SYS §2 flödet veckorapporten och körlistan i synk-ihop, BED §4.2
+
+## #952 (23/11 2026) Kort #643 (vakten dog under utresan 8/11) stängt utan att orsaken lästs
+
+**Beslut** (Bengt 23/11: *"Du kan stänga det kortet"*). Kortet stängs utan att Analysdata lästs. Orsaken till att vakten dog under
+utresan 8/11 (bortsvept, uppdaterad, krasch eller minnesstopp) bokförs som okänd.
+
+**Alternativ.** Att låta kortet stå tills Analysdata lästs på telefonen.
+
+**Inte ändrat.** Appen och räknaren. En ny resa som slutar som *avbruten* i räknaren (#787) syns som förut och får ett nytt kort.
+
+**Stomdokument:** inga — ett kort stängs på Bengts ord; ingen kod, regel eller text i stomdokumenten ändras.
+
+## #953 (23/11 2026) ingest-lives tidsgränser förklarade: schemaläggaren slutar vänta, funktionen blir klar (kort #375 stängt)
+
+**Beslut** (Bengt 23/11: *"Ok"* till läsningen och att kortet stängs om den håller). `halkvakt-ingest-live` körs varje minut, och pg_net
+slutar vänta efter 20 s och bokför *tidsgräns* i `public.anrop`, omkring 12 gånger i timmen (10–16 per timme 21–23/11, 205–322 per dygn
+15–22/11). Funktionen skriver väglaget, olyckorna och vädret och sparar sina kursorer först, och kör sedan trenden
+(`berakna_trendkandidater`) och den långsamma vakten (`langsam_vakt`) efter varandra; det är de stegen som drar över 20 s. Inget tappas:
+ingesten är deltabaserad, och ett avbrutet varv tas igen nästa minut. Läst med DB-knappen 23/11 (45109098883): vädrets rader per timme
+9 059–9 308 i 47 hela timmar utan en enda lucka, ingen samvariation med tidsgränserna (korrelation 0,21, inte negativ), och kursorerna
+för väglaget, olyckorna och vädret 11 s gamla. Försprångets halva av kortet är klar sedan `sql/109` (DECISIONS #845).
+
+**Alternativ.** Att höja pg_nets tidsgräns för jobbet, så att räkningen i `public.anrop` blir ren; det ändrar inget i datat och görs bara på
+ett eget beslut.
+
+**Inte ändrat.** Jobben, funktionen och pg_net.
+
+**Stomdokument:** inga — förklaringen av ett driftfel; ingen kod, regel eller text i stomdokumenten ändras.
+
+## #954 (23/11 2026) Säsongsfacits andra del i veckorapporten: intervallen, A1:s fördröjning, falsklarmen per 100 km och takten (körlistan C2)
+
+**Beslut** (Bengt 23/11: *"Ok du kan börja bygga"*, efter rekommendationen att C2 hamnar i veckorapporten och inte i en ny tabell).
+`scripts/veckorapporten.ts` räknar delarna ur arkiven som inte gallras, utan migration, och skriver dem i den interna rapporten
+(TROSKLAR-SASONGSFACIT §2, §5):
+- **Intervallen.** Varje andel i säsongsfacits tabell och ledtiden får ett 95-procentigt intervall, bootstrappat per dygn: dygnen dras om
+  med återläggning 2 000 gånger med ett fast frö, så samma data ger samma intervall. Under 20 händelser står bara antalet (val 3).
+- **A1:s fördröjning.** Median och 95:e percentil av `ingested_at − modified_time` i `road_condition_history`, för raderna med
+  `ingested_at` (sedan sql/099, 7/11). Rader där vår tid ligger före Trafikverkets räknas för sig. Publiceringens två minuter läggs till i texten.
+- **Falsklarmen per 100 km.** K:s varnande sträckor längs skuggans rutter (`shadow_log.kandidat.h`, bara körningar längs vägen med K:s
+  timme), falska när F1 inte stod på sträckan vid slutet av någon timme från en före körningens timme till två efter. F1 skrivs med
+  säsongsfacits ord ur sql/099 (före #915), så att falsklarmen och träffsäkerheten räknas på samma facit; kontraktsgrinden vaktar kopian
+  bland *orden före modden*. Kilometrarna är rutternas längd i `data/favoritprov/rutter-osrm.json` gånger körningarna.
+- **Takten.** Tätaste följd och följder inom 60 s per körning, som skuggrapporten (#200): rösten ur `shadow_log.alerts` från körningen
+  18/11 18.32 UTC (rutterna på vägens linje, körlistan B13), och K:s sträckor utan halkzonen.
+- **A2:s tystnader** som antal stationsdygn ur den långsamma vakten (`givarfel_dygn`); om de var befogade läses av en människa.
+- **F3** räknas när kamerabilderna öppnas i mars (DECISIONS #335); till dess står antalet klassade bilder.
+
+**Alternativ.** En ny tabell per dygn i sql/099:s räkning (förkastad: den gör om J1 och J2 på dygn vars stationsrader är gallrade, och
+arkiven som läses här gallras inte). Motorns ord efter #915 i F1 (förkastad: falsklarmen hade räknats på ett annat facit än träffsäkerheten).
+
+**Inte byggt.** A1:s täckning och A2:s andel stationstimmar med frysrisk *i lägesfilen*: lägesfilens historia sparas inte, och att
+spara den framåt är en ändring i driften som väntar på Bengts ord (BED §4.2).
+
+**Stomdokument:** BED §4.2
+
+## #955 (23/11 2026) Lägesfilens historia sparas framåt, för A1:s täckning och A2:s leverans (körlistan C2)
+
+**Beslut** (Bengt 23/11: *"Ja till båda"*, på frågan om lägesfilens historia ska sparas framåt). `publicera` lägger varje körning in
+timmens hala sträckor och stationerna med yta högst +1 °C och fukt, bara id:n, i `lagesfil_timme` (sql/141, en rad per UTC-timme,
+körningarna i timmen ihoplagda, gallras efter tio dygn). `lagesfil_rakna(dag)` räknar varje dygn 12.33 UTC i `lagesfil_dag`:
+- **A1:s täckning:** sträcktimmarna med F1 vid timmens slut (säsongsfacits ord ur sql/099, kontraktsgrinden vaktar kopian) och hur många
+  av dem filen bar, bara i timmarna då filen byggdes.
+- **A2:s leverans:** stationstimmarna med uppmätt yta högst +1 °C och nederbörd, med fuktskuggans regel och radvakt (sql/138), och hur
+  många av dem filen bar med frysrisk. TROSKLAR-SASONGSFACIT §2 skriver ≤ 0 °C; här räknas A2:s egen regel, +1 °C, som fuktskuggan.
+
+Veckorapporten läser `lagesfil_dag` med intervall per dygn. Historien börjar med deployen; ingen räkning i efterhand. Ett fel i
+sparandet stoppar inte filen och står i publiceras noter. Prövad i en lokal Postgres med ett känt dygn (23 F1-timmar, 10 i filen;
+4 isrisktimmar, 2 i filen), utan PostGIS: funktionen läser ingen geometri.
+
+**Alternativ.** Att spara hela lägesfilen per timme i hinken (förkastat: tusentals gånger större, och räkningen hade behövt läsa filerna).
+Att räkna A2 med ≤ 0 °C som tröskeldokumentet (förkastat: då mäts leveransen mot en annan regel än den som talar).
+
+**Stomdokument:** SYS (publiceras nya steg och tabellen), BED §4.2
+
+## #956 (23/11 2026) Rekryteringen av fler testförare stängs (körlistan C6)
+
+**Beslut** (Bengt 23/11: *"rekrytera testförare kan du stänga"*). Körlistans C6 tappar delen *fler testförare*, och fristen
+`testforarna` (15/12, *antalet förare bokfört och rekryteringen beslutad*) tas bort ur `docs/fristerna.json`. Provkörningarna efter
+provlistan med ett protokoll står kvar i C6, och förarnas svar och *appen missade* står redan i veckorapporten (DECISIONS #951).
+
+**Följden.** Januaridomens villkor KB-D4 (minst 5 förare och 30 svar, räknat på testarna enligt DECISIONS #678) prövas med de testare
+som finns. Räcker de inte blir den delen av domen SPÄRRAD, inte fälld.
+
+**Alternativ.** Att behålla fristen som en påminnelse om antalet förare (förkastat: rekryteringen var fristens beslut, och det är nu fattat).
+
+**Stomdokument:** BED §4.2
+
+## #957 (23/11 2026) Vägbitarna med flest olyckor i veckans olycksfacit (körlistan C10)
+
+**Beslut** (Bengt 23/11: *"jamen sätt igång"*, på förslaget att löpande ta fram vilka vägar som drabbas mest av olyckor). Veckans
+ärende i olycksfacit får en punkt till (TROSKLAR-OLYCKSFACIT §9.5 punkt 10 och §15): två topplistor per vägbit för säsongen sedan 6/11,
+halkolyckorna (TYDLIG och TROLIG) och alla olyckor. En vägbit är en väg inom en fast ruta om ungefär 10 × 10 km. Listan visar de 10
+med flest och minst två olyckor, med veckans antal och hur många där Halkvakt varnade. Bara summor, och listan används inte i varningarna.
+Byggt i `supabase/functions/olycksfacit/arende.ts` med prov. Funktionen deployas på Bengts ord, och det första ärendet med listorna är
+2026-V48 (30/11).
+
+**Nästa steg, inte beslutade här.** Trafikverkets olyckor 2024/25 (leveransen TRV 2026/111808) som en jämförelsevinter kräver en egen
+förregistrering i halkvakt-kuvos, eftersom förregistreringen för filen bara tillåter facit och vinden (DECISIONS #697), och bara summor
+per vägbit får visas utåt. Den förregistreringen (olycksvägarna, halkvakt-kuvos F84) signerades samma dag av Bengt för Bengt och Axel
+(*"jag och Axel signerar detta"*), och dess tal bor i kuvösen. Risken per fordon och per halktimme kräver trafikflödet ur NVDB och halktimmarna per vägbit.
+
+**Alternativ.** Vägbitar längs vägen ur NVDB (förkastat nu: kräver att varje olycka läggs på vägnätet; den fasta rutan räcker för en
+topplista och kan bytas när trafikflödet hämtas). Grupper av närliggande olyckor (förkastat: gruppen ändras med varje ny olycka, så samma
+fläck får inte samma namn varje vecka). En egen sida i stället för veckans ärende (förkastat: ärendet har redan väg och läge, och det
+läses varje vecka).
+
+**Stomdokument:** MAT (olycksfacits veckoärende)
+
+## #958 (24/11 2026) Småvägsrösten ut för sig: iPhone 0.4.1 (73) byggs på en releasegren ur butiksbygget, och Google Play behöver inget bygge (kort #647, körlistan B8)
+
+**Beslut.** Axel 23/11: *"Pappa vill göra en release för app och playstore med småvägarna. Hur kan vi göra endast det?"*, *"Okej ja
+men vi kör ut det!"* och *"Och det är endast småvägarna som kommer ut visst"*.
+1. **iPhone 0.4.1 (73) byggs på grenen `release/0.4.1-smavag`**, som utgår från db50832, bygget 0.4.0 (49) i App Store. Enda
+   ändringen i appen är taket ur c28ecfc3: tyst i 30 minuter och 20 km efter ett småvägsbesked (#863). Nya startsidan, Planera resa,
+   CarPlay, platsdelningen, notiserna och modden (#915), som ligger på main i 0.4.1 (50)–(72), följer inte med.
+2. **Google Play får inget bygge.** Android 0.4.0 (49) i produktion byggdes ur f1db2de (14/11), där c28ecfc3 ingår, och bär redan
+   taket (`smavagTystS = 1800.0`, `smavagTystM = 20000.0` i `Types.kt` på f1db2de). Raden i körlistans B8 om en AAB för 0.4.1 behövs
+   inte för småvägsrösten.
+3. **Grenen slås aldrig ihop med main.** `testflight.yml` på grenen släpper igenom `ladda-upp` därifrån; flödet på main är orört.
+4. **Versionsspåret.** Apple stänger spåret 0.4.1 när (73) godkänns. Main bär 0.4.1 (72) och höjs till 0.4.2 före nästa uppladdning.
+5. **Påslaget är oförändrat:** `sql/113` med DB-knappen på Bengts och Axels ord, när 0.4.1 finns i App Store, senast 27/11 (#881,
+   fristen `smavag-paslaget-2026-11-27`). Bengts ja finns sedan 20/11. Axels ord på själva påslaget är inte sagt uttryckligen.
+
+**Beviset.** Grenens huvud 89f0c17: `ios-engine` grön (45267340881), `testflight` prov grön (45267345898, *bygget bär 0.4.1 (73)*) och
+`testflight` `ladda-upp` grön (45282486530, *Uploaded Halkvakt* 23/11 22.58 UTC). Axel skickade in 0.4.1 till App Review 24/11 kl.
+00.05 (skärmbild: *1 Item Submitted*), med automatiskt släpp.
+
+**Alternativen som inte valdes:** att släppa main som 0.4.1 (startsidan, Planera resa och CarPlay följer med, och Planera resa på
+Android är inte sedd på en telefon); att slå på med 0.4.0 i App Store (taket 10 minuter och 5 km, mot #863 och Bengts villkor 20/11);
+att ta med modden (då behövs också ett Android-bygge, och Axel bad om bara småvägarna).
+
+**Stomdokument:** APP (versionerna: 0.4.1 (73) ur releasegrenen samt Android 0.4.0 (49) med taket)
+
+## #959 (24/11 2026) Driftlarmet i olycksfacit gör ärenden för våra egna fel (kort #641)
+
+**Beslut** (Bengt 24/11 på beslutskortet: *"Bara våra egna fel"*, efter skuggans läsning samma dag, DB-knappen `las` 45405287161).
+Skuggan (sql/108, DECISIONS #841, #842) prövade varje olycka 11–24/11, fjorton dygn. Raderna kom från *K ingen timme*, *A2 tyst* och
+*appen stilla*, alla på ytan och ingen på ett halkord; *K gallrad* och *appen okänd* gav inga.
+1. **Tre feltyper gör ärenden:** *appen stilla* (lägesfilen till appen publicerades inte de 15 minuterna före olyckan), *K ingen timme*
+   och *K gallrad* (kandidatens kedja). Det är fel i vår egen kedja, som går att åtgärda.
+2. **Två gör inga ärenden:** *A2 tyst* (en station hos Trafikverket som tiger, som vi inte kan laga) och *appen okänd* (går inte att
+   avgöra). Deras rader skrivs som förut, och olyckan själv läses i dagens och veckans ärende.
+3. **Utskicket som förslaget §3:** ett ärende med etiketten `drift`, tilldelat Bengt, högst ett per feltyp och svenskt dygn; följande
+   olyckor med samma fel blir kommentarer. Ärendet bär väg, tid, läge, feltypen och sedan när lagret fungerade, aldrig kandidatens tal.
+   Det stängs när felet är förklarat, med ett kort eller *ingen åtgärd* med skälet.
+4. **Bygget:** `supabase/functions/olycksfacit/drift.ts` och grenen `?drift=1` i funktionen; `sql/142` (raden skickad och ärendets
+   nummer, tabellen `olycksfacit_drift_arenden`, jobbet `halkvakt-olycksfacit-driftarende` tio minuter efter fångsten). Skuggans rader
+   märks skickade utan nummer, så att inga gamla olyckor blir ärenden. Ordningen: funktionen deployas först, sedan `sql/142` med
+   DB-knappen, båda på Bengts ord.
+
+**Alternativ.** Alla fem feltyperna (förkastat: en tyst station hos Trafikverket ger ärenden vi inte kan åtgärda, ungefär två till i
+veckan). Bara *appen stilla* (förkastat: kandidatens kedja tiger då tills veckans ärende).
+
+**Stomdokument:** MAT (olycksfacits driftlarm)
+
+## #960 (24/11 2026) Var på sträckan halkan ligger: en tyst mätning per sträcka och per olycka (kort #677)
+
+**Beslut** (Bengt 24/11: *"bygg en mätning på p 2"*). En halkvarning i Stockholm 24/11 kom från A1: väg 222
+Orminge–Stockholm stod som *Besvärligt (risk för)* med bara ordet *Våt*, och motorn talar på klassen ensam (`evaluateSegment`, kod 2 eller
+högre). Trafikverket klassar hela sträckan på en gång, från Slussen till Värmdö, och inget i datan säger var på den vägbanan är kall.
+Mätningen prövar om stationerna längs sträckan kan säga det. Den är en skugga: ingen regel, ingen motor, ingen lägesfil och ingen app läser
+tabellerna, och rösten är oförändrad. Förslaget om orden i rösten (Axels första punkt) står som fråga i bedömningen §4.2.
+
+**Bygget, `sql/143_strackdelen.sql`:**
+- `strackdel_timme`: varje klocktimme, en rad per sträcka som är hal efter motorns regel (samma urval som lägesfilen). Sträckan delas i
+  delar om ungefär 1 km, och varje dels mitt får segmentprognosens skattning av vägbanan (`engine/src/segment.ts` `skatta`, samma i SQL:
+  de fem närmaste ankarna inom 50 km, viktade 1/max(km, 1), ur `vagpunkt_ankare()`). Raden räknar delarna på högst +1 °C, över +1 till
+  +3, över +3 och utan ankare, och delarna med en station inom 2 km.
+- `strackdel_olycka`: varje olycka (utan dubbletter och vilt) där olycksfacits A1-lager säger att sträckan inom 100 m var hal vid starten:
+  samma skattning vid olyckan, ur stationerna som de var då, och om texten bär olycksfacits halkord.
+- pg_cron `halkvakt-strackdelen` minut 47 varje timme: timmens sträckor, och olyckorna i dag och i går.
+- Integrationsprovet #960 och fem motprov (#75, A1 som talade, raden efter starten, vinterordet, sträckans slut), alla fällda.
+
+**Förregistrering, skriven före första raden.**
+1. *Frågan.* Kan stationerna längs en hal sträcka visa var på den halkan ligger, så att en regel kunde tiga på de varma delarna utan att
+   tystna före en halkolycka?
+2. *M1, hur ofta en sträcka är delad:* andelen sträcktimmar som har både en del på högst +1 °C och en del över +3 °C, för *Besvärligt
+   utan vinterord* (kod 2 utan motorns halkord) och för resten var för sig.
+3. *M2, vad en regel skulle tysta:* andelen delar över +3 °C av alla delar med ankare, i samma två grupper. Bara delar med en station inom
+   2 km är mätta; resten är modellerade, och båda redovisas.
+4. *M3, facit:* olyckorna på hala sträckor med halkordet i texten, som är det enda facit som varken bygger på stationerna eller på A1
+   (TROSKLAR-OLYCKSFACIT §14.3). Hur många av dem låg där skattningen var över +3 °C, per grupp?
+5. *Vad som räknas.* En regel *tyst på delar över +3 °C för Besvärligt utan vinterord* får föreslås bara om M3 har minst 10 olyckor med
+   halkord i den gruppen och ingen av dem låg över +3 °C. Med färre är svaret OAVGJORT, och en olycka över +3 °C fäller regeln för gruppen.
+   +3 °C är olycksfacits gräns för *INTE (varmt)* (regel 4). Inget annat beslut följer av läsningen: en regel kräver vektorer i tre språk
+   och en ny appversion, och Bengts och Axels ord.
+6. *När.* Första läsningen 22/12 2026, efter fyra veckor (frist `strackdelen-lasning-2026-12-22`). Den slutliga efter vintern, med
+   olyckorna från hela säsongen.
+
+**Avvikelser och gränser.** Olyckans ankare är varje stations senaste rad inom tre timmar före starten med samma vakter som
+`vagpunkt_ankare()`, men lästa vid starten. De närmaste ankarna hittas med ett plant index bland de 20 närmaste och sorteras sedan på
+riktigt avstånd. Sträckans form läses som den står i dag. Vädret sparas 14 dygn i driften (sql/072), så olyckorna kan räknas bakåt till
+10/11, men sträckorna först från första timmen.
+
+**Alternativ.** Att fråga Trafikverket var på sträckan halkan ligger (KONTAKTREGELN: egna vägar först, och den här är egen). Att låta
+stationerna tysta direkt (förkastat: DECISIONS #103, en sann varning tystas aldrig på en gissning). Att lägga mätningen i skuggmotorn
+(förkastat: den kör längs några rutter, och frågan gäller alla hala sträckor).
+
+**Stomdokument:** MAT (en ny skugga: var på sträckan), BED §4.2
+
+## #961 (24/11 2026) Var på sträckan: i drift, olyckorna räknade bakåt, första läsningen flyttad till 1/12 (kort #677)
+**Beslut.** Bengt 24/11: *"ja slå ihop och starta mätningen"* och *"det får du flytta närmare första avläsning den 1 december"*. PR #1836
+slogs ihop (45b649d4) och `sql/143` kördes med DB-knappen (45464615782): jobbet `halkvakt-strackdelen` är aktivt, och första timmen
+gav 271 sträckor. Olyckorna 11–24/11 räknades bakåt med `strackdel_olyckor` så långt vädret sparas (45464959915): 228 olyckor på
+hala sträckor, 47 av dem på *Besvärligt utan vinterord*, alla med ankare. Bara en av de 228 bär halkordet i dag, och ingen i gruppen
+*Besvärligt utan vinterord*. Första läsningen flyttas från 22/12 till 1/12 (frist `strackdelen-lasning-2026-12-01`). Har M3 färre än
+10 olyckor med halkord i gruppen den dagen är det en mellanläsning: M1 och M2 redovisas, M3 är OAVGJORT, och nästa läsning sätts då.
+Förregistreringen i #960 ändras inte.
+
+**Alternativ.** Att behålla 22/12 (Bengt valde 1/12). Att inte räkna bakåt (förkastat: vädret gallras efter 14 dygn, och olyckorna
+före påslaget hade annars gått förlorade).
+
+**Stomdokument:** MAT (var på sträckan i drift och läsningen 1/12), BED §4.2
+## #962 (24/11 2026) Vägnumren vid småvägsröstens vägar och storstädernas punkter, ur Trafikverkets öppna register (kort #678)
+**Beslut.** Bengt 24/11: *"då vill jag att du hämtar vägnummer på alla huvudvägar och småvägar"*, efter genomgången samma kväll som visade
+att inget vägnummer finns för småvägsröstens punkter. Väglagssträckorna bär redan Trafikverkets vägnummer (`road_conditions.road_number`),
+och kandidatens punkter får sitt ur sträckan (#739); de 12 960 väglagspunkterna fick sitt 13–14/10 (#553). Det som saknas är
+småvägsröstens vägar (`smavagspunkt.vag` är kuvösens löpnummer) och storstädernas punkter (`stadspunkt` bär gruppens id).
+- `sql/144`: tabellen `vagnummer_punkt`, ett svar per småvägsväg och per storstadspunkt: utfallet (*nummer*, *onumrerad*, *oenig*,
+  *fel*), huvudnumret, Europaväg och hur många punkter som frågades, svarade och var eniga. Inga lägen.
+- `ingest/vagnummer-punkter.ts` och flödet `vagnummer-punkter` (knapp, inte cron): NVDB Vägnummer i Trafikverkets öppna API (CC0) inom
+  25 m från punkten, som #553. En småvägsväg frågas vid upp till tre punkter spridda längs vägen och får det värde som mer än hälften
+  av svaren bär; två olika nummer vid en punkt räknas som oenigt, aldrig som en gissning. Föll fler än en tiondel av anropen lämnas
+  tabellen som den var. Punkterna är kuvösens (#768): loggen säger bara klart eller fel.
+- Rösten och appen rörs inte. Att säga numret är kort #661 och kräver ett eget beslut och Axels ord.
+
+**Alternativ.** Att koppla på NVDB-elementets id i kuvösens punktfil mot hela vägnummerregistret, som olycksvägarna gjorde (förkastat
+nu: punkterna i driften bär inte elementets id, och ett läge per punkt räcker). Att lägga numren i kuvösens punktfil (förkastat: numren
+är öppna data och hör till driftens rörarbete, #910).
+
+**Stomdokument:** SYS (vägnumren vid småvägarna och storstäderna), BED §4.2
+
+## #963 (25/11 2026) Falsklarmen steg 1: ej bil, halkans vägtest och risk eller halka (kort #679)
+**Beslut.** Bengt 25/11: *"jag säger ja till 1840, 1841, 1842 och 1844"*, på Axels tre förslag från natten och PR:en som samlar dem.
+PR #1844 slogs ihop 25/11 (74c1170d), och #1840, #1841 och #1842 följde med. Förslagen och mätningarna står i PR:ernas beskrivningar.
+1. **Ej bil (#1840).** Motorn tiger när farten är över 160 km/h eller när telefonen ger en giltig höjd över 1 500 m, i alla tre
+   språken. iPhones självväckning startar inte vakten över samma gränser. 160 är den högsta hastighetsgränsen 120 plus en tredjedel, 1 500
+   de högsta vägarna kring 1 000 m plus hälften. Skälet: appen varnade i ett flygplan i luften (24–25/11) och varnar på tåg.
+2. **Halkans vägtest (#1841).** En hal sträcka (A1) talar bara när bilen är inom 80 m från sträckans linje eller dess raka förlängning
+   bortom ändarna och kursen är högst 30° från linjens riktning. Ett läge räcker. Det är småvägsröstens vägtest (#844), som sköt upp de stora
+   vägarna till ett eget beslut. Mätt på 291 hala sträckor: varningar för ett annat vägnummer 540 → 103; vid 80 km/h behåller 64 % av
+   infarterna minst 90 % av förvarningen och 88 % minst hälften.
+3. **Risk eller halka (#1842).** Kod 2 utan något av motorns halkord ger *"Risk för halka på vägen framför dig."* och rubriken
+   *Halkrisk*; ett halkord eller kod 3 och 4 ger *"Varning: halka rapporterad på vägen framför dig."* och *Halka*. Vilka sträckor som talar
+   ändras inte. Skälet: en varning i Stockholm 24/11 kom från *Besvärligt (risk för), Våt* (#960).
+
+Inget når föraren förrän nästa appversion. Kvar: iPhone-appen byggd i Xcode, Android på en telefon, skuggmotorn, favoriter och
+favoritprov driftsatta, skärmbilderna av *Halkrisk* och versionen i båda butikerna. Kartan och Planera resa säger fortfarande *Halka*
+för en risk-sträcka; det tas för sig.
+
+**Alternativ.** 180 eller 200 km/h (tystar bara flyg); tre lägen i rad i vägtestet, som småvägarna (flyttar varje halkvarning två lägen);
+vägen fram till sträckan i lägesfilen (bättre, men kräver publiceringen); *risk* också för kod 3 utan ord.
+
+**Stomdokument:** APP (rösten och kortet Halkrisk), SYS (motorns vägtest och fartgräns), BED §4.2
+
+## #964 (25/11 2026) Favoriternas rapport och Planera resa säger risk eller halka, som rösten (kort #679)
+**Beslut.** Bengt 25/11: *"jag tycker att den uppgiften ska ändras så att den överensstämmer med det som rösten kommer att säga nu"*, om
+rapporten längs vägen. Rapporten räknas i telefonen ur lägesfilen, i tre språk som hålls lika av `engine/fixtures/rapport.json`.
+1. **Rapportens rader.** En väglagssträcka med kod 2 och inget av motorns halkord heter *Halkrisk på {väg}*, och utan ord står *risk för
+   halka rapporterad på sträckan*. Ett halkord eller kod 3 och 4 heter som förut *Halt väglag på {väg}*. Samma regel som rösten (#963):
+   `halkaRapporterad` i motorn, i Swift och i Kotlin.
+2. **Planera resa.** En sträcka med bara risk heter *Halkrisk på 2 ställen*, en blandad *Halt på 1 ställe, halkrisk på 3 ställen*, och
+   omdömet överst säger detsamma (*Halkrisk på 2 ställen, först efter {ort}.*). Utan ord säger underraden *Risk för halka rapporterad.*
+   Etiketten (*2 STÄLLEN*), kartans gula prickar och vilka sträckor som räknas ändras inte.
+
+Inget når föraren förrän nästa appversion, samma som #963; servern ändras inte.
+
+**Alternativ.** *Halt på 4 ställen* för en blandad sträcka (säger mer än datan för risk-raderna); risk bara i rösten (rapporten och rösten
+säger olika om samma sträcka).
+
+**Stomdokument:** APP (Planera resa), FAV (rapportens rader)
+
+## #965 (25/11 2026) Rösten säger vägnumret för halkan och småvägarna i nästa appversion (kort #660, #661)
+**Beslut.** Bengt 25/11: *"när nästa uppladdning till app store och android sker måste vägnumreringen av huvudvägar och småvägar med och ändring av rösten i småvägar. Kan du se till att det sker"*.
+1. **Halkan på huvudvägarna (A1).** Har sträckan ett nummer i lägesfilen (`road`, i formen *E4* eller siffror sedan #882) säger rösten
+   *"Varning: halka rapporterad på E4 framför dig."* och *"Risk för halka på väg 40 framför dig."* Utan nummer som förut, *"på vägen
+   framför dig"*. Det är en segmentkälla, så *framför dig* står kvar och inget avstånd sägs.
+2. **Småvägsrösten (S).** Småvägarnas punktfil bär `nummer`, vägens nummer ur `vagnummer_punkt` (#962) för de vägar som fått ett, och
+   rösten säger *"Betavarning: risk för halka på väg 1052 framöver."* En väg utan nummer, eller med svar som inte är eniga, säger som förut
+   *"på småvägarna"*. `ingest/vagnummer-punkter.ts` skriver om punktfilen med numren när de hämtats, och laddaren tar med dem.
+   Punktfilen behåller schema 2: en äldre app läser inte fältet och säger som förut. Ett nummer i fel form ger tystnad, som allt annat tvivel i filen.
+3. **Tre språk.** TS, Swift och Kotlin, med vektorerna v81–v83, läsarprovet (`road` på sträckan, null aldrig ett ord) och småvägsprovet.
+   Kortet visar repliken; en vägskylt på halkans kort är inte med.
+
+Inget når föraren förrän nästa appversion, samma som #963 och #964. Kandidatens K (*"Halkvakt tror: halka framöver."*) ändras inte.
+Småvägsrösten talar först när den är påslagen (sql/113, Axels ord, DECISIONS #881).
+
+**Alternativ.** Numret i lägesfilen i stället för punktfilen (varje minut i stället för när numren ändras); en egen rad för E-vägar
+(*Europaväg 4*); vänta med småvägarna till efter påslaget, som kort #661 sa.
+
+**Stomdokument:** APP (rösten), SYS (punktfilen), BED §4.2
+
+## #966 (25/11 2026) Småvägsrösten säger inte "Betavarning" (kort #661)
+**Beslut.** Bengt 25/11: *"Nej. Det ska inte säga betavarning. Säg risk för halka på väg 1052 framöver"*. Småvägsrösten säger *"Risk för halka på väg 1052 framöver."* när vägen har ett nummer och
+*"Risk för halka på småvägarna framöver."* utan nummer, i nästa appversion. Ordet *Betavarning* stryks ur båda raderna (#828, #965);
+varningskortet är fortfarande märkt BETA, och *framöver* står kvar eftersom det är en punktkälla. TS, Swift och Kotlin, vektorerna
+v51–v60 och v83 omskrivna ur generatorn.
+
+**Alternativ.** Stryka ordet bara när numret sägs (raden utan nummer är också Bengts och Axels signerade text, #828; Bengts ord gäller
+småvägsraden som helhet).
+
+**Stomdokument:** APP (rösten)
+
+## #967 (26/11 2026) Halkans vägtest mäts i skuggan (kort #679)
+**Beslut.** Bengt 26/11: *"Sätt igång en mätning av den"*, om vägtestet i #963 (PR #1841). Testet låter en hal sträcka tala bara inom 80 m
+från sin linje och högst 30° från dess riktning, men det som stoppas skrevs ingenstans: spärren och halkzonen loggas i `shadow_log.suppressed`,
+vägtestet inte. Nu:
+1. **Motorn** får kroken `onVagtestStopp` i TypeScript. Den anropas för en sträcka som annars hade varit en kandidat (hal, framför bilen och
+   inom förvarningen) men föll på vägtestet, med avståndet fram, avståndet till närmaste av vägtestets linjer och kursens vinkel mot den.
+   Utan krok är motorn byte för byte densamma, och kroken ändrar inget utfall (provet kör alla vektorer med och utan den). Portarna rörs inte.
+2. **Skuggmotorn** skriver per körning i huvudvarvet, längs vägnätet, kolumnen `shadow_log.vagtest` (sql/145):
+   `{n, tyst, s: [{id, vag, n, forstaT, forstaM, linjeM, vinkel, talade}]}`, en rad per sträcka som stoppades före sin första varning i
+   körningen (`vagtestRader` i `engine/src/rutfilter.ts`). `talade = null` är en varning som testet tystade hela vägen; annars när och hur långt
+   fram den kom senare, så att den förlorade förvarningen går att räkna. Grupp C och grannländerna skriver inget.
+3. **Före och efter 25/11** (DB-knappen 45770404628, läsning): den nya motorn talar i skuggan från 25/11 07.02 UTC. Halkvarningar per körning
+   18/11–25/11 06.50: 6,9–9,5 per dygn; efter: 5,9 (25/11) och 5,1 (26/11 fram till 06.32). Räknat mot de hala sträckorna i lägesfilen
+   (`lagesfil_timme`, från 23/11): 21,3 mot 18,9 per 1 000, alltså omkring 11 % färre. Andelen halkvarningar som spärren eller halkzonen
+   tystade föll från 63 % (24/11) till 34 % (25/11 efter). Rutterna i söder föll mest och de i norr knappt alls, men vädret skiftade samma
+   dygn, så jämförelsen skiljer inte vägtestet från vädret. Därför loggen i punkt 2.
+
+Värdevakten: `linjeM` och `vinkel` räknas av motorn ur geometrin och bär ingen grind eller tröskel, som `suppressed` och `rackvidd`.
+
+**Alternativ.** Bara jämföra före och efter (vädret blandas in); spela upp lägesfilerna med två motorer (`lagesfil_timme` bär bara id:n, inte
+geometrin); en kolumn per stopp i stället för per sträcka (ett stopp per GPS-läge, tiotals per sträcka).
+
+**Stomdokument:** MAT (skuggans loggar), SYS (motorns krok och skuggmotorn)
+
+## #968 (26/11 2026) De tre reglerna mot singelolyckorna: vägtestet, var på sträckan och åldern, var för sig och tillsammans (kort #680)
+
+**Beslut** (Bengt 26/11: *"skulle du kunna bygga ihop en mätning av alla dessa tre var för sig och i kombination med varandra och jämföra
+dem med singelolyckor. Uppspelningen bör vara från 6 november och framåt med mellanläsning den 1/12"*). En tyst läsning, med DB-knappen i
+läsläge, av tre regler mot olycksfacit från 6/11: halkans vägtest (V, DECISIONS #963, i drift sedan 25/11), en tänkt regel som tiger på de
+varma delarna av en sträcka som bara är *Besvärligt (risk för)* (P, mätningen i DECISIONS #960) och halkans ålder (Å, `vaglag_hal_sedan`,
+DECISIONS #897). Ingen regel, motor, lägesfil eller röst ändras, och ingen tabell skrivs. Allt läses ur olycksfacit, `strackdel_olycka`,
+`strackdel_timme`, `road_condition_history` och, från 26/11, `shadow_log.vagtest` (DECISIONS #967). Uppspelningen räknar om facit för varje
+regel; motorn körs inte bakåt, för `lagesfil_timme` bär bara sträckornas id:n och börjar 23/11.
+
+**Förregistrering, skriven efter infoläsningen 26/11 och före mellanläsningen.**
+1. *Facit.* Singelolyckorna (olycksfacits `art` *ett fordon*) från 6/11 00.00 svensk tid, utan dubbletter, där olycksfacits A1-lager säger
+   att sträckan inom 100 m var hal vid starten. Olyckorna med flera fordon och de övriga redovisas bredvid, inte som facit. Vilt räknas inte.
+2. *Reglerna, per olycka.* V: olyckan inom 80 m från sträckan och på samma vägnummer. Vinkeln går inte att pröva på en punkt, och vägnumret
+   får stå för den. P: tyst om sträckan är kod 2 utan motorns halkord och vägbanan vid olyckan är skattad över +3 °C (från 11/11, så långt
+   vädret i driften räcker bakåt). Å: halkan yngre än ett dygn (`ny`) eller äldre, och i fyra band: under 6 h, 6–24 h, 1–3 dygn, över 3 dygn.
+3. *U1, kostnaden:* hur många singelolyckor V, P och V+P hade tystat. Å tystar inget i sig. Den redovisas som kostnaden för en tänkt regel
+   som tiger på halka äldre än 3 dygn, och tillsammans med V och P.
+4. *U2, åldern mot tiden:* andelen singelolyckor i varje åldersband mot andelen sträcktid i samma band (hala sträckor var sjätte timme från
+   6/11), räknad per sträcka och från mellanläsningen också per km.
+5. *U3, nyttan:* sträckorna som vägtestet stoppat på skuggans 20 rutter (`shadow_log.vagtest`), och hur många av dem som aldrig talade.
+6. *Vad som räknas.* Ingen regel följer av läsningen. Den säger för varje regel och kombination vad den kostar i singelolyckor och vad den
+   sparar i falsklarm, och Bengt och Axel avgör. P döms som i DECISIONS #960 punkt 5.
+7. *När.* Mellanläsningen 1/12 (frist `tre-reglerna-mellanlasning-2026-12-01`), samma dag som första läsningen av var på sträckan
+   (DECISIONS #961). Slutläsningen efter vintern.
+
+**Infoläsningen 26/11** (DB-knappen 45772180006 och 45772698375). Från 6/11: 482 singelolyckor, 132 av dem på hal sträcka (flera fordon
+426 och 87, övriga 164 och 46). V på avståndet ensamt tystar 2 av 132, båda 80–100 m från sträckan, och 2 till låg på ett annat vägnummer.
+P tystar ingen singelolycka: 1 av 239 olyckor sedan 11/11 låg över +3 °C, en med flera fordon, och 56 av drygt 400 000 delar sedan 24/11.
+V och P tillsammans behåller 115 av de 117 singelolyckor där vägbanan är skattad. Å: 49 % av singelolyckorna kom på halka yngre än ett dygn,
+som hade 41 % av sträcktiden; under 6 h 23 % mot 15 %, över 3 dygn 35 % mot 42 %. Olyckorna med flera fordon kom till 70 % på ny halka.
+
+**Gränser.** Olyckan prövas på sin punkt, inte på bilens väg in mot sträckan. Sträcktiden räknas per sträcka, inte efter trafiken. Vädret
+för 6–10/11 finns bara i arkivhinken, så P börjar 11/11.
+
+**Alternativ.** Att spela upp lägesfilerna med motorn (bara id:n, från 23/11); att vänta till efter vintern (Bengt ville se läget 1/12).
+
+**Stomdokument:** MAT (mätningen och förregistreringen)
+
+## #969 (26/11 2026) Falsklarmen steg 2 in i main: GPS-kvaliteten, självstarten vid 30 km/h och Androids fyra stabilitetsfel (kort #679)
+**Beslut.** Axel 26/11, om utkasten #1843, #1846, #1847 och #1849: *"Kan du göra dessa?"*, efter Axels val 25/11 av 30 km/h för
+självstarten (*"Detta vill jag att vi tar till 30 km / h istället"*). Bengts körordning 26/11 lägger samma tre rättningar i omgång 1,
+som en samlad PR mot main med testfallen omnumrerade från v84. De finns redan i testbygget 0.4.2 (75), som Bengt provkörde 25/11.
+1. **GPS-kvaliteten (#1847).** Motorn utvärderar inte ett läge med sämre noggrannhet än 50 m (`maxAccuracyM`), i alla tre språken, och
+   ett sådant läge lämnar inget spår i motorns minne. Apparna lämnar bara lägen som är högst 10 s gamla och bär telefonens egen fart.
+   Skälet: utan telefonens fart räknar motorn fart och kurs ur hoppet mellan två lägen, och ett hopp inomhus blev en halkvarning.
+   Vektorerna v84–v87.
+2. **Självstarten på iPhone (#1849).** Fartkollen startar vakten när farten har varit minst 30 km/h i fem lägen i rad, inom 90 s.
+   Förut räckte 15 km/h på ett enda läge, som en cykel når.
+3. **Android (#1843).** Ett lås för bytet av lägesfilen och motorns steg; självstartens händelser tar inte över en vakt som startats för
+   hand; en nekad start stannar mjukt i stället för att krascha; bara en enhet som säger sig vara en bil (bilstereo eller handsfree)
+   lärs in som bilens Bluetooth.
+4. **Simuleringen (#1846).** Flyg, tåg, cykel och annat som inte är en bil körs genom motorn, och tolv prov låser när den ska tiga.
+
+Inget når föraren förrän versionen är ute. Kvar: versionen i båda butikerna, Android provat i bil med nät (25/11 hade telefonen
+inget), och delarna av provkörningen som inte gjordes 25/11 (väg bredvid, inomhus efter parkering, gå och cykla, buss eller tåg).
+Gränsvärdena 50 m, 10 s, 30 km/h och 90 s är valda ur simuleringen och inte mätta på förare; de prövas mot skuggan och provkörningarna.
+
+**Alternativ.** 40 km/h för självstarten (Axels första förslag; missar 30-zoner); 100 m noggrannhet (släpper in lägen ur mobilmasten);
+att låta utkasten ligga till nästa version ur main (då försvinner rättningarna ur den versionen).
+
+**Stomdokument:** APP (självstarten och vakten), SYS (motorns GPS-gräns), BED §4.2
+
+## #970 (26/11 2026) Småvägsrösten på sidan Olyckor i admin: varningarna och olyckorna per dygn
+
+**Beslut** (Bengt 26/11: *"lägg in dessa båda i admin"*, efter frågan om småvägsrösten syns i olycksfacit). Sidan Olyckor på admin.halkvakt.se
+får rutan *Småvägsrösten*: per svenskt dygn sedan påslaget 25/11 (sql/113) hur många gånger telefonerna sa småvägsvarningen (`app_raknare`,
+händelsen `varning` med värdet `smavag:<avstånd>`), olyckorna inom 0,5 km från en småvägspunkt efter påslaget 25/11 20.24 UTC (olycksfacits
+lager `smavag`, sql/110), hur många av dem som är halkkopplade (TYDLIG eller TROLIG) och hur många småvägsrösten varnade för vid starten.
+Funktionen `admin` räknar (`smavagsdel` i `supabase/functions/olycksfacit/vyn.ts`), och sidan ritar (halkvakt-admin). Talen visas bara
+bakom inloggningen och skrivs inte i repot, ärendena eller loggarna.
+
+**Alternativ.** En dygnsrapport i det privata repot, som veckorapporten (Claudes första förslag); Bengt valde admin, där olycksfacit redan finns.
+Att räkna in småvägsrösten i lagertabellen *Vem varnade*: den delar olyckorna i rader som utesluter varandra, och en egen rad hade brutit summan.
+
+**Stomdokument:** inga — en ny vy i admin över data som redan finns; varken appen, mätningarna eller systemets delar ändras
+
+## #971 (26/11 2026) Reserven för timkörningen: pulsklockan :54 och :58 startar ny-kandidat-timme om timmens körning saknas, och larmar
+
+**Beslut** (Bengt 26/11: *"ja bygg"*, på förslaget att bygga en reserv i två lager). 25/11 15:47 UTC gick pulsklockans startsignal
+för `ny-kandidat-timme.yml` ut ur databasen (`cron.job_run_details`: *succeeded*, *INSERT 0 1*), men ingen körning startade hos GitHub.
+Det är den enda timme som saknas 23–26/11. Småvägsröstens timme (`kuvos-smavag-timme.yml`, workflow_run) räknades därför inte, och
+olycksfacit skrev *ingen timme* för två olyckor 16:15 och 16:19 UTC: rösten får bara använda en timme som är högst två timmar gammal
+(sql/110), och timmen blir klar omkring :49. Rösten var avstängd då; påslagen hade den tigit omkring en timme.
+- **Lager 1, reserven.** Två pulsjobb, `puls-timme-reserv-1` (:54) och `puls-timme-reserv-2` (:58), startar `timme-reserv.yml`. Det
+  frågar GitHub om en körning av ny-kandidat-timme har skapats sedan :40 i timmen (`scripts/timme-reserv.ts`). Saknas den startas den.
+- **Lager 2, larmet.** Saknas körningen också :58, alltså efter att reserven :54 fått sin chans, startar flödet den och larmar med ett
+  ärende med etiketten `smavag-vakt`, tilldelat Bengt (en ny utebliven timme blir en kommentar). Uteblir reservflödet självt tar
+  småvägsröstens vakt timmen nästa morgon, som förut.
+- Pulsklockan får två jobb till: `ANTAL_NYA` och vakthundens `PULS_GOLV` blir 39 i samma commit (kontraktsgrinden).
+
+**Alternativ.** Att låta förra timmen gälla längre än två timmar: avvisat, rösten skulle då kunna tala ur nästan tre timmar gammalt
+underlag. Att utöka `kandidat-reserv.ts`: den avgör del A:s körningar ur del B, som är just det som inte startade här. GitHubs egen cron
+för reserven: den levererar sent och ojämnt (kort #50, #160), och pulsklockan är det som står för timmen.
+
+**Stomdokument:** SYS (pulsklockan och småvägsröstens timme)
+
+## #972 (26/11 2026) Prognos på *Normalt, Våt* mot singelolyckorna, och regnet de senaste timmarna (kort #681)
+
+**Beslut** (Bengt 26/11, efter frågan om Prognos runt Eslöv: *"ja kan du mäta över hela landet och jämföra med singelolyckorna"*, och
+*"kan vi se om det regnat eller snöat de senaste timmarna och lägga in det rimligt i prognoserna"*). En tyst läsning med DB-knappen i
+läsläge: kandidatens varningar (domloggen `ny_kandidat_skugga`, timvärdet) mot Trafikverkets väglag i samma timme
+(`road_condition_history`) och singelolyckorna i olycksfacit, från 6/11 som DECISIONS #968. Läsningen ändrade ingen regel, motor, lägesfil, karta
+eller röst och skrev ingen tabell. Regeln ändrades sedan på Bengts och Axels ja (*Förslaget och beslutet* nedan).
+
+**Bakgrund.** Kartan runt Eslöv 26/11 kl. 11.40 svensk tid visade Prognos på alla 19 sträckor i området (väg 13, 17, 23, 104, 106, 108,
+109, 110, 113, E22 och E6). Alla stod som *Normalt, Våt* hos Trafikverket, satta 06.30–08.45. Vägbanan var −3,1 till 0 °C vid stationerna
+där, och ingen av dem hade sett nederbörd på 20–23 timmar. I hela landet låg 191 av 227 kandidatsträckor på *Normalt* med *Våt*
+(halkvakt.se 10.30 UTC). Regeln (sql/094) räknar Trafikverkets *Våt* som fukt. En väg som är blöt under noll många timmar efter
+nederbörden är troligen saltad, och det ser regeln inte (jämför DECISIONS #290).
+
+**Förregistrering**, skriven 26/11 10.50 UTC före läsningen (bara ögonblicksbilden 10.30 UTC var läst):
+1. *Perioden.* 6/11 00.00 svensk tid till läsningen.
+2. *Sträcktimmarna.* Varje timme den nya kandidaten räknade (`ny_kandidat_skugga_korning`, inte tyst) × varje väglagssträcka (818). K
+   varnar när domloggen har `varnar > 0` för sträckan och timmen. Väglaget i timmen: *halka* som olycksfacits A1 (kod 2 eller högre, eller
+   ett halkord), annars *Normalt, Våt* (*Våt* bland följeorden), annars *Normalt, övrigt*.
+3. *Trafiken.* Fordonskilometer ur ÅDT i `data/vagdata/segment.json`.
+4. *Facit.* Singelolyckorna (olycksfacits art *ett fordon*, utan dubbletter) inom 100 m från en väglagssträcka, i gruppen för sträckan i
+   K-lagrets timme och väglaget vid starten.
+5. *Utfallet.* Singelolyckor per miljon fordonskilometer per grupp, med antal och 95 %-intervall.
+6. *Förväntan* (Claudes): K på *Normalt, Våt* ligger nära basen och klart under Trafikverkets halka.
+7. *Vad som räknas.* Ingen regel följer av läsningen. Bengt och Axel avgör.
+
+**Två tillägg efter förregistreringen**, märkta som tillägg: (a) trafiken delas på natt (22–06) och dag, eftersom 28–49 % av sträcktimmarna
+i grupperna är natt och natten bär omkring 6 % av trafiken. Natten tas ur NVDB:s lätta fordon 22–06, uppräknade med lastbilsandelen, och
+5,1 % av ÅDT (medianen) där värdet saknas. (b) På Bengts andra fråga delas K på *Normalt, Våt* efter tiden sedan radarn senast visade
+nederbörd på sträckan (`radar_precip`, `rate_mean_mmh` 0,1 mm/h eller mer, inom 48 h). Banden 0–1, 1–3, 3–6, 6–12, 12–24, 24–48 h och längre
+valdes före körningen. **Gränsen 6 h valdes efter att talen lästs.**
+
+**Utfallet** (DB-knappen 45805730615, 45806032260 och 45806267905; 483 timmar, 818 sträckor, natt och dag för sig):
+- K varnade 67 009 sträcktimmar: 36 095 (54 %) på *Normalt, Våt*, 29 455 på halka och 1 459 på *Normalt, övrigt*.
+- Singelolyckor per miljon fordonskilometer: *Normalt* utan K 0,130 (151 olyckor; 0,110–0,153). Trafikverkets halka 0,302 (134;
+  0,253–0,357). K på *Normalt, Våt* 0,198 (29; 0,133–0,284).
+- K på *Normalt, Våt* efter tiden sedan nederbörd: inom 6 h 0,50 (14; 0,27–0,84) på 17 % av sträcktimmarna; äldre än 6 h eller ingen
+  0,127 (15; 0,071–0,209) på 83 %, alltså 44 % av all tid K varnar. Banden: 0–1 h 0,63 (8), 1–3 h 0,44 (3), 3–6 h 0,36 (3), 6–12 h 0,11
+  (2), 12–24 h 0,12 (4), 24–48 h 0,20 (6), över 48 h 0,09 (3).
+- Förväntan höll delvis: K på *Normalt, Våt* som helhet ligger mellan basen och halkan. Uppdelad efter regnet ligger delen utan nederbörd på
+  6 h på basen, och delen med nederbörd nyligen på eller över Trafikverkets halka.
+- Bredvid, inte facit: olyckorna med flera fordon under K på *Normalt, Våt* var 23, 6 inom 6 h och 17 äldre. De skiljer inte grupperna
+  från basen.
+
+**Förslaget och beslutet.** Claudes förslag: Trafikverkets *Våt* räknas som fukt i kandidatens regel bara när radarn har visat
+nederbörd på sträckan de senaste 6 timmarna. Radarvägen (60 minuter) står kvar. Rimfrostens daggpunktsväg (DECISIONS #793, domen 10/12)
+gäller fukt utan nederbörd och rörs inte. Gränsen valdes på lästa data, och förslaget var att pröva den på nya dagar först (regel L,
+DECISIONS #564). Bengt valde 26/11 på beslutskortet *Ändra regeln nu* i stället för att pröva först, och skrev sedan *"axel säger ja
+till ändringen"* (Axels ja via Bengt). Prövningen på nya dagar blir läsningen av varianterna nedan, 1/12.
+- *Ändringen* (sql/146): kandidat_regel() och ny_kandidat_regel() skapas om ur sql/094 med samma ändring. En punkt vars enda fukt är
+  *Våt* varnar bara när `radar_precip` har minst 0,1 mm/h på sträckan de senaste 6 timmarna. Storstädernas punkter har bara radarn och
+  rörs inte. Inget nytt appbygge: regeln bor i databasen, och kartan och rösten följer lägesfilen.
+- *Utfallet `uppehåll`.* Punkterna som ändringen tystar får ett eget utfall efter spridningsspärren, i stället för `torr`. Den gamla
+  regelns varnande punkter är därmed `varnar` och `uppehåll` tillsammans, och domloggen visar dem (i `punkter` och `fukt_utfall`, inte i
+  kolumnerna varnar, veto, torr och spridning). Allt som talar läser bara `varnar`. Olycksfacit skriver orsaken *uppehåll*.
+- *Ordningen:* sql/146, sql/080 och sql/081 med DB-knappen. Den snabba kandidaten tiger mellan 146 och 080, och timvärdet talar under
+  tiden (sql/121). TILLBAKA: sql/094, sedan sql/080 och sql/081.
+- *Kuvösen:* kuvösens facitläsning (`kuvos/facit-trv.ts`, DECISIONS #593) räknar fortfarande *Våt* utan villkor. Skillnaden mot driften är
+  det här beslutet, med Bengts och Axels ja.
+
+**Varianterna** (Bengt 26/11 11.05 UTC: *"kan du samtidigt göra en mätning med de olika varianterna och redovisa den 1 december"*).
+Förregistrering, skriven 26/11 före varje dag från 27/11:
+1. *Perioderna.* A: 27/11 00.00 svensk tid till läsningen 1/12, nya dagar. B: 6/11 00.00 till 26/11 24.00, redan lästa dagar där 6 h
+   valdes. B redovisas för sig och märkt som läst.
+2. *Den gamla regelns sträcktimmar* (G): varje sträcka och timme i den nyas domlogg där `punkter − veto − torr − spridning > 0`, alltså
+   varnar eller uppehåll. Timmar som räknats (`ny_kandidat_skugga_korning`), som i förregistreringen ovan.
+3. *Varianterna*, var och en en delmängd av G. En G-timme behålls när radarn hade minst 0,1 mm/h på 60 minuter (loggens `radar_mmh`)
+   eller när:
+   - V1 den gamla regeln: alltid (hela G);
+   - V2 radarn 1 h, V3 radarn 3 h, V4 radarn 6 h (regeln i drift), V5 radarn 12 h, V6 radarn 24 h: `radar_precip` har minst 0,1 mm/h på
+     sträckan inom så många timmar före loggens skrivtid;
+   - V7 stationerna 6 h: en väderstation inom 15 km från sträckan har `rain_sum_mm` eller `snow_wateq_mm` över 0 inom 6 timmar;
+   - V8 radarn eller stationerna 6 h: V4 eller V7.
+4. *Kontrollen.* V4 räknad i efterhand mot domloggens `varnar > 0` på timmarna efter migrationen: andelen timmar där de är oeniga redovisas.
+5. *Väglaget, trafiken och facit* som i förregistreringen ovan (punkt 2–4, med tillägget om natt och dag): singelolyckorna, utan
+   dubbletter, inom 100 m från en väglagssträcka.
+6. *Utfallet per variant och period:* andelen av G:s sträcktimmar som behålls, i alla väglag och på *Normalt, Våt*; singelolyckor per
+   miljon fordonskilometer i den behållna delen och i den tystade delen (G minus varianten) på *Normalt, Våt*, med antal och 95 %-intervall;
+   och antalet singelolyckor under G som varianten tystar, i alla väglag. Bredvid: *Normalt* utan K och Trafikverkets halka i samma period.
+7. *Förväntan* (Claudes): i V4 ligger den tystade delen nära basen. V2 och V3 tystar också timmar med förhöjd risk (banden 1–6 h låg på
+   0,36–0,44 i B), V5 och V6 behåller fler timmar nära basen, och V7 skiljer sämre än radarn eftersom stationen är en punkt. Period A har
+   få olyckor, så intervallen blir breda: A kan visa att V4:s tystade del inte ligger klart över basen, men inte ensam välja variant.
+8. *Vad som räknas.* Ingen regel ändras av läsningen. Bengt och Axel avgör. Den redovisas 1/12 med den andra mellanläsningen
+   (DECISIONS #968), frist `vat-varianterna-2026-12-01`.
+MET Nordics nederbörd bor i halkvakt-kuvos (DECISIONS #768) och ingår inte i den här läsningen.
+
+**Gränser.** ÅDT är ett årsmedel, och natt och dag är bara två nivåer. Olyckan prövas på sin punkt. Läsningen gäller timvärdet, inte
+kvarten som kartan och rösten använder (DECISIONS #782 punkt 4). Timmarna då den frysta talade (morgnarna 12–13/11) räknas med den nyas
+logg. 16 sträckor saknar ÅDT: deras olyckor räknas, men inte deras trafik.
+
+**Alternativ.** Stationernas nederbörd (`regn_h`) i stället för radarn: den gäller en punkt och inte sträckan, och prövas om radarn inte
+räcker. MET Nordics nederbörd bor i halkvakt-kuvos.
+
+**Stomdokument:** MAT (mätningen och varianterna), SYS (kandidatens fukt i sql/146), BED §4.2 (frågan avgjord)
+
+## #973 (27/11 2026) Kvalitetstavlan förregistrerad, och kamerorna delade i två slumpade halvor (ändrar DECISIONS #335)
+
+**Beslut** (Bengt 27/11: *"ok bygg alltihop, täckning, träffsäkerhet, relativ risk och kamerorna genom att öppna en slumpad halva nu.
+Axel säger ja och jag vill ha redovisning i adminfliken. Går så mycket som går genom backtestning så att vi inte startar från 0 när vi
+börjar mätningarna"* och *"ge mej också indikationer på vad som är bra resultat, godkänt resultat och mindre bra och vad man eventuellt
+ska göra för att förbättra resultatet"*; Axels ja via Bengt). Svaret på Bengts fråga samma dag om olycksfacit är en kvalitetsstämpel:
+olycksfacit är ett felsökningsverktyg, eftersom de flesta halkolyckorna döms bara via stationen som också varnar (bedömningen §4.2).
+
+1. **Kvalitetstavlan** (`docs/TROSKLAR-KVALITETSTAVLAN.md`, kort #682, körlistan C17) mäter A1, A2, kandidaten, småvägsrösten och
+   Halkvakt som helhet mot källor som lagret inte bygger på: friktionen vid stationerna (DECISIONS #465, #540), Trafikverkets väglag
+   (säsongsfacits F1), kamerorna i den öppna halvan och singelolyckorna. Tre mått per lager: täckning, träffsäkerhet med lyftet över
+   basen, och relativ risk per fordonskm (DECISIONS #972:s metod). Snöflingan (J1) står bredvid. Det föraren fick höra läses ur
+   lägesfilens historik i kartrepot.
+2. **Gränserna för bra, godkänt och mindre bra** och vad man gör när ett tal är svagt står i dokumentets §8 och §9. De är Claudes, på
+   Bengts begäran, och skrivna innan något tal lästs. Efter den första räkningen ändras de bara med ett nytt beslut (säsongsfacits regel L).
+3. **Kamerorna delas i två halvor** efter sha256 av kamerans id med en fast text, skriven innan någon bild öppnats (§10). Den öppna halvan
+   klassas nu i en slumpad ordning, blint som förut, och räknas efter Axels ok. Den blinda halvan väntar till marsdomen, som DECISIONS #248
+   och #335 säger, och domen läses på den.
+4. **Bakåt först** (Bengts husregel 27/11): tavlan räknas bakåt från 11/9 för lägesfilen, 6/10 för friktionen och 25/11 för rösten, och
+   sedan varje dygn med samma kod. Bara aggregat per dygn i en intern tabell. Redovisningen står i en egen flik i adminsidan.
+
+**Alternativ.** Att behålla blindningen till mars: tavlan hade fått kamerorna först i april. Att öppna alla kameror: marsdomen hade förlorat
+sitt blinda facit. Att räkna tavlan i SQL med pg_cron som säsongsfacit: lägesfilens historik finns bara i kartrepot, och friktionen före
+12/11 bara i hinken.
+
+**Stomdokument:** MAT (tavlan och kamerorna), SYS (flödet och tabellen), BED §4.2 (frågan avgjord)
+
+## #974 (27/11 2026) Androids självstart får en andra väg och visar sitt läge (kort #679)
+**Beslut.** Axel 27/11, i bilen med Bengt: *"Kan vi inte göra en ny release för internt test då vi gärna vill vara 100 % att den går
+igång då folk kör"*. Bengts Galaxy J6 (Android 10) startade aldrig vakten själv i 0.4.2 (76): ny installation, alla behörigheter,
+vippan på, ingen notis *Kör du?*. Vakten varnade rätt när den startades för hand.
+1. **En andra väg.** Appen ber aktivitetsigenkänningen om avlästa lägen var 30:e sekund, bredvid övergångarna. Ett läge *i ett
+   fordon* med minst 75 i säkerhet startar vakten: inte medan vakten går, högst ett försök per tio minuter, och inte inom 30 minuter
+   efter att föraren stoppat vakten för hand (`sampleStarts` i `Autostart.kt`, sex prov).
+2. **Armas om.** Registreringen görs om efter en uppdatering av appen (`MY_PACKAGE_REPLACED`) och varje gång appen öppnas, inte
+   bara vid omstart.
+3. **Läget syns.** Svaret på registreringen läses, och under vippan *Vaknar själv när du kör* står om telefonen lyssnar och när
+   den senast sa fordon.
+
+**Beviset.** Android 0.4.2 (78) i Plays interna test 27/11. På samma telefon visade raden *senaste fordonssignal 27/11 17.41*
+under körning, och efter att appens data rensats startade vakten själv (Axel 17.45: *"Nu fungerar det"*). Övergångarna kom aldrig
+fram på den telefonen; varför är inte utrett.
+
+**Kvar.** En telefon är provad. Pausen på 30 minuter efter ett stopp för hand skiljer sig från iPhone, som startar om direkt: det
+är ett val för Axel och Bengt (Bengts körordning, omgång 2). Batteriet med avläsning var 30:e sekund är inte mätt. På Android 12
+och senare kan en start ur ett avläst läge nekas i bakgrunden, och då visas notisen *Kör du?* i stället: inte provat.
+
+**Alternativ.** Att släppa (76) och rätta självstarten i nästa version (då tror föraren att appen vaktar när den inte gör det);
+ett fartprov som på iPhone (kräver plats i bakgrunden utan att vakten går, och en ny deklaration till Play).
+
+**Stomdokument:** APP (självstarten på Android), BED §4.2
+
+## #975 (27/11 2026) Androids paus efter ett stopp för hand är fem minuter (ändrar DECISIONS #974 punkt 1)
+**Beslut.** Axel 27/11, på frågan om 30 minuter, 5 minuter eller ingen paus: *"Japp vi kör på det"* (5 minuter). I provet samma
+kväll stod Androiden kvar på *Redo* i en bil som rullade, eftersom vakten nyss stoppats för hand, medan iPhonen startade om direkt.
+Axels mål är att vakten ska vara igång när folk kör, och en halvtimme lämnar nästa etapp utan vakt. Helt utan paus startar vakten
+om en halv minut efter att föraren stängt av den i bilen. Försöken ur avlästa lägen får samma fem minuter (förut tio), så att det
+är en regel. Android 0.4.2 (79).
+
+**Kvar.** iPhone har ingen paus alls. Om de två ska vara lika är ett val för Axel och Bengt (Bengts körordning, omgång 2). (79) är
+inte provad på en telefon när det här skrivs.
+
+**Alternativ.** 30 minuter som i (78); ingen paus, som iPhone.
+
+**Stomdokument:** APP (självstarten på Android)
+
+
+## #976 (27/11 2026) Livekartan: bara Stockholms gator heter *stadens gata*, och storstädernas statliga vägar heter *Prognos*
+**Beslut.** Bengt 27/11, om rutan *Prognos · stadens gata* på orange streck mellan Eslöv, Höör och Hässleholm: *"den här bilden är
+mitt ute på skånska slättlandet. Stadens gata skulle möjligen gälla i storstockholm, storgöteborg eller stormalmö men inte någon annan
+stans"*. Rutan visades för båda storstadslagren (#804, `sql/089`). C är kommunala gator i Stockholms stad, och där stämmer orden. B är
+statliga vägar i Stockholms, Göteborgs och Malmös områden, och Malmös område når ut på landet till Eslöv och Höör (halkvakt-kuvos F18).
+B ligger både på mindre vägar och på delar av huvudvägar som har Trafikverkets väglag, 27/11 bland annat väg 13, 113 och 23 vid Eslöv
+och Höör. Därför säger B-rutan bara *Prognos* och inget om vägen eller väglaget (Bengts val 27/11).
+
+**Det som är byggt** (`karta.html` i halkvakt-karta; rutan läser lagret ur `segment_id`, som börjar med `B-` eller `C-`):
+- Kartrepots PR #43 (f055bde, Pages 46021804335, 27/11 15.05 UTC): C behöll *Prognos · stadens gata*, och B fick *Prognos · mindre väg*
+  med *Trafikverket rapporterar inte väglaget på den här vägen*. Den slogs ihop 17 sekunder efter Bengts *"stopp"*, som inte hunnit fram;
+  Bengt svarade sedan *"nej fortsätt"*.
+- Den meningen stämde inte för B-bitarna på huvudvägarna. Kartrepots PR #44 (9e91e5f, Pages 46065746966, 27/11 20.45 UTC, Bengts *"ja"*):
+  B-rutan säger *Prognos*, *Halka framöver*, *Modellerat, inte uppmätt* och *Frysrisken beräknad ur väderdata, och fukten ur
+  nederbördsradarn.* C och den vanliga Prognos-rutan är oförändrade.
+- Provat i Chromium med Playwright före och efter, på en B-linje, en B-prick, en C-linje och en vanlig Prognos-bit, utan sidfel.
+
+**Inte ändrat.** Vad appen säger, lägesfilen, `publicera`, regeln och brytarna. Om B ska ligga på vägar som redan har Trafikverkets
+väglag är en fråga för kuvösen (F18), inte för det här beslutet.
+
+**Alternativ.** *Prognos · statlig väg*: stämmer, men är ett myndighetsord. Att behålla *mindre väg*: fel för bitarna på huvudvägarna.
+
+**Stomdokument:** SYS — livekartans ruta för storstädernas bitar
+
+## #977 (27/11 2026) Platsdelningens statistik räknas per kommun, avrundad och aldrig under tjugo telefoner (ändrar DECISIONS #917)
+**Beslut.** Axel 27/11, på frågan om statistiken ska vara per län eller per kommun: *"Ja ändra till kommun"*, och om gränsen:
+*"20 är bra, och detta göra vi!"*. DECISIONS #917 sade statistik per län, aldrig under tio telefoner. Uppgiften sparas redan per
+kommun och notiserna skickas per kommun; det som ändras är sammanräkningen. Per kommun är det tidningar, kommuner och andra partner
+frågar efter, och län är för grovt för det. Gränsen höjs från tio till tjugo, eftersom tio är lågt i en kommun med några tusen
+invånare, och talen avrundas till närmaste tiotal, så att en enskild telefon inte syns komma eller gå när talen visas över tid.
+
+**Byggt, inte i drift:** `sql/148_app_enhet_kommun_stat.sql`. `app_enhet_kommun_stat()` ger kommunkod och antal, avrundat till
+närmaste tiotal, bara för kommuner med minst tjugo telefoner. `app_enhet_lan_stat()` (sql/130) tas bort i samma fil, så att det finns
+en enda väg ut ur tabellen. Prövat mot en lokal Postgres 16: sql/130 och sql/148 körda, 148 två gånger; 19 telefoner ger ingen rad,
+20 ger 20, 24 ger 20, 25 ger 30 och 137 ger 140, och länsfunktionen är borta. Migrationen körs med DB-knappen på Axels ord. Ingenting
+läser funktionen än.
+
+**Följer med, inte gjort här.** Integritetspolicyn, frågeskärmen i appen och Plays och Apples uppgifter ska säga *per kommun,
+avrundat till närmaste tiotal och aldrig för färre än 20 telefoner*. Texterna är skrivna som utkast för Harald 27/11 och ändras i
+samma commit som appen börjar fråga i butiksbygget (invarianten i CLAUDE.md). Gränsen är Axels val efter Claudes förslag och är inte
+prövad av en jurist; Harald har frågan. Bengt var med om #917 och får veta av Axel.
+
+**Alternativ.** Län med gränsen tio, som #917: säkrast, men ger ingenting en partner kan använda. Kommun med gränsen tio: pekar
+lättare ut enskilda i små kommuner. Kommun utan avrundning: en telefon som kommer eller går syns mellan två läsningar.
+
+**Stomdokument:** SYS — platsdelningens tabell och sammanräkning; APP 7 — vad som lämnar telefonen och vad det används till
+
+## #978 (28/11 2026) 0.4.3 går ut som ett bygge: CarPlay, Planera resa, nya introduktionen, frågan till befintliga och varningen före resan i båda apparna
+**Beslut.** Axel 27/11, först *"Okej vi bygger två då"* och sedan: *"Jag ser helre att vi gör det i en deploy"*. Skälet är hans:
+med två byggen görs introduktionen om två gånger, och den nya kommer inte in i det första. 0.4.3 bär därför allt detta, på iPhone
+och Android:
+1. CarPlay (kort #380) och Planera resa (kort #659), som redan ligger i main.
+2. Den nya introduktionen och frågan till dem som redan har appen (DECISIONS #979).
+3. Varningen före resan: kommunen till servern och en notis när det är halt i kommunen, med förarens ja (kort #674, DECISIONS
+   #917). På iPhone släpps spärren `Platsord.testbygge`. På Android byggs platsdelningen och notiserna över Firebase Cloud Messaging.
+   Axels *"ja till båda"* 27/11 gäller Firebase i Android-appen och notistexterna i utkastet. Projektet finns sedan DECISIONS #941,
+   utan Analytics.
+4. Servern skickar till Android: `app-push` skickar bara över Apple i dag.
+
+**Krav på Android-bygget.** Firebase hämtar ingen adress för notiser förrän föraren har sagt ja (automatisk start avstängd), inget
+Analytics-bibliotek följer med, och adressen tas bort hos Google och hos oss vid *Radera min data*.
+
+**Följer med i samma commit som appen börjar fråga i ett butiksbygge** (invarianten i CLAUDE.md): raden i CLAUDE.md, Plays
+datablankett, Apples uppgifter, integritet.html i kartrepot och produktboken. Texterna är utkast hos Harald sedan 27/11; hans svar
+på frågan om räknaren kommer först. Claude är inte jurist, och inget av detta är prövat av en.
+
+**Inte bestämt.** När en notis skickas och hur ofta, om statistiken får lämnas till partner, och ordalydelsen för en notis på
+kvällen. De är Axels.
+
+**Alternativ.** Två byggen, introduktionen först och varningen före resan sedan: mindre i varje granskning och lättare att backa,
+men introduktionen byggs om två gånger. Det var Claudes förslag, och Axel valde ett bygge.
+
+**Stomdokument:** APP 7 — vad som lämnar telefonen och varningen före resan; BED — utgåvans omfång och ordning
+
+## #979 (28/11 2026) Introduktionen blir en berättelse i tre bilder och en fråga, och den som redan har appen får bara frågan (ändrar DECISIONS #920, #921 och #923; kort #651, #674)
+**Beslut.** Axel 27/11 om flödet för nya användare: *"Okej, detta flödet är super bra nu och detta ska vi bygga"*, och om de tre
+fallen för befintliga: *"Yes dem är perfekta"*. Underlaget är designytan *Halkvakt: introduktionen som vi bygger*, som bara bär det
+som är bestämt.
+1. **Nya användare.** Tre bilder som går vidare av sig själva efter 5,5 sekunder: Kartan, Rösten och Ikonerna, med appens fem
+   varningar och dess egna ikoner (halka, fartkameror, olyckor och hinder, vilt, frysrisk). Sedan platsen, frågan, bannern, klart
+   och startsidan. De ersätter stegen Välkommen, varningarna och märkningen i kort #651.
+2. **Frågan** är en skärm med rubriken *Vill du ha en varning innan du kör?*, ett exempel på notisen, tre rader om vad som sparas
+   och knapparna *Ja, varna mig* och *Inte nu*. Den ersätter stegen om kommunen och om notiserna (DECISIONS #921).
+3. **Steget om erbjudanden tas bort**, och reglaget under Din data med det. DECISIONS #920 och #923 gäller inte längre i appen.
+   Fältet `erbj` på servern rörs inte här.
+4. **Befintliga användare** får frågan en gång. Fall 1: ett blad över startsidan första gången appen öppnas efter uppdateringen.
+   Fall 2, den som har Alltid och inte öppnar appen: en notis som telefonen skickar till sig själv när en resa är slut och bilen
+   står still, en gång och aldrig under körning; ett tryck öppnar bladet. Fall 3, den som har nekat notiser: appen förklarar och
+   öppnar telefonens inställningar. *Inte nu* ger inga fler frågor.
+5. **Raden *Varning före resan*** på startsidan visar läget: *Nytt*, *På*, *Av* eller *Av · notiser avstängda*, och går att trycka på.
+6. **Uppgifterna tas bort efter 30 dagar utan att appen har använts**, som servern redan gör (sql/130). Axel frågade varför, och
+   behöll det.
+
+**Byggs.** iPhone först, i en egen PR. De texter Harald kan ändra samlas på ett ställe i koden.
+
+**Alternativ.** Hela introduktionen en gång till för befintliga: stör dem som redan kör med appen. Bara raden på startsidan, utan
+blad och notis: den som aldrig öppnar appen får aldrig frågan.
+
+**Stomdokument:** APP — introduktionen och frågan till befintliga användare med raden på startsidan
+
+## #980 (28/11 2026) Löftet på frågan säger inte längre *aldrig* (ändrar DECISIONS #917 och #918)
+**Beslut.** Meningen *"Vi vet vilken kommun du är i, aldrig var du kör."* (DECISIONS #917, #918) byts i utkasten till *"Din exakta
+position skickas inte till Halkvakt."* och *"Vi vet inte vem du är."*. Skälet: ett *aldrig* är ett löfte utan slut, och det förra
+(*Full stop*) blev osant när appen ändrades och stod kvar i fyra dokument i fyra dagar (DECISIONS #264). Den nya meningen säger vad
+appen gör, och säger *till Halkvakt*, eftersom sökningen i Planera resa skickar positionen till Apple eller Google (DECISIONS #870,
+#941). Axel 28/11: logga det.
+
+**Inte i drift.** Meningen står i utkastet till Harald och på designytan. Koden (`Platsord.nyttLofte`) ändras i bygget av 0.4.3,
+och orden kan ändras av Haralds svar.
+
+**Alternativ.** Behålla *aldrig*: starkare, men binder varje framtida ändring.
+
+**Stomdokument:** APP 7 — löftet på frågan och under Din data
+
+## #981 (28/11 2026) Startsidan stramas åt, och knapparna följer vad föraren har valt för platsen (kort #659)
+**Beslut.** Axel 28/11, efter en genomgång av startsidan på sin telefon och tre ritade förslag: *"Ja jag gillar A"*, om lägena
+*"Okej jag gillar detta"*. Lägena är Malins förslag. Underlaget är designytan *Halkvakt: startsidan, förslag*.
+1. **Det som tas bort:** blocket *Nära dig just nu* när inget är rapporterat (det upprepar rubriken och raden under den), raden
+   om antalet fartkameror inom sex mil, raden om senaste turen och raden med farornas namn.
+2. **Kartan** flyttas så att Sverige fyller bilden, och krymper när något är rapporterat och listan visas.
+3. **Lampan** vid *LIVE* är grön när inget är rapporterat och gul när något är rapporterat eller platsen saknas. Axel har inte
+   svarat uttryckligen på den frågan; den ritades så och ytan godkändes.
+4. **Tre lägen efter förarens val:**
+   - *Alltid med självstart:* bara *Planera resa*.
+   - *Du startar själv* (När appen används, eller Alltid med självstarten av): *Starta vakten* och *Planera resa* som i dag, och
+     länken *Låt vakten starta själv*.
+   - *Ingen plats:* *Platsen är av*, *Vakten kan inte varna*, knappen *Öppna Inställningar* med tre steg, och kartan över halkan i
+     landet. *Planera resa* visas inte, eftersom vägen räknas härifrån.
+5. **Raden *Varning före resan*** (DECISIONS #979) står under knapparna i de två första lägena.
+
+**Öppet.** Om läget Alltid ska ha en liten länk för att starta vakten för hand.
+
+**Alternativ.** Kartan först med liten rubrik; ingen karta alls när inget är rapporterat. Axel valde den stramade.
+
+**Stomdokument:** APP — startsidan och dess lägen
+
+## #982 (28/11 2026) Favoriter och Planera resa blir en flik, Resor, och en sökt resa får sparas (ändrar Axels val 12/11; kort #659, #357)
+**Beslut.** Axel 28/11: *"Okej! jag gillar detta!"* om flödet, och *"Vi kör på denna också"*. Underlaget är designytan *Halkvakt:
+Favoriter och Planera resa, två vägar*, väg 2 och de tre banorna.
+1. Fliken *Favoriter* heter *Resor*. Överst står sökrutan (*Vart ska du?*), under den *Dina resor* med läget just nu på varje
+   resa i listan, och den planerade resan med avresa och påminnelse.
+2. Knappen *Planera resa* på startsidan byter till fliken med markören i sökrutan. Ett tryck på fliken öppnar samma skärm utan
+   tangentbord.
+3. **En sökt resa får sparas**, med knappen *Spara resan* på resans skärm. Det ändrar Axels val 12/11 (kort #659: *en sökt resa
+   sparas inte bland favoriterna*). Axel fick frågan tre gånger 28/11 och svarade med att godkänna flödet, som bygger på det.
+   En sparad sökt resa ligger bara i telefonen och utanför säkerhetskopian, som de körda (DECISIONS #616, #625).
+4. *Tillbaka* från en resa leder till *Resor*. Frågan efter en körd resa och påminnelsen före avresan är som i dag, och ett
+   tryck på dem öppnar fliken respektive resan.
+5. Reglaget heter *Fråga om jag vill spara resan*, och den tomma skärmen visar ett exempel på en sparad resa.
+
+**Senare, inte i 0.4.3.** En varning för en sparad resa (*Varna mig före resan*, dagar och tid), räknad i telefonen. Axel 28/11:
+*"här bör vi komma kunna att använda notiser i framtiden också"*. Hur pålitligt en telefon låter appen vakna av sig själv är inte prövat.
+
+**Att bevaka i bygget.** Ruttspärren (`scripts/rutterspar.ts`): ingen kod som når nätet får röra sparade vägar. Vägen till en
+sökt resa kommer från Apple eller Google; det som sparas är vägen, inte sökningen. På Android heter en sökt resa efter kommunen
+(DECISIONS #943), så föraren får döpa den när den sparas.
+
+**Alternativ.** Två flikar som i dag, ihopkopplade med länkar: mindre ändring, men två ingångar till samma sak.
+
+**Stomdokument:** APP — fliken Resor; FAV — sparade resor och hur en sökt resa sparas
+
+## #983 (28/11 2026) En planerad resa får två lägen, Åker nu och Åker senare, och en kortare lista (kort #659)
+**Beslut.** Axel 28/11, efter sin inspelning av resan Malmö till Boden och tre utkast: *"Jag är nog med dig om utkast 3"*, och om
+det utbyggda utkastet: *"Okej jag gillar det! Vi kör på denna också."*
+1. Överst väljer föraren *Åker nu* eller *Åker senare*. *Nu:* omdömet, *Starta vakten*, *Spara resan* och länkarna till
+   kartapparna. *Senare:* tiden och påminnelsen, omdömet med raden att läget hämtas färskt, och *Spara resan*. *Starta vakten*
+   visas inte i läget *Senare*.
+2. Skärmen öppnas på *Åker nu*; med en avresetid som inte har passerat på *Åker senare*; från påminnelsen på *Åker nu*.
+3. Klocktiderna vid sträckorna räknas från nu eller från avresan.
+4. Lugna sträckor i följd slås ihop till en rad.
+5. Inuti en sträcka står halka, vägarbete, vilt och kameror, en rad var. Restidssträckorna visas inte.
+6. *Övrigt på vägen* blir en mening i stället för rader med antal.
+7. *Halkvakt tror · beta* visas bara när den varnar.
+8. *Ta bort påminnelsen* står längst ner, bara när en är satt. Kartan ligger kvar ovanför sträckorna.
+
+**Fel som inspelningen visade, och som rättas i bygget.** Raden *Hinder 1* stod över texten *Inget rapporterat: … hinder …*:
+raden räknar in vilt, texten gör det inte. En rad märkt halka slutade med *torrt*, och samma rad stod två gånger. Tidshjulet
+stannade på ogiltiga tider; det är rättat i PR #1911.
+
+**Öppet.** Orden: *halt* för det Trafikverket rapporterar som halt och *risk för halka* för resten, mot kartans *halka* och
+*frysrisk*. Ritat så, inte uttryckligen besvarat. Varje varningsord följer regeln att texten aldrig får säga mer än datan.
+
+**Alternativ.** Samma ordning som i dag, stramad; knapparna fasta nederst.
+
+**Stomdokument:** APP — skärmen för en planerad resa
+
+## #984 (28/11 2026) Maestro för fyra flöden på iPhone, körda med knapp före ett bygge
+**Beslut.** Axel 28/11: *"Ja ta med det!"*. Maestro (maestro.dev) kör appens flöden i en simulator ur YAML-filer. Verktyget på
+kommandoraden har öppen källkod och är gratis enligt deras startsida (läst 28/11; dokumentationen och prislistan är inte lästa),
+och det körs i GitHub Actions, som är gratis i ett publikt repo. Molntjänsten används inte. Fyra flöden: introduktionen för en ny
+användare, startsidan i sina lägen, Planera resa (sök, öppna, byt läge, spara) och frågan till den som redan har appen. Flödena
+skrivs i samma PR som skärmen de prövar och körs med knapp före ett bygge, inte vid varje ändring. De ger också skärmbilder från
+iPhone till produktboken.
+
+**Vad det inte prövar.** Rösten under körning, självstarten, CarPlay och platsen i bakgrunden: de kräver en telefon i en bil.
+Sökningen går mot Apple och levande vägdata och kan ge ostadiga prov.
+
+**Alternativ.** Fortsätta utan: varje fel i ett flöde hittas då på Axels telefon, som tidshjulet 28/11.
+
+**Stomdokument:** inga — ett provverktyg i CI, ingen del av appen eller systemet
+
+## #985 (28/11 2026) En sparad sökt resa sparar adressen, inte vägen (preciserar DECISIONS #982 punkt 3; kort #659)
+**Beslut.** Axel 28/11: *"Yes let's do 1"*. En sökt resa sparas som namnet föraren ger den och adressen som söktes, som text.
+Vägen sparas inte. När resan öppnas under *Resor* söks adressen igen hos Apple, och vägen räknas därifrån föraren är.
+
+**Skälet.** Apples utvecklaravtal, bilaga 6 punkt 2.5, säger att deras kartdata inte får lagras annat än tillfälligt, och
+definitionen av kartdata räknar upp koordinater. Vägen Apple räknar ut är koordinater, så en sparad väg vore lagrad kartdata.
+Samma läsning som om kartan i DECISIONS #933. Läsningen är Claudes och ingen jurists.
+
+**Följder.**
+1. Listan kan inte visa läget just nu för en sökt resa förrän den öppnas. Raden säger *Öppna för att se läget*.
+2. Varje öppning skickar förarens position och adressen till Apple, som en sökning. Det står under *När du söker* i fliken och
+   i rutan där resan sparas. Raden i CLAUDE.md är ändrad i samma commit. integritet.html i kartrepot säger i dag *när du söker*
+   och ska få samma tillägg innan ett bygge med detta går till App Store.
+3. Sökta resor har en egen lista, högst fem, i en fil i telefonen utanför säkerhetskopian (`Sokresor`). De körda resorna och
+   ruttspärren (DECISIONS #616) rörs inte.
+4. Android byggs på samma sätt, med Google i Apples ställe. Googles villkor är inte lästa för det här än.
+
+**Alternativ.** Bara körda resor sparas, som i dag: enklast, men den som planerar en resa kan inte spara den förrän den är körd.
+Spara vägen som den är: det Apples villkor inte tillåter, som de är lästa här.
+
+**Stomdokument:** APP — fliken Resor och sparade sökta resor; FAV — hur en sökt resa sparas
+
+## #986 (28/11 2026) En sparad sökt resa kan gälla åt båda hållen (bygger på DECISIONS #985; kort #659)
+**Beslut.** Axel 28/11: *"Okay that sounds good!"*, efter frågan *"Should both options not work? For example, I download the app
+and then I want to add the trips I do on a regular and plan bigger ones."* När en sökt resa sparas slår appen upp adressen där
+föraren är, och rutan erbjuder *Spara åt båda hållen* eller *Spara bara dit*. En resa åt båda hållen sparar båda adresserna som
+text. När den öppnas och föraren står inom 500 m från målet räknas vägen till adressen den sparades från; annars till målet.
+
+**Vad som går till Apple.** Uppslagningen av adressen härifrån skickar förarens position till Apple i det ögonblick föraren
+trycker *Spara resan*. Det står under *När du söker* i fliken, och raden i CLAUDE.md är ändrad i samma commit. integritet.html
+ska få samma tillägg som i DECISIONS #985 före ett butiksbygge.
+
+**Avvikelse från det Axel fick beskrivet.** Rutan har två knappar i stället för ett reglage: en iOS-ruta med namnfält rymmer
+inget reglage.
+
+**Alternativ.** Två sparade resor, en åt varje håll: inget nytt att bygga, men två rader för samma pendling.
+
+**Stomdokument:** APP — sparade sökta resor åt båda hållen; FAV — hur en sökt resa sparas
+
+## #987 (28/11 2026) Ej bil, ihågkommet: vakten tiger tills telefonen har rört sig som en bil igen (iPhone; kort #679)
+**Beslut.** Axel 28/11: *"Yes i think this make good sense"*. Bakgrunden: Axel fick en talad varning 27/11 omkring en kvart in i
+en flygning, i luften, med flygläget på och utan wifi, och är nästan säker på att telefonen hade det nyaste bygget. Regeln från
+DECISIONS #963 (tyst över 160 km/h eller 1 500 m) fanns alltså i bygget, och iPhone-appen ger redan motorn bara lägen med god
+noggrannhet och telefonens egen fart. **Vilket hål varningen kom genom är inte känt.** Proven flyger Arlanda till Malmö i sju
+varianter av dålig GPS och tiger i alla; de säger inget om vad en riktig telefon i en kabin lämnar.
+1. **Regeln minns** (`Ejbil`, framför motorn i `GuardManager`). Två goda lägen i rad som inte kan vara en bil låser den: fart
+   över 160 km/h, giltig höjd över 1 500 m, eller en förflyttning sedan ett läge 30 till 120 sekunder tidigare som är längre än
+   en bil i 160 km/h hinner, vad fartvärdet än säger. Låst tiger vakten tills telefonen har gett två minuter av goda lägen med
+   egen fart och utan sådant bevis, utan glapp över tio sekunder, eller tills två timmar har gått. Tidpunkten sparas, så att
+   regeln håller över en omstart av appen.
+2. **En replik som fått vänta sägs inte.** Börjar rösten mer än tio sekunder efter att varningen bestämdes avbryts den.
+3. **Felsökningen.** Med varje varning sparas vad GPS:en sa: fart, höjd, noggrannhet, lägets ålder och hur länge rösten dröjde.
+   De tjugo senaste, bara i telefonen, ingen position, visade under Betatest. Nästa gång går det att se i stället för att gissa.
+
+**Vad det kostar.** Den som kliver av ett flyg eller ett snabbtåg och kör iväg får ingen varning de första två minuterna. En
+bil låser inte regeln: ett kastat läge eller ett udda fartvärde är ett läge, och det krävs två i rad.
+
+**Inte gjort.** Android har inte regeln, repliken eller felsökningen. Motorn och dess vektorer är orörda. Ett flygplan som
+rullar på marken i bilfart intill en väg kan fortfarande få en varning; det kräver flygplatsernas ytor och är inte byggt.
+Talen (två i rad, 30 till 120 s, två minuter, tio sekunder, två timmar) är startvärden och inte mätta.
+
+**Alternativ.** Bara felsökningen, och vänta på nästa flygning: inget ändras för föraren, men felet får hända en gång till.
+Ändra motorn i alla tre språken: rätt plats på sikt, men vektorerna och skuggmotorn följer med.
+
+**Stomdokument:** APP — när vakten tiger och felsökningen under Betatest; SYS — ej bil framför motorn på iPhone
+
+## #988 (28/11 2026) På en flygbana talar vakten inte (iPhone; kort #679)
+**Beslut.** Axel 28/11: *"Yes lets do all off this"*, om det som stod kvar på iPhone efter DECISIONS #987, där en av punkterna
+var att ett flygplan som rullar på marken i bilfart intill en väg fortfarande kan få en varning. Ett gott läge inom 300 m från
+mittlinjen på en flygbana räknas inte som ett läge på en väg: motorn får det inte, och självstarten räknar det inte som bilfart.
+
+**Underlaget.** Banornas ändpunkter ur OurAirports (public domain) för flygplatser i Sverige med reguljär trafik: 49 öppna banor
+på 38 flygplatser, i `data/flygplatser/flygbanor.json` och i appen. Inget lämnar telefonen.
+
+**Vad det inte täcker.** Plattorna vid terminalen och taxibanorna längre ut än 300 m från en bana. 300 m är ett startvärde och
+inte mätt: det ska rymma banan och en parallell taxibana, och det är inte prövat mot vägnätet om någon allmän väg går så nära en
+bana. Flygplatser utan reguljär trafik och flygplatser utomlands står inte med; farorna finns bara i Sverige. Android har det inte.
+
+**Alternativ.** Flygplatsernas hela ytor ur OpenStreetMap: täcker plattorna också, men större fil och en licens med
+källhänvisning i appen. En cirkel kring varje flygplats: tystar vägarna intill, som E4 vid Arlanda.
+
+**Stomdokument:** APP — när vakten tiger; SYS — ej bil framför motorn på iPhone
+
+## #989 (29/11 2026) CarPlay: skärmen svarar på det föraren undrar, och en provkörning i appen (iPhone; kort #651)
+**Beslut.** Axel 28/11 efter att ha sett bilens skärm i Apples CarPlay Simulator: *"it looks not so good right now and we need
+to test it with a similurator when someone is fake driving"*, och 29/11: *"I would like that we make CarPlay excellent"*,
+*"Please make it all perfect as I want to release it tomorrow"*. Claude valde utformningen i natt utan utkast; Axel ser den på
+morgonen och kan ändra den.
+1. **Skärmen.** Överst står det närmaste som rubrik när vakten är på (*Frysrisk 33 km bort*, *Inget rapporterat nära dig*), i
+   stället för antalet faror i filen (*3954 faror*), som inte säger en förare något. Under den listan *Nära dig* med de tre
+   närmaste farorna, som på startsidan, sedan *Senast sagt*, *Planerad resa* och *Dina resor*. Fortfarande bara Apples mallar,
+   och uppdaterad högst var tionde sekund.
+2. **Provkörningen.** Under Betatest, bara i TestFlight-byggen: en påhittad resa på fem minuter i 90 km/h förbi en halksträcka,
+   en fartkamera och en frysrisk. Den kör en egen motor över egna faror och säger varningarna genom den riktiga rösten och den
+   riktiga bannern, så att bilens skärm går att pröva utan en bil. Den går inte genom vakten: ingen räknare, ingen historik,
+   inget facit, ingen sparad resa och ingen kommun. Telefonens plats används inte; en platslyssnare hålls igång bara för att iOS
+   ska låta appen leva när bilens skärm visar kartan, och dess lägen läses aldrig.
+
+**Vad provkörningen inte visar.** Hur skärmen syns i en riktig bil, och vaktens egen väg från GPS till varning (ej bil,
+noggrannheten, självstarten). Den prövar motorn, rösten, bannern och skärmen.
+
+**Alternativ.** Xcodes låtsade position: kräver att appen körs från Xcode varje gång, och det är inte prövat om den ger den
+fart appen kräver. Att mata vakten själv med påhittade lägen: prövar mer, men räknaren, historiken, facit, den sparade resan och
+kommunen skulle få påhittade värden om någon spärr missades.
+
+**Stomdokument:** APP — CarPlay och provkörningen under Betatest
+
+## #990 (28/11 2026) Kvalitetsfliken blir månadsuppföljningen: betygen, täckningen, träffsäkerheten och veckorna tas bort ur sidan, och den relativa risken står kvar (ändrar DECISIONS #973; kort #682)
+
+**Beslut** (Bengt 28/11: *"ok implemtera det här och axel säger ja. ta bort det som ska tas bort från kvalitetsfliken"*; Axels ja via Bengt). Sidan *Kvalitet* under Olyckor på admin.halkvakt.se heter *Uppföljning* och är
+ordnad efter sex frågor om det Halkvakt vill uppnå: om varningen når föraren, om den pekar på något annat än det normala, om de egna
+lagren tillför något utöver Trafikverket, om småvägarna och storstäderna tillför något, hur heltäckande appen är och vad förarna säger.
+Varje fråga har sitt mått och sitt läge i ord (*mäts*, *preliminärt*, *vet inte än*, *inte räknat*, *få svar*).
+1. **Bort ur sidan:** rubrikrutorna med betyg, listan *Att göra*, täckningen, träffsäkerheten och lyftet, kamerorna, oenigheterna och
+   tystnadens bilder, veckotabellen och väljaren för sju dygn och vecka, och gränserna med vad man gör (TROSKLAR-KVALITETSTAVLAN §8
+   och §9). Inget tal på sidan får färg.
+2. **Kvar:** den relativa risken (§6), för säsongen och per kalendermånad. Halkvakt står bredvid två fasta jämförelser i samma period,
+   Trafikverkets väglag ensamt (A1) och snöflingan (J1), och de egna lagren (A2, K och R) står för sig. Bredvid står andelen av
+   trafiken under varning. Underlaget står under *Så räknas talen*.
+3. **Räkningen rörs inte.** `scripts/kvalitetstavlan.ts`, dygnsflödet och tabellen `kvalitet_dag` är oförändrade: varje mått i §6
+   räknas fortfarande varje dygn och står kvar i tabellen. Bara vyn (`supabase/functions/admin/kvalitetsvy.ts`) och sidan
+   (halkvakt-admin `kvalitet.html`) ändras. Kamerahalvorna och marsdomen (§10) gäller som förut.
+4. **Olycksfacit står kvar i sin helhet,** som felsökningslista.
+
+**Skälet.** Bengt bad 28/11 om *"en oberoende bedömning av dessa två"* (olycksfacit och kvalitetsfliken), och beslutet kom ur samtalet
+efter den:
+- Halkvakts eget bidrag ligger där ingen annan varnar: prognoserna där Trafikverket inte säger något, småvägarna och storstäderna.
+  Tavlans källor står vid de statliga vägarna och friktionsgivarna, där det bidraget inte syns.
+- Täckningen går att nå genom att varna jämt, och lyftet kan aldrig bli större än ett delat med basen. Betygen följer därför hur
+  vanligt det är att det är halt, inte reglerna.
+- Bengt 28/11: en halkvarning i Norrland ska inte säga att det är vinterväg, *"jag hade gärna velat ha en varning som säger det här är
+  något annat än normalt vinterväglag"*, och i södra Sverige är svaret ett annat. Måtten som frågar om det låg is eller snö på vägen
+  mäter tillståndet, inte avvikelsen.
+- Mätningarna hade byggts på varandra utan att ge besked (Bengt: *"vi lägger till en mätning efter en annan mätning utan att vi kommer
+  närmare"*). Sidan säger *vet inte än* i klartext i stället för att en ny mätning fyller luckan.
+
+**Det sedda, och regel L.** Tavlans tal och färger var lästa 27–28/11 när beslutet fattades. De står inte här (mätplanen §7). Gränserna
+i §8 lättas inte och flyttas inte: de visas inte längre, och inget tal bedöms mot dem. Tavlan är en redovisning och ingen grind (§1),
+så ingen dom ändras. Skälet är följden för den som läser sidan (L4 a), inte utfallet.
+
+**Kvar, inte byggt.** (1) Norr och söder var för sig. (2) Varningen ska ha gällt när olyckan började: i dag räknas ett lager som
+varnande i timmen om det varnade någon gång under den, också efter olyckan (`scripts/kvalitetstavlan.ts`), och det gynnar A1.
+(3) Snöflingan räknas bara inom 2 km från en station. (1) och (2) kräver ett ord om gränsen och en omräkning bakåt (bedömningen
+§4.2). Sidan säger det under frågan.
+
+**Ordningen i driften.** Sidan i halkvakt-admin läser både det gamla och det nya svaret och slås ihop först. Sedan Halkvakts PR och
+`admin` med deploy-knappen, på Bengts ord. Beviset är sidan med månaderna i väljaren.
+
+**Numret.** Beslutet skrevs 28/11 som #989. Medan PR:en väntade tog CarPlay-beslutet det numret på main (29/11), och det här blev
+#990. Sidan i halkvakt-admin slogs ihop med det gamla numret i sin text (PR #11) och rättas där.
+
+**Alternativ.** Att ta bort fliken helt (förkastat: den relativa risken är det enda måttet som når alla vägtyper utan att någon bedömer
+om det var halt). Att behålla tavlan utan färger (förkastat: täckningen och lyftet säger samma sak utan färg). Att räkna om först och
+byta sida sedan (inte valt: omräkningen kräver ett ord om gränsen, och sidan säger vad som saknas).
+
+**Stomdokument:** MAT (månadsuppföljningen i stället för kvalitetstavlans sida), SYS (vyn och sidan i admin), BED §4.2 (frågan om norr och söder)
+## #991 (29/11 2026) Granskningens fynd före 0.4.3: gammalt läge på startsidan, den planerade resan, flygbanans zon och bilens skärm (iPhone; ändrar DECISIONS #987, #988 och #989)
+**Beslut.** Axel 29/11: *"Use as many agents as you want and please make sure you qa it all"*. En oberoende granskning läste
+allt som ändrats på iPhone sedan 0.4.2 (ingen kod ändrad av granskaren). Claude rättade fynden samma natt, utan Axels ord om
+vart och ett; de som är val och inte fel står under *Axels att ändra*.
+1. **Startsidan talade lugnt på gammalt läge.** Sidan lever hela processen, och läget och platsen hämtades bara när den
+   skapades. Den som öppnade appen på morgonen såg *Live*, grön lampa och *Inget rapporterat nära dig* på gårdagens fil. Nu
+   hämtas läget och platsen om när appen kommer fram, och på ett läge äldre än röstens gräns för väglag (45 minuter) står
+   *Gammalt läge*, *Redo.* och *Läget kunde inte hämtas just nu. Halkvakt försöker igen.*
+2. **En planerad resa togs bort när den öppnades inom en kvart före avresan**, med ett falskt fel om notiserna: skärmen satte
+   om påminnelsen när den bara läste in den sparade tiden, det gick inte så nära avresan, och resan nollades. Den sätts inte
+   om när tiden är oförändrad, och en påminnelse som inte går att sätta tar aldrig bort en sparad avresa.
+3. **Flygbanans zon: 60 m i stället för 300 m** (ändrar #988). Granskaren prövade de 49 banorna mot OpenStreetMap: 30 par av
+   bana och allmän väg låg inom 300 m, bland dem E4 vid Sundsvall-Timrå, E12 vid Umeå och väg 279 vid Bromma, och där fick
+   motorn inga lägen. Närmaste allmänna väg ligger 76 m från en mittlinje. 60 m täcker banan men inte en parallell taxibana:
+   ett flygplan som taxar kan alltså få en varning. Avvägningen är Claudes: tystnad på en allmän väg är en förlorad varning,
+   en varning i ett taxande plan är en olägenhet. Talet är fortfarande inte mätt i ett flygplan.
+4. **Ej bil: ett fel läge efter ett glapp låser inte** (ändrar #987). Förflyttningen mäts mot både det äldsta och det nyaste
+   läget som är minst 30 sekunder gammalt, och båda måste visa en omöjlig fart. Ett första läge efter en tunnel som ligger kvar
+   vid mynningen var annars äldst i fönstret i en minut och låste regeln i omkring tre. Det är inte visat att iOS lämnar ett
+   sådant läge. Tidpunkten sparas också om en gång i minuten, som kommentaren sa; villkoret jämförde fel värden.
+5. **Kartan på startsidan ritas inte medan vakten går.** Sidan ligger kvar under körläget och läste vaktens plats varje
+   sekund, och kartbilderna hämtades från Apple längs den körda vägen. Det gick utöver undantaget i CLAUDE.md (*for the area
+   shown*). Vad appen skickar ändras inte av rättningen: den tar bort något som inte skulle ha skett.
+6. **Bilens skärm** (ändrar #989): att stänga av vakten är en egen rad sist. Översta raden, som nu säger vad som är närmast,
+   stängde av vakten vid ett tryck. Undertexten lovar inte längre en varning för det närmaste fågelvägen.
+7. **Smått.** En sparad sökt resa frågar innan den ersätter en planerad resa med påminnelse. Påminnelsen visas med appen
+   framme och ett tryck öppnar resan. En repliks ålder mäts per replik. Läget *Ingen plats* syns utan ett tryck på Starta
+   vakten. En kvarliggande notis från ett testbygge öppnar inte frågan i ett butiksbygge. En mening om ett borttaget reglage
+   är struken.
+
+**Axels att ändra.** Länken *Starta vakten nu* under Planera resa i läget där vakten startar själv: frågan stod öppen i
+#981 punkt 4, och granskaren visade att den som stoppat vakten för hand inte kan starta den från startsidan på tio minuter.
+Den är byggd; säger Axel nej tas den bort. Talet 60 m. Orden på *Gammalt läge*.
+
+**Inte rättat.** Reglerna är fortfarande inte mätta i ett flygplan eller en tunnel. En för gammal replik som stoppas tar med
+sig repliker i kön bakom. *Radera min data* visas inte i ett butiksbygge för den som sa ja i ett testbygge (raden på servern
+tas bort efter 30 dygn). Platsfrågans text säger *Din exakta position* också i butiksbygget. Android bär inget av detta än.
+
+**Alternativ.** Flygbanan bara för självstarten: skyddar inte startrullningen. 100 m: tre länsvägar ligger kvar i zonen.
+
+**Stomdokument:** APP — startsidan och resorna och CarPlay; FAV — sökta resor och den planerade resan; SYS — ej bil och flygbanorna

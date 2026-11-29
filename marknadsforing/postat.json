@@ -1350,6 +1350,453 @@
       "facebook": "1312515671952967_122114165355516187",
       "instagram": "18449811145179706",
       "x": "2123368422553874492"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-11-19-live-1637",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Delar av Östra Svealand:YELLOW",
+      "tid": "2026-11-19T15:37:34.856Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-19-live-1637.jpg",
+      "facebook": "1312515671952967_122114221833516187",
+      "instagram": "18379615540300627",
+      "x": "2123440626611962206"
+    },
+    {
+      "pass": "kvall",
+      "namn": "2026-11-19-kvall",
+      "typ": "svep",
+      "nyckel": "svep:kvall",
+      "tid": "2026-11-19T15:53:35.327Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-19-kvall-01.jpg",
+      "facebook": "1312515671952967_122114224803516187",
+      "instagram": "17957874906038875",
+      "x": "2123445010968306079"
+    }
+  ],
+  "2026-11-20": [
+    {
+      "pass": "morgon",
+      "namn": "2026-11-20-morgon",
+      "typ": "svep",
+      "nyckel": "svep:morgon",
+      "tid": "2026-11-20T04:50:43.139Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-20-morgon-01.jpg",
+      "facebook": "1312515671952967_122114351331516187",
+      "instagram": "18165750886500917",
+      "x": "2123640556324630772"
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-11-20-lunch",
+      "typ": "svep",
+      "nyckel": "svep:lunch",
+      "tid": "2026-11-20T10:50:50.981Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-20-lunch-01.jpg",
+      "facebook": "1312515671952967_122114410497516187",
+      "instagram": "17898044178682234",
+      "x": "2123731217451249861"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-11-20-live-1307",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Delar av Östra Svealand:YELLOW",
+      "tid": "2026-11-20T12:07:36.081Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-20-live-1307.jpg",
+      "facebook": "1312515671952967_122114429835516187",
+      "instagram": "18061842788803539",
+      "x": "2123750155367120929"
+    },
+    {
+      "pass": "kvall",
+      "namn": "2026-11-20-kvall",
+      "typ": "forandring",
+      "nyckel": "forandring",
+      "tid": "2026-11-20T15:50:51.870Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-20-kvall.jpg",
+      "facebook": "1312515671952967_122114474571516187",
+      "instagram": "18068584700547048",
+      "x": "2123806346176835977"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-11-20-live-2237",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Delar av östra Svealand:YELLOW",
+      "tid": "2026-11-20T21:37:45.089Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-20-live-2237.jpg",
+      "facebook": "1312515671952967_122114546673516187",
+      "instagram": "18130981208311721",
+      "x": "2123893639751270885"
+    }
+  ],
+  "2026-11-21": [
+    {
+      "pass": "morgon",
+      "namn": "2026-11-21-morgon",
+      "typ": "svep",
+      "nyckel": "svep:morgon",
+      "tid": "2026-11-21T04:50:30.018Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-21-morgon-01.jpg",
+      "facebook": "1312515671952967_122114613693516187",
+      "instagram": "18393687613232595",
+      "x": "2124002909683630244"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-11-21-live-0937",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Delar av Östra Svealand:YELLOW",
+      "tid": "2026-11-21T08:37:40.023Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-21-live-0937.jpg",
+      "facebook": "1312515671952967_122114672259516187",
+      "instagram": "17946253878096597",
+      "x": "2124059734231920800"
+    },
+    {
+      "pass": "kvall",
+      "namn": "2026-11-21-kvall",
+      "typ": "svep",
+      "nyckel": "svep:kvall",
+      "tid": "2026-11-21T15:50:16.548Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-21-kvall-01.jpg",
+      "facebook": "1312515671952967_122114764521516187",
+      "instagram": "17912454702665646",
+      "x": "2124168902754336881"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-11-21-live-1907",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Delar av östra Svealand:YELLOW",
+      "tid": "2026-11-21T18:07:54.717Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-21-live-1907.jpg",
+      "facebook": "1312515671952967_122114791929516187",
+      "instagram": "18360266158168396",
+      "x": "2124203225566130406"
+    }
+  ],
+  "2026-11-22": [
+    {
+      "pass": "morgon",
+      "namn": "2026-11-22-morgon",
+      "typ": "forandring",
+      "nyckel": "forandring",
+      "tid": "2026-11-22T04:50:24.483Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-22-morgon.jpg",
+      "facebook": "1312515671952967_122114923353516187",
+      "instagram": "17989301532094959",
+      "x": "2124364920108077491"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-11-22-live-0837",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Delar av norra Uppsala län:ORANGE",
+      "tid": "2026-11-22T07:37:33.041Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-22-live-0837.jpg",
+      "facebook": "1312515671952967_122114948433516187",
+      "instagram": "18157381240551768",
+      "x": "2124406966378262575"
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-11-22-lunch",
+      "typ": "svep",
+      "nyckel": "svep:lunch",
+      "tid": "2026-11-22T10:50:19.005Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-22-lunch-01.jpg",
+      "facebook": "1312515671952967_122114994339516187",
+      "instagram": "18501506188097769",
+      "x": "2124455710742528158"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-11-22-live-1537",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Sydligaste delen av Gävleborgs kustland samt delar av Uppsala län:YELLOW",
+      "tid": "2026-11-22T14:37:33.059Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-22-live-1537.jpg",
+      "facebook": "1312515671952967_122115038505516187",
+      "instagram": "18108869819373034",
+      "x": "2124512666731397581"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-11-22-live-1607",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Delar av östra Svealand:YELLOW",
+      "tid": "2026-11-22T15:07:54.731Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-22-live-1607.jpg",
+      "facebook": "1312515671952967_122115044175516187",
+      "instagram": "17919924387536042",
+      "x": "2124520310212849986"
+    },
+    {
+      "pass": "kvall",
+      "namn": "2026-11-22-kvall",
+      "typ": "vecka",
+      "nyckel": "vecka",
+      "tid": "2026-11-22T15:50:25.570Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-22-kvall.jpg",
+      "facebook": "1312515671952967_122115052653516187",
+      "instagram": "17975916141175040",
+      "x": "2124531022263980214"
+    }
+  ],
+  "2026-11-23": [
+    {
+      "pass": "live",
+      "namn": "2026-11-23-live-0507",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Delar av norra Uppsala län:ORANGE",
+      "tid": "2026-11-23T04:07:46.855Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-23-live-0507.jpg",
+      "facebook": "1312515671952967_122115169473516187",
+      "instagram": "17880361707572987",
+      "x": "2124716599575744866"
+    },
+    {
+      "pass": "morgon",
+      "namn": "2026-11-23-morgon",
+      "typ": "svep",
+      "nyckel": "svep:morgon",
+      "tid": "2026-11-23T04:50:21.428Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-23-morgon-01.jpg",
+      "facebook": "1312515671952967_122115174723516187",
+      "instagram": "18094579568675378",
+      "x": "2124727608428605857"
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-11-23-lunch",
+      "typ": "forandring",
+      "nyckel": "forandring",
+      "tid": "2026-11-23T10:50:19.694Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-23-lunch.jpg",
+      "facebook": "1312515671952967_122115250077516187",
+      "instagram": "18117535922162352",
+      "x": "2124817878784582020"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-11-23-live-1237",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Sydligaste delen av Gävleborgs kustland samt delar av Uppsala län:YELLOW",
+      "tid": "2026-11-23T11:37:39.401Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-23-live-1237.jpg",
+      "facebook": "1312515671952967_122115263685516187",
+      "instagram": "17971480227077726",
+      "x": "2124829786988265717"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-11-23-live-1310",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Delar av östra Svealand:YELLOW",
+      "tid": "2026-11-23T12:10:22.097Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-23-live-1310.jpg",
+      "facebook": "1312515671952967_122115270681516187",
+      "instagram": "18025399250937595",
+      "x": "2124838028082315413"
+    },
+    {
+      "pass": "kvall",
+      "namn": "2026-11-23-kvall",
+      "typ": "svep",
+      "nyckel": "svep:kvall",
+      "tid": "2026-11-23T15:50:16.081Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-23-kvall-01.jpg",
+      "facebook": "1312515671952967_122115304929516187",
+      "instagram": "18115168781177363",
+      "x": "2124893737830559997"
+    }
+  ],
+  "2026-11-24": [
+    {
+      "pass": "morgon",
+      "namn": "2026-11-24-morgon",
+      "typ": "svep",
+      "nyckel": "svep:morgon",
+      "tid": "2026-11-24T04:50:16.244Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-24-morgon-01.jpg",
+      "facebook": "1312515671952967_122115415893516187",
+      "instagram": "18171001888483870",
+      "x": "2125090068968677554"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-11-24-live-0914",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Sydligaste delen av Gävleborgs kustland samt delar av Uppsala län:YELLOW",
+      "tid": "2026-11-24T08:14:22.245Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-24-live-0914.jpg",
+      "facebook": "1312515671952967_122115449475516187",
+      "instagram": "18461045530193458",
+      "x": "2125141023647285416"
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-11-24-lunch",
+      "typ": "svep",
+      "nyckel": "svep:lunch",
+      "tid": "2026-11-24T10:50:22.622Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-24-lunch-01.jpg",
+      "facebook": "1312515671952967_122115476643516187",
+      "instagram": "18141823102652693",
+      "x": "2125180619462471995"
+    },
+    {
+      "pass": "kvall",
+      "namn": "2026-11-24-kvall",
+      "typ": "svep",
+      "nyckel": "svep:kvall",
+      "tid": "2026-11-24T15:50:27.661Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-24-kvall-01.jpg",
+      "facebook": "1312515671952967_122115535923516187",
+      "instagram": "17888998116505271",
+      "x": "2125256075998011550"
+    }
+  ],
+  "2026-11-25": [
+    {
+      "pass": "morgon",
+      "namn": "2026-11-25-morgon",
+      "typ": "forandring",
+      "nyckel": "forandring",
+      "tid": "2026-11-25T04:50:20.887Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-25-morgon.jpg",
+      "facebook": "1312515671952967_122115633327516187",
+      "instagram": "18232918300328338",
+      "x": "2125452081662181705"
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-11-25-lunch",
+      "typ": "svep",
+      "nyckel": "svep:lunch",
+      "tid": "2026-11-25T10:50:19.825Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-25-lunch-01.jpg",
+      "facebook": "1312515671952967_122115680565516187",
+      "instagram": "18477440617142915",
+      "x": "2125542988482765121"
+    }
+  ],
+  "2026-11-26": [
+    {
+      "pass": "morgon",
+      "namn": "2026-11-26-morgon",
+      "typ": "forandring",
+      "nyckel": "forandring",
+      "tid": "2026-11-26T04:50:20.426Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-26-morgon.jpg",
+      "facebook": "1312515671952967_122115842409516187",
+      "instagram": "17869658814679683",
+      "x": "2125814457414611191"
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-11-26-lunch",
+      "typ": "svep",
+      "nyckel": "svep:lunch",
+      "tid": "2026-11-26T10:50:27.294Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-26-lunch-01.jpg",
+      "facebook": "1312515671952967_122115902493516187",
+      "instagram": "17886507777628946",
+      "x": "2125905442274771451"
+    },
+    {
+      "pass": "kvall",
+      "namn": "2026-11-26-kvall",
+      "typ": "svep",
+      "nyckel": "svep:kvall",
+      "tid": "2026-11-26T15:50:16.599Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-26-kvall-01.jpg",
+      "facebook": "1312515671952967_122115973623516187",
+      "instagram": "18102807938431563",
+      "x": "2125980719960760452"
+    }
+  ],
+  "2026-11-27": [
+    {
+      "pass": "morgon",
+      "namn": "2026-11-27-morgon",
+      "typ": "forandring",
+      "nyckel": "forandring",
+      "tid": "2026-11-27T04:50:27.089Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-27-morgon.jpg",
+      "facebook": "1312515671952967_122116117023516187"
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-11-27-lunch",
+      "typ": "svep",
+      "nyckel": "svep:lunch",
+      "tid": "2026-11-27T10:50:34.134Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-27-lunch-01.jpg",
+      "facebook": "1312515671952967_122116170789516187",
+      "instagram": "18113763116179973",
+      "x": "2126267812608147860"
+    },
+    {
+      "pass": "kvall",
+      "namn": "2026-11-27-kvall",
+      "typ": "svep",
+      "nyckel": "svep:kvall",
+      "tid": "2026-11-27T15:50:17.037Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-27-kvall-01.jpg",
+      "facebook": "1312515671952967_122116228311516187",
+      "instagram": "18111854693119562",
+      "x": "2126343275413930113"
+    }
+  ],
+  "2026-11-28": [
+    {
+      "pass": "morgon",
+      "namn": "2026-11-28-morgon",
+      "typ": "svep",
+      "nyckel": "svep:morgon",
+      "tid": "2026-11-28T04:50:28.969Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-28-morgon-01.jpg",
+      "facebook": "1312515671952967_122116336287516187",
+      "instagram": "17920418739263954",
+      "x": "2126539609911783870"
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-11-28-lunch",
+      "typ": "forandring",
+      "nyckel": "forandring",
+      "tid": "2026-11-28T10:50:20.894Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-28-lunch.jpg",
+      "facebook": "1312515671952967_122116389717516187",
+      "instagram": "18096547565678132",
+      "x": "2126629809149100494"
+    },
+    {
+      "pass": "kvall",
+      "namn": "2026-11-28-kvall",
+      "typ": "svep",
+      "nyckel": "svep:kvall",
+      "tid": "2026-11-28T15:50:21.483Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-28-kvall-01.jpg",
+      "facebook": "1312515671952967_122116448157516187",
+      "instagram": "18122688100977207",
+      "x": "2126705658754138251"
+    }
+  ],
+  "2026-11-29": [
+    {
+      "pass": "morgon",
+      "namn": "2026-11-29-morgon",
+      "typ": "svep",
+      "nyckel": "svep:morgon",
+      "tid": "2026-11-29T04:50:20.854Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-11-29-morgon-01.jpg",
+      "facebook": "1312515671952967_122116566705516187",
+      "instagram": "18656886802040200",
+      "x": "2126901815283417556"
     }
   ]
 }

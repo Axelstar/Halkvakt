@@ -2,7 +2,7 @@
 // publika repot och bär därför bara Trafikverkets öppna data (väg, tid och läge) och koderna och antalen — aldrig kandidatens tal
 // (förslaget §4). Bedömningen per olycka, förbättringsområdet och veckans regler står i docs/TROSKLAR-OLYCKSFACIT.md §9; det nya
 // upplägget (förifyllda åtgärder, läsningen i veckans ärende, nämnaren och kollisionerna, DECISIONS #852) i §11.
-import { vagText } from "../_shared/vagnamn.ts";   // vägen som appen och sajten skriver den (DECISIONS #882)
+import { vagForst, vagKod, vagText } from "../_shared/vagnamn.ts";   // vägen som appen och sajten skriver den (DECISIONS #882)
 
 export const FORSTA_DAG = "2026-11-06";   // första svenska dygnet som fångsten täcker helt (fångsten i drift 6/11 07:45 UTC)
 export const ETIKETT = "olycka";
@@ -28,6 +28,12 @@ export type Olycka = {
   art: string | null;     // olycksarten (sql/110, D3); null före sql/110
   smavag: string | null;  // småvägsröstens lager vid starten (sql/110, C): varnar, torr, fryser inte, …; null utan lagret
   flackvisVat: boolean;   // K:s sträcka hade fläckvis Våt i A1:s text (K-lagrets flackvis_vat)
+  ytaMin?: number | null; // stationens lägsta yta (sql/110), för sidan Olyckor (DECISIONS #938); null utan station
+  fuktEfter?: boolean;    // fukt vid stationen (sql/110)
+  rimfrostEfter?: boolean;// rimfrost vid stationen (sql/110)
+  fukthink?: string | null;   // väderhinken i fuktskuggan (sql/138, DECISIONS #940); null utan station, undefined utan rad där
+  dygnsdel?: "dag" | "natt";  // fuktskuggans del av dygnet: dag = 07–18 svensk tid
+  halkaEfter?: boolean | null; // Trafikverket satte halka på A1:s sträcka inom sex timmar (§3); null utan sträcka inom 100 m
 };
 
 const KLASSER = ["TYDLIG", "TROLIG", "OKLAR", "INTE"] as const;
@@ -35,6 +41,14 @@ const UTFALL = ["VARNADE", "TYST_TACKT", "TYST_OTACKT"] as const;
 
 /** D2 (TROSKLAR-OLYCKSFACIT §11): en kollision på frusen väg är TROLIG och räknas i statistiken, men får ingen åtgärdsrad. */
 export const kollision = (o: Olycka): boolean => o.klass === "TROLIG" && o.art === "flera fordon";
+
+/** Regel 3b (TROSKLAR-OLYCKSFACIT §4 och §13, DECISIONS #942): TROLIG på Trafikverkets väglag efteråt. Rätt varning i klassen
+ *  redovisas för sig och får inte anföras utåt (§9.6), eftersom facit och A1 läser samma källa. */
+export const vaglaget = (o: Olycka): boolean => o.klass === "TROLIG" && (o.skal ?? "").startsWith("väglaget efteråt");
+
+/** §14 (Bengt 21/11, DECISIONS #946): facit som inte bygger på stationen — halkordet i texten (TYDLIG) eller Trafikverkets väglag
+ *  efteråt (`halka_efter`, också TROLIG, väglaget). En miss utan det är en miss bara på stationen: samma station avgör facit och A2. */
+export const oberoendeFacit = (o: Olycka): boolean => o.klass === "TYDLIG" || o.halkaEfter === true || vaglaget(o);
 
 /** En tyst olycka med tydlig eller trolig koppling till halka ska ha en åtgärd, utom en kollision (D2). */
 export function behoverAtgard(o: Olycka): boolean {
@@ -98,19 +112,24 @@ export function arendeTitel(dag: string): string {
   return `Olycksfacit ${dag}`;
 }
 
+// Formaterarna skapas en gång: ett nytt Intl.DateTimeFormat per anrop tog omkring 1,7 ms, och admins sida Olyckor anropar svenskDag
+// tiotusentals gånger. Sidan gick 26/11 över edge-funktionens CPU-gräns och visade exempeldata (DECISIONS #970).
+const TID_SV = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit" });
+const DAG_SV = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", year: "numeric", month: "2-digit", day: "2-digit" });
+
 /** Klockslaget i svensk tid, HH:MM. */
 export function svenskTid(iso: string): string {
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  return TID_SV.format(new Date(iso));
 }
 
 /** Dagen i svensk tid, ÅÅÅÅ-MM-DD. */
 export function svenskDag(iso: string): string {
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+  return DAG_SV.format(new Date(iso));
 }
 
 const plats = (o: Olycka) => `${vagText(o.vag) ?? "okänd väg"} (${o.lon.toFixed(3)}, ${o.lat.toFixed(3)})`;
 const rattVarning = (o: Olycka, medDag: boolean) =>
-  `- ${medDag ? `${svenskDag(o.tid)} ` : ""}${svenskTid(o.tid)} ${plats(o)} — ${o.klass} (${o.skal ?? "?"}) — varnade: ${o.talade.join(", ") || "?"}`;
+  `- ${medDag ? `${svenskDag(o.tid)} ` : ""}${svenskTid(o.tid)} ${plats(o)} — ${o.klass} (${o.skal ?? "?"}) — varnade: ${o.talade.join(", ") || "?"}${vaglaget(o) ? " — anförs inte utåt (väglaget, §13)" : ""}`;
 /** En miss att åtgärda, utan kryssrutan och åtgärden. */
 const missRad = (o: Olycka, medDag: boolean) => {
   const sv = smavagText(o);
@@ -209,14 +228,85 @@ export function veckansLasrader(veckans: Olycka[], lasdagar: ReadonlySet<string>
 }
 
 /** E (§11): nämnaren, per klass hur ofta Halkvakt varnade. INTE delas på viltet och ytan över +3 °C. */
-const NAMNARE: [string, (o: Olycka) => boolean][] = [
+export const NAMNARE: [string, (o: Olycka) => boolean][] = [
   ["TYDLIG", (o) => o.klass === "TYDLIG"],
-  ["TROLIG, ett fordon", (o) => o.klass === "TROLIG" && !kollision(o)],
-  ["TROLIG, kollision", kollision],
+  ["TROLIG, ett fordon", (o) => o.klass === "TROLIG" && !kollision(o) && !vaglaget(o)],
+  ["TROLIG, kollision", (o) => kollision(o) && !vaglaget(o)],
+  ["TROLIG, väglaget", vaglaget],
   ["OKLAR", (o) => o.klass === "OKLAR"],
   ["INTE, vilt", (o) => o.klass === "INTE" && o.skal === "vilt"],
   ["INTE, varmt", (o) => o.klass === "INTE" && o.skal !== "vilt"],
 ];
+
+/** §9.5 punkt 8 (Bengt 20/11, DECISIONS #925): vid de halkkopplade olyckorna, om Trafikverkets väglag (A1) och kandidaten (K) varnade
+ *  på samma plats eller bara den ena. Raderna utesluter varandra och täcker alla, så de summerar till de halkkopplade. */
+export const OVERLAPP: [string, (t: string[]) => boolean][] = [
+  ["Både A1 och K", (t) => t.includes("A1") && t.includes("K")],
+  ["Bara A1", (t) => t.includes("A1") && !t.includes("K")],
+  ["Bara K", (t) => t.includes("K") && !t.includes("A1")],
+  ["Varken A1 eller K, men ett annat lager", (t) => !t.includes("A1") && !t.includes("K") && t.length > 0],
+  ["Inget lager", (t) => t.length === 0],
+];
+
+export function overlappRader(veckans: Olycka[], sasong: Olycka[]): string[] {
+  const n = (x: Olycka[], f: (t: string[]) => boolean) => x.filter((o) => f(o.talade)).length;
+  return ["| Lagren vid starten | Veckan | Säsongen | Andel av säsongen |", "| :-- | --: | --: | --: |",
+    ...OVERLAPP.map(([namn, f]) => `| ${namn} | ${n(veckans, f)} | ${n(sasong, f)} | ${procent(n(sasong, f), sasong.length)} |`),
+    `| **Summa** | ${veckans.length} | ${sasong.length} | ${procent(sasong.length, sasong.length)} |`];
+}
+
+/** §14: veckans och säsongens missar delade på facit som inte bygger på stationen och facit bara på stationen. */
+function oberoendeRader(veckans: Olycka[], sasong: Olycka[]): string[] {
+  const m = (x: Olycka[]) => x.filter((o) => bedomning(o) === "MISS");
+  const v = m(veckans), s = m(sasong), n = (x: Olycka[], ob: boolean) => x.filter((o) => oberoendeFacit(o) === ob).length;
+  return ["**Missarna mot facit som inte bygger på stationen** (TROSKLAR-OLYCKSFACIT §14): en ändring av ett lager som läser " +
+      "stationen (A2, K) prövas på den första raden, eftersom samma station annars både varnar och avgör facit.",
+    "", "| Missarna | Veckan | Säsongen |", "| :-- | --: | --: |",
+    `| Med facit som inte bygger på stationen: halkordet eller väglaget efteråt | ${n(v, true)} | ${n(s, true)} |`,
+    `| Bara på stationen | ${n(v, false)} | ${n(s, false)} |`, `| **Summa** | ${v.length} | ${s.length} |`, ""];
+}
+
+// ── Vägbitarna (TROSKLAR-OLYCKSFACIT §15, DECISIONS #957) ──
+// En vägbit är en väg inom en ruta om ungefär 10 × 10 km: banden är 0,09 grader latitud, och längdgraden delas så att rutan blir
+// 10 km bred i bandets mitt. Rutan är fast, så samma vägbit får samma namn varje vecka och varje vinter. Bara summor per vägbit, aldrig
+// en olycka för sig. Redovisning: ingen klass, bedömning, regel eller varning ändras.
+export const VAGBIT_GRAD = 0.09;        // bandets höjd i grader latitud, omkring 10 km
+export const VAGBIT_MINST = 2;          // en vägbit står i listan först med två olyckor under säsongen
+export const VAGBIT_TOPP = 10;          // raderna per lista
+
+/** Vägbitens nyckel och namn: vägen och rutans mitt. Utan väg är vägen *okänd väg*. */
+export function vagbit(o: Pick<Olycka, "vag" | "lon" | "lat">): { nyckel: string; namn: string } {
+  const band = Math.floor(o.lat / VAGBIT_GRAD), mittLat = (band + 0.5) * VAGBIT_GRAD;
+  const bredd = VAGBIT_GRAD / Math.cos((mittLat * Math.PI) / 180), kol = Math.floor(o.lon / bredd);
+  const vag = vagKod(o.vag);
+  return { nyckel: `${vag ?? "-"}|${band}|${kol}`,
+           namn: `${vagForst(o.vag) ?? "Okänd väg"} kring (${((kol + 0.5) * bredd).toFixed(2)}, ${mittLat.toFixed(2)})` };
+}
+
+/** Topplistan: vägbitarna med flest olyckor under säsongen, minst VAGBIT_MINST, med veckans antal och hur många där Halkvakt varnade. */
+export function vagbitsRader(veckans: Olycka[], sasong: Olycka[]): string[] {
+  const n = new Map<string, { namn: string; s: number; v: number; varnade: number }>();
+  for (const o of sasong) {
+    const b = vagbit(o), r = n.get(b.nyckel) ?? { namn: b.namn, s: 0, v: 0, varnade: 0 };
+    r.s++; if (o.utfall === "VARNADE") r.varnade++; n.set(b.nyckel, r);
+  }
+  for (const o of veckans) { const r = n.get(vagbit(o).nyckel); if (r) r.v++; }
+  const topp = [...n.values()].filter((r) => r.s >= VAGBIT_MINST)
+    .sort((a, b) => b.s - a.s || b.v - a.v || a.namn.localeCompare(b.namn, "sv")).slice(0, VAGBIT_TOPP);
+  return topp.length
+    ? ["| Vägbit | Säsongen | Veckan | Varnade (säsongen) |", "| :-- | --: | --: | --: |",
+       ...topp.map((r) => `| ${r.namn} | ${r.s} | ${r.v} | ${r.varnade} |`)]
+    : [`Ingen vägbit har ${VAGBIT_MINST} olyckor eller fler under säsongen.`];
+}
+
+/** §9.5 punkt 10: de två topplistorna, halkolyckorna (TYDLIG och TROLIG) och alla olyckor, utan dubbletter. */
+function vagbitsAvsnitt(egna: Olycka[], s: Olycka[]): string[] {
+  return [`**Vägbitarna med flest olyckor** (TROSKLAR-OLYCKSFACIT §15): en vägbit är en väg inom en fast ruta om ungefär 10 × 10 km, ` +
+      `namngiven efter rutans mitt. Säsongen sedan ${FORSTA_DAG}, de ${VAGBIT_TOPP} med flest och minst ${VAGBIT_MINST}. Listan är ` +
+      "redovisning och används inte i varningarna.",
+    "", "*Halkolyckorna* (TYDLIG och TROLIG):", "", ...vagbitsRader(egna.filter(halkkopplad), s.filter(halkkopplad)),
+    "", "*Alla olyckor:*", "", ...vagbitsRader(egna, s), ""];
+}
 
 export function veckaKropp(vecka: string, fran: string, till: string, veckans: Olycka[], sasong: Olycka[],
                            lasdagar: ReadonlySet<string> = new Set()): string {
@@ -229,6 +319,7 @@ export function veckaKropp(vecka: string, fran: string, till: string, veckans: O
   const namnare = NAMNARE.map(([namn, f]) => { const x = egna.filter(f); return [namn, x.length, x.filter((o) => o.utfall === "VARNADE").length] as const; });
   const s = sasong.filter((o) => !o.dubblett);
   const sHalk = s.filter(halkkopplad), sRatta = bed("RÄTT VARNING", s);
+  const sVag = s.filter((o) => vaglaget(o) && bedomning(o) === "RÄTT VARNING").length;
   const veckansOmraden = omradesRader(egna), sasongensOmraden = omradesRader(s);
   return [
     MARKV(vecka),
@@ -244,6 +335,11 @@ export function veckaKropp(vecka: string, fran: string, till: string, veckans: O
     `**Lagren vid de halkkopplade olyckorna** (TYDLIG och TROLIG, ${halk.length}): ` +
       LAGER.map((l) => `${l} varnade vid ${halk.filter((o) => o.talade.includes(l)).length}`).join(", ") + ".",
     "",
+    "**Lagren tillsammans** vid de halkkopplade olyckorna (TROSKLAR-OLYCKSFACIT §9.5 punkt 8): om Trafikverkets väglag (A1) och " +
+      `kandidaten (K) varnade på samma plats eller bara den ena. *Bara K* är där kandidaten varnade och väglaget inte. Säsongen sedan ${FORSTA_DAG}.`,
+    "",
+    ...overlappRader(halk, sHalk),
+    "",
     "**Nämnaren** (TROSKLAR-OLYCKSFACIT §11): hur ofta Halkvakt varnade, per klass. Det är inte en träffsäkerhet, men det visar var " +
       "varningarna hamnar.",
     "",
@@ -255,13 +351,17 @@ export function veckaKropp(vecka: string, fran: string, till: string, veckans: O
     ...(veckansOmraden.length
       ? ["**Missarna per förbättringsområde:**", "", "| Område | Missar |", "| :-- | --: |", ...veckansOmraden, ""]
       : ["Inga missar den här veckan.", ""]),
+    ...oberoendeRader(egna, s),
+    ...vagbitsAvsnitt(egna, s),
     ...(ratta.length ? ["**Rätt varning, fall för fall:**", "", ...ratta.map((o) => rattVarning(o, true)), ""] : []),
     `**Säsongen sedan ${FORSTA_DAG}:** ${sHalk.length} halkkopplade olyckor; ` +
-      `Halkvakt hade rätt varning vid ${sRatta} av dem (${procent(sRatta, sHalk.length)}) och missade ${bed("MISS", s)}.`,
+      `Halkvakt hade rätt varning vid ${sRatta} av dem (${procent(sRatta, sHalk.length)}) och missade ${bed("MISS", s)}.` +
+      (sVag ? ` Av de rätta varningarna är ${sVag} i klassen TROLIG, väglaget, och de får inte anföras utåt (§13).` : ""),
     "",
     ...(sasongensOmraden.length ? ["| Område (säsongen) | Missar |", "| :-- | --: |", ...sasongensOmraden, ""] : []),
     "**Säljregeln** (§9.6): bara RÄTT VARNING får anföras utåt, med orden *Halkvakt hade en aktiv varning på platsen när olyckan " +
-      "började*, lagret utskrivet och säsongens andel bredvid — aldrig att en förare varnades eller att en olycka hade undvikits.",
+      "började*, lagret utskrivet och säsongens andel bredvid — aldrig att en förare varnades eller att en olycka hade undvikits." +
+      " Rätt varning i klassen TROLIG, väglaget, anförs inte (§13).",
     "",
     ...(lasrader.length
       ? ["**Att åtgärda: veckans missar** — tysta olyckor med tydlig eller trolig koppling till halka utan förifylld åtgärd " +
