@@ -8,10 +8,27 @@ import kotlin.test.assertEquals
 
 class AutostartControllerTest {
 
-    @Test fun vehicleEnterStarts_exitStops() {
-        val c = AutostartController()
+    /** DECISIONS #994: "out of the vehicle" comes at red lights and in queues, and must not end the trip. */
+    @Test fun vehicleEnterStarts_exitDoesNotStop() {
+        val c = AutostartController(learnedCars = setOf("AA:BB"))
         assertEquals(AutoCmd.START, c.onVehicleEnter(guardRunning = false))
-        assertEquals(AutoCmd.STOP, c.onVehicleExit())
+        assertEquals(AutoCmd.NONE, c.onVehicleExit())
+        assertEquals(true, c.isAutoStarted())
+        // The drive is still ours to end: the learned car's Bluetooth going away stops it.
+        assertEquals(AutoCmd.STOP, c.onAclDisconnected("AA:BB"))
+    }
+
+    /** DECISIONS #994: what ends the trip instead is the idle stop, fifteen minutes without driving. */
+    @Test fun aQueueDoesNotStopTheGuard_aQuarterParkedDoes() {
+        val stop = IdleStop()
+        val (iKo, lat) = stop.drive(0, 600, kmh = 50.0)
+        assertEquals(false, iKo)
+        // Still from here on: a red light, a queue, and in the end a parked car. Not stopped before the quarter is full.
+        var t = 600
+        while (t < 600 + 14 * 60) { assertEquals(false, stop.onFix(t * 1000L, 13.0, lat)); t++ }
+        var stoppad = false
+        while (t <= 600 + 16 * 60 && !stoppad) { stoppad = stop.onFix(t * 1000L, 13.0, lat); t++ }
+        assertEquals(true, stoppad)
     }
 
     @Test fun exitWithoutAutoStartIsIgnored_manualDrivesAreNeverKilled() {
@@ -96,7 +113,7 @@ class AutostartControllerTest {
         val second = AutostartController(first.learnedCars(), first.isAutoStarted())
         assertEquals(AutoCmd.STOP, second.onAclDisconnected("AA:BB"))
         val third = AutostartController(autoStarted = AutostartController().also { it.onVehicleEnter(guardRunning = false) }.isAutoStarted())
-        assertEquals(AutoCmd.STOP, third.onVehicleExit())
+        assertEquals(true, third.isAutoStarted())
     }
 
     // ── Idle stop on displacement (kort #262 Å3, DECISIONS #461) ──────────────────────────────────────────

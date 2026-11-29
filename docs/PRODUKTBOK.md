@@ -865,6 +865,9 @@ inställningarna, kort #226). Sedan lär sig appen varje Bluetooth-enhet som kop
 hörlurar — och startar vakten när en av dem kopplar upp igen. Rörelseigenkänningen startar vakten i bilar
 utan Bluetooth. En vakt som startat av sig själv stannar när bilen kopplas från eller rörelseigenkänningen ser att du
 lämnat bilen, och varje vakt stannar efter en kvart stilla, som på iPhone (kort #248, 24/9).
+*Från bygget efter 0.4.3 (85) (DECISIONS #994):* rörelseigenkänningens *ut ur fordon* stänger inte längre vakten. Den kom vid
+rödljus och i köer, och en resa blev många korta pass. Vakten stannar när bilen stått still en kvart, när den inlärda bilens
+Bluetooth kopplas från, eller för hand.
 *Från 0.4.2 (78), 27/11 (DECISIONS #974):* bara en enhet som säger sig vara en bil lärs in som bilens Bluetooth, inte hörlurar och
 klockor. Appen frågar också telefonen var trettionde sekund vad föraren gör, och svaret *i ett fordon* startar vakten, utom den
 första fem minuterna efter att föraren själv har stoppat den (från (79), DECISIONS #975; i (78) en halvtimme). Under vippan står om telefonen lyssnar och när den senast märkte ett
