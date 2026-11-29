@@ -1,4 +1,4 @@
-// På en flygbana (DECISIONS #988): samma prov som FlygbanorTests.swift, och den riktiga filen läst en gång. Inom 300 m från en
+// På en flygbana (DECISIONS #988): samma prov som FlygbanorTests.swift, och den riktiga filen läst en gång. Inom 60 m från en
 // banas mittlinje är telefonen inte på en väg.
 package se.halkvakt.engine
 
@@ -19,13 +19,14 @@ class FlygbanorTest {
         assertTrue(arlanda.pa(17.9185, 59.65185))
     }
 
-    @Test fun enParallellTaxibanaTvahundraMeterVidSidanLiggerPaDen() {
-        // 200 m öster om mitten: 200 / (111 320 · cos 59,65°) grader longitud.
-        assertTrue(arlanda.pa(17.9185 + 200 / (111_320 * cos(59.65 * PI / 180)), 59.65185))
+    @Test fun banansKantLiggerPaDen() {
+        // 30 m öster om mitten: 30 / (111 320 · cos 59,65°) grader longitud.
+        assertTrue(arlanda.pa(17.9185 + 30 / (111_320 * cos(59.65 * PI / 180)), 59.65185))
     }
 
-    @Test fun femhundraMeterVidSidanGorDetInte() {
-        assertFalse(arlanda.pa(17.9185 + 500 / (111_320 * cos(59.65 * PI / 180)), 59.65185))
+    @Test fun enVagHundrafemtioMeterVidSidanGorDetInte() {
+        // DECISIONS #990: väg 279 ligger 150 m från Brommas bana.
+        assertFalse(arlanda.pa(17.9185 + 150 / (111_320 * cos(59.65 * PI / 180)), 59.65185))
     }
 
     @Test fun bortomBanansSlutGorDetInte() {

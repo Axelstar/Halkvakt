@@ -30,9 +30,12 @@ class Ejbil(sedan: Double? = null) {
     fun onFix(t: Double, lon: Double, lat: Double, kmh: Double?, altitudeM: Double? = null): Boolean {
         spar.removeAll { t - it[0] > FONSTER_MAX_S || it[0] >= t }
         var bevis = (kmh ?: 0.0) > cfg.maxSpeedKmh || (altitudeM ?: 0.0) > cfg.maxAltitudeM
-        val aldst = spar.firstOrNull()
-        if (aldst != null && t - aldst[0] >= FONSTER_MIN_S &&
-            Geo.haversineM(aldst[1], aldst[2], lon, lat) / (t - aldst[0]) * 3.6 > cfg.maxSpeedKmh) bevis = true
+        // Mot både det äldsta och det nyaste läget som är gammalt nog (DECISIONS #990): ett fel läge som ligger kvar som äldst
+        // i fönstret efter ett glapp (det första efter en tunnel, kvar vid mynningen) får inte vara bevis i en minut.
+        val gamla = spar.filter { t - it[0] >= FONSTER_MIN_S }
+        if (gamla.isNotEmpty() && listOf(gamla.first(), gamla.last()).all {
+                Geo.haversineM(it[1], it[2], lon, lat) / (t - it[0]) * 3.6 > cfg.maxSpeedKmh
+            }) bevis = true
         spar.add(doubleArrayOf(t, lon, lat))
         rad = if (bevis) rad + 1 else 0
 

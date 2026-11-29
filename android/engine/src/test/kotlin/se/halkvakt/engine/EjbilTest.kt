@@ -34,6 +34,15 @@ class EjbilTest {
         assertNull(e.sedan)
     }
 
+    @Test fun ettFelForstaLageEfterEnTunnelLaserInte() {
+        // DECISIONS #990. Sextio sekunder i en tunnel i 110 km/h, och det första läget efteråt ligger kvar vid mynningen.
+        val e = Ejbil()
+        kor(e, 0.0, 61, 110.0)
+        assertFalse(e.onFix(120.0, 17.92, lat(110 / 3.6 * 60), 110.0))
+        for (i in 121..300) assertFalse(e.onFix(i.toDouble(), 17.92, lat(110 / 3.6 * i), 110.0), "sekund $i")
+        assertNull(e.sedan)
+    }
+
     @Test fun enUddaFartIEnBilLaserInte() {
         val e = Ejbil()
         kor(e, 0.0, 60, 110.0)

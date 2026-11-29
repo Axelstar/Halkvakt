@@ -8,8 +8,8 @@ import kotlin.math.sqrt
 /*
  * PÅ EN FLYGBANA (DECISIONS #988) — spegel av Flygbanor.swift, med samma prov. Ett flygplan som taxar eller rullar för start har
  * bilfart på marken, så varken motorns fart- och höjdregel eller Ejbil ser det. Ett läge inom NAR_M från en banas mittlinje är
- * inte på en väg: där talar motorn inte. NAR_M rymmer banan och en parallell taxibana; plattorna och taxibanorna längre ut täcks
- * inte. Ren geometri över tabellen data/flygplatser/flygbanor.json (OurAirports, public domain): ingenting skickas härifrån.
+ * inte på en väg: där talar motorn inte. NAR_M rymmer banan (45 till 60 m bred) och felet i ett gott läge. Det var 300 m, och det tystade
+ * allmänna vägar vid 30 banor (DECISIONS #990). Taxibanorna och plattorna täcks inte. Ren geometri över tabellen data/flygplatser/flygbanor.json (OurAirports, public domain): ingenting skickas härifrån.
  */
 
 /** Varje bana i [linjer] är [lon1, lat1, lon2, lat2]. */
@@ -35,7 +35,7 @@ class Flygbanor(linjer: List<DoubleArray>) {
     }
 
     companion object {
-        const val NAR_M = 300.0
+        const val NAR_M = 60.0
 
         /** Läser filen som Map och List, som kommunkartans läsare. En bana utan linje hoppas över. */
         fun las(fil: Map<String, Any?>): Flygbanor =
