@@ -399,7 +399,13 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
         // ett gammalt läge och inte medan vakten går (kartan hämtade annars bilder längs den körda vägen, DECISIONS #991).
         // Kartbilderna kommer från Google (DECISIONS #1000); listan hämtar ingenting. Utan något nära har rubriken redan sagt
         // det, och kartan står då ensam och högre, som på iPhone.
-        if (laget && !kor) plats?.let {
+        // Utan Google Play-tjänster (en del telefoner, och emulatorn) ritar Googles kartvy sin egen engelska text i stället för
+        // en karta. Då visas ingen karta alls.
+        val harPlay = remember {
+            com.google.android.gms.common.GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(ctx) ==
+                com.google.android.gms.common.ConnectionResult.SUCCESS
+        }
+        if (laget && !kor && harPlay) plats?.let {
             Spacer(Modifier.height(28.dp))
             Narakarta(faror, it, if (nara.isEmpty()) 236.dp else 170.dp)
             MonoLabel("Kartan kommer från Google", Brand.faint, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp))
