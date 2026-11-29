@@ -3,12 +3,13 @@
 package se.halkvakt.app
 
 object Intro {
-    enum class Steg { VALKOMMEN, VARNINGARNA, MARKS, PLATSEN, SJALVSTART, NOTISER, KLAR }
+    /** Som på iPhone sedan DECISIONS #979: välkomstens tre bilder, platsen (med Alltid och självstarten), notiserna, klart. */
+    enum class Steg { VALKOMMEN, PLATSEN, NOTISER, KLAR }
 
     /** Platsstegets lägen, efter vad Android svarar. */
     enum class PlatsSkarm { FRAGA, KLAR, EXAKT_BEHOVS, NEKAD }
-    /** Självstartens lägen: frågan, sidan före "Tillåt alltid", på, eller föraren startar själv. */
-    enum class Sjalv { FRAGA, HELA_TIDEN, PA, STARTAR_SJALV }
+    /** Platsstegets lägen när platsen är exakt: sidan före "Tillåt alltid" (den står kvar bakom Androids rutor), på, eller föraren startar själv. */
+    enum class Sjalv { FRAGA, PA, STARTAR_SJALV }
     enum class NotisSkarm { FRAGA, PA, AV }
     enum class SlutSkarm { REDO, REDO_NAR_DU_STARTAR, NASTAN_REDO }
 
@@ -20,18 +21,16 @@ object Intro {
         else -> PlatsSkarm.FRAGA
     }
 
-    /** Efter platssteget: självstarten frågas bara när platsen är exakt, annars går det inte att starta själv. */
-    fun efterPlatsen(exakt: Boolean): Steg = if (exakt) Steg.SJALVSTART else Steg.NOTISER
+    /** Efter systemets sida om "Tillåt alltid" (kod 12), som begärs först, direkt efter sidan som förklarar den. Med ett ja
+     *  står sidan kvar (FRAGA) medan Android frågar om rörelse och Bluetooth; utan startar föraren själv. */
+    fun efterHelaTiden(bakgrund: Boolean): Sjalv = if (bakgrund) Sjalv.FRAGA else Sjalv.STARTAR_SJALV
 
-    /** Efter rutorna om rörelse och Bluetooth (kod 11). Bakgrundsplatsen begärs alltid i ett eget steg efteråt. */
+    /** Efter rutorna om rörelse och Bluetooth (kod 11), som bara begärs när bakgrundsplatsen finns. */
     fun efterSjalvstartsrutorna(beviljade: Boolean, bakgrund: Boolean): Sjalv = when {
         !beviljade -> Sjalv.STARTAR_SJALV
         bakgrund -> Sjalv.PA
-        else -> Sjalv.HELA_TIDEN
+        else -> Sjalv.FRAGA
     }
-
-    /** Efter systemets sida om "Tillåt alltid" (kod 12). */
-    fun efterHelaTiden(bakgrund: Boolean): Sjalv = if (bakgrund) Sjalv.PA else Sjalv.STARTAR_SJALV
 
     /** fragas = Android 13+, där notiser kräver ett ja. Äldre Android har dem på från början. */
     fun notisSkarm(pa: Boolean, fragas: Boolean, fragad: Boolean): NotisSkarm = when {

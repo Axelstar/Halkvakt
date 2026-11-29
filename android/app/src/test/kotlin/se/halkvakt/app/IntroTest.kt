@@ -15,18 +15,13 @@ class IntroTest {
         assertEquals(Intro.PlatsSkarm.EXAKT_BEHOVS, Intro.platsSkarm(exakt = false, ungefarlig = true, fragad = false), "ändrad i inställningarna")
     }
 
-    @Test fun sjalvstartenFragasBaraMedExaktPlats() {
-        assertEquals(Intro.Steg.SJALVSTART, Intro.efterPlatsen(exakt = true))
-        assertEquals(Intro.Steg.NOTISER, Intro.efterPlatsen(exakt = false))
-    }
-
-    @Test fun bakgrundsplatsenBegarsIEttEgetStegEfterRutorna() {
-        assertEquals(Intro.Sjalv.HELA_TIDEN, Intro.efterSjalvstartsrutorna(beviljade = true, bakgrund = false))
-        assertEquals(Intro.Sjalv.STARTAR_SJALV, Intro.efterSjalvstartsrutorna(beviljade = false, bakgrund = false), "ett nej: föraren startar själv")
-        assertEquals(Intro.Sjalv.STARTAR_SJALV, Intro.efterSjalvstartsrutorna(beviljade = false, bakgrund = true))
-        assertEquals(Intro.Sjalv.PA, Intro.efterSjalvstartsrutorna(beviljade = true, bakgrund = true), "allt fanns redan")
-        assertEquals(Intro.Sjalv.PA, Intro.efterHelaTiden(bakgrund = true))
-        assertEquals(Intro.Sjalv.STARTAR_SJALV, Intro.efterHelaTiden(bakgrund = false), "valde inte Tillåt hela tiden")
+    @Test fun bakgrundsplatsenBegarsForstOchRutornaEfterat() {
+        assertEquals(Intro.Sjalv.FRAGA, Intro.efterHelaTiden(bakgrund = true), "sidan står kvar medan Android frågar om rörelse och Bluetooth")
+        assertEquals(Intro.Sjalv.STARTAR_SJALV, Intro.efterHelaTiden(bakgrund = false), "valde inte Tillåt alltid")
+        assertEquals(Intro.Sjalv.PA, Intro.efterSjalvstartsrutorna(beviljade = true, bakgrund = true))
+        assertEquals(Intro.Sjalv.STARTAR_SJALV, Intro.efterSjalvstartsrutorna(beviljade = false, bakgrund = true), "ett nej: föraren startar själv")
+        assertEquals(Intro.Sjalv.STARTAR_SJALV, Intro.efterSjalvstartsrutorna(beviljade = false, bakgrund = false))
+        assertEquals(Intro.Sjalv.FRAGA, Intro.efterSjalvstartsrutorna(beviljade = true, bakgrund = false), "bakgrundsplatsen togs bort under tiden: fråga igen")
     }
 
     @Test fun notiserFragasBaraDarAndroidKraverEttJa() {
