@@ -48,6 +48,8 @@ import se.halkvakt.app.Prefs
 import se.halkvakt.app.Rapporten
 import se.halkvakt.app.FavoritNotis
 import se.halkvakt.app.RuttLager
+import se.halkvakt.app.Sokresa
+import se.halkvakt.app.Sokresor
 import se.halkvakt.engine.Geo
 import se.halkvakt.engine.ResansRapport
 import se.halkvakt.engine.Rutter
@@ -95,6 +97,21 @@ private fun FavoriterLista(activity: MainActivity, fokusera: Boolean, fokuserad:
     val rapport by Rapporten.lage.collectAsStateWithLifecycle()
     var fragaTaBortAlla by remember { mutableStateOf(false) }
     var byterNamn by remember { mutableStateOf<SparadRutt?>(null) }
+    // Sparade sökta resor (DECISIONS #985): namnet och adressen. Vägen hämtas från Google när resan öppnas.
+    val sokresor = remember { Sokresor.lager(ctx) }
+    val sokta by sokresor.resor.collectAsStateWithLifecycle()
+    val soklage by se.halkvakt.app.Resplan.lage.collectAsStateWithLifecycle()
+    var taBortSokt by remember { mutableStateOf<Sokresa?>(null) }
+    var ersatter by remember { mutableStateOf<Sokresa?>(null) }
+    // En sparad sökt resa: vägen räknas igen och resans skärm öppnas. Sökrutan visar Räknar ut vägen och felet om det inte går.
+    // En planerad resa med påminnelse ersätts av den som öppnas. Fråga först (DECISIONS #991).
+    fun oppnaSokt(r: Sokresa, ersatt: Boolean) {
+        if (soklage == se.halkvakt.app.Resplan.Lage.Soker) return
+        if (!ersatt && se.halkvakt.app.Resplan.kommande() != null) { ersatter = r; return }
+        scope.launch {
+            if (se.halkvakt.app.Resplan.planera(ctx, r, activity.lastLoc.value)) { se.halkvakt.app.AvreseNotis.taBort(ctx); planerad() }
+        }
+    }
     // När fliken visas, och när en resa sparas eller tas bort medan den visas.
     LaunchedEffect(rutter.map { it.id }) { lager.rensaGamla(); Rapporten.uppdatera(ctx) }
 
@@ -116,10 +133,12 @@ private fun FavoriterLista(activity: MainActivity, fokusera: Boolean, fokuserad:
                 dagens.forEach { v -> key(v.id) { DagensRad(lager, v, full = rutter.size >= Rutter.MAX_RUTTER) } }
             }
         }
-        if (rutter.isEmpty()) {
+        if (rutter.isEmpty() && sokta.isNotEmpty()) {
+            // Sökta resor finns: den tomma texten om körda resor behövs inte.
+        } else if (rutter.isEmpty()) {
             MonoLabel("Dina resor", modifier = Modifier.padding(top = 28.dp, bottom = 10.dp, start = 4.dp))
-            Text(if (erbjud) "Inga sparade resor än. Kör en resa, så frågar appen efteråt om du vill spara den."
-                 else "Inga sparade resor än. Slå på reglaget, så frågar appen efter en resa om du vill spara vägen du körde.",
+            Text(if (erbjud) "Inga sparade resor än. Sök en adress och spara resan, eller kör en resa så frågar appen efteråt om du vill spara den."
+                 else "Inga sparade resor än. Sök en adress och spara resan, eller slå på reglaget så frågar appen efter en resa om du vill spara vägen du körde.",
                 color = Brand.text2, fontFamily = Typo.sans, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(start = 4.dp))
         } else {
             MonoLabel(if (rutter.size >= Rutter.MAX_RUTTER) "${Rutter.MAX_RUTTER} av ${Rutter.MAX_RUTTER} · listan är full"
@@ -133,6 +152,24 @@ private fun FavoriterLista(activity: MainActivity, fokusera: Boolean, fokuserad:
             }
             Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
                 MonoLink("Ta bort alla") { fragaTaBortAlla = true }
+            }
+        }
+        if (sokta.isNotEmpty()) {
+            MonoLabel("Sökta resor · ${sokta.size} av ${Sokresor.MAX}", modifier = Modifier.padding(top = 28.dp, bottom = 10.dp, start = 4.dp))
+            RowPanel {
+                sokta.forEachIndexed { i, r ->
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f).heightIn(min = 64.dp)
+                            .clickable(enabled = soklage != se.halkvakt.app.Resplan.Lage.Soker, role = Role.Button) { oppnaSokt(r, false) },
+                            verticalArrangement = Arrangement.spacedBy(3.dp, androidx.compose.ui.Alignment.CenterVertically)) {
+                            Text(r.namn, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 16.sp)
+                            Text(if (r.fran == null) "ÖPPNA FÖR ATT SE LÄGET" else "BÅDA HÅLLEN · ÖPPNA FÖR ATT SE LÄGET", color = Brand.dim,
+                                fontFamily = Typo.mono, fontSize = 11.sp, letterSpacing = 0.1.em)
+                        }
+                        Box(Modifier.semantics { contentDescription = "Ta bort ${r.namn}" }) { MonoLink("Ta bort") { taBortSokt = r } }
+                    }
+                    if (i < sokta.size - 1) DashedDivider()
+                }
             }
         }
         Spacer(Modifier.height(28.dp))
@@ -156,6 +193,25 @@ private fun FavoriterLista(activity: MainActivity, fokusera: Boolean, fokuserad:
         dismissButton = { TextButton({ fragaTaBortAlla = false }) { Text("Avbryt", color = Brand.text) } },
         containerColor = Brand.panel, titleContentColor = Brand.text,
     )
+    taBortSokt?.let { r ->
+        AlertDialog(
+            onDismissRequest = { taBortSokt = null },
+            title = { Text("Ta bort resan?") },
+            confirmButton = { TextButton({ sokresor.taBort(r.id); taBortSokt = null }) { Text("Ta bort", color = Brand.yellow) } },
+            dismissButton = { TextButton({ taBortSokt = null }) { Text("Avbryt", color = Brand.text) } },
+            containerColor = Brand.panel, titleContentColor = Brand.text,
+        )
+    }
+    ersatter?.let { r ->
+        AlertDialog(
+            onDismissRequest = { ersatter = null },
+            title = { Text("Du har en planerad resa") },
+            text = { Text("Öppnar du den här resan tas den planerade resan och dess påminnelse bort.", color = Brand.text2) },
+            confirmButton = { TextButton({ ersatter = null; oppnaSokt(r, true) }) { Text("Öppna ${r.namn}", color = Brand.yellow) } },
+            dismissButton = { TextButton({ ersatter = null }) { Text("Avbryt", color = Brand.text) } },
+            containerColor = Brand.panel, titleContentColor = Brand.text,
+        )
+    }
     byterNamn?.let { r ->
         var namn by remember(r.id) { mutableStateOf(r.namn) }
         AlertDialog(
