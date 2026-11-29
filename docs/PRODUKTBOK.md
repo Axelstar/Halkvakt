@@ -368,6 +368,13 @@ Först då skickas något.
 **Från 0.4.3, efter (82) (DECISIONS #981 punkt 2): startsidans karta.** Kartans mitt flyttas en bit från föraren mot landets
 mitt, så att Sverige fyller bilden, och föraren och den närmaste faran är kvar i bild. Kartan är högre när inget är rapporterat
 nära och lägre när listan *Nära dig just nu* står under den. Ingen skärmbild än.
+**Från 0.4.3, efter (83) (DECISIONS #989), på iPhone: bilens skärm och provkörningen.** I CarPlay står överst det närmaste som
+rubrik när vakten är på (*Frysrisk 33 km bort* eller *Inget rapporterat nära dig*) med raden *Vakten är på. Du får en varning
+innan du är framme.*; ett tryck slår av eller på vakten. Under den står *Nära dig* med de tre närmaste farorna och avståndet,
+*Senast sagt*, *Planerad resa* och *Dina resor*. Raden med antalet faror i filen är borta. Under Betatest (bara TestFlight) står
+*Provkörning*: knappen *Provkör* spelar en påhittad resa på fem minuter förbi en halksträcka, en fartkamera och en frysrisk, med
+den riktiga rösten och bannern, och visar vad som sagts. Ingenting räknas, sparas eller skickas. Ingen skärmbild än.
+
 **Från 0.4.3, efter (82) (DECISIONS #988), på iPhone: på en flygbana talar vakten inte.** Inom 300 m från en flygbana på en
 svensk flygplats med reguljär trafik säger rösten ingenting och vakten startar inte av sig själv. Inget syns på skärmen.
 
