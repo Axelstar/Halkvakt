@@ -26,6 +26,31 @@ class ResplanTest {
         assertFalse(Resplan.franJson("""{"mal":"Lund","km":1,"restidS":null,"avresaMs":5,"punkter":[[13.0,55.7],[13.1,55.8]]}""")!!.paminn)
     }
 
+    @Test fun platsensIdOchAdressenFoljerMedIFilen() {
+        // DECISIONS #985: en resa med avresetid ska gå att spara också efter att appen startats om.
+        val p = Resplan.franJson(Resplan.tillJson(Resplan.Plan("Lund", vag, 21.5, 1260.0, 5L, placeId = "id-1", fraga = "Provgatan 1, Lund")))!!
+        assertEquals("id-1", p.placeId); assertEquals("Provgatan 1, Lund", p.fraga)
+        val utan = Resplan.franJson(Resplan.tillJson(Resplan.Plan("Lund", vag, 21.5, 1260.0, 5L)))!!
+        assertNull(utan.placeId); assertNull(utan.fraga)
+        val gammal = Resplan.franJson("""{"mal":"Lund","km":1,"restidS":null,"avresaMs":5,"punkter":[[13.0,55.7],[13.1,55.8]]}""")!!
+        assertNull(gammal.placeId); assertNull(gammal.fraga)
+    }
+
+    @Test fun enResaAtBadaHallenVanderInomFemhundraMeterFranMalet() {
+        // DECISIONS #986. 0,004° latitud är 445 m, 0,005° är 556 m.
+        val mal = doubleArrayOf(13.0, 55.6)
+        assertTrue(Resplan.framme(13.0 to 55.604, mal))
+        assertFalse(Resplan.framme(13.0 to 55.605, mal))
+    }
+
+    @Test fun adressenHarifranArGatanMedNummerOchOrten() {
+        assertEquals("Provgatan 1, Lund", Resplan.adress("Provgatan", "1", "Lund"))
+        assertEquals("Provgatan, Lund", Resplan.adress("Provgatan", null, "Lund"))
+        assertEquals("Lund", Resplan.adress(null, null, "Lund"))
+        assertEquals("Provgatan 1", Resplan.adress("Provgatan", "1", null))
+        assertNull(Resplan.adress(null, null, null))
+    }
+
     @Test fun enTrasigFilGerIngenResa() {
         assertNull(Resplan.franJson("inte json"))
         assertNull(Resplan.franJson("""{"mal":"Lund","km":1,"punkter":[[13.0,55.6]]}"""))

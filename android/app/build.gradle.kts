@@ -55,6 +55,7 @@ android {
 dependencies {
     implementation(project(":engine"))
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("com.google.android.play:app-update:2.1.0")   // Google Plays uppdateringsfråga (DECISIONS #998), gratis
     implementation("com.google.android.gms:play-services-maps:19.0.0")   // kartan på Planerad resa (kort #659, DECISIONS #941)
     implementation(platform("androidx.compose:compose-bom:2024.06.00"))
     implementation("androidx.compose.ui:ui")

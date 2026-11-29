@@ -20539,3 +20539,86 @@ resan*. Självstarten vilar fem minuter efter ett stopp för hand, mot tio på i
 Rubriken med det närmaste och den gröna lampan har inte setts på en skärm: emulatorn hade ingen position.
 
 **Stomdokument:** APP — startsidan på Android
+## #997 (29/11 2026) Android: Spara resan för en sökt resa, åt ett håll och åt båda (följer DECISIONS #985, #986, #991)
+**Beslut.** Axel 29/11: *"i want them to be in sync exactly and then we release it"* och, om att slå ihop det byggda och ändra
+integritetstexterna i samma ändring: *"Lets just power through so we get it out"*. Android får det iPhone har:
+1. **En sökt resa går att spara**, högst fem, med knappen *Spara resan* på resans skärm och listan *Sökta resor* under Resor.
+   Öppnas en sparad resa medan en planerad resa med påminnelse finns frågar appen först (#991 punkt 7).
+2. **Vad som sparas.** Namnet, adressens text, Googles plats-id och, för en resa åt båda hållen, adressen resan sparades från.
+   Aldrig koordinater och aldrig vägen: den hämtas från Google varje gång. Filen ligger i `noBackupFilesDir` och är undantagen
+   från molnbackup och flytt mellan telefoner. På iPhone sparas adressens text och inget id, eftersom Apples villkor inte
+   tillåter mer; Googles villkor tillåter att plats-id sparas. Det är Claudes läsning, inte en jurists.
+3. **Åt båda hållen** går genom det appen redan använder: telefonens egen adresstjänst ger gatuadressen när resan sparas, och
+   Routes API får den adressen som mål när föraren står inom 500 m från resans mål. Ingen ny tjänst hos Google och ingen
+   ändring av nyckelns lås.
+4. **Vad som lämnar telefonen ändras**, till Google och aldrig till Halkvakt: se raden i CLAUDE.md och `docs/PLAY-DATASAFETY.md`,
+   som ändras här. Svaren i Plays formulär är desamma. *integritet.html* ligger i kartrepot och ändras där innan bygget släpps.
+
+**Inte prövat.** Aldrig kört mot Google: testbyggets signeringsnyckel släpps inte in av kartnyckeln. Första riktiga provet är
+ett Play-bygge på en telefon. Om Google inte ger en väg när föraren står precis på målet visas det vanliga felet i stället för
+vägen hem. Att adressens text får sparas enligt Googles villkor är inte läst; den används bara som namn när fältet lämnas tomt.
+
+**Skillnader mot iPhone.** Resans rubrik är kommunens namn (#943), inte det sparade namnet. *Ta bort* är en länk under raden.
+
+**Stomdokument:** FAV — sökta resor på Android; APP — Resor på Android; SYS — vad som går till Google
+
+## #998 (29/11 2026) Android: Google Plays uppdateringsfråga i appen (Bengts punkt 6; ändrar vad som går till Google)
+**Beslut.** Bengt föreslog 29/11 Googles Play In-App Updates, för de telefoner som har automatisk uppdatering avstängd och inte
+nås av en rättning. Claude frågade Axel om det, med vad biblioteket skickar; Axel 29/11: *"Lets just power through so we get it
+out"*. Claude läser det som ett ja. Säger Axel nej tas biblioteket och raden i onResume bort.
+1. När appen öppnas och vakten inte går frågar biblioteket Google Play om en nyare version finns. Finns en visar Play sin egen
+   fråga, en gång per start av appen. Hämtningen sker i bakgrunden, och den hämtade versionen sätts in nästa gång appen öppnas.
+   Aldrig medan vakten går: installationen startar om appen.
+2. **Vad som lämnar telefonen**, till Google Play och aldrig till Halkvakt: enhetens metadata, appens version och listan över
+   installerade moduler (Googles beskrivning av biblioteket, läst 29/11). Det sker utan att föraren trycker på något. Raden i
+   CLAUDE.md, `docs/PLAY-DATASAFETY.md` och produktboken ändras här; *integritet.html* ligger i kartrepot och ändras där innan
+   bygget släpps.
+3. Biblioteket `com.google.android.play:app-update:2.1.0` kostar inget och kräver ingen betalplan.
+
+**Inte prövat.** Frågan går bara att se med ett bygge från Play när en nyare version ligger där. Emulatorn har inget Google
+Play, och där händer ingenting. Om Plays formulär Data safety ska ändras är inte avgjort.
+
+**Alternativ.** En egen fråga mot `manifest.json`: kräver en egen lägsta version på servern och kan inte installera något.
+Den tvingande varianten (IMMEDIATE): stänger appen ute tills den är uppdaterad, för hårt för en rättning.
+
+**Stomdokument:** APP — uppdateringsfrågan på Android; SYS — vad som går till Google
+
+## #999 (29/11 2026) Android: en nekad start räknas som start_nekad (Bengts punkt 4; ett nytt värde i räknaren)
+**Beslut.** Bengt föreslog det i sin genomgång 29/11 och skrev att det kräver Axels och hans ja; Axel samma dag, om just den
+punkten: *"This we need to fix of course"*. Claude läser Bengts eget förslag som hans ja.
+1. När Android nekar att starta vakten (förgrundstjänsten får inte starta i bakgrunden, eller platsen saknas) lägger appen
+   ordet `fel start_nekad` i räknarens kö, en gång per försök. Självstarten försöker högst var femte minut. Förut syntes det
+   bara som notisen *Kör du?*, och ingen visste hur vanligt det är.
+2. **Vad appen skickar ändras** med ett nytt värde i ett område som redan finns (*det som går fel*, #787): samma form
+   `{h, v, app, ver, k}`, ingen plats, inget id och ingen tid finare än dygnet. Raden i CLAUDE.md pekar på värdelistan i
+   `supabase/functions/app-raknare/index.ts`, som ändras här, och står kvar som den är. `docs/PLAY-DATASAFETY.md` ändras här.
+   *integritet.html* säger redan att appen räknar *vad som går fel*; den ändras inte.
+3. **Servern måste driftsättas** innan ett bygge med ordet släpps: `app-raknare` avvisar ett värde som inte står i listan.
+   Driftsättningen väntar på Axels ord.
+
+**Inte prövat.** En nekad start går inte att framkalla i emulatorn. Talet läses i Statistik efter släppet.
+
+**Stomdokument:** SYS — räknarens värden; MAT — räknaren
+## #1000 (29/11 2026) Android: kartan och listan Nära dig på startsidan (följer DECISIONS #870, #919, #981, #991, #995; ändrar vad som går till Google)
+**Beslut.** Claude frågade Axel 29/11 om kartan, med vad den innebär: *på iPhone hämtar den Apples kartbilder omkring dig
+utan ett tryck; detsamma på Android betyder att Google får ditt område varje gång appen öppnas, vilket Androids regel inte
+tillåter i dag*. Axel: *"Yes of course we want the map"*.
+1. **Listan *Nära dig just nu*:** de tre närmaste farorna inom sex mil med avstånd, utan fartkamerorna, ur läget och platsen
+   som sidan redan har. Inget hämtas för listan.
+2. **Kartan:** Googles karta i mörkt läge, stilla, över det närmaste omkring föraren, med samma märken som resans karta: en gul
+   prick per halksträcka, en gul ring per frysrisk, en grå prick per olycka eller vilt och en vit prick för föraren. Utsnittet
+   följer iPhones regel (#919) och flyttas mot landets mitt (#981). Under kartan står *Kartan kommer från Google*.
+3. **När de visas:** platsen tillåten och känd, läget färskt, och vakten går inte (#991: kartan hämtade annars bilder längs
+   den körda vägen). Utan något nära står kartan ensam och högre.
+4. **Vad som lämnar telefonen ändras.** Kartbilderna hämtas från Google för utsnittet, utan att föraren trycker på något. Google
+   får veta ungefär var föraren är när startsidan öppnas. Kartans egen positionsvisning slås inte på, och Halkvakt får
+   ingenting. Raden i CLAUDE.md och `docs/PLAY-DATASAFETY.md` ändras här; *integritet.html* i kartrepot ändras före släppet.
+5. Kartladdningar i Googles Maps SDK för Android kostar inget (Googles prislista, läst 29/11), så ingen betalplan krävs.
+
+**Skillnader mot iPhone.** Utan plats visar iPhone hela landet med halkan; Android visar ingen karta då. Raderna och märkena
+går inte att trycka på (iPhones kort för en vald fara, #922, finns inte på Android). Detaljtexten står under radens rubrik.
+
+**Inte prövat.** Kartan har aldrig setts: testbyggets nyckel släpps inte in av Google, så emulatorns bild visar en tom
+kartyta. Första riktiga provet är ett Play-bygge på en telefon. Batteriet är inte mätt.
+
+**Stomdokument:** APP — startsidan på Android; SYS — vad som går till Google

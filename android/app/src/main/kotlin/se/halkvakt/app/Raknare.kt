@@ -83,6 +83,9 @@ object Raknare {
     /** Något gick fel under passet (#787): plats_borta | gammal_data | hamtning_fel. En gång per pass och sort. */
     private val felIPasset = java.util.Collections.synchronizedSet(mutableSetOf<String>())
     suspend fun fel(ctx: Context, v: String) { if (felIPasset.add(v)) lagg(ctx, "fel", v) }
+    /** Android nekade att starta vakten i bakgrunden, eller platsen saknades (DECISIONS #999). Inget pass börjar, så ordet
+     *  räknas en gång per försök; självstarten försöker högst var femte minut. */
+    suspend fun startNekad(ctx: Context) = lagg(ctx, "fel", "start_nekad")
 
     fun dagarHink(ms: Long): String { val d = ms / 86_400_000L; return when { d <= 0 -> "0"; d <= 7 -> "1-7"; d <= 30 -> "8-30"; else -> "over30" } }
     fun langdHink(ms: Long): String = when { ms < 180_000 -> "under3"; ms < 900_000 -> "3-15"; ms < 2_700_000 -> "15-45"; else -> "over45" }

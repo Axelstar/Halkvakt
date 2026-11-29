@@ -21,7 +21,7 @@ Syfte: den dag kontot är godkänt ska formuläret kunna fyllas i på fem minute
 | :-- | :-- | :-- | :-- |
 | `GET` snapshot + `manifest.json` (GitHub Pages) | var tionde minut när vakten är på | inget — ingen query, ingen identifierare | alla |
 | `POST` facit-svar (Supabase edge function) | **bara** när föraren tryckt *Stämde/Stämde inte*, och bara när bilen står stilla eller appen öppnas | `{id, t, svar, app, ver}` — varningens id (`wx:2135`, `seg:16010`, `cam:…`), varningens klockslag, ja/nej, plattform, appversion | **bara betatestare som själva slagit på BETATEST** |
-| `POST` app-raknare (Supabase edge function) — **räknaren, 1/11 (DECISIONS #772), sex områden 3/11 (DECISIONS #787)** | (1) vägen in: introduktionen (iOS), platsbehörigheten, notisbehörigheten, första starten, första varningen, en gång per enhet och värde; (2) en gång per dygn som vakten gick; (3) varje vaktpass när det startar och slutar; (4) varje varning, ett kort som byts ut och om bannern kom fram; (5) en inställning som ändras; (6) positionen borta, gammal väglagsdata eller en misslyckad hämtning, en gång per pass — skickas när appen är öppen eller bilen står stilla, aldrig under körning | `{h, v, app, ver, k}` — händelsens namn, dess värde, plattform, appversion och kohort (*ny* eller *befintlig* installation). Inget id, ingen tid, ingen position, ingen sträcka: ett vaktpass är bara startsätt, längd i fyra hinkar (under 3, 3–15, 15–45, över 45 min) och hur det slutade; en varning bara faran och avståndet till den i hinkar. Servern räknar upp **en rad per dygn, app, version, kohort, händelse och värde** (`sql/077`, `sql/082`) | **alla** — alltid på, står i integritetspolicyn och i appens Integritet (variant A, Axel och Bengt 1/11; utvidgad av Axel och Bengt 3/11) |
+| `POST` app-raknare (Supabase edge function) — **räknaren, 1/11 (DECISIONS #772), sex områden 3/11 (DECISIONS #787)** | (1) vägen in: introduktionen (iOS), platsbehörigheten, notisbehörigheten, första starten, första varningen, en gång per enhet och värde; (2) en gång per dygn som vakten gick; (3) varje vaktpass när det startar och slutar; (4) varje varning, ett kort som byts ut och om bannern kom fram; (5) en inställning som ändras; (6) positionen borta, gammal väglagsdata eller en misslyckad hämtning, en gång per pass, och på Android från bygget efter 0.4.3 (86) att telefonen nekade att starta vakten, en gång per försök (DECISIONS #999) — skickas när appen är öppen eller bilen står stilla, aldrig under körning | `{h, v, app, ver, k}` — händelsens namn, dess värde, plattform, appversion och kohort (*ny* eller *befintlig* installation). Inget id, ingen tid, ingen position, ingen sträcka: ett vaktpass är bara startsätt, längd i fyra hinkar (under 3, 3–15, 15–45, över 45 min) och hur det slutade; en varning bara faran och avståndet till den i hinkar. Servern räknar upp **en rad per dygn, app, version, kohort, händelse och värde** (`sql/077`, `sql/082`) | **alla** — alltid på, står i integritetspolicyn och i appens Integritet (variant A, Axel och Bengt 1/11; utvidgad av Axel och Bengt 3/11) |
 | `POST` facit-svar — **miss** (kort #203 lager 2) | **bara** när föraren markerat *Appen missade* (knapp eller Siri) OCH efter resan valt vad det var, och bara när bilen står stilla eller appen öppnas | `{miss, t, vad, station, segment, app, ver}` — klockslaget, förarens val (halka/vatten/vilt/olycka/annat), närmaste mätstation (`wx:2135`), närmaste halkavsnitt inom 2 km (`seg:16010` eller null), plattform, appversion | **bara betatestare som själva slagit på BETATEST** |
 
 | `POST` places.googleapis.com och routes.googleapis.com, och Googles kartbilder — **Planera resa, från 0.4.1 (72) (DECISIONS #941, #943)** | **bara** när föraren själv söker en adress i Planera resa: söktexten medan föraren skriver, vägen när föraren väljer ett förslag, kartbilderna när skärmen *Till {målet}* visar kartan | till **Google**, aldrig till Halkvakt: söktexten (utan position); förarens position och den valda platsens id; kartans utsnitt längs vägen. Därtill appens paketnamn, signeringsnyckelns fingeravtryck och kartnyckeln, som Google kräver | alla som använder Planera resa |
@@ -62,6 +62,33 @@ raden i Integritet, och en påslagen brytare gäller inte (`Prefs.betatestPa`). 
 
 **App version** (`ver`) skickas också. Den är inte en av Googles obligatoriska datatyper i sig och deklareras
 inte separat — den bär ingenting om användaren. Nämns här så att granskaren ser att den är känd, inte glömd.
+
+## Uppdateringsfrågan (DECISIONS #998, 29/11) — ⚠ Axel avgör om formuläret ändras
+
+Från bygget efter 0.4.3 (86) frågar Googles bibliotek Play In-App Updates Google Play om en nyare version finns, när appen
+öppnas och vakten inte går. Enligt Googles egen beskrivning av biblioteket samlas enhetens metadata, appens version och listan
+över installerade moduler in, för att avgöra om en uppdatering finns och hur stor den är; uppgifterna är krypterade och förs inte
+vidare till tredje part. Ingenting går till Halkvakt. Google skriver att utvecklaren själv ansvarar för svaren i formuläret.
+Claudes läsning, inte en jurists: uppgifterna går till Google Play för appens egen uppdatering och är inte en ny datatyp som
+Halkvakt samlar in, men Axel bör läsa Googles text för biblioteket innan bygget släpps.
+## Spara en sökt resa (DECISIONS #997, 29/11): formuläret ändras inte
+
+Från bygget efter 0.4.3 (86) kan föraren spara en sökt resa. Det som lämnar telefonen är av samma slag som redan står nedan
+(exakt plats och sökning, till Google, aldrig till Halkvakt), så svaren i formuläret är desamma:
+- *När resan sparas:* förarens position går till telefonens egen adresstjänst (`android.location.Geocoder`, Googles på en
+  telefon med Google Play) som svarar med gatuadressen. Ingen av Maps-plattformens tjänster anropas, och kartnyckeln används inte.
+- *När en sparad resa öppnas:* förarens position och platsens id går till Routes API, som när föraren väljer ett förslag.
+- *En resa sparad åt båda hållen, öppnad inom 500 m från målet:* därtill en fråga till Routes API med förarens position och den
+  sparade adressen som text.
+I telefonen sparas namnet, adressens text, platsens id och adressen resan sparades från. Aldrig koordinater och aldrig vägen.
+
+## Kartan på startsidan (DECISIONS #1000, 29/11) — ⚠ Axel ser över formuläret
+
+Från bygget efter 0.4.3 (86) visar startsidan Googles karta över området omkring föraren, när appen är öppen, platsen är
+tillåten och vakten inte går. Kartan hämtar kartbilder från Google för utsnittet, utan att föraren trycker på något, så Google
+får veta ungefär vilket område föraren är i. Förarens exakta position skickas inte av kartan (kartans egen positionsvisning är
+inte påslagen), och ingenting går till Halkvakt. Formuläret anger redan plats till Google för Planera resa; skillnaden är att
+det nu sker utan ett tryck, så svaret *Optional* för platsen behöver läsas om av Axel.
 
 ## Planera resa, rad för rad i formuläret (DECISIONS #943, 21/11) — ⚠ fylls i av Axel innan 0.4.1 (72) släpps
 

@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -145,9 +146,10 @@ fun DesignTopBar(label: String?, color: Color, showLockup: Boolean = true) {
 }
 
 @Composable
-fun MonoLabel(text: String, color: Color = Brand.dim, size: TextUnit = 10.sp, modifier: Modifier = Modifier) =
+fun MonoLabel(text: String, color: Color = Brand.dim, size: TextUnit = 10.sp, modifier: Modifier = Modifier,
+              maxLines: Int = Int.MAX_VALUE) =
     Text(text.uppercase(), color = color, fontFamily = Typo.mono, fontWeight = FontWeight.Medium, fontSize = size,
-        letterSpacing = 0.14.em, modifier = modifier)
+        letterSpacing = 0.14.em, modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 
 /** Gul kapsel 220 × 56 — bara för knappar som GÖR något. */
 @Composable
@@ -268,13 +270,15 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
         activity.platsNekad() to (lage == MainActivity.Plats.EXAKT && activity.bakgrundOk() && activity.sjalvstartBehorigheter())
     }
     val vaknar = autostart && kanVakna
-    // Den närmaste faran inom sex mil, utan fartkamerorna: en kamera säger ingenting om väglaget.
+    // De tre närmaste farorna inom sex mil, utan fartkamerorna: en kamera säger ingenting om väglaget.
     val faror by activity.hazards.collectAsStateWithLifecycle()
     val plats by activity.lastLoc.collectAsStateWithLifecycle()
     val harPlats = !nekad && plats != null
-    val narmast = remember(faror, plats, nekad) {
-        plats?.takeIf { !nekad }?.let { (lon, lat) -> Nearby.nearest(faror, lon, lat, Int.MAX_VALUE).firstOrNull { it.kind != HazardKind.CAMERA } }
+    val nara = remember(faror, plats, nekad) {
+        plats?.takeIf { !nekad }?.let { (lon, lat) -> Nearby.nearest(faror, lon, lat, Int.MAX_VALUE).filter { it.kind != HazardKind.CAMERA }.take(3) }
+            ?: emptyList()
     }
+    val narmast = nara.firstOrNull()
     // Favoriter 2a (DECISIONS #817): dagens resor pekar till Favoriter, där namnet skrivs; med brytaren av erbjuds den efter en
     // lång resa, en gång.
     val lager = remember { Favoriter.lager(ctx) }
@@ -391,6 +395,25 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
             MonoLink("Låt vakten starta själv") { if (autostart) activity.openAppSettings() else activity.onAutostartToggle() }
         }
         Problemrader(activity)
+        // Nära dig, som på iPhone: kartan och listan byggs ur läget och platsen som sidan redan har. Inte utan plats, inte på
+        // ett gammalt läge och inte medan vakten går (kartan hämtade annars bilder längs den körda vägen, DECISIONS #991).
+        // Kartbilderna kommer från Google (DECISIONS #1000); listan hämtar ingenting. Utan något nära har rubriken redan sagt
+        // det, och kartan står då ensam och högre, som på iPhone.
+        // Utan Google Play-tjänster (en del telefoner, och emulatorn) ritar Googles kartvy sin egen engelska text i stället för
+        // en karta. Då visas ingen karta alls.
+        val harPlay = remember {
+            com.google.android.gms.common.GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(ctx) ==
+                com.google.android.gms.common.ConnectionResult.SUCCESS
+        }
+        if (laget && !kor && harPlay) plats?.let {
+            Spacer(Modifier.height(28.dp))
+            Narakarta(faror, it, if (nara.isEmpty()) 236.dp else 170.dp)
+            MonoLabel("Kartan kommer från Google", Brand.faint, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp))
+        }
+        if (laget && !kor && nara.isNotEmpty()) {
+            MonoLabel("Nära dig just nu", modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp, start = 4.dp))
+            RowPanel { nara.forEachIndexed { i, n -> NearRow(n, i < nara.size - 1) } }
+        }
         // Raden om senaste turen står bara när turen hade varningar (DECISIONS #981).
         if (tur.isNotEmpty()) MonoLabel("${tur.size} ${if (tur.size == 1) "varning" else "varningar"} · visas tills nästa tur",
             Muted2, modifier = Modifier.padding(top = 16.dp))
@@ -564,8 +587,12 @@ private fun NearRow(n: NearbyItem, divider: Boolean) {
         Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             HazardIcon(n.kind, 20.dp, Brand.dim)
             Text(Nearby.distText(n.distM).uppercase(), color = Brand.text, fontFamily = Typo.mono, fontSize = 14.sp, modifier = Modifier.width(70.dp))
-            Text(if (n.halkrisk) WarningCard.halkrubrik(rapporterad = false) else rubrik(n.kind), color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 15.sp, modifier = Modifier.weight(1f))
-            n.secondary?.let { MonoLabel(it, Muted2) }
+            // Detaljen står under rubriken och inte till höger som på iPhone: på en skärm om 360 dp ryms inte "+0,4° och vått" bredvid
+            // rubriken, och den tog rubrikens plats eller klipptes.
+            Column(Modifier.weight(1f)) {
+                Text(if (n.halkrisk) WarningCard.halkrubrik(rapporterad = false) else rubrik(n.kind), color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                n.secondary?.let { MonoLabel(it, Muted2, maxLines = 1) }
+            }
         }
         if (divider) DashedDivider()
     }

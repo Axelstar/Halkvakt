@@ -17,6 +17,10 @@ import kotlinx.coroutines.launch
 import se.halkvakt.engine.Alert
 import se.halkvakt.engine.Hazard
 import se.halkvakt.engine.HazardKind
+import se.halkvakt.engine.PointHazard
+import se.halkvakt.engine.PointMeta
+import se.halkvakt.engine.SegmentHazard
+import se.halkvakt.engine.SegmentMeta
 import se.halkvakt.engine.Texts
 import se.halkvakt.engine.WarningCard
 import androidx.activity.compose.setContent
@@ -55,6 +59,8 @@ class MainActivity : ComponentActivity() {
     val introSvar = MutableStateFlow(0 to 0)
     /** Fotostudion: vilket steg introduktionen ska visa (bara debug-byggen), annars null. */
     val fotostudioIntro = MutableStateFlow<Int?>(null)
+    /** Fotostudion: startsidan visar en påhittad plats och påhittade faror (bara debug-byggen). Lägesfilen och platsen läses inte då. */
+    private var fotostudioNara = false
 
     /** När lägesfilen är gjord (generated_at), 0 innan en fil är läst. Startsidan säger inte Live på ett gammalt läge. */
     val lagetFranMs = MutableStateFlow(0L)
@@ -65,7 +71,7 @@ class MainActivity : ComponentActivity() {
      *  stod kvar som Live. */
     private fun laddaLaget() {
         val nu = System.currentTimeMillis()
-        if (GuardService.running || nu - lagetLastMs < 60_000) return
+        if (fotostudioNara || GuardService.running || nu - lagetLastMs < 60_000) return
         lagetLastMs = nu
         lifecycleScope.launch(Dispatchers.IO) {
             runCatching { SnapshotRepo.loadSnapshot(this@MainActivity) }
@@ -116,6 +122,24 @@ class MainActivity : ComponentActivity() {
             // Redo efter tur (designen v2, DECISIONS #444): turen är slut, kvittot syns under betatestets kort.
             Prefs.setTripEnd(this@MainActivity, System.currentTimeMillis() + 1_000L, 31f)
         }
+        // Fotostudion: startsidan med en påhittad plats i Stockholm och påhittade faror omkring den, så att rubriken med det
+        // närmaste och listan Nära dig syns på en skärm. Kameran ligger närmast och viltet är det fjärde: ingen av dem ska synas.
+        // Bara debug-byggen.
+        if (debug && intent?.getBooleanExtra("fotostudio_nara", false) == true) {
+            fotostudioNara = true
+            val nu = System.currentTimeMillis()
+            lastLoc.value = 18.063 to 59.334
+            hazards.value = listOf(
+                PointHazard("cam:fotostudio", HazardKind.CAMERA, 18.063, 59.3367, meta = PointMeta(speedLimitKmh = 80)),
+                SegmentHazard("seg:fotostudio-1", listOf(doubleArrayOf(18.063, 59.3448), doubleArrayOf(18.063, 59.36)),
+                    meta = SegmentMeta(code = 2, info = listOf("Våt"))),
+                PointHazard("wx:fotostudio", HazardKind.ICING_POINT, 18.133, 59.334, meta = PointMeta(surfaceTempC = 0.4, moisture = true)),
+                SegmentHazard("seg:fotostudio-2", listOf(doubleArrayOf(18.063, 59.253), doubleArrayOf(18.063, 59.24)),
+                    meta = SegmentMeta(code = 4, info = listOf("Is- och snövägbana"))),
+                PointHazard("vilt:fotostudio", HazardKind.WILDLIFE, 18.063, 59.154))
+            lagetFranMs.value = nu
+            GuardService.snapshotInfo.value = "${hazards.value.size} faror · väglag ${android.text.format.DateFormat.format("HH:mm", nu)}"
+        }
         // Fotostudion: betakortet (S3, DECISIONS #524) på en påhittad varning, för produktboken (#525). Bara debug-byggen.
         if (debug && intent?.getBooleanExtra("fotostudio_beta", false) == true) {
             val a = Alert(System.currentTimeMillis() / 1000.0, "wx:fotostudio", HazardKind.ICING_POINT, 655, Texts.EFTERHALKA_TEXT, beta = true)
@@ -156,6 +180,7 @@ class MainActivity : ComponentActivity() {
         Prefs.setFavErbjud(this@MainActivity, antal > 0)
         val l = Favoriter.lager(this@MainActivity)
         l.taBortAlla(); l.slangAlla()
+        Sokresor.lager(this@MainActivity).fotostudio(antal == 1)   // med en sparad resa: två påhittade sökta resor också (DECISIONS #985)
         listOf(59.20 to "Jobbet", 59.60 to "Stugan").take(antal).forEach { (lat0, namn) ->
             l.resanBorjar(true); repeat(400) { i -> l.fix(18.063, lat0 + i * 85 / 111_320.0) }
             l.resanSlutar(34.0, 30.0)?.let { l.spara(it.id, namn) }
@@ -399,13 +424,14 @@ class MainActivity : ComponentActivity() {
         autostartOn.value = AutostartManager.isEnabled(this)
         behorighetLage.value++   // föraren kan ha ändrat en behörighet i systemets inställningar
         laddaLaget()
+        Uppdatering.kolla(this)   // Google Plays uppdateringsfråga (DECISIONS #998)
         // #772: behörigheten som den ser ut nu (en gång per enhet och värde), och räknarens kö går iväg — appen är öppen, bilen står.
         // #787: kohorten låses först (en ny telefon har inga spår än), sedan notiserna som de ser ut nu.
         val notisPa = notificationsOk(); val notisFragat = askedNotifications
         lifecycleScope.launch(Dispatchers.IO) { runCatching {
             Prefs.raknareKohort(this@MainActivity)
             Raknare.behorighet(this@MainActivity); Raknare.notiser(this@MainActivity, notisPa, notisFragat); Raknare.flush(this@MainActivity) } }
-        if (hasPermissions()) {
+        if (hasPermissions() && !fotostudioNara) {
             val fused = LocationServices.getFusedLocationProviderClient(this)
             fused.lastLocation.addOnSuccessListener { l ->
                 if (l != null) lastLoc.value = l.longitude to l.latitude

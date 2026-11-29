@@ -3,6 +3,8 @@
 // Kartan hämtar kartbilder från Google för området som visas. Ingen position slås på i kartan, och ingenting går till Halkvakt.
 package se.halkvakt.app.ui
 
+import se.halkvakt.app.Nearby
+import se.halkvakt.engine.Hazard
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -42,6 +44,47 @@ import com.google.android.gms.maps.model.PolylineOptions
 /** [vag], [halka] och [frysrisk] är punkter som [lon, lat]. */
 @Composable
 fun Resekarta(vag: List<DoubleArray>, halka: List<DoubleArray>, frysrisk: List<DoubleArray>, etikett: String, hojd: Dp = 236.dp) {
+    Kartvy(etikett, hojd) { m, v -> rita(m, v, vag, halka, frysrisk) }
+}
+
+/**
+ * KARTAN NÄRA DIG på startsidan (DECISIONS #1000), Androids motsvarighet till iOS NaraDigKarta: det närmaste omkring föraren,
+ * med en gul prick per halksträcka, en gul ring per frysrisk, en grå prick per olycka eller vilt och en vit prick för föraren.
+ * Fartkamerorna, kandidaten och småvägsrösten står inte på kartan, som i listan.
+ *
+ * Kartbilderna hämtas från Google för området som visas, utan att föraren trycker på något, så Google får veta ungefär var
+ * föraren är när startsidan öppnas. Halkvakt får ingenting, och kartans egen positionsvisning slås aldrig på.
+ */
+@Composable
+fun Narakarta(faror: List<Hazard>, plats: Pair<Double, Double>, hojd: Dp = 170.dp) {
+    val (lon, lat) = plats
+    val bild = remember(faror, lon, lat) { Nearby.kartbild(faror, lon, lat) }
+    Kartvy("Karta över det närmaste omkring dig", hojd) { m, v -> ritaNara(m, v, bild, lon, lat) }
+}
+
+private fun ritaNara(m: GoogleMap, v: MapView, bild: Nearby.Kartbild, lon: Double, lat: Double) {
+    val t = v.resources.displayMetrics.density
+    val ll = { p: DoubleArray -> LatLng(p[1], p[0]) }
+    m.clear()
+    m.setOnMarkerClickListener { true }
+    val marke = { p: DoubleArray, b: Bitmap, z: Float ->
+        m.addMarker(MarkerOptions().position(ll(p)).icon(BitmapDescriptorFactory.fromBitmap(b)).anchor(0.5f, 0.5f).zIndex(z))
+    }
+    val gra = prick(t, 10f, Brand.dim.toArgb(), Brand.bg.toArgb())
+    val ring = prick(t, 14f, null, Brand.yellow.toArgb()); val gul = prick(t, 12f, Brand.yellow.toArgb(), Brand.bg.toArgb())
+    bild.ovrigt.forEach { marke(it, gra, 1f) }
+    bild.frysrisk.forEach { marke(it, ring, 2f) }
+    bild.halka.forEach { marke(it, gul, 3f) }
+    marke(doubleArrayOf(lon, lat), prick(t, 12f, Brand.text.toArgb(), Brand.bg.toArgb()), 4f)
+    val ram = LatLngBounds(LatLng(bild.syd, bild.vast), LatLng(bild.nord, bild.ost))
+    val b = v.width.takeIf { it > 0 } ?: v.resources.displayMetrics.widthPixels
+    val h = v.height.takeIf { it > 0 } ?: (170 * t).toInt()
+    m.moveCamera(CameraUpdateFactory.newLatLngBounds(ram, b, h, 0))
+}
+
+/** Googles karta i mörkt läge, stilla, med kartvyns livscykel. [rita] körs när kartan är klar och när innehållet ändras. */
+@Composable
+private fun Kartvy(etikett: String, hojd: Dp, rita: (GoogleMap, MapView) -> Unit) {
     val ctx = LocalContext.current
     val livscykel = LocalLifecycleOwner.current.lifecycle
     val vy = remember {
@@ -72,7 +115,7 @@ fun Resekarta(vag: List<DoubleArray>, halka: List<DoubleArray>, frysrisk: List<D
         }
     }
     AndroidView({ vy }, Modifier.fillMaxWidth().height(hojd).clip(RoundedCornerShape(12.dp)).semantics { contentDescription = etikett }) { v ->
-        v.getMapAsync { m -> rita(m, v, vag, halka, frysrisk) }
+        v.getMapAsync { m -> rita(m, v) }
     }
 }
 
