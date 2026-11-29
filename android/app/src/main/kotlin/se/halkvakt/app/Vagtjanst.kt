@@ -3,6 +3,8 @@
 //
 // Vad som lämnar telefonen, och bara när föraren själv söker: sökorden till Places API (New), och förarens plats och målets
 // plats-id till Routes API. Halkvakt får ingenting av det. Sökningen skickar ingen plats: förslagen begränsas till Sverige.
+// En sparad sökt resa som öppnas (DECISIONS #985, #986) skickar samma sak som ett valt förslag. Gäller den åt båda hållen och
+// föraren står vid målet går i stället adressen den sparades från, som text, till Routes API.
 //
 // Av svaret om vägen begärs bara linjen, längden och restiden (fältmasken). Vägbeskrivningen och stegen begärs inte.
 // Nyckeln är låst i Google Cloud till appens paket och signeringsnycklar, och Google prövar det mot huvudena X-Android-Package
@@ -38,11 +40,12 @@ object Vagtjanst {
         return posta(FORSLAG_URL, forslagsfraga(t), id, FORSLAG_FALT)?.let(Vagsvar::forslag) ?: emptyList()
     }
 
-    /** Bilvägen från förarens plats till platsen med [placeId]. null när ingen väg finns eller anropet faller. */
-    fun vag(id: Identitet, franLon: Double, franLat: Double, placeId: String): Vagsvar.Vag? {
+    /** Bilvägen från förarens plats till platsen med plats-id [mal], eller med [adress] till adressen [mal] som text.
+     *  null när ingen väg finns eller anropet faller. */
+    fun vag(id: Identitet, franLon: Double, franLat: Double, mal: String, adress: Boolean = false): Vagsvar.Vag? {
         // Den täta linjen först: rapporten mäter avstånd till vägen. Tar tjänsten inte emot det valet frågas den om utan.
         for (tat in listOf(true, false)) {
-            posta(VAG_URL, vagfraga(franLon, franLat, placeId, tat), id, VAG_FALT)?.let(Vagsvar::vag)?.let { return it }
+            posta(VAG_URL, vagfraga(franLon, franLat, mal, tat, adress), id, VAG_FALT)?.let(Vagsvar::vag)?.let { return it }
         }
         return null
     }
@@ -50,9 +53,9 @@ object Vagtjanst {
     internal fun forslagsfraga(text: String): String =
         JSONObject().put("input", text).put("languageCode", "sv").put("includedRegionCodes", JSONArray().put("se")).toString()
 
-    internal fun vagfraga(franLon: Double, franLat: Double, placeId: String, tat: Boolean): String = JSONObject()
+    internal fun vagfraga(franLon: Double, franLat: Double, mal: String, tat: Boolean, adress: Boolean = false): String = JSONObject()
         .put("origin", JSONObject().put("location", JSONObject().put("latLng", JSONObject().put("latitude", franLat).put("longitude", franLon))))
-        .put("destination", JSONObject().put("placeId", placeId))
+        .put("destination", JSONObject().put(if (adress) "address" else "placeId", mal))
         .put("travelMode", "DRIVE").put("routingPreference", "TRAFFIC_UNAWARE")
         .put("languageCode", "sv").put("regionCode", "se")
         .apply { if (tat) put("polylineQuality", "HIGH_QUALITY") }

@@ -17,7 +17,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -41,6 +45,8 @@ import se.halkvakt.app.AvreseNotis
 import se.halkvakt.app.MainActivity
 import se.halkvakt.app.Rapporten
 import se.halkvakt.app.Resplan
+import se.halkvakt.app.SokresLager
+import se.halkvakt.app.Sokresor
 import se.halkvakt.app.Sverigedata
 import se.halkvakt.engine.RapportGrupp
 import se.halkvakt.engine.RapportSlag
@@ -118,7 +124,8 @@ fun NarDuSoker() {
     Column(Modifier.padding(top = 24.dp, start = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         MonoLabel("När du söker")
         Text("Det du skriver går till Google, som föreslår platser. När du väljer en plats får Google veta var du är och vart du " +
-            "ska, för att räkna ut vägen. Halkvakt får inget av det: läget längs vägen räknas ut i telefonen.",
+            "ska, för att räkna ut vägen. Det gäller också när du sparar en sökt resa och när du öppnar den. " +
+            "Halkvakt får inget av det: läget längs vägen räknas ut i telefonen.",
             color = Brand.text2, fontFamily = Typo.sans, fontSize = 14.sp, lineHeight = 21.sp)
     }
 }
@@ -244,13 +251,72 @@ fun PlaneradResaSkarm(activity: MainActivity, back: () -> Unit) {
             }
             Ovrigt(r, !oroligt)
         }
+        // Spara resan (DECISIONS #982, #985): namnet, adressen och platsens id sparas, inte vägen. Inte för en resa utan plats-id.
+        val sokresor = remember { Sokresor.lager(ctx) }
+        val sparade by sokresor.resor.collectAsStateWithLifecycle()
+        val sparad = p.placeId != null && sparade.any { it.placeId == p.placeId }
+        if (p.placeId != null && p.fraga != null) SparaResan(activity, sokresor, p.mal, p.fraga, p.placeId, sparad)
         Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            MonoLabel(p.avresaMs?.let { "Avresa ${dagOchKlockslag(it)}" } ?: "Resan sparas inte")
+            MonoLabel(p.avresaMs?.let { "Avresa ${dagOchKlockslag(it)}" } ?: if (sparad) "Vägen sparas inte" else "Resan sparas inte")
             MonoLabel("Vägen kommer från Google", Brand.faint)
             MonoLink("Ta bort resan") { AvreseNotis.taBort(ctx); Resplan.rensa(ctx); back() }
         }
     }
+}
+
+/** Knappen Spara resan och rutan med namnet. Adressen härifrån slås upp först, så att rutan kan erbjuda båda hållen
+ *  (DECISIONS #986); utan den sparas resan bara dit. */
+@Composable
+private fun SparaResan(activity: MainActivity, lager: SokresLager, mal: String, fraga: String, placeId: String, sparad: Boolean) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var sparar by remember { mutableStateOf(false) }
+    var namn by remember { mutableStateOf("") }
+    var fran by remember { mutableStateOf<String?>(null) }
+    var fel by remember { mutableStateOf<String?>(null) }
+    val spara = { hem: String? ->
+        fel = when (lager.spara(namn, fraga, placeId, hem)) {
+            SokresLager.Svar.SPARAD -> null
+            SokresLager.Svar.FULLT -> "Du har ${Sokresor.MAX} sparade sökta resor. Ta bort en under Resor för att spara fler."
+            SokresLager.Svar.FEL -> "Resan gick inte att spara."
+        }
+        sparar = false
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (sparad) MonoLabel("Sparad under Resor", Brand.greenText)
+        else {
+            NeutralPill("Spara resan") {
+                namn = mal
+                scope.launch { fran = Resplan.harAdress(ctx, activity.lastLoc.value); sparar = true }
+            }
+            fel?.let { Text(it, color = Brand.yellow, fontFamily = Typo.sans, fontSize = 13.sp, textAlign = TextAlign.Center) }
+        }
+    }
+    if (sparar) AlertDialog(
+        onDismissRequest = { sparar = false },
+        title = { Text("Spara resan") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text((fran?.let { "Härifrån: $it. " } ?: "") +
+                    "Adresserna sparas i telefonen. Vägen hämtas från Google varje gång du öppnar resan.", color = Brand.text2)
+                OutlinedTextField(namn, { namn = it }, singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Brand.text, unfocusedTextColor = Brand.text,
+                        focusedBorderColor = Brand.yellow, cursorColor = Brand.yellow))
+            }
+        },
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                if (fran != null) {
+                    TextButton({ spara(fran) }) { Text("Spara åt båda hållen", color = Brand.yellow) }
+                    TextButton({ spara(null) }) { Text("Spara bara dit", color = Brand.yellow) }
+                } else TextButton({ spara(null) }) { Text("Spara", color = Brand.yellow) }
+                TextButton({ sparar = false }) { Text("Avbryt", color = Brand.text) }
+            }
+        },
+        containerColor = Brand.panel, titleContentColor = Brand.text,
+    )
 }
 
 /** Åker nu (DECISIONS #983): Starta vakten, tipset om en annan väg och länken till kartappen. */

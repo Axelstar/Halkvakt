@@ -180,6 +180,7 @@ class MainActivity : ComponentActivity() {
         Prefs.setFavErbjud(this@MainActivity, antal > 0)
         val l = Favoriter.lager(this@MainActivity)
         l.taBortAlla(); l.slangAlla()
+        Sokresor.lager(this@MainActivity).fotostudio(antal == 1)   // med en sparad resa: två påhittade sökta resor också (DECISIONS #985)
         listOf(59.20 to "Jobbet", 59.60 to "Stugan").take(antal).forEach { (lat0, namn) ->
             l.resanBorjar(true); repeat(400) { i -> l.fix(18.063, lat0 + i * 85 / 111_320.0) }
             l.resanSlutar(34.0, 30.0)?.let { l.spara(it.id, namn) }
@@ -415,6 +416,7 @@ class MainActivity : ComponentActivity() {
         autostartOn.value = AutostartManager.isEnabled(this)
         behorighetLage.value++   // föraren kan ha ändrat en behörighet i systemets inställningar
         laddaLaget()
+        Uppdatering.kolla(this)   // Google Plays uppdateringsfråga (DECISIONS #998)
         // #772: behörigheten som den ser ut nu (en gång per enhet och värde), och räknarens kö går iväg — appen är öppen, bilen står.
         // #787: kohorten låses först (en ny telefon har inga spår än), sedan notiserna som de ser ut nu.
         val notisPa = notificationsOk(); val notisFragat = askedNotifications
