@@ -11,7 +11,12 @@
 //     drive is remembered as "the car" — if it says it is a car (isCarClass below). No
 //     configuration screens.
 //   * STOP only ends drives WE started (autoStarted flag): a manually started guard is
-//     never killed by AR flakiness or a dropped headset.
+//     never killed by a dropped headset.
+//   * "Out of the vehicle" from Activity Recognition does NOT stop the guard (DECISIONS #994). It comes at stops, in
+//     queues and at red lights, and one trip became ten to thirteen short sessions with the guard off in between: 86 %
+//     of Android's sessions ended that way, 58 % were shorter than three minutes. The trip ends on the idle stop below
+//     (fifteen minutes without driving, as on iPhone and as the introduction says), on the learned car's Bluetooth
+//     disconnecting, or by hand.
 package se.halkvakt.app
 
 import se.halkvakt.engine.Geo
@@ -35,11 +40,8 @@ class AutostartController(learnedCars: Set<String> = emptySet(), autoStarted: Bo
         return AutoCmd.START
     }
 
-    fun onVehicleExit(): AutoCmd {
-        if (!autoStarted) return AutoCmd.NONE
-        autoStarted = false
-        return AutoCmd.STOP
-    }
+    /** Never a stop (DECISIONS #994), and the flag stays: the Bluetooth disconnect may still end a drive we started. */
+    fun onVehicleExit(): AutoCmd = AutoCmd.NONE
 
     /** [deviceClass] is BluetoothClass.getDeviceClass(), null when it cannot be read; only learning looks at it. */
     fun onAclConnected(address: String, guardRunning: Boolean, deviceClass: Int? = null): AutoCmd {

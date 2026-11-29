@@ -80,6 +80,8 @@ class GuardService : Service() {
     /** Ej bil, ihågkommet (DECISIONS #987). Tidpunkten överlever en omstart av processen; den säger inget om var telefonen är.
      *  Läses i onCreate ur vanliga SharedPreferences, som självstarten: Prefs är DataStore och suspend, och regeln ska gälla
      *  från det första läget. */
+    /** Passet har haft en GPS-position: först då är "plats borta" ett avbrott (DECISIONS #994). */
+    private var harHaftLage = false
     private lateinit var ejbil: Ejbil
     /** Den tidpunkt som senast sparades (DECISIONS #991): jämförs mot den, inte mot läget före, så att den sparas om varje minut. */
     private var ejbilSparad: Double? = null
@@ -216,9 +218,11 @@ class GuardService : Service() {
     }.getOrNull()
 
     private val callback = object : LocationCallback() {
-        /** #787: positionen föll bort under passet (GPS av, ingen fix). Räknas en gång per pass. */
+        /** #787: positionen föll bort under passet (GPS av, ingen fix). Räknas en gång per pass, och först när passet har haft
+         *  en GPS-position (DECISIONS #994): platstjänsten säger också "inte tillgänglig" vid starten, innan den första
+         *  positionen, och ordet räknades då vid nästan varje pass. */
         override fun onLocationAvailability(availability: com.google.android.gms.location.LocationAvailability) {
-            if (!availability.isLocationAvailable) scope.launch { Raknare.fel(this@GuardService, "plats_borta") }
+            if (!availability.isLocationAvailable && harHaftLage) scope.launch { Raknare.fel(this@GuardService, "plats_borta") }
         }
 
         override fun onLocationResult(result: LocationResult) {
@@ -258,6 +262,7 @@ class GuardService : Service() {
             // shadow engine).
             var ejBil = false
             if (exact) {
+                harHaftLage = true
                 // Ej bil, ihågkommet (DECISIONS #987): efter två lägen i rad som inte kan vara en bil tiger vakten tills telefonen
                 // har gett två minuter av lägen som kan vara det. Höjden bara när telefonen säger hur noga den är.
                 ejBil = ejbil.onFix(fix.t, fix.lon, fix.lat, fix.speedKmh,
