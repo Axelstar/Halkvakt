@@ -45,7 +45,11 @@ Define success criteria. Loop until verified.
   The same on Android since 21/11 (Axel, DECISIONS #941, #943), from 0.4.1 (72), with Google in Apple's place: when the driver searches
   an address in Planera resa the search text goes to Google, when the driver picks a suggestion the driver's position and the
   chosen place go to Google, and the map on the planned trip fetches map tiles from Google for the area along the route —
-  never to Halkvakt, and nothing before the driver searches. Stated in integritet.html and next to the search and the map.
+  never to Halkvakt, and nothing before the driver searches. From the build after 0.4.3 (86) (Axel 29/11, DECISIONS #997) the same
+  goes to Google when the driver opens a saved searched trip (the driver's position and the place's id, and for a trip saved both
+  ways the saved address the trip was saved from), and when the driver saves one the driver's position goes to the phone's own
+  address service (android.location.Geocoder, Google's on a phone with Google Play) to get the street address. Never coordinates
+  in the saved trip, never the route. Stated in integritet.html and next to the search and the map.
   And on Android from the build after 0.4.3 (86) (Axel 29/11 on Bengt's proposal, DECISIONS #998): when the app is opened and the
   guard is not running, Google Play's in-app update library asks Google Play whether a newer version exists — Google Play gets the
   device's metadata, the app's version and the list of installed modules, without the driver pressing anything. Never to Halkvakt.

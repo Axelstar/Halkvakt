@@ -71,6 +71,16 @@ Från bygget efter 0.4.3 (86) frågar Googles bibliotek Play In-App Updates Goog
 vidare till tredje part. Ingenting går till Halkvakt. Google skriver att utvecklaren själv ansvarar för svaren i formuläret.
 Claudes läsning, inte en jurists: uppgifterna går till Google Play för appens egen uppdatering och är inte en ny datatyp som
 Halkvakt samlar in, men Axel bör läsa Googles text för biblioteket innan bygget släpps.
+## Spara en sökt resa (DECISIONS #997, 29/11): formuläret ändras inte
+
+Från bygget efter 0.4.3 (86) kan föraren spara en sökt resa. Det som lämnar telefonen är av samma slag som redan står nedan
+(exakt plats och sökning, till Google, aldrig till Halkvakt), så svaren i formuläret är desamma:
+- *När resan sparas:* förarens position går till telefonens egen adresstjänst (`android.location.Geocoder`, Googles på en
+  telefon med Google Play) som svarar med gatuadressen. Ingen av Maps-plattformens tjänster anropas, och kartnyckeln används inte.
+- *När en sparad resa öppnas:* förarens position och platsens id går till Routes API, som när föraren väljer ett förslag.
+- *En resa sparad åt båda hållen, öppnad inom 500 m från målet:* därtill en fråga till Routes API med förarens position och den
+  sparade adressen som text.
+I telefonen sparas namnet, adressens text, platsens id och adressen resan sparades från. Aldrig koordinater och aldrig vägen.
 
 ## Planera resa, rad för rad i formuläret (DECISIONS #943, 21/11) — ⚠ fylls i av Axel innan 0.4.1 (72) släpps
 
