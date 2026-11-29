@@ -393,6 +393,15 @@ Googles karta över det närmaste omkring föraren (gul prick för halka, gul ri
 prick för föraren) med raden *Kartan kommer från Google*, och under den *Nära dig just nu* med de tre närmaste farorna och
 avståndet. De visas när platsen är tillåten, läget är färskt och vakten inte går. Utan något nära står kartan ensam.
 
+**Från bygget efter 0.4.3 (86), på Android (DECISIONS #1001): den nya introduktionen.** Som på iPhone. *Välkommen:* tre
+bilder som byter av sig själva (*Varnad innan du är framme*, *En röst i bilen, inget att titta på*, *Vi varnar för*) och knappen
+*Kom igång*. *Steg 1 av 2, platsen:* *Nu slår vi på vakten*, Androids platsruta, och direkt därefter skärmen *Bra. En sida till:
+Alltid* (*Med Tillåt alltid startar vakten själv när du kör. Du behöver inte öppna appen före resan.*) med knappen *Fortsätt*
+och länken *Inte nu, jag startar själv*; sist Androids rutor om fysisk aktivitet och enheter i närheten. Sedan *Platsen är klar*
+eller *Du startar vakten själv*. *Steg 2 av 2, notiserna*, och slutskärmen *Vakten är redo*, *Redo när du startar* eller
+*Nästan redo*. Under vippan *Vaknar själv när du kör* i Inställningar står *Kräver att platsen står på Tillåt alltid* när den
+saknas. Skärmbilderna i introprovets artefakt; inga är inlagda i produktboken än.
+
 **Från 0.4.3 (85) (DECISIONS #991), på iPhone: rättningar efter granskningen.** Startsidan hämtar läget och platsen om när
 appen kommer fram. På ett läge äldre än 45 minuter står *Gammalt läge* i stället för *Live*, rubriken *Redo.* och raden *Läget
 kunde inte hämtas just nu. Halkvakt försöker igen.* Kartan *Nära dig* ritas inte medan vakten går. I läget där vakten startar

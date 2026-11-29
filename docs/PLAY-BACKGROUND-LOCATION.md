@@ -36,6 +36,14 @@ rörelseigenkänning och Bluetooth, och bakgrundsplatsen i ett eget steg. Vippan
 redogörelse. Användningen av bakgrundsplatsen är oförändrad, så deklarationstexten nedan står kvar. **Demovideon i Play
 Console visar det gamla flödet** (vippan); `scripts/demovideo.sh` spelar in det nya, och Axel byter filmen vid inlämningen.
 
+**Från bygget efter 0.4.3 (86) (DECISIONS #1001):** redogörelsen står på skärmen *Bra. En sida till: Alltid*, direkt efter
+platsfrågan och före systemets sida: *"Halkvakt läser då platsen även när appen är stängd eller skärmen släckt, men bara medan
+vakten är på och notisen Halkvakt vaktar syns. Den jämförs med vägdata i telefonen och skickas aldrig till Halkvakt av sig
+själv."* Knappen heter *Fortsätt*, och länken *Inte nu, jag startar själv* går förbi. Ordningen är ny: platsen i förgrunden,
+sedan bakgrundsplatsen, och sist rörelseigenkänning och Bluetooth för den som valde Alltid. Användningen av bakgrundsplatsen är
+oförändrad. **Demovideon i Play Console visar ett äldre flöde**; `scripts/demovideo.sh` spelar in det nya, och Axel byter filmen
+vid inlämningen.
+
 ## Demovideo-manus (spelas in på testmobilen, ~30 s, Fas 4)
 1. Visa autostart-knappen slås PÅ + behörighetsstegen ("Tillåt hela tiden").
 2. Lägg telefonen åt sidan; starta bilen → notisen "Halkvakt vaktar" dyker upp själv.
