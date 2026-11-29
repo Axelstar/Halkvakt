@@ -20473,6 +20473,34 @@ som kan missa rimfrost (E18 vid Grums 5/11 stod som *Torrt*), vore en lättnad e
 
 **Stomdokument:** MAT rimfrostens grind R-B fälld och kandidatens daggpunktsväg kvar; BED §4.2 domslutet fällt
 
+## #994 (29/11 2026) Android: "ut ur fordon" stänger inte vakten, och "plats borta" räknas först efter en GPS-position (kort #248)
+**Beslut.** Bengt läste Statistik i admin och Android-koden 29/11 och skrev till Axel; Axel samma dag: *"Okay yes this we
+also need to fix"*. Bengts läsning (30 dygn, hans tal): när vakten går varnar Android lika ofta som iPhone, men den går för
+sällan. 86 % av Androids pass slutade med *ut ur fordon* och 58 % var kortare än tre minuter, mot 0 % och 8 % på iPhone; en
+telefon gjorde 10,5 pass per dygn mot 3,2. Claude läste koden och fann den som Bengt beskrev; talen har Claude inte läst själv.
+1. **Aktivitetsigenkänningens *ut ur fordon* stänger inte längre vakten.** Signalen kommer vid stopp, i köer och vid rödljus,
+   och en resa blev tio till tretton korta pass med vakten av emellan. Passet slutar i stället av kvartsregeln som redan
+   fanns (femton minuter utan körning, mätt på förflyttning, #461), samma som på iPhone och det introduktionen redan säger
+   (*Vakten stänger av sig efter 15 minuter.*), av att den inlärda bilens Bluetooth kopplas från, eller för hand.
+2. **Bluetooth-frånkopplingen från den inlärda bilen får fortsätta stänga vakten** (Bengts punkt 2): en säker signal.
+3. ***Plats borta* räknas först när passet har haft en GPS-position** (Bengts punkt 5). Platstjänsten säger också *inte
+   tillgänglig* vid starten, och ordet räknades vid nästan varje pass. Det ändrar när ordet skickas, inte vad appen skickar.
+
+**Kostnaden.** Efter en parkering går vakten upp till en kvart till. En buss- eller tågresa som startar vakten håller den
+igång tills telefonen stått still en kvart. Batteriet är inte mätt efter ändringen.
+
+**Inte med här.** Bengts punkt 3 (hur introduktionen ber om *Alltid*) görs med den nya introduktionen. Punkt 4 (räkna nekade
+starter) ändrar vad appen skickar och väntar på Axels och Bengts uttryckliga ja. Punkt 6 (Googles uppdateringsfråga) får en
+egen ändring.
+
+**Prov.** JVM-proven: *ut ur fordon* ger inget stopp, en kö gör det inte heller, en kvart parkerad gör det. Inte prövat i bil:
+en körning med köer och rödljus, en parkering på en kvart, och att gå eller cykla med telefonen. Två dygn efter släppet läses
+pass per dygn, andelen pass som slutar med en kvarts parkering och andelen som fått sin första varning.
+
+**Alternativ.** En fördröjning (stopp först efter några minuter ur fordon): en ny regel bredvid kvarten, och igenkänningen
+säger fel också i långa köer.
+
+**Stomdokument:** APP — självstarten på Android; SYS — räknarens ord plats borta
 ## #995 (29/11 2026) Android: startsidans tre lägen, som på iPhone (följer DECISIONS #981 och #991)
 **Beslut.** Axel 29/11: *"Keep going with andorid, i want them to be in sync exactly and then we release it"*. Androids
 startsida följer nu iPhones (#981), med rättningarna ur granskningen (#991):
