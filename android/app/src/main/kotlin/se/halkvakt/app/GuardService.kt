@@ -27,8 +27,10 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import se.halkvakt.engine.Ejbil
 import se.halkvakt.engine.Fix
 import se.halkvakt.engine.EngineConfig
+import se.halkvakt.engine.Flygbanor
 import se.halkvakt.engine.Geo
 import se.halkvakt.engine.Hazard
 import se.halkvakt.engine.HazardKind
@@ -75,6 +77,16 @@ class GuardService : Service() {
     /** Mätningen (DECISIONS #741 punkt 5): resans varv, bara i telefonen. Sätts vid start, räknas i laddtråden. */
     @Volatile private var matare: Matare? = null
     private val idleStop = IdleStop()   // #248: samma kvart som iOS
+    /** Ej bil, ihågkommet (DECISIONS #987). Tidpunkten överlever en omstart av processen; den säger inget om var telefonen är.
+     *  Läses i onCreate ur vanliga SharedPreferences, som självstarten: Prefs är DataStore och suspend, och regeln ska gälla
+     *  från det första läget. */
+    private lateinit var ejbil: Ejbil
+    /** Den tidpunkt som senast sparades (DECISIONS #991): jämförs mot den, inte mot läget före, så att den sparas om varje minut. */
+    private var ejbilSparad: Double? = null
+    /** På en flygbana (DECISIONS #988): flygplatsernas banor ur appens egen tabell. */
+    private val flygbanor by lazy {
+        runCatching { Flygbanor.las(Rapporten.karta(org.json.JSONObject(assets.open("flygbanor.json").bufferedReader().use { it.readText() }))) }.getOrNull()
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -82,6 +94,8 @@ class GuardService : Service() {
         super.onCreate()
         audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         fused = LocationServices.getFusedLocationProviderClient(this)
+        ejbil = Ejbil(getSharedPreferences(EJBIL_PREFS, 0).getLong(EJBIL_SEDAN, 0L).takeIf { it > 0 }?.let { it / 1000.0 })
+        ejbilSparad = ejbil.sedan
         scope.launch { Prefs.disabledKinds(this@GuardService).collect { disabledKinds = it } }
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
@@ -242,7 +256,24 @@ class GuardService : Service() {
             // GPS-kvalitet: no warning decision on a poor position, and none without the phone's own speed. Without it the
             // engine works the speed and the heading out of the jump between two positions (kept for the vectors and the
             // shadow engine).
-            if (exact && loc.hasSpeed()) guard?.onLocation(fix)
+            var ejBil = false
+            if (exact) {
+                // Ej bil, ihågkommet (DECISIONS #987): efter två lägen i rad som inte kan vara en bil tiger vakten tills telefonen
+                // har gett två minuter av lägen som kan vara det. Höjden bara när telefonen säger hur noga den är.
+                ejBil = ejbil.onFix(fix.t, fix.lon, fix.lat, fix.speedKmh,
+                    if (loc.hasAltitude() && loc.hasVerticalAccuracy() && loc.verticalAccuracyMeters > 0) loc.altitude else null)
+                // Sparas när regeln låses eller öppnas, och sedan högst en gång i minuten.
+                val nu = ejbil.sedan
+                if ((nu == null) != (ejbilSparad == null) || (nu ?: 0.0) - (ejbilSparad ?: 0.0) >= 60) {
+                    ejbilSparad = nu
+                    val spara = getSharedPreferences(EJBIL_PREFS, 0).edit()
+                    if (nu == null) spara.remove(EJBIL_SEDAN) else spara.putLong(EJBIL_SEDAN, (nu * 1000).toLong())
+                    spara.apply()
+                }
+                // På en flygbana (DECISIONS #988): ett flygplan som rullar har bilfart på marken. Där talar vakten inte.
+                if (flygbanor?.pa(fix.lon, fix.lat) == true) ejBil = true
+            }
+            if (exact && loc.hasSpeed() && !ejBil) guard?.onLocation(fix)
             retuneCadence(fix.lon, fix.lat, fix.speedKmh)
             // S4: facit skickas när bilen står stilla (≥ 30 s under 3 km/h), en gång per stopp — aldrig under körning.
             val still = (fix.speedKmh ?: 99.0) < 3.0
@@ -475,6 +506,8 @@ class GuardService : Service() {
         private const val FAVORIT_STILLA_MS = 10 * 60 * 1000L   // Favoriter 2a (#817), samma tio minuter som iOS
         // GPS-kvalitet: a position older than this is not evaluated. Proposed start value, the same as iOS maxFixAgeS (kontraktsgrinden).
         private const val MAX_FIX_AGE_MS = 10_000L
+        private const val EJBIL_PREFS = "ejbil"
+        private const val EJBIL_SEDAN = "sedan"
         // DECISIONS #899: tyst är inte fri väg — notisen får inte lugna föraren.
         private const val IDLE_TEXT = "Halkvakt vaktar. Tyst betyder inte att vägen är fri från halka."
         /** Null = rösten fungerar. Annars raden som visas på Redo och under Rösten. */

@@ -17,10 +17,11 @@ android {
         buildConfigField("String", "GOOGLE_MAPS_KEY", "\"${System.getenv("GOOGLE_MAPS_KEY") ?: ""}\"")
         manifestPlaceholders["GOOGLE_MAPS_KEY"] = System.getenv("GOOGLE_MAPS_KEY") ?: ""   // kartan läser den ur manifestet
     }
-    // Orterna och kommunerna (Sverigedata.kt) läggs i appen ur data/, så att det finns en kopia.
+    // Orterna och kommunerna (Sverigedata.kt) och flygbanorna (GuardService.kt) läggs i appen ur data/, så att det finns en kopia.
     sourceSets.getByName("main") {
         assets.srcDir(rootProject.file("../data/sverige"))
         assets.srcDir(rootProject.file("../data/kommuner"))
+        assets.srcDir(rootProject.file("../data/flygplatser"))
     }
     sourceSets.getByName("androidTest") {
         // Replays the SAME frozen fixture as the TS and Kotlin JVM suites — one truth.
