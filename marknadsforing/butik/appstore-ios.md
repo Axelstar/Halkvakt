@@ -97,6 +97,37 @@ Versionen i butiken är 0.3.13 (34); listan gäller allt som kommit sedan dess (
 
 *App Privacy:* lägg till *Diagnostics → Other Diagnostic Data* (Analytics, inte kopplad, ingen spårning), som manifestet i bygget.
 
+## Inför inskicket 0.4.3 (85): UTKAST 29/11, inte inskickat
+
+Bygget 0.4.3 (85) laddades upp till TestFlight natten till 29/11 (flödet 46210072805, main f906a4ab). Texterna nedan är utkast
+av Claude och väntar på Axel. Inskicket är Axels.
+
+**What's New (utkast, 790 tecken):**
+
+• Resor, en ny flik: sök en adress och se läget längs vägen innan du åker. Åker du senare kan du få en påminnelse en kvart innan. En sökt resa går att spara, också åt båda hållen, till exempel hem och jobbet.
+• Ny introduktion: tre korta bilder som visar hur Halkvakt varnar.
+• Lugnare startsida som följer hur du har ställt in platsen: Alltid, När appen används eller av.
+• Halkvakt syns på bilens skärm med CarPlay. Varningen visas som en banner över kartan.
+• Bättre skydd mot varningar när telefonen inte är i en bil, till exempel i ett flygplan eller på en flygbana.
+
+När du söker slår Apple upp adressen och räknar ut vägen. Halkvakt får inte veta var du är eller vart du ska.
+
+Halkvakt återger vad Trafikverket och vägväderstationerna rapporterar. Appen är ett stöd, inte en garanti.
+
+**Att avgöra före inskicket (Axel, och Harald för orden):**
+
+1. *integritet.html* (kartrepot) ska ha meningarna om att spara och öppna en sparad sökt resa innan bygget går till butiken
+   (DECISIONS #985, #986). Utkastet finns hos Claude; sidan är inte ändrad.
+2. *Granskarens anteckningar* säger i dag *No CarPlay in this build* och att notiserna bara visar en varning. De ska skrivas
+   om: CarPlay är med (Driving Task), påminnelsen före en planerad resa är en ny lokal notis, och Planera resa söker hos Apple.
+3. *Spärren för testbyggen* (`Platsord.testbygge`) känner igen TestFlight på kvittots namn. Det är inte prövat om Apples
+   granskare kör bygget med ett sådant kvitto. Gör de det ser de frågan om varningen före resan, Betatest och Provkörning, fast
+   butikens användare inte gör det. En rad i anteckningarna bör säga det.
+4. *Integritetsmanifestet* i bygget anger enhets-id och ungefärlig plats som kopplad, vilket bara gäller testbyggen.
+   Uppgifterna i App Store Connect har tre poster, ingen kopplad. Antingen ändras uppgifterna eller manifestet.
+5. DECISIONS #978 säger att 0.4.3 släpper spärren. Bygget har den kvar: butiksbygget frågar inte om varningen före resan och
+   skickar inget till `app-enhet`. Ska frågan med krävs texterna från Harald först.
+
 ## Inskicket 0.4.0 (49) — 13/11 (DECISIONS #851, #858, kort #651)
 
 **Inskickat av Axel 13/11 11:15** (App Store Connect: *1 Item Submitted*, versionen *0.4.0 Waiting for Review*). I butiken låg
