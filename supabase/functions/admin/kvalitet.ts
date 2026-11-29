@@ -1,4 +1,4 @@
-// admin, månadsuppföljningen (kort #682, DECISIONS #973 och #989): sidan Uppföljning på admin.halkvakt.se, under menyvalet olyckor.
+// admin, månadsuppföljningen (kort #682, DECISIONS #973 och #990): sidan Uppföljning på admin.halkvakt.se, under menyvalet olyckor.
 // Läser aggregaten i kvalitet_dag (sql/147, skrivna av scripts/kvalitetstavlan.ts) och räknar den relativa risken i kvalitetsvy.ts.
 // index.ts kopplar in den: GET ?del=olyckor&vy=kvalitet → svar(await kvalitetSvar()).
 import postgres from "https://deno.land/x/postgresjs@v3.4.4/mod.js";

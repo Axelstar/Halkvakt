@@ -1,5 +1,5 @@
-// admin, månadsuppföljningen (kort #682, DECISIONS #973 och #989): räknar sidan Uppföljning på admin.halkvakt.se ur tabellen
-// kvalitet_dag (sql/147). Sedan #989 visar sidan bara den relativa risken (docs/TROSKLAR-KVALITETSTAVLAN.md §6 och §13), för säsongen
+// admin, månadsuppföljningen (kort #682, DECISIONS #973 och #990): räknar sidan Uppföljning på admin.halkvakt.se ur tabellen
+// kvalitet_dag (sql/147). Sedan #990 visar sidan bara den relativa risken (docs/TROSKLAR-KVALITETSTAVLAN.md §6 och §13), för säsongen
 // och per månad, utan gränser och färger. De andra måtten räknas fortfarande varje dygn av scripts/kvalitetstavlan.ts och står kvar i
 // tabellen. Ren kod utan databas, så att testet (test/kvalitetstavlan-vy.test.ts) kan köra den; kvalitet.ts läser raderna och anropar
 // kvalitetVy.
@@ -84,7 +84,7 @@ export function period(id: string, namn: string, rader: KvRad[]): Period {
   return { id, namn, fran: dagar[0] ?? "", till: dagar[D - 1] ?? "", dygn: D, risk, underlag: { versioner: nk(hel, "-|LF|underlag").n, dygnUtanFil: utanFil } };
 }
 
-/** Säsongen och varje kalendermånad, den senaste först. Veckor visas inte: de följer vädret mer än varningarna (DECISIONS #989). */
+/** Säsongen och varje kalendermånad, den senaste först. Veckor visas inte: de följer vädret mer än varningarna (DECISIONS #990). */
 export function kvalitetVy(rader: KvRad[]): KvVy {
   const dagar = [...new Set(rader.map((r) => r.dag))].sort();
   if (!dagar.length) return { fran: null, till: null, perioder: [] };

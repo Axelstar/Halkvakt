@@ -20294,7 +20294,7 @@ källhänvisning i appen. En cirkel kring varje flygplats: tystar vägarna intil
 
 **Stomdokument:** APP — när vakten tiger; SYS — ej bil framför motorn på iPhone
 
-## #989 (28/11 2026) Kvalitetsfliken blir månadsuppföljningen: betygen, täckningen, träffsäkerheten och veckorna tas bort ur sidan, och den relativa risken står kvar (ändrar DECISIONS #973; kort #682)
+## #990 (28/11 2026) Kvalitetsfliken blir månadsuppföljningen: betygen, täckningen, träffsäkerheten och veckorna tas bort ur sidan, och den relativa risken står kvar (ändrar DECISIONS #973; kort #682)
 
 **Beslut** (Bengt 28/11: *"ok implemtera det här och axel säger ja. ta bort det som ska tas bort från kvalitetsfliken"*; Axels ja via Bengt). Sidan *Kvalitet* under Olyckor på admin.halkvakt.se heter *Uppföljning* och är
 ordnad efter sex frågor om det Halkvakt vill uppnå: om varningen når föraren, om den pekar på något annat än det normala, om de egna
@@ -20334,6 +20334,9 @@ varnande i timmen om det varnade någon gång under den, också efter olyckan (`
 
 **Ordningen i driften.** Sidan i halkvakt-admin läser både det gamla och det nya svaret och slås ihop först. Sedan Halkvakts PR och
 `admin` med deploy-knappen, på Bengts ord. Beviset är sidan med månaderna i väljaren.
+
+**Numret.** Beslutet skrevs 28/11 som #989. Medan PR:en väntade tog CarPlay-beslutet det numret på main (29/11), och det här blev
+#990. Sidan i halkvakt-admin slogs ihop med det gamla numret i sin text (PR #11) och rättas där.
 
 **Alternativ.** Att ta bort fliken helt (förkastat: den relativa risken är det enda måttet som når alla vägtyper utan att någon bedömer
 om det var halt). Att behålla tavlan utan färger (förkastat: täckningen och lyftet säger samma sak utan färg). Att räkna om först och

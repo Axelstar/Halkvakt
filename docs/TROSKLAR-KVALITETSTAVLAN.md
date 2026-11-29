@@ -6,7 +6,7 @@ som går genom backtestning så att vi inte startar från 0 när vi börjar mät
 resultat, godkänt resultat och mindre bra och vad man eventuellt ska göra för att förbättra resultatet"*. Axels ja kom via Bengt.
 Dokumentet skrevs av Claude samma dag. Gränserna i §8 och raderna i §9 är Claudes, på Bengts begäran.
 
-**§13 (sidan blir månadsuppföljningen) tillades 28/11 2026** (DECISIONS #989). Sidan i admin visar sedan dess bara den relativa
+**§13 (sidan blir månadsuppföljningen) tillades 28/11 2026** (DECISIONS #990). Sidan i admin visar sedan dess bara den relativa
 risken, utan gränserna i §8 och raderna i §9. Lagren, källorna, måtten och räkningen gäller som de signerades.
 
 **Skrivet innan något tal lästs.** Inget mått, ingen källa och ingen gräns här kommer ur ett utfall. Tavlans första räkning, bakåt och
@@ -189,7 +189,7 @@ Bengt 27/11 (husregeln): innan en mätning slås på framåt prövas om svaret g
 | Bengt | 2026-11-27 | i chatten: *"ok bygg alltihop … Axel säger ja"* och *"ge mej också indikationer på vad som är bra resultat, godkänt resultat och mindre bra"* |
 | Axel | 2026-11-27 | via Bengt: *"Axel säger ja"* |
 
-## 13. Tillägg 28/11 2026: sidan blir månadsuppföljningen (DECISIONS #989)
+## 13. Tillägg 28/11 2026: sidan blir månadsuppföljningen (DECISIONS #990)
 
 **Status:** beslutat 28/11 av Bengt, med Axels ja via Bengt (*"ok implemtera det här och axel säger ja. ta bort det som ska tas bort från kvalitetsfliken"*). Tavlans tal var lästa 27–28/11 när tillägget skrevs. Det
 ändrar därför inget mått, ingen källa och ingen gräns: det ändrar vad sidan visar.

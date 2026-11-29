@@ -1,4 +1,4 @@
-// Månadsuppföljningen på admin.halkvakt.se (kort #682, DECISIONS #973 och #989): den relativa risken med minsta antalet och
+// Månadsuppföljningen på admin.halkvakt.se (kort #682, DECISIONS #973 och #990): den relativa risken med minsta antalet och
 // intervallen (TROSKLAR-KVALITETSTAVLAN §6, §7), perioderna säsong och månad, och att inget annat mått följer med i svaret.
 import { test } from "node:test";
 import assert from "node:assert/strict";
