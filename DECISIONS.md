@@ -20293,3 +20293,27 @@ bana. Flygplatser utan reguljär trafik och flygplatser utomlands står inte med
 källhänvisning i appen. En cirkel kring varje flygplats: tystar vägarna intill, som E4 vid Arlanda.
 
 **Stomdokument:** APP — när vakten tiger; SYS — ej bil framför motorn på iPhone
+
+## #989 (29/11 2026) CarPlay: skärmen svarar på det föraren undrar, och en provkörning i appen (iPhone; kort #651)
+**Beslut.** Axel 28/11 efter att ha sett bilens skärm i Apples CarPlay Simulator: *"it looks not so good right now and we need
+to test it with a similurator when someone is fake driving"*, och 29/11: *"I would like that we make CarPlay excellent"*,
+*"Please make it all perfect as I want to release it tomorrow"*. Claude valde utformningen i natt utan utkast; Axel ser den på
+morgonen och kan ändra den.
+1. **Skärmen.** Överst står det närmaste som rubrik när vakten är på (*Frysrisk 33 km bort*, *Inget rapporterat nära dig*), i
+   stället för antalet faror i filen (*3954 faror*), som inte säger en förare något. Under den listan *Nära dig* med de tre
+   närmaste farorna, som på startsidan, sedan *Senast sagt*, *Planerad resa* och *Dina resor*. Fortfarande bara Apples mallar,
+   och uppdaterad högst var tionde sekund.
+2. **Provkörningen.** Under Betatest, bara i TestFlight-byggen: en påhittad resa på fem minuter i 90 km/h förbi en halksträcka,
+   en fartkamera och en frysrisk. Den kör en egen motor över egna faror och säger varningarna genom den riktiga rösten och den
+   riktiga bannern, så att bilens skärm går att pröva utan en bil. Den går inte genom vakten: ingen räknare, ingen historik,
+   inget facit, ingen sparad resa och ingen kommun. Telefonens plats används inte; en platslyssnare hålls igång bara för att iOS
+   ska låta appen leva när bilens skärm visar kartan, och dess lägen läses aldrig.
+
+**Vad provkörningen inte visar.** Hur skärmen syns i en riktig bil, och vaktens egen väg från GPS till varning (ej bil,
+noggrannheten, självstarten). Den prövar motorn, rösten, bannern och skärmen.
+
+**Alternativ.** Xcodes låtsade position: kräver att appen körs från Xcode varje gång, och det är inte prövat om den ger den
+fart appen kräver. Att mata vakten själv med påhittade lägen: prövar mer, men räknaren, historiken, facit, den sparade resan och
+kommunen skulle få påhittade värden om någon spärr missades.
+
+**Stomdokument:** APP — CarPlay och provkörningen under Betatest
