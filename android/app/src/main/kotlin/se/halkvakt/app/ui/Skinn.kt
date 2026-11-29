@@ -345,12 +345,12 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
                 ?: "Inget rapporterat nära dig"
         }, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 34.sp,
             letterSpacing = (-0.03).em, lineHeight = 40.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
-        val start = if (vaknar) "Vakten vaknar själv när du kör." else "Tryck Starta vakten innan du kör."
+        val gorSa = if (vaknar) "Vakten vaknar själv när du kör." else "Tryck Starta vakten innan du kör."
         Text(when {
             nekad -> "Utan platsen vet Halkvakt inte vad som ligger framför dig."
             !laget -> (if (vaknar) "Vakten vaknar själv när du kör. " else "") + "Din position skickas aldrig till Halkvakt av sig själv."
-            narmast == null -> "Inget inom sex mil just nu. $start"
-            else -> start
+            narmast == null -> "Inget inom sex mil just nu. $gorSa"
+            else -> gorSa
         }, color = Text2, fontFamily = Typo.sans, fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 290.dp).padding(top = 14.dp))
         if (tur.isEmpty()) {
