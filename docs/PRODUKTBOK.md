@@ -406,6 +406,10 @@ saknas. Skärmbilderna i introprovets artefakt; inga är inlagda i produktboken 
 självstart låter nu en gång i stället för var femte minut, syns på låsskärmen och försvinner tio minuter efter det senaste
 försöket.
 
+**Från Android 0.4.3 (87) (DECISIONS #1005): självstarten hemma.** Vakten startar inte längre av sig själv när appen öppnas
+efter en resa, och efter varje stopp, för hand eller inte, väntar självstarten fem minuter innan den får starta vakten igen.
+Bilens Bluetooth startar den direkt som förut. Ingenting nytt syns på skärmen.
+
 **Från 0.4.3 (85) (DECISIONS #991), på iPhone: rättningar efter granskningen.** Startsidan hämtar läget och platsen om när
 appen kommer fram. På ett läge äldre än 45 minuter står *Gammalt läge* i stället för *Live*, rubriken *Redo.* och raden *Läget
 kunde inte hämtas just nu. Halkvakt försöker igen.* Kartan *Nära dig* ritas inte medan vakten går. I läget där vakten startar

@@ -37,7 +37,8 @@ object AutostartManager {
     private const val KEY_ARM_ERROR = "ar_error"      // why it did not, short
     private const val KEY_SIGNAL = "ar_signal"        // epoch ms of the last "in a vehicle" from either road
     private const val KEY_SAMPLE_TRY = "sample_try"   // epoch ms of the last start tried from a sampled reading
-    private const val KEY_HAND_STOP = "hand_stop"     // epoch ms of the last stop by hand
+    private const val KEY_HAND_STOP = "hand_stop"     // epoch ms of the last stop, by hand or not (DECISIONS #1005)
+    private const val KEY_REARM = "ar_rearm"          // epoch ms of the last registration, for REARM_QUIET_MS
 
     fun isEnabled(ctx: Context): Boolean =
         ctx.getSharedPreferences(PREFS, 0).getBoolean(KEY_ENABLED, false)
@@ -62,6 +63,15 @@ object AutostartManager {
         ctx.getSharedPreferences(PREFS, 0).edit().putLong(KEY_HAND_STOP, System.currentTimeMillis()).apply()
     }
 
+    /** Any stop of the guard (GuardService.onDestroy): the same pause as after a stop by hand (DECISIONS #1005). */
+    fun noteStop(ctx: Context) = noteHandStop(ctx)
+
+    /** May Activity Recognition start the guard now? See [arMayStart]. */
+    fun arMayStartNow(ctx: Context): Boolean {
+        val p = ctx.getSharedPreferences(PREFS, 0)
+        return arMayStart(System.currentTimeMillis(), p.getLong(KEY_HAND_STOP, 0), p.getLong(KEY_REARM, 0))
+    }
+
     fun noteSignal(ctx: Context) {
         ctx.getSharedPreferences(PREFS, 0).edit().putLong(KEY_SIGNAL, System.currentTimeMillis()).apply()
     }
@@ -72,6 +82,7 @@ object AutostartManager {
         val now = System.currentTimeMillis()
         if (inVehicle && confidence >= SAMPLE_CONFIDENCE) noteSignal(ctx)
         if (!sampleStarts(inVehicle, confidence, GuardService.running, now, p.getLong(KEY_SAMPLE_TRY, 0), p.getLong(KEY_HAND_STOP, 0))) return false
+        if (!arMayStartNow(ctx)) return false
         p.edit().putLong(KEY_SAMPLE_TRY, now).apply()
         val c = controller(ctx)
         execute(ctx, c.onVehicleEnter(GuardService.running), c)
@@ -119,6 +130,7 @@ object AutostartManager {
         )
         val app = ctx.applicationContext
         val prefs = app.getSharedPreferences(PREFS, 0)
+        prefs.edit().putLong(KEY_REARM, System.currentTimeMillis()).apply()   // Google's first answer must not start the guard
         val fel = { e: Exception -> prefs.edit().putString(KEY_ARM_ERROR, (e.message ?: e.javaClass.simpleName).take(60)).apply() }
         try {
             val client = ActivityRecognition.getClient(app)
@@ -204,7 +216,10 @@ class DrivingTransitionReceiver : BroadcastReceiver() {
         for (ev in result.transitionEvents) {
             if (ev.activityType != DetectedActivity.IN_VEHICLE) continue
             val cmd = when (ev.transitionType) {
-                ActivityTransition.ACTIVITY_TRANSITION_ENTER -> { AutostartManager.noteSignal(ctx); c.onVehicleEnter(GuardService.running) }
+                ActivityTransition.ACTIVITY_TRANSITION_ENTER -> {
+                    AutostartManager.noteSignal(ctx)
+                    if (AutostartManager.arMayStartNow(ctx)) c.onVehicleEnter(GuardService.running) else AutoCmd.NONE
+                }
                 ActivityTransition.ACTIVITY_TRANSITION_EXIT -> c.onVehicleExit()
                 else -> AutoCmd.NONE
             }
