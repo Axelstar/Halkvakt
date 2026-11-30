@@ -18,7 +18,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Självprovet (påhittade data)
-        run: node --experimental-strip-types scripts/matningar/stationssno-kandidaten-2026-11-30.ts --sjalvprov > /dev/null && echo "självprovet: klart"
+        run: |
+          node --experimental-strip-types scripts/matningar/stationssno-kandidaten-2026-11-30.ts --sjalvprov > /dev/null && echo "självprovet: klart"
       - name: Läsningen
         shell: bash
         env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
