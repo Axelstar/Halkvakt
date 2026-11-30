@@ -20767,6 +20767,15 @@ kortare period ur driften. Valet är Bengts, och en kortare period förs in här
 - Att låta stationssnön gå i en skugga direkt. Talen 27/11 var cirkulära: 7 missar, bara 1 med oberoende facit, och upp till 85 % fler
   varnande punkttimmar.
 
+**Tillägg 30/11** (Bengt: *"Ja, bygg A"*). Läsningen körs med en egen läsknapp över hela perioden från 6/11.
+- Läsknappen är flödet `stationssno-kandidaten.yml`, och skriptet är `scripts/matningar/stationssno-kandidaten-2026-11-30.ts`.
+- Den läser stationernas rader ur arkivet i hinken (arkivdump `dygn_hamta`, som `kvalitetstavlan.yml`) och resten ur driften.
+- Den skriver ingenting och skriver bara summor per grupp.
+- Den startas för hand, aldrig av ett schema.
+- Grupperna, fönstret, radien, trafiken och facit är förregistreringens. Ett självprov med påhittade data går före läsningen.
+- Sträckans längd tas ur `road_conditions.geom`. En sträcka utan ÅDT, längd eller vägpunkter räknas inte, och antalet står i
+  utskriften.
+
 **Stomdokument:** inga — tysta läsningar och strukna förslag; varken appen, mätningarnas text eller systemets delar ändras
 ## #1005 (30/11 2026) Android: självstarten startar inte vakten hemma när appen öppnas, och pausar fem minuter efter varje stopp (Bengts logg från sin J6)
 **Beslut.** Bengt läste telefonens egen logg med adb 30/11 på sin Galaxy J6 med 0.4.2 (79) och skrev till Axel med fyra
