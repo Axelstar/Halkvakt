@@ -1,0 +1,34 @@
+{
+  "typ": "forandring",
+  "nyckel": "forandring",
+  "etikett": "Sedan i går",
+  "rubrik": "Halkan sprider sig",
+  "underrad": "vägavsnitt med halka, mot samma tid i går",
+  "lyft": {
+    "stort": "274 → 342",
+    "liten": "ny halka i Södermanland och Örebro län"
+  },
+  "text": "Trafikverket rapporterar halka på 342 vägavsnitt, mot 274 vid samma tid i går.\nNy halka sedan i går: Södermanland och Örebro län.\n\nVästra Götaland: halka på 57 av 133 vägavsnitt, 4 stationer under noll, kallast −1,0 °C vid 1620 Marka Fjärryta.\nNorrbotten: halka på 55 av 58 vägavsnitt, 57 stationer under noll, kallast −11,7 °C vid Rimjokk, 1 olycka.\nVästerbotten: halka på 44 av 44 vägavsnitt, 46 stationer under noll, kallast −10,2 °C vid Umasjö.\nDalarna: halka på 31 av 38 vägavsnitt, 20 stationer under noll, kallast −2,8 °C vid Storbo/Idre, 2 olyckor.\nÖrebro län: halka på 25 av 26 vägavsnitt, 8 stationer under noll, kallast −0,9 °C vid Kopparberg.\nHalka eller minusgrader även i 11 län till.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #VästraGötaland #Norrbotten #Västerbotten #Dalarna #Örebro #halkvakt",
+  "textIg": "Trafikverket rapporterar halka på 342 vägavsnitt, mot 274 vid samma tid i går.\nNy halka sedan i går: Södermanland och Örebro län.\n\nVästra Götaland: halka på 57 av 133 vägavsnitt, 4 stationer under noll, kallast −1,0 °C vid 1620 Marka Fjärryta.\nNorrbotten: halka på 55 av 58 vägavsnitt, 57 stationer under noll, kallast −11,7 °C vid Rimjokk, 1 olycka.\nVästerbotten: halka på 44 av 44 vägavsnitt, 46 stationer under noll, kallast −10,2 °C vid Umasjö.\nDalarna: halka på 31 av 38 vägavsnitt, 20 stationer under noll, kallast −2,8 °C vid Storbo/Idre, 2 olyckor.\nÖrebro län: halka på 25 av 26 vägavsnitt, 8 stationer under noll, kallast −0,9 °C vid Kopparberg.\nHalka eller minusgrader även i 11 län till.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #VästraGötaland #Norrbotten #Västerbotten #Dalarna #Örebro #halkvakt",
+  "pass": "kvall",
+  "datum": "2026-11-30",
+  "generated_at": "2026-11-30T15:00:12.154Z",
+  "lan": [
+    "vastra-gotaland",
+    "norrbotten",
+    "vasterbotten",
+    "dalarna",
+    "orebro",
+    "vastmanland",
+    "gavleborg",
+    "jamtland",
+    "varmland",
+    "jonkoping",
+    "stockholm",
+    "vasternorrland",
+    "ostergotland",
+    "uppsala",
+    "sodermanland",
+    "kalmar"
+  ]
+}
