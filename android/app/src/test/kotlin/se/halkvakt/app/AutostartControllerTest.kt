@@ -221,4 +221,17 @@ class AutostartControllerTest {
         assertEquals(false, sampleStarts(true, 100, false, 100 * min, 0, 96 * min))
         assertTrue(sampleStarts(true, 100, false, 100 * min, 0, 95 * min))
     }
+
+    /** DECISIONS #1005, Bengt's log 30/11: opened at home five minutes after the trip, the guard started the same second. */
+    @Test fun googlesFirstAnswerAfterAReArmDoesNotStart() {
+        assertEquals(false, arMayStart(nowMs = 100 * min, stopMs = 0, rearmMs = 100 * min))
+        assertEquals(false, arMayStart(100 * min + 89_000, 0, 100 * min))
+        assertTrue(arMayStart(100 * min + 90_000, 0, 100 * min))
+    }
+    /** The same log: stopped by hand 13.26.16, started again by the transition 13.26.25. Now five minutes, for any stop. */
+    @Test fun anyStopKeepsBothRoadsAwayForFiveMinutes() {
+        assertEquals(false, arMayStart(100 * min, 100 * min - 9_000, 0))
+        assertEquals(false, arMayStart(100 * min, 96 * min, 0))
+        assertTrue(arMayStart(100 * min, 95 * min, 0))
+    }
 }

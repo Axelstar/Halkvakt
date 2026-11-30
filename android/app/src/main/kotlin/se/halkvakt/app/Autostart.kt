@@ -89,6 +89,20 @@ const val SAMPLE_CONFIDENCE = 75
 const val SAMPLE_RETRY_MS = 5 * 60_000L
 const val SAMPLE_PAUSE_MS = 5 * 60_000L   // Axel 27/11: thirty minutes left the next leg unguarded
 
+/**
+ * When Activity Recognition may start the guard at all, by either road (DECISIONS #1005, Bengt's log from his Galaxy J6 30/11):
+ *  - not within [REARM_QUIET_MS] of a re-arm. The registration is made again when the app is opened, after an update and
+ *    after a restart, and Google's first answer then repeats its last known state: "in a vehicle", five minutes after the
+ *    trip, started the guard at home the second the app was opened.
+ *  - not within [SAMPLE_PAUSE_MS] of a stop, any stop. The pause was only for a stop by hand and only for the sampled
+ *    readings: the transition started the guard again nine seconds after it was stopped by hand.
+ * The learned car's Bluetooth is not held back by this: it is a sure signal.
+ */
+const val REARM_QUIET_MS = 90_000L
+
+fun arMayStart(nowMs: Long, stopMs: Long, rearmMs: Long): Boolean =
+    nowMs - stopMs >= SAMPLE_PAUSE_MS && nowMs - rearmMs >= REARM_QUIET_MS
+
 fun sampleStarts(
     inVehicle: Boolean, confidence: Int, guardRunning: Boolean,
     nowMs: Long, lastTryMs: Long, handStopMs: Long,
