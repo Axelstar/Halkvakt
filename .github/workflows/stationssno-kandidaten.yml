@@ -1,0 +1,34 @@
+name: stationssno-kandidaten
+# STATIONSSNÖ SOM FUKT FÖR KANDIDATEN (DECISIONS #1006; Bengt 30/11: "Ja, bygg A"). En tyst läsning mot singelolyckorna per
+# fordonskilometer, med #972:s metod och förregistreringen i beslutet. Ett medvetet tryck, aldrig ett schema. Skriptet läser driften och
+# stationernas rader ur hinken (arkivdump dygn_hamta, som kvalitetstavlan.yml), skriver ingenting och skriver bara summor per grupp.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: stationssno-kandidaten, cancel-in-progress: false }
+jobs:
+  las:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Självprovet (påhittade data)
+        run: node --experimental-strip-types scripts/matningar/stationssno-kandidaten-2026-11-30.ts --sjalvprov > /dev/null && echo "självprovet: klart"
+      - name: Läsningen
+        shell: bash
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
+        run: |
+          set -euo pipefail
+          command -v psql >/dev/null || sudo apt-get -qq install -y postgresql-client >/dev/null
+          read -r FN KEY < <(psql "$DATABASE_URL" -At -F ' ' -c "select substring(command from '(https://[a-z0-9]+[.]supabase[.]co)') || '/functions/v1/arkivdump', substring(command from 'x-halkvakt-key[^A-Za-z0-9_-]+([A-Za-z0-9_-]+)') from cron.job where jobname = 'halkvakt-arkivexport'")
+          [ "${#KEY}" -ge 32 ] || { echo "::error::nyckeln gick inte att läsa ur cron.job (halkvakt-arkivexport)"; exit 1; }
+          echo "::add-mask::$KEY"
+          export FN KEY
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          node --experimental-strip-types scripts/matningar/stationssno-kandidaten-2026-11-30.ts 2>&1 | grep -v ExperimentalWarning | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
