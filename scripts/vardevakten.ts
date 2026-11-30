@@ -257,6 +257,9 @@ export const SPANN: Record<string, [number, number, string]> = {
   // The accident layers' city detail (V4: keys in jsonb, JSONB below). Distances inside Sweden.
   "olycksfacit_lager.detalj.stad.varnande_km": [0, 2000, "km till närmaste varnande stadspunkt i gruppen (sql/100) — inom Sverige"],
   "olycksfacit_lager.detalj.varnande_km": [0, 2000, "km till närmaste varnande vägpunkt, vägpunktens del av K (sql/112) — inom Sverige"],
+  // Småvägsröstens grundnivå vid olyckan (sql/150, DECISIONS #1004): antal småvägspunkter inom 15 km och de av dem som talade.
+  "olycksfacit_smavag_grund.punkter": [1, 20000, "småvägspunkter inom 15 km från olyckan, minst lagrets egen punkt (sql/150)"],
+  "olycksfacit_smavag_grund.talar": [0, 20000, "de av punkterna där rösten talade vid starten, aldrig fler än punkterna (sql/150)"],
 };
 
 /** Identifierare är inte mätvärden. De ska inte stå som obesiktigade — men de ska inte heller
@@ -589,6 +592,8 @@ const TID: Record<string, string> = {
   // The radar around the stations for the small-road voice's drift check (sql/149, DECISIONS #992): born inspected; its numeric fields
   // are rate_max_mmh and rate_mean_mmh, declared above, and the composite table carries only times.
   radar_station: "observed_at", radar_station_komposit: "observed_at",
+  // Småvägsröstens grundnivå vid olyckan (sql/150, DECISIONS #1004): född besiktigad.
+  olycksfacit_smavag_grund: "skriven_at",
 };
 
 console.log(`Värdevakten — besiktning av arkivets numeriska fält (${DAGAR} dygns fönster)\n`);

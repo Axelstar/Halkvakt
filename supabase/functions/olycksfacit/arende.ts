@@ -27,6 +27,7 @@ export type Olycka = {
   talade: string[];       // lagren som varnade vid starten (A1, A2, K), ur olycksfacit_lager
   art: string | null;     // olycksarten (sql/110, D3); null före sql/110
   smavag: string | null;  // småvägsröstens lager vid starten (sql/110, C): varnar, torr, fryser inte, …; null utan lagret
+  smavagGrund?: { punkter: number; talar: number } | null;   // grundnivån vid starten (sql/150, DECISIONS #1004); null utan rad
   flackvisVat: boolean;   // K:s sträcka hade fläckvis Våt i A1:s text (K-lagrets flackvis_vat)
   ytaMin?: number | null; // stationens lägsta yta (sql/110), för sidan Olyckor (DECISIONS #938); null utan station
   fuktEfter?: boolean;    // fukt vid stationen (sql/110)

@@ -2945,6 +2945,64 @@ test("#852 småvägsröstens lager: regeln vid starten, en gång per olycka, och
   }
 });
 
+// SMÅVÄGSRÖSTENS GRUNDNIVÅ VID OLYCKAN (sql/150, DECISIONS #1004). Punkterna längs 66° N öster om 24° E, där 0,1° är 4,5 km; timmen
+// 12:00 UTC 15/1 2025 skrevs 12:10, och olyckorna började 12:30 om inget annat sägs:
+//   r98811 (24,00) N  N3                                → talar
+//   r98812 (24,10) N  fryser utan N3, radarn 20 min före → talar
+//   r98813 (24,20) N  fryser utan N3, ingen radar        → torr
+//   r98814 (24,30) N  ingen rad                          → fryser inte
+//   r98815 (24,40) N  N3, men 18 km bort                 → räknas inte
+//   r98816 (24,05; 66,02) P1 med brytaren av, N3         → varnar men talar inte
+//   GR1  0,3 km norr om r98811                           → 5 punkter, 2 talar
+//   GR2  samma plats, började 12:05 före timmen skrevs   → 5 punkter, 0 talar (ingen timme)
+//   GR3  ingen småvägspunkt inom 0,5 km                  → ingen rad
+//   GR4  fångad för sju timmar sedan                     → ingen rad
+test("#1004 småvägsröstens grundnivå: punkterna inom 15 km som talade vid starten, en gång per olycka", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const q = (s: string, p: unknown[] = []) => pool.query(s, p);
+  const rensa = async () => {
+    await q("DELETE FROM olycksfacit WHERE deviation_id LIKE 'GR%'").catch(() => {});
+    for (const t of ["smavag_live", "smavag_korning", "radar_smavag", "smavagspunkt"]) await q(`DELETE FROM ${t}`).catch(() => {});
+    await q("UPDATE smavagsbrytare SET pa = false").catch(() => {});
+  };
+  const norr = (lat: number, km: number) => lat + km / 111.2;
+  try {
+    for (const f of ["003_situation_archive.sql", "084_olycksfacit.sql", "085_olycksfacit_klassning.sql", "103_smavagspunkter.sql",
+                     "104_radar_smavag.sql", "105_smavagsregeln.sql", "108_olycksfacit_driftlarm.sql", "110_olycksfacit_upplagg.sql",
+                     "150_olycksfacit_smavag_grund.sql"]) await q(sql842(f));
+    await rensa();
+    await q(`INSERT INTO smavagspunkt (punkt, grupp, vag, ordning, lon, lat) VALUES
+      ('r98811', 'N', 'v98811', 0, 24.0, 66), ('r98812', 'N', 'v98812', 0, 24.1, 66), ('r98813', 'N', 'v98813', 0, 24.2, 66),
+      ('r98814', 'N', 'v98814', 0, 24.3, 66), ('r98815', 'N', 'v98815', 0, 24.4, 66), ('r98816', 'P1', 'v98816', 0, 24.05, 66.02),
+      ('r98817', 'N', 'v98817', 0, 20.0, 67)`);
+    await q(`INSERT INTO smavag_korning (tid, punkter, skriven_at) VALUES ('2025-01-15T12:00Z', 7, '2025-01-15T12:10Z')`);
+    await q(`INSERT INTO smavag_live (tid, punkt, ned) VALUES ('2025-01-15T12:00Z', 'r98811', true), ('2025-01-15T12:00Z', 'r98812', false),
+      ('2025-01-15T12:00Z', 'r98813', false), ('2025-01-15T12:00Z', 'r98815', true), ('2025-01-15T12:00Z', 'r98816', true)`);
+    await q(`INSERT INTO radar_smavag (bit, observed_at, rate_max_mmh, rate_mean_mmh) VALUES ('v98812-0', '2025-01-15T12:10Z', 0.6, 0.5)`);
+    await q("UPDATE smavagsbrytare SET pa = (grupp = 'N')");
+    const olycka = (id: string, lon: number, lat: number, start = "2025-01-15T12:30Z", fangad = "now()") =>
+      q(`INSERT INTO olycksfacit (deviation_id, start_time, fangad_at, message, road_number, severity_code, geom, utfall, orsaker)
+         VALUES ($1, $2, ${fangad}, 'Singelolycka', 'Väg 1', 4, ST_SetSRID(ST_MakePoint($3, $4), 4326), 'TYST_OTACKT',
+                 '{"A1: ingen sträcka","K: ingen vägpunkt","A2: ingen station inom 5 km"}')`, [id, start, lon, lat]);
+    await olycka("GR1", 24.0, norr(66, 0.3)); await olycka("GR2", 24.0, norr(66, 0.3), "2025-01-15T12:05Z");
+    await olycka("GR3", 21.0, 66.5); await olycka("GR4", 24.0, norr(66, 0.3), "2025-01-15T12:30Z", "now() - interval '7 hours'");
+
+    await q("SELECT olycksfacit_smavag()");
+    const lager = Object.fromEntries((await q(`SELECT deviation_id, orsak FROM olycksfacit_lager WHERE lager = 'smavag' AND deviation_id LIKE 'GR%'`))
+      .rows.map((r: any) => [r.deviation_id, r.orsak]));
+    assert.deepEqual(lager, { GR1: "varnar", GR2: "ingen timme", GR3: "ingen småvägspunkt" }, "lagret som sql/110 skriver det");
+    assert.equal((await q("SELECT olycksfacit_smavag_grund() AS n")).rows[0].n, 2);
+    const grund = Object.fromEntries((await q(`SELECT deviation_id, punkter, talar FROM olycksfacit_smavag_grund WHERE deviation_id LIKE 'GR%'`))
+      .rows.map((r: any) => [r.deviation_id, `${r.punkter} ${r.talar}`]));
+    assert.deepEqual(grund, { GR1: "5 2", GR2: "5 0" }, "radien, radarn, brytaren och timmen som i lagret");
+    assert.equal((await q("SELECT olycksfacit_smavag_grund() AS n")).rows[0].n, 0, "en olycka prövas en gång");
+  } finally {
+    await rensa().catch(() => {});
+    await pool.end();
+  }
+});
+
 // OLYCKSFACITS K-LAGER FÖLJER DEN KANDIDAT SOM TALADE (sql/112, DECISIONS #856, TROSKLAR-OLYCKSFACIT §12). Kopiorna är sql/100:s
 // olycksfacit_k ord för ord: den nyas med bara namnet bytt, och den frystas med namnet och de tre tabellerna bytta.
 test("#856 olycksfacit_k_ny och olycksfacit_k_fryst i sql/112 är sql/100:s olycksfacit_k ord för ord", () => {
