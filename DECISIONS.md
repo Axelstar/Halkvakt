@@ -20724,6 +20724,50 @@ Radien 15 km är vald, inte mätt. Den är lika stor som olycksfacits radie för
 
 **Stomdokument:** MAT (olycksfacit i 3: småvägsrösten mot slumpen), SYS (tabellen och jobbet för grundnivån)
 
+## #1006 (30/11 2026) Olycksfacits förslag till skuggan efter genomlysningen 27/11: kvarten stryks, stationssnö för kandidaten läses tyst, ny halka nära en småväg väntar (körlistan C16)
+
+**Beslut** (Bengt 30/11: *"Följ rekommendationen"*). Rekommendationen var Claudes, efter genomlysningen *Olycksfacit: var fler träffar finns* (27/11, i Claude
+Docs). Dess avsnitt *Förslag till skuggan* lämnade valet till Bengt och Axel. Ingenting av detta ändrar en varning.
+1. **Kvarten i fångsten stryks.** Genomlysningens bakåttest 27/11 visade att kvarten, som appen talar med sedan 19/11, tappar 3 och vinner
+   1 av 220 halkolyckor mot timvärdet. Fångsten behöver inte spara båda.
+2. **Stationssnö som fukt för kandidaten läses tyst,** med samma metod som #972: singelolyckor per fordonskilometer, så att facit är
+   olyckorna och inte stationen. Ingen regel och ingen skugga byggs.
+3. **Ny halka på en huvudväg nära en småväg väntar** till mer av vintern. Vinsten var 4 av 36 småvägsmissar.
+4. Kuvösens förslag om stationsfukt för småvägsrösten väntar på stickproven till 4/12. Det avgörs i halkvakt-kuvos.
+
+**Förregistrering av läsningen i punkt 2**, skriven 30/11 före läsningen. Inget tal ur läsningen är läst.
+1. *Perioden.* 6/11 00.00 svensk tid till läsningen, som #968 och #972.
+2. *Sträcktimmarna.* Varje timme den nya kandidaten räknade (`ny_kandidat_skugga_korning` med status *räknad*) gånger varje väglagssträcka.
+   Grupperna, i den här ordningen:
+   - **K varnar:** domloggen `ny_kandidat_skugga` har `varnar > 0` för sträckan och timmen.
+   - **Tillagd:** `varnar = 0` och `torr > 0`, och minst en vägväderstation inom 15 km från någon av sträckans vägpunkter (`vagpunkt`) hade snö
+     de tre timmarna före kandidatens timme. Snö är `snow` sann, eller nederbördsordet *snow* eller *sleet*.
+   - **Torr utan snö:** `varnar = 0` och `torr > 0`, utan snö enligt samma villkor.
+   - **Bas:** resten, alltså ingen rad i domloggen, eller varken varnar eller torr.
+3. *Trafiken.* Fordonskilometer ur ÅDT i `data/vagdata/segment.json`, med natt (22–06) och dag för sig som i #972, tillägg (a).
+4. *Facit.* Singelolyckorna, alltså olycksfacits art *ett fordon* utan dubbletter, inom 100 m från en väglagssträcka (A1-lagrets avstånd
+   högst 0,1 km). Varje olycka hamnar i sin sträckas grupp i K-lagrets timme.
+5. *Utfallet.* Singelolyckor per miljon fordonskilometer per grupp, med antal och exakt 95 %-intervall.
+6. *Förväntan* (Claudes): den tillagda gruppen ligger mellan *torr utan snö* och *K varnar*.
+7. *Vad som räknas.*
+   - Ligger den tillagda gruppen nära K:s egen takt och klart över *torr utan snö*, så att intervallen inte överlappar, är snön verklig risk.
+     Då föreslår Claude en skugga för Bengt och Axel.
+   - Ligger den nära *torr utan snö* eller basen förkastas idén.
+   - Är intervallen för breda står det i rapporten, och läsningen görs om efter mer av vintern.
+   - Ingen regel följer av läsningen själv.
+8. *Stationernas vakter.* Karantänen och den långsamma givaren gäller vägytans temperatur och används inte här. Snöfältet besiktas av
+   värdevakten (`precipitation` har en ordlista).
+
+**Hur den körs.** Stationernas rader gallras efter sju dygn (`gallra_arkiv(7)`), så perioden från 6/11 finns bara i arkivet i hinken.
+DB-knappen når inte arkivet. Läsningen kräver därför antingen en liten läsknapp som läser arkivet, som `kvalitetstavlan.yml` gör, eller en
+kortare period ur driften. Valet är Bengts, och en kortare period förs in här som ett märkt tillägg.
+
+**Alternativ.**
+- Att bygga kvarten i fångsten. Det behövs inte efter bakåttestet.
+- Att låta stationssnön gå i en skugga direkt. Talen 27/11 var cirkulära: 7 missar, bara 1 med oberoende facit, och upp till 85 % fler
+  varnande punkttimmar.
+
+**Stomdokument:** inga — tysta läsningar och strukna förslag; varken appen, mätningarnas text eller systemets delar ändras
 ## #1005 (30/11 2026) Android: självstarten startar inte vakten hemma när appen öppnas, och pausar fem minuter efter varje stopp (Bengts logg från sin J6)
 **Beslut.** Bengt läste telefonens egen logg med adb 30/11 på sin Galaxy J6 med 0.4.2 (79) och skrev till Axel med fyra
 punkter att svara ja eller nej på; Axel samma dag: *"Can you fix this"*. Claude läser det som ja på alla fyra.
