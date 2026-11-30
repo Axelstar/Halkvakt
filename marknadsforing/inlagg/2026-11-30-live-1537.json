@@ -1,0 +1,36 @@
+{
+  "typ": "smhi",
+  "nyckel": "smhi:Isbeläggning:Nordvästligaste Svealand och delar av södra Norrland:YELLOW",
+  "etikett": "SMHI-varning",
+  "rubrik": "Varning för väglaget",
+  "underrad": "Halkläget kl. 15:30",
+  "varning": {
+    "niva": "Gul varning",
+    "event": "Isbeläggning",
+    "omrade": "Nordvästligaste Svealand och delar av södra Norrland",
+    "fler": 0
+  },
+  "text": "SMHI har utfärdat en gul varning för isbeläggning i Nordvästligaste Svealand och delar av södra Norrland.\n\nHalkläget kl. 15:30:\nVästra Götaland: halka på 75 av 133 vägavsnitt, 4 stationer under noll, kallast −0,8 °C vid 1620 Marka Fjärryta.\nNorrbotten: halka på 55 av 58 vägavsnitt, 57 stationer under noll, kallast −11,6 °C vid Rimjokk, 1 olycka.\nVästerbotten: halka på 44 av 44 vägavsnitt, 46 stationer under noll, kallast −10,0 °C vid Umasjö.\nVärmland: halka på 33 av 52 vägavsnitt, 24 stationer under noll, kallast −3,0 °C vid 1740 Vadje Fjärryta.\nDalarna: halka på 31 av 38 vägavsnitt, 21 stationer under noll, kallast −3,0 °C vid Storbo/Idre, 1 olycka.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #VästraGötaland #Norrbotten #Västerbotten #Värmland #Dalarna #halkvakt",
+  "textIg": "SMHI har utfärdat en gul varning för isbeläggning i Nordvästligaste Svealand och delar av södra Norrland.\n\nHalkläget kl. 15:30:\nVästra Götaland: halka på 75 av 133 vägavsnitt, 4 stationer under noll, kallast −0,8 °C vid 1620 Marka Fjärryta.\nNorrbotten: halka på 55 av 58 vägavsnitt, 57 stationer under noll, kallast −11,6 °C vid Rimjokk, 1 olycka.\nVästerbotten: halka på 44 av 44 vägavsnitt, 46 stationer under noll, kallast −10,0 °C vid Umasjö.\nVärmland: halka på 33 av 52 vägavsnitt, 24 stationer under noll, kallast −3,0 °C vid 1740 Vadje Fjärryta.\nDalarna: halka på 31 av 38 vägavsnitt, 21 stationer under noll, kallast −3,0 °C vid Storbo/Idre, 1 olycka.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #VästraGötaland #Norrbotten #Västerbotten #Värmland #Dalarna #halkvakt",
+  "pass": "live",
+  "datum": "2026-11-30",
+  "generated_at": "2026-11-30T14:30:10.114Z",
+  "lan": [
+    "vastra-gotaland",
+    "norrbotten",
+    "vasterbotten",
+    "varmland",
+    "dalarna",
+    "jonkoping",
+    "orebro",
+    "vastmanland",
+    "gavleborg",
+    "jamtland",
+    "stockholm",
+    "sodermanland",
+    "vasternorrland",
+    "uppsala",
+    "ostergotland",
+    "kalmar"
+  ]
+}
