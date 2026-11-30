@@ -20691,3 +20691,35 @@ och en låst telefon kräver troligen upplåsning först. Det är inte provat, o
 **Inte prövat.** Notisen går inte att framkalla i emulatorns prov i dag. Ändringen är tre rader på notisens byggare.
 
 **Stomdokument:** APP — självstarten på Android
+
+## #1004 (30/11 2026) Småvägsrösten mot slumpen: fyrfältstabellen på sidan Olyckor, och grundnivån vid varje olycka sparas framåt (körlistan C18)
+
+**Beslut** (Bengt 30/11: *"gör fyrfältstabellen i panelen och axel och jag godkänner att driften sparar grundnivån framåt"*). Beslutet kom efter Claudes läsning av rutan Småvägsrösten (#970). Den läsningen visade två saker:
+- Kolumnen *Varnade* räknar alla olyckor vid en småvägspunkt, inte bara de halkkopplade.
+- Utan en grundnivå går det inte att skilja en röst som pekar ut platsen från en som talar överallt i trakten en kall morgon.
+
+- **Fyrfältstabellen.** Rutan Småvägsrösten på sidan Olyckor i admin får olyckorna sedan påslaget i fyra fält: halkkopplade (TYDLIG,
+  TROLIG) eller övriga, gånger varnad eller tyst. Varje rad visar också andelen varnade. Det är samma olyckor som dygnens rader
+  (`smavagsdel` i `supabase/functions/olycksfacit/vyn.ts`), och sidan ritas i halkvakt-admin.
+- **Grundnivån.** `sql/150` sparar två tal för varje olycka vid en småvägspunkt: hur många småvägspunkter som finns inom 15 km, och
+  hur många av dem rösten talade vid när olyckan började.
+  - Talen räknas med lagrets timme och sql/110:s regel, vid starten.
+  - De står i tabellen `olycksfacit_smavag_grund`, som skrivs av jobbet `halkvakt-olycksfacit-smavag-grund` en minut efter lagrets.
+  - Summan av andelarna över olyckorna är det antal varnade olyckor som slumpen ger. Rutan visar det bredvid det faktiska antalet,
+    och kvoten som *gånger slumpen*. En kvot nära 1 betyder att rösten inte pekar ut platsen.
+  - Grundnivån sparas bara framåt. Varningsläget per punkt gallras efter sex timmar (sql/105), så olyckorna före driftsättningen får
+    ingen.
+- **Spärren.** Kuvösens signering av rösten (punkt 4) låter olycksfacit läsas under säsongen. P-II:s utfall läses fortfarande först
+  1/3 och 1/4. Talen visas bara bakom inloggningen och skrivs inte i repot, ärendena eller loggarna, som för #970. Inga tal ur kuvösen
+  sparas, bara antalen punkter.
+- **Ordningen i driften.** Först migreras `sql/150`. Sedan deployas `admin`, som läser tabellen. Sist slås halkvakt-admin ihop. Sidan
+  klarar svaret utan fyrfälten.
+
+**Alternativ.**
+- En nationell andel per timme i stället för kring olyckan. Den jämför en olycka i en kall dal med hela landet, och rösten skulle få
+  för mycket beröm de dagar kylan är lokal.
+- Att räkna om 25/11–30/11. Det går inte, eftersom varningsläget är gallrat.
+
+Radien 15 km är vald, inte mätt. Den är lika stor som olycksfacits radie för vägytan, och den står i kontraktsgrinden.
+
+**Stomdokument:** MAT (olycksfacit i 3: småvägsrösten mot slumpen), SYS (tabellen och jobbet för grundnivån)

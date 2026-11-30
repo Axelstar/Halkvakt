@@ -139,6 +139,28 @@ test("småvägsrösten: varningarna per dygn och olyckorna nära en småvägspun
     { dag: "2026-11-26", varningar: 5, olyckor: 1, halkkopplade: 0, varnade: 0 },
   ]);
   assert.deepEqual(v.summa, { varningar: 8, olyckor: 2, halkkopplade: 1, varnade: 1 });
+  assert.deepEqual(v.fyrfalt, { halk: { varnad: 1, tyst: 0 }, ovriga: { varnad: 0, tyst: 1 } }, "fyrfälten räknar samma olyckor som dygnen");
+  assert.deepEqual(v.grund, { km: 15, fran: null, halk: { olyckor: 0, varnade: 0, vantat: 0 }, ovriga: { olyckor: 0, varnade: 0, vantat: 0 } },
+    "utan rader i sql/150 ingen grundnivå");
   assert.equal(adminVy([], new Map(), "2026-11-26").smavag, undefined, "adminVy sätter inte rutan; admin gör det i ett eget försök");
   assert.deepEqual(smavagsdel([], [], "2026-11-26").summa, { varningar: 0, olyckor: 0, halkkopplade: 0, varnade: 0 });
+});
+
+test("småvägsrösten: fyrfälten och grundnivån, slumpens antal varnade ur andelen talande punkter (Bengt 30/11, DECISIONS #1004)", () => {
+  const g = (punkter: number, talar: number) => ({ smavagGrund: { punkter, talar } });
+  const alla = [
+    o({ tid: "2026-11-30T05:00:00.000Z", smavag: "varnar", talade: ["smavag"], utfall: "VARNADE", ...g(10, 8) }),   // halk, varnad
+    o({ tid: "2026-11-30T05:10:00.000Z", smavag: "torr", ...g(4, 2) }),                                              // halk, tyst
+    o({ tid: "2026-11-30T05:20:00.000Z", smavag: "fryser inte", smavagGrund: null }),                                // halk, tyst, utan rad
+    o({ tid: "2026-11-30T05:30:00.000Z", smavag: "varnar", talade: ["smavag"], utfall: "VARNADE", klass: "OKLAR",
+        skal: "singelolycka", ...g(5, 5) }),                                                                         // övrig, varnad
+    o({ tid: "2026-11-30T05:40:00.000Z", smavag: "torr", klass: "INTE", skal: "yta över +3 °C", ...g(3, 0) }),       // övrig, tyst
+    o({ tid: "2026-11-30T05:50:00.000Z", smavag: "ingen småvägspunkt", ...g(2, 2) }),                                // ingen punkt nära: räknas inte
+  ];
+  const v = smavagsdel(alla, [], "2026-11-30");
+  assert.deepEqual(v.fyrfalt, { halk: { varnad: 1, tyst: 2 }, ovriga: { varnad: 1, tyst: 1 } });
+  assert.deepEqual(v.grund, { km: 15, fran: "2026-11-30T05:00:00.000Z",
+    halk: { olyckor: 2, varnade: 1, vantat: 1.3 },     // 8/10 + 2/4
+    ovriga: { olyckor: 2, varnade: 1, vantat: 1 } });  // 5/5 + 0/3
+  assert.equal(v.fyrfalt.halk.varnad + v.fyrfalt.halk.tyst, v.summa.halkkopplade, "fyrfälten och dygnens summa går ihop");
 });

@@ -1084,15 +1084,15 @@ export const KONTRAKT: Kontrakt[] = [
     // R = 0,1 sedan 26/10 (#725): 069 bär driftens gräns; 091 är driftens regel sedan #804; 105 är småvägsröstens (#828); 110 är
     // olycksfacits lager för småvägsrösten, regeln räknad vid olyckans start (#852); 127 is R0 in the moisture shadow (#907) and the
     // radar of S-1h … S-4h, the same threshold over longer windows (#908, halkvakt-kuvos F75 §2.4)
-    filer: /sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|sql\/127_|sql\/146_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$/,  // smavag-regel.ts: sql/105 utanför databasen (#843)
-    golv: 17,
+    filer: /sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|sql\/127_|sql\/146_|sql\/150_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$/,  // smavag-regel.ts: sql/105 utanför databasen (#843); 150: grundnivån vid olyckan (#1004)
+    golv: 18,
   },
   {
     namn: "Kandidatens radarfönster — regeln och facitläsningen",
     varfor: "Driver fönstret läser kuvösen radarn längre eller kortare bakåt än regeln (DECISIONS #573, #593).",
     former: [/r\.observed_at > (?:now\(\)|o\.t) - interval '(\d+) minutes'/, /export const RADAR_MIN = (\d+);/],
-    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|sql\/146_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$/,  // 105: småvägsröstens regel (#828); smavag-regel.ts dess kopia (#843); 110 vid olyckans start (o.t, #852)
-    golv: 17,
+    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|sql\/146_|sql\/150_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$/,  // 105: småvägsröstens regel (#828); smavag-regel.ts dess kopia (#843); 110 vid olyckans start (o.t, #852); 150 grundnivån (#1004)
+    golv: 18,
   },
   {
     namn: "Kandidatens regn för Våt — hur många timmar bakåt radarn ska ha visat nederbörd",
@@ -1129,7 +1129,14 @@ export const KONTRAKT: Kontrakt[] = [
     namn: "Småvägsröstens radarbit — punkter i följd längs vägen",
     varfor: "Radarn skriver per bit (radar-karna.ts) och regeln läser per bit (sql/105). Driver de isär läser regeln en annan bits regn än punktens (DECISIONS #828).",
     former: [/export const SMAVAG_BIT = (\d+);/, /\(p[._]ordning \/ (\d+)\)\s+-- SMAVAG_BIT/],
-    filer: /ingest\/radar-karna\.ts$|sql\/105_|sql\/110_/,   // 110: olycksfacits lager för småvägsrösten (#852)
+    filer: /ingest\/radar-karna\.ts$|sql\/105_|sql\/110_|sql\/150_/,   // 110: olycksfacits lager för småvägsrösten (#852); 150: grundnivån (#1004)
+    golv: 3,
+  },
+  {
+    namn: "Småvägsröstens grundnivå — radien kring olyckan",
+    varfor: "Grundnivån räknas inom radien (sql/150) och sidan Olyckor säger radien ur vyn (DECISIONS #1004). Driver de isär står en annan radie på sidan än den som räknades.",
+    former: [/ST_DWithin\(p\.geom::geography, o\.geom::geography, (\d+)\);?\s+-- GRUND_M/, /export const GRUND_M = (\d+);/],
+    filer: /sql\/150_|supabase\/functions\/olycksfacit\/vyn\.ts$/,
     golv: 2,
   },
   {

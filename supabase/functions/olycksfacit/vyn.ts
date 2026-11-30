@@ -94,7 +94,15 @@ export type Vy = {
  *  hur många av dem småvägsrösten varnade för vid starten. */
 export const SMAVAG_FRAN = "2026-11-25", SMAVAG_PA = "2026-11-25T20:24:00Z";   // påslaget med sql/113, 25/11 21.24 svensk tid
 export type Smavagsdygn = { dag: string; varningar: number; olyckor: number; halkkopplade: number; varnade: number };
-export type Smavagsdel = { fran: string; dygn: Smavagsdygn[]; summa: Omit<Smavagsdygn, "dag"> };
+/** Fyrfältstabellen (Bengt 30/11, DECISIONS #1004): olyckorna sedan påslaget, halkkopplade eller inte, gånger varnad eller tyst. */
+export type Smavagsfalt = { varnad: number; tyst: number };
+/** Grundnivån (sql/150, DECISIONS #1004): olyckorna med en rad, de varnade, och det antal varnade som slumpen ger, alltså summan av
+ *  andelen talande småvägspunkter inom GRUND_M vid varje olycka. fran är den första olyckan med en rad. */
+export type Smavagsgrund = { olyckor: number; varnade: number; vantat: number };
+export type Smavagsdel = { fran: string; dygn: Smavagsdygn[]; summa: Omit<Smavagsdygn, "dag">;
+  fyrfalt: { halk: Smavagsfalt; ovriga: Smavagsfalt };
+  grund: { km: number; fran: string | null; halk: Smavagsgrund; ovriga: Smavagsgrund } };
+export const GRUND_M = 15000;   // grundnivåns radie, sql/150 GRUND_M
 /** Telefonernas småvägsvarningar per svenskt dygn (app_raknare, händelsen varning med värdet smavag:<avstånd>). */
 export type Smavagsvarningar = { dag: string; antal: number };
 
@@ -109,8 +117,18 @@ export function smavagsdel(alla: Olycka[], varningar: Smavagsvarningar[], idag: 
              halkkopplade: x.filter(halkkopplad).length, varnade: x.filter((o) => o.talade.includes("smavag")).length };
   });
   const summa = (k: keyof Omit<Smavagsdygn, "dag">) => dygn.reduce((a, d) => a + d[k], 0);
+  const vid = s.filter(vidSmavag), varnad = (o: Olycka) => o.talade.includes("smavag");
+  const halk = vid.filter(halkkopplad), ovriga = vid.filter((o) => !halkkopplad(o));
+  const falt = (x: Olycka[]): Smavagsfalt => ({ varnad: x.filter(varnad).length, tyst: x.filter((o) => !varnad(o)).length });
+  const grund = (x: Olycka[]): Smavagsgrund => {
+    const g = x.filter((o) => o.smavagGrund);
+    return { olyckor: g.length, varnade: g.filter(varnad).length,
+             vantat: Math.round(10 * g.reduce((a, o) => a + o.smavagGrund!.talar / o.smavagGrund!.punkter, 0)) / 10 };
+  };
   return { fran: SMAVAG_FRAN, dygn, summa: { varningar: summa("varningar"), olyckor: summa("olyckor"),
-                                              halkkopplade: summa("halkkopplade"), varnade: summa("varnade") } };
+                                              halkkopplade: summa("halkkopplade"), varnade: summa("varnade") },
+           fyrfalt: { halk: falt(halk), ovriga: falt(ovriga) },
+           grund: { km: GRUND_M / 1000, fran: vid.find((o) => o.smavagGrund)?.tid ?? null, halk: grund(halk), ovriga: grund(ovriga) } };
 }
 
 export type Veckoarende = { nr: number; stangd: boolean };
