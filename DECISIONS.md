@@ -20777,3 +20777,29 @@ kortare period ur driften. Valet är Bengts, och en kortare period förs in här
   utskriften.
 
 **Stomdokument:** inga — tysta läsningar och strukna förslag; varken appen, mätningarnas text eller systemets delar ändras
+## #1005 (30/11 2026) Android: självstarten startar inte vakten hemma när appen öppnas, och pausar fem minuter efter varje stopp (Bengts logg från sin J6)
+**Beslut.** Bengt läste telefonens egen logg med adb 30/11 på sin Galaxy J6 med 0.4.2 (79) och skrev till Axel med fyra
+punkter att svara ja eller nej på; Axel samma dag: *"Can you fix this"*. Claude läser det som ja på alla fyra.
+Loggen: resan slutade 13.21; 13.26.12 låstes telefonen upp med appen överst, appen armade om självstarten (#974) och vakten
+startade samma sekund, eftersom Googles läge fortfarande sa *i fordon*; 13.26.16 stängdes den för hand; 13.26.25 startade den
+igen av övergången *in i fordon* och gick 19 minuter inomhus.
+1. **Googles första svar efter en omarmning startar inte vakten.** Självstarten armas om när appen öppnas, efter en
+   uppdatering och efter en omstart, och Googles första svar upprepar då dess senast kända läge. I 90 sekunder efter en
+   omarmning startar varken övergången eller de avlästa lägena vakten. Talet är Claudes: tre avlästa lägen ryms i det.
+2. **Pausen på fem minuter efter ett stopp för hand (#975) gäller också övergången *in i fordon*.** Förut gällde den bara de
+   avlästa lägena.
+3. **Samma paus efter varje stopp**, också tomgångsstoppet och när bilens Bluetooth släpper: tidpunkten skrivs när vakten
+   stängs, hur den än stängs.
+4. **Rättningen följer med i Android 0.4.3**, som bygge 87, och provas på Bengts J6 med adb före inskickningen.
+Den inlärda bilens Bluetooth hålls inte tillbaka av något av detta: den är en säker signal och startar vakten direkt.
+
+**Varför nu.** Med #994 stänger *ut ur fordon* inte längre vakten, så en start hemma går hela tomgångsstoppet, en kvart eller
+mer, och den som stänger vakten för hand i bilen kunde få tillbaka den vid nästa rödljus.
+
+**Kostnaden.** Den som öppnar appen i bilen under färd får vänta upp till en och en halv minut på självstarten, eller trycka
+Starta vakten. Efter ett tomgångsstopp i en lång kö dröjer det upp till fem minuter innan självstarten väcker vakten igen.
+
+**Inte prövat.** JVM-proven för regeln är gröna. Att Googles första svar verkligen kommer inom 90 sekunder, och att vakten
+inte längre startar hemma, är inte visat förrän Bengt läst loggen på sin J6 med bygge 87.
+
+**Stomdokument:** APP — självstarten på Android

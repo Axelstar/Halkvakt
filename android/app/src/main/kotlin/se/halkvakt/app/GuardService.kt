@@ -403,6 +403,7 @@ class GuardService : Service() {
     }
 
     override fun onDestroy() {
+        AutostartManager.noteStop(this)   // every stop pauses the self-start, not only a stop by hand (DECISIONS #1005)
         efterResan()          // FÖRE scope.cancel() — läser sitt eget, kortlivade scope
         // #787: hur passet slutade, i ett eget kortlivat scope som efterResan. Nästa stopp eller öppning skickar det.
         val app = applicationContext; val orsak = stoppOrsak; stoppOrsak = "hand"
