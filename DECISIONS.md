@@ -21073,3 +21073,46 @@ hoppade sedan över dygnet som redan rapporterat. Det var samma fel som #1012 r�
 bara avbryta, och ett dygn som pulsen missat räddas aldrig; med räkningen bakåt tar den dygnet).
 
 **Stomdokument:** inga — samma tid och samma rapport som #1012; bara vilket dygn en sen reserv räknar
+
+## #1014 (1/12 2026) Väntelägena rättas i Claudes ordning: sex rättelser byggda, i drift på Bengts ord (kort #686, körlistan B21)
+
+**Beslut** (Bengt 1/12: *"slå ihop #2001 gör 1,2,3,4,5,6"*). Bengt tog förslaget i bedömningen §4.2 efter genomgången av väntelägena (`docs/VANTELAGEN-2026-12-01.md`)
+och beställde alla sex punkterna. Varje rättelse ger läget en gräns och en väg till en människa, och varje rättelse har ett prov som fäller
+den gamla formen:
+1. **H2, SMHI:s vägvarning** (PR #2003): varningarna till havs tas bort innan `meta.json` behåller tre (`tillHavs`, samma regel som
+   varningssidan). Kräver deploy av `publicera`.
+2. **H1 och H5, vakthunden** (PR #2007):
+   - vakthunden läser ingest-lives svar ur `net._http_response` och larmar när trenden eller den långsamma vakten burit FEL i 30 svar i rad;
+   - mätvakten läser varje aktivt `halkvakt-*`-jobb i pg_cron (aldrig `command`) mot kadensen + 3 h;
+   - fångstjobben larmar efter högst 3 h, halva horisonten på 6 h (`FANGST_HORISONT_H` i kontraktsgrinden).
+
+   Kräver deploy av `vakthund`.
+3. **H3 och H4, flödena** (PR #2006):
+   - TRASIG i den nya kandidatens timflöde blir rött;
+   - ett flöde som startar efter ett annat (`workflow_run`: `kuvos-stad`, `kuvos-smavag-timme`) ärver det flödets schema i mätvakten.
+
+   H4:s andra del höll inte för `kuvos-stad`, som inte har något `continue-on-error`. Kräver deploy av `vakthund`.
+4. **H6, mätdygnen** (PR #2005): SMHI-provet, cell-mätningen, anomalin, steg 0 och tystnadsfelet bygger sitt fönster i den tillfälliga
+   databasen (#513). Tystnadsfelets `--dom` ger OAVGJORT när fönstret inte är täckt.
+5. **H7, hinken** (PR #2008): en fil som saknas (kod 3) och en hink som inte svarar (kod 4) skiljs åt, och kod 4 är rött i varje flöde.
+6. **M1 och M2** (PR #2004):
+   - värdevaktens hinder blir ett öppet ärende med etiketten `vardevakten`;
+   - domlarmet larmar när grindens utfall ändras, också till SPÄRRAD och OAVGJORT, och ärendet för en väntande dom ber om en frist,
+     som blir gränsen;
+   - samma utfall igen tiger, också efter att ärendet stängts.
+
+**Alternativ.**
+- M2, ett ärende för varje SPÄRRAD i varje körning: förkastat, det blir brus.
+- M2, att ett stängt ärende öppnas igen: förkastat, varje bokförd FALLER hade då blivit ett ärende i veckan.
+- H7, att ett 404 ensamt räknas som "saknas": förkastat, hos arkivdumpen betyder 404 att funktionen inte är deployad.
+- H6, att bara skriva ut fönstret: förkastat där grindarnas egen mekanism räcker, eftersom mätningarna då räknar på samma data som grindarna.
+
+**Kvar.** Sammanslagningen och deployerna väntar på Bengts ord (bedömningen §4.2). Där står också fyra val:
+- en frist för Kodgrinden C;
+- CLAUDE.md:s text om domlarmet;
+- tystnadsfelets radar äldre än 14 dygn;
+- storstädernas steg i `ny-kandidat-fysik` och `ny-kandidat-timme`, som bara varnar.
+
+H8–H11 och M3–M13 är inte beställda.
+
+**Stomdokument:** SYS vakthunden och domlarmet, MAT mätdygnen och värdevakten, BED §4.2
