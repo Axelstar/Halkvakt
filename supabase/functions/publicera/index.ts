@@ -1000,12 +1000,15 @@ export type Vagvarning = { event: string; niva: string; nivaKod: string; text: s
  *  ishalka, halka), bara gul, orange och röd nivå (ett meddelande är ingen varning), inget till havs. Länen ur områdets namn och
  *  SMHI:s berörda områden: "Värmlands län" och "Norrbottens fjäll" hör till sina län; ett område utan län visas för sig. */
 export const SMHI_VAG = /snö|underkyl|isbel|ishalk|halk/i;
+/** En varning till havs ("Medelvind till havs", "Isbeläggning till havs"): ordet står i händelsen eller i området. En regel för
+ *  varningssidan och meta.json:s smhi_vinter (H2 1/12: havet ska bort innan meta.json behåller tre). */
+export const tillHavs = (r: { event_sv?: string | null; area_name?: string | null }) => /havs?\b/i.test(`${r.event_sv ?? ""} ${r.area_name ?? ""}`);
 const LS_NIVAER = ["RED", "ORANGE", "YELLOW"];
 const lsLanStam = (namn: string) => namn.replace(/ län$/, "").replace(/s$/, "").toLowerCase();
 const lsIso = (x: string | Date | null | undefined) => (x ? new Date(x).toISOString() : null);
 export function vagvarningar(rader: SmhiRad[]): Vagvarning[] {
   return rader
-    .filter((r) => SMHI_VAG.test(r.event_sv ?? "") && LS_NIVAER.includes(r.level_code) && !/havs?\b/i.test(`${r.event_sv} ${r.area_name ?? ""}`))
+    .filter((r) => SMHI_VAG.test(r.event_sv ?? "") && LS_NIVAER.includes(r.level_code) && !tillHavs(r))
     .map((r) => {
       const namn = [r.area_name ?? "", ...(r.affected_areas ?? []).map((a) => a?.sv ?? "")].filter(Boolean);
       const lan = LAN.filter((l) => namn.some((n) => n.toLowerCase().includes(lsLanStam(l.namn)))).map((l) => l.kod);
@@ -2539,11 +2542,13 @@ export async function buildMapData(q: Q, opts: {
             WHERE datetime > now() - interval '7 days' AND species IS NOT NULL
             GROUP BY species ORDER BY count(*) DESC LIMIT 1) AS vanligast
     FROM polisen_events`);
-  const smhiW = await q(`
+  // Havet bort FÖRE gränsen på tre (H2 1/12): med LIMIT 3 i frågan fyllde tre "Medelvind till havs" meta.json, och vägvarningen
+  // nådde aldrig halkvakt-larm, MCP eller webben, som alla sållar bort havet först efteråt.
+  const smhiW = (await q(`
     SELECT event_sv, level_sv, level_code, area_name
     FROM smhi_warnings
     WHERE event_code ~* 'SNOW|ICE|ICING|COLD|WIND'
-    ORDER BY array_position(ARRAY['RED','ORANGE','YELLOW','MESSAGE'], level_code) LIMIT 3`);
+    ORDER BY array_position(ARRAY['RED','ORANGE','YELLOW','MESSAGE'], level_code)`)).filter((r) => !tillHavs(r)).slice(0, 3);
   // Väntelistans storlek — socialt bevis på startsidan (visas från 25+).
   const wl = await q(`SELECT count(*)::int AS n FROM waitlist`);
 

@@ -9,7 +9,8 @@ const NOW = new Date("2026-11-20T06:30:00Z");
 const pt = (lon: number, lat: number) => ({ type: "Point", coordinates: [lon, lat] });
 
 function fakeDb(o: { bitar?: Record<string, unknown>[]; bitarKastar?: boolean; fragor?: { text: string; params?: unknown[] }[]; grannar?: boolean;
-                     stadBitar?: Record<string, unknown>[]; stadKastar?: boolean; stadFragor?: { text: string; params?: unknown[] }[] } = {}) {
+                     stadBitar?: Record<string, unknown>[]; stadKastar?: boolean; stadFragor?: { text: string; params?: unknown[] }[];
+                     smhi?: Record<string, unknown>[] } = {}) {
   const q: Q = async (text, params) => {
     if (text === KANDIDAT_BITAR_SQL) {   // #579
       o.fragor?.push({ text, params });
@@ -41,7 +42,11 @@ function fakeDb(o: { bitar?: Record<string, unknown>[]; bitarKastar?: boolean; f
     ];
     if (text.includes("FROM cameras")) return [{ camera_id: "TV1", name: "Kamera", road_number: "E4", bearing: "180", g: pt(18, 59.3) }];
     if (text.includes("FROM polisen_events")) return [{ dygn: "1", vecka: "3", vanligast: "älg" }];
-    if (text.includes("FROM smhi_warnings")) return [{ event_sv: "Snöfall", level_sv: "Gul", level_code: "YELLOW", area_name: "Norrbotten" }];
+    if (text.includes("FROM smhi_warnings")) {   // H2: en LIMIT i frågan verkar som i Postgres
+      const rader = o.smhi ?? [{ event_sv: "Snöfall", level_sv: "Gul", level_code: "YELLOW", area_name: "Norrbotten" }];
+      const lim = text.match(/LIMIT (\d+)/);
+      return lim ? rader.slice(0, Number(lim[1])) : rader;
+    }
     if (text.includes("FROM waitlist")) return [{ n: 31 }];
     throw new Error("okänd fråga: " + text.slice(0, 60));
   };
@@ -72,6 +77,18 @@ test("#77 alla sju kartfiler ur kärnan, i kartsajtens format (kandidaten sedan 
     smhi_vinter: [{ event: "Snöfall", niva: "Gul", niva_kod: "YELLOW", omrade: "Norrbotten" }], waitlist_count: 31,
     kandidat: { pa: false, strackor: 0, punkter: 0, ritade: 0, km: 0, stad: 0, stad_bitar: 0, stad_prickar: 0, tid: null },   // #579: ingen nyckel ⇒ av
   });
+});
+
+test("H2 (1/12): varningarna till havs tränger inte ut vägvarningen ur meta.json — havet bort före gränsen på tre", async () => {
+  const gul = (event_sv: string, area_name: string) => ({ event_sv, level_sv: "Gul", level_code: "YELLOW", area_name });
+  // Som meta.json 1/12 10.30 UTC: tre "Medelvind till havs" först, vägvarningen efter.
+  const smhi = [gul("Medelvind till havs", "Norra Östersjön"), gul("Medelvind till havs", "Södra Östersjön"),
+    gul("Isbeläggning till havs", "Bottenviken"), gul("Snöfall", "Norrbottens län")];
+  const { stats } = await buildMapData(fakeDb({ smhi }), { now: NOW });
+  assert.deepEqual(stats.smhi_vinter, [{ event: "Snöfall", niva: "Gul", niva_kod: "YELLOW", omrade: "Norrbottens län" }]);
+  // Gränsen på tre står kvar för det som är kvar på land.
+  const land = ["Värmlands län", "Dalarnas län", "Jämtlands län", "Norrbottens län"].map((a) => gul("Snöfall", a));
+  assert.equal((await buildMapData(fakeDb({ smhi: land }), { now: NOW })).stats.smhi_vinter.length, 3);
 });
 
 test("#865 rikstalen räknar bara Sverige: grannländerna ritas men räknas inte", async () => {

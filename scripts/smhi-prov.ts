@@ -15,6 +15,8 @@
 // SMHI öppna data (CC BY 4.0, källa anges): opendata-download-metobs.smhi.se, parameter 1
 // (lufttemperatur, timvärde), period latest-months.
 
+import { saknadeDygn, skrivSaknade } from "../publish/vaktdiagnos.ts";
+
 const K_NEIGHBOURS = 5;
 const MAX_KM = 50;
 const MIN_SHARED = 20;
@@ -152,6 +154,9 @@ const res = await pool.query(`
   FROM weather_observations
   WHERE surface_temp_c IS NOT NULL AND sample_time > now() - $1 * interval '1 day'
   ORDER BY station_id, b, sample_time DESC`, [DAYS]);
+// Saknade dygn (kort #252, DECISIONS #352): driften raderar exporterade väderdygn efter 14 dygn (sql/044), och fönstret får aldrig
+// krympa tyst. Flödet läser fönstret ur den tillfälliga databasen (DECISIONS #513); det som ändå saknas skrivs ut.
+skrivSaknade(await saknadeDygn((s, p) => pool.query(s, p as any[]).then((r) => r.rows), "weather_observations", DAYS));
 await pool.end();
 const vvis = new Map<string, Anchor>();
 for (const r of res.rows) {

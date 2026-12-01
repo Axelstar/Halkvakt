@@ -34,8 +34,12 @@
 // HUSREGELN (CLAUDE.md): ett fält får inte bära en mätning, en tröskel eller en varning förrän
 // det passerat värdevakten.
 //
-// Helt läsande. Run: DATABASE_URL=... node --experimental-strip-types scripts/vardevakten.ts [dagar=30]
-// Självtest utan DB: scripts/vardevakten.ts --sjalvtest
+// LARMET OCH FÖNSTRET (Bengt 1/12, väntelägen får en gräns). Ett hinder är inget hinder om ingen får veta det: med --larma blir
+// listan ett öppet ärende med etiketten vardevakten (arendet nedan). Och driften behåller färre dygn än fönstret begär — väderraderna
+// raderas efter 14 dygn (sql/044) — så varje tabell skriver de dygn den faktiskt täckte (tackning nedan), aldrig det begärda fönstret.
+//
+// Läser databasen, skriver bara ärendet. Run: DATABASE_URL=... node --experimental-strip-types scripts/vardevakten.ts [dagar=30] [--larma]
+// (--larma kräver GITHUB_TOKEN). Självtest utan DB: scripts/vardevakten.ts --sjalvtest
 
 // The engine's own halkord (DECISIONS #915): every road-state word in VAGLAGSORD below carries the engine's answer, and an unknown
 // word is reported with it, so the reader sees both questions at once — has a person read the word, and does it make the voice speak.
@@ -445,6 +449,46 @@ export function doma(f: Falt): Dom {
 const ikon = (u: Dom["utfall"]) =>
   u === "OK" ? "✅" : u === "OBESIKTIGAT" ? "⊘" : u === "–" ? "·" : u === "ID" ? "🔖" : "⚠️";
 
+/** The days a table actually covered in the window: first and last UTC day with data and how many days had data. Never the window
+ *  that was asked for — the drift database deletes weather rows after 14 days (sql/044), so a 30-day window reads about half. */
+export type Tackning = { forsta: string | null; sista: string | null; dygn: number };
+export function tackning(begart: number, t: Tackning | null): string {
+  if (!t) return "hela tabellen, ingen tidskolumn";
+  if (!t.dygn) return `inga rader de senaste ${begart} dygnen`;
+  return `${t.forsta}…${t.sista}, ${t.dygn} dygn med data` + (t.dygn < begart ? ` — färre än de ${begart} begärda` : "");
+}
+
+/** THE ISSUE (Bengt 1/12, väntelägen får en gräns): the hinder list is ONE open issue with the label vardevakten, assigned to Bengt. A new
+ *  issue when none is open and a field is flagged; a comment when the list differs from the issue's latest list (also when it has become
+ *  empty); nothing when the list is the same, or when no field is flagged and no issue is open. A closed issue is not read: a field still
+ *  flagged after the issue was closed opens a new one, since the hinder goes when the field is declared or mended, not when the issue is
+ *  closed. The list is the field and its verdict, never its numbers, so the same hinder with new numbers stays silent. */
+export const VAKT_ETIKETT = "vardevakten";
+export type Hinder = { namn: string; utfall: Dom["utfall"]; varfor: string };
+export type VaktAtgard = { typ: "skapa"; title: string; body: string } | { typ: "kommentera"; number: number; body: string } | { typ: "inget"; skal: string };
+const LISTA_RE = /<!-- vardevakten: (.*?) -->/u;
+export function arendet(hinder: Hinder[], oppet: { number: number; texter: string[] } | null, korning: string): VaktAtgard {
+  const nu = hinder.map((h) => `${h.namn} · ${h.utfall}`).sort();
+  const markor = `<!-- vardevakten: ${nu.join("; ")} -->`;
+  const rader = hinder.map((h) => `- ${ikon(h.utfall)} \`${h.namn}\` — ${h.utfall}: ${h.varfor}`);
+  if (!oppet) {
+    if (!nu.length) return { typ: "inget", skal: "inget fält flaggas och inget ärende är öppet" };
+    return { typ: "skapa", title: "🔎 Värdevakten: fält som inte får bära en mätning", body: [
+      `Värdevakten (DECISIONS #133, husregeln VÄRDEVAKTEN i CLAUDE.md) fann i körningen ${korning} fält som inte får bära en mätning, en tröskel eller en varning:`,
+      "", ...rader, "",
+      "Ett obesiktigat fält friskförklaras inte av att talen ser rimliga ut. Deklarera spannet, ordlistan eller flaggan i `scripts/vardevakten.ts`, " +
+      "rätta källan, eller låt bli att bygga på fältet. Stäng ärendet när fälten är besiktade. Vakten kommenterar här när listan ändras, " +
+      "och står ett fält kvar när ärendet är stängt öppnar nästa körning ett nytt.", "", markor].join("\n") };
+  }
+  const forra = (oppet.texter.map((t) => LISTA_RE.exec(t)?.[1]).filter((x) => x !== undefined).pop() ?? "").split("; ").filter(Boolean);
+  if (forra.join("; ") === nu.join("; ")) return { typ: "inget", skal: "samma fält som i ärendets senaste lista" };
+  const nya = nu.filter((x) => !forra.includes(x)), borta = forra.filter((x) => !nu.includes(x));
+  return { typ: "kommentera", number: oppet.number, body: [
+    nu.length ? `Listan har ändrats i körningen ${korning}.` : `I körningen ${korning} flaggas inget fält längre: stäng ärendet när det är läst.`,
+    ...(nya.length ? ["", `Nya: ${nya.join(", ")}`] : []), ...(borta.length ? ["", `Borta: ${borta.join(", ")}`] : []),
+    ...(nu.length ? ["", "Nu:", ...rader] : []), "", markor].join("\n") };
+}
+
 // Körs filen själv, eller importeras SPANN av en annan vakt (vägdatalagrets hämtare, kort #301)? Importerad kör den varken
 // självtest eller huvudvarv — spannen är det som delas.
 const korsSjalv = !!process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/").split("/").pop()!);
@@ -555,6 +599,7 @@ const DAGAR = Number(process.argv.slice(2).find((a) => /^\d+$/.test(a)) ?? 30);
 const pg = (await import("pg")).default;
 const pool = new pg.Pool({ connectionString: url, max: 1, ssl: url.includes("localhost") ? undefined : { rejectUnauthorized: false } });
 await pool.query("SET statement_timeout = '600s'");
+await pool.query("SET TimeZone = 'UTC'");   // the coverage below counts UTC days (CLAUDE.md: every connection on the archive)
 const q = async (sql: string, p: unknown[] = []) => (await pool.query(sql, p)).rows as any[];
 
 // Tidskolumn per tabell, så stora tabeller kan fönstras. Speglar scripts/kallkollen.ts.
@@ -599,7 +644,19 @@ const TID: Record<string, string> = {
   olycksfacit_smavag_grund: "skriven_at",
 };
 
-console.log(`Värdevakten — besiktning av arkivets numeriska fält (${DAGAR} dygns fönster)\n`);
+console.log(`Värdevakten — besiktning av arkivets numeriska fält (begärt fönster ${DAGAR} dygn; vad varje tabell täckte står under TÄCKNING)\n`);
+
+// The window that was read: driften keeps fewer days than the window asks for (weather rows go after 14 days, sql/044).
+const tabeller = (await q(`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name = ANY($1::text[])
+  ORDER BY table_name`, [Object.keys(TID)])).map((r) => String(r.table_name));
+console.log(`TÄCKNING (UTC-dygn med data i fönstret, per tabell)`);
+for (const t of tabeller) {
+  if (UTAN_TAL.has(t)) { console.log(`  ${t.padEnd(36)} skrivs inte ut (#768)`); continue; }
+  const tk = TID[t] ? (await q(`SELECT min(${TID[t]})::date::text AS forsta, max(${TID[t]})::date::text AS sista,
+      count(DISTINCT ${TID[t]}::date)::int AS dygn FROM "${t}" WHERE ${TID[t]} > now() - ${DAGAR} * interval '1 day'`))[0] as Tackning : null;
+  console.log(`  ${t.padEnd(36)} ${tackning(DAGAR, tk)}`);
+}
+console.log("");
 
 // Schemat läses UR DATABASEN, inte ur en lista här. Ett nytt fält är därmed med från dag ett.
 const kolumner = await q(`
@@ -761,4 +818,38 @@ if (hinder.length) {
   console.log(`\nAlla fält är besiktade och inom sina spann.`);
 }
 await pool.end();
+
+// ── The issue (--larma, vardevakten.yml): the hinder list above becomes one open issue (arendet above).
+if (process.argv.includes("--larma")) {
+  const token = process.env.GITHUB_TOKEN;
+  if (!token) { console.error("GITHUB_TOKEN saknas — kan inte larma."); process.exit(1); }
+  const gh = async (path: string, method = "GET", payload?: unknown): Promise<any> => {
+    const r = await fetch(`https://api.github.com/repos/Axelstar/Halkvakt${path}`, { method,
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" }, body: payload ? JSON.stringify(payload) : undefined });
+    if (!r.ok) throw new Error(`${method} ${path} -> ${r.status}: ${(await r.text()).slice(0, 300)}`);
+    return r.json();
+  };
+  const i = ((await gh(`/issues?labels=${VAKT_ETIKETT}&state=open&per_page=100`)) as any[]).find((x) => String(x.body ?? "").includes("<!-- vardevakten:"));
+  let oppet: { number: number; texter: string[] } | null = null;
+  if (i) {
+    oppet = { number: i.number, texter: [String(i.body ?? "")] };
+    for (let sida = 1; ; sida++) {
+      const del: any[] = await gh(`/issues/${i.number}/comments?per_page=100&page=${sida}`);
+      oppet.texter.push(...del.map((k) => String(k.body ?? "")));
+      if (del.length < 100) break;
+    }
+  }
+  const korning = process.env.GITHUB_RUN_ID
+    ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : "(lokal körning)";
+  const a = arendet(hinder.map(({ f, d }) => ({ namn: `${f.tabell}.${f.kolumn}`, utfall: d.utfall, varfor: UTAN_TAL.has(f.tabell) ? utanTal(d) : d.varfor })),
+    oppet, korning);
+  if (a.typ === "inget") console.log(`\nÄrendet: inget (${a.skal}).`);
+  else if (a.typ === "skapa") {
+    const n = await gh(`/issues`, "POST", { title: a.title, body: a.body, labels: [VAKT_ETIKETT], assignees: ["895845"] });
+    console.log(`\nÄrendet: nytt, #${n.number}.`);
+  } else {
+    await gh(`/issues/${a.number}/comments`, "POST", { body: a.body });
+    console.log(`\nÄrendet: kommentar på #${a.number}.`);
+  }
+}
 }

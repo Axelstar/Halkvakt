@@ -19,6 +19,8 @@
 // Run: DATABASE_URL=... node --experimental-strip-types scripts/cell-matning.ts [dagar=60]
 // Självtest utan DB: scripts/cell-matning.ts --sjalvtest
 
+import { saknadeDygn, skrivSaknade } from "../publish/vaktdiagnos.ts";
+
 const MAX_KM = 50;
 const MIN_SHARED = 10;   // min delade buckets per par för att paret ska räknas
 const BUCKET_S = 1800;
@@ -123,6 +125,9 @@ const res = await pool.query(`
   FROM weather_observations
   WHERE sample_time > now() - $1 * interval '1 day'
   ORDER BY station_id, b, sample_time DESC`, [DAYS]);
+// Saknade dygn (kort #252, DECISIONS #352): driften raderar exporterade väderdygn efter 14 dygn (sql/044), och fönstret får aldrig
+// krympa tyst. Flödet läser fönstret ur den tillfälliga databasen (DECISIONS #513); det som ändå saknas skrivs ut.
+skrivSaknade(await saknadeDygn((s, p) => pool.query(s, p as any[]).then((r) => r.rows), "weather_observations", DAYS));
 await pool.end();
 const byId = new Map<string, Station>();
 for (const r of res.rows) {

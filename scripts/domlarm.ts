@@ -1,8 +1,11 @@
 // Domlarmet (Bengts order 20/10, DECISIONS #649): en dom som fälls i en körning blir ett ärende. 19/10 skrev grind V-B
 // "DOM: V-B FALLER" i måndagskörningen, och ingen bokförde den — dokumentsynken läser beslut och commits, inte utskrifter.
 // Grindflödena skriver sin utskrift till en fil; det här skriptet läser raderna `DOMRAD:` (scripts/domrad.ts) och gör ett
-// ärende med etiketten `dom`, tilldelat Bengt, för varje KLARAR, FALLER eller LÄS som inte redan har ett. En gång per grind
-// och utfall: ändras utfallet kommer ett nytt ärende. Stäng ärendet när domen är bokförd.
+// ärende med etiketten `dom`, tilldelat Bengt, när grindens utfall ändras: varje utfall, också SPÄRRAD och OAVGJORT, som skiljer
+// sig från grindens senaste ärende (öppet eller stängt), eller från den bokförda domen när grinden inget ärende har. Samma utfall
+// igen tiger, också efter att ärendet stängts. Stäng ärendet när domen är bokförd, eller för SPÄRRAD och OAVGJORT när domen har en
+// frist i docs/fristerna.json. Skälet (Bengt 1/12, väntelägen får en gräns): Kodgrinden C stod SPÄRRAD i 35 dygn utan frist och
+// utan att någon fick veta, och ett utfall som kom tillbaka efter ett annat tegs ihjäl av sitt gamla, stängda ärende.
 //   node --experimental-strip-types scripts/domlarm.ts <utskrift.txt>          (GITHUB_TOKEN)
 //   node --experimental-strip-types scripts/domlarm.ts --torr <utskrift.txt>
 //   node --experimental-strip-types scripts/domlarm.ts --sjalvtest
@@ -11,8 +14,7 @@ import { DOMRAD_RE, type Utfall } from "./domrad.ts";
 
 export type Dom = { grind: string; utfall: Utfall; text: string };
 const REPO = "Axelstar/Halkvakt";
-export const LARMAR: Utfall[] = ["KLARAR", "FALLER", "LÄS"];
-/** Domar som var bokförda innan domlarmet fanns. Ingen av dem blir ett ärende; nya domar bokförs genom att ärendet stängs. */
+/** Domar som var bokförda innan domlarmet fanns: grindens utgångsläge när den inget ärende har. */
 export const BOKFORDA: Record<string, string> = {
   "Grind A:KLARAR": "DECISIONS #321", "Vägpunktsgrinden:FALLER": "DECISIONS #399", "V-A:FALLER": "DECISIONS #69, #104",
   "V-B:FALLER": "DECISIONS #648", "K-A:KLARAR": "DECISIONS #491", "R-A:LÄS": "DECISIONS #491", "T-A:LÄS": "DECISIONS #491, #492",
@@ -20,6 +22,7 @@ export const BOKFORDA: Record<string, string> = {
 };
 export const nyckel = (d: Dom) => `${d.grind}:${d.utfall}`;
 export const MARK = (d: Dom) => `<!-- dom:${nyckel(d)} -->`;
+const MARK_RE = /<!-- dom:(.+):(KLARAR|FALLER|LÄS|OAVGJORT|SPÄRRAD) -->/u;
 
 export function las(text: string): Dom[] {
   const ut: Dom[] = [];
@@ -30,19 +33,38 @@ export function las(text: string): Dom[] {
   return ut;
 }
 
-/** De domar som ska bli ärenden: larmande utfall, inte bokförda, utan ärende sedan tidigare, en gång var. */
+/** De domar som ska bli ärenden: de vars utfall skiljer sig från grindens senaste. `arendetexter` är dom-ärendenas texter, NYASTE
+ *  FÖRST (som GitHub listar dem med sort=created&direction=desc); det nyaste ärendet med grindens markör är grindens senaste utfall,
+ *  annars den bokförda domen. Ett stängt ärende räknas: en grind som säger FALLER varje måndag larmar en gång, inte varje vecka. */
 export function attLarma(domar: Dom[], arendetexter: string[]): Dom[] {
-  const sedda = new Set<string>();
+  const senast = new Map<string, string>();
+  for (const k of Object.keys(BOKFORDA)) senast.set(k.slice(0, k.lastIndexOf(":")), k.slice(k.lastIndexOf(":") + 1));
+  for (const t of [...arendetexter].reverse()) {
+    const m = MARK_RE.exec(t);
+    if (m) senast.set(m[1], m[2]);
+  }
   return domar.filter((d) => {
-    const k = nyckel(d);
-    if (!LARMAR.includes(d.utfall) || BOKFORDA[k] || sedda.has(k) || arendetexter.some((t) => t.includes(MARK(d)))) return false;
-    sedda.add(k);
+    if (senast.get(d.grind) === d.utfall) return false;
+    senast.set(d.grind, d.utfall);
     return true;
   });
 }
 
 const ORD: Record<Utfall, string> = { KLARAR: "klarar", FALLER: "faller", "LÄS": "har ett utfall att läsa", OAVGJORT: "oavgjord", "SPÄRRAD": "spärrad" };
 export const rubrik = (d: Dom) => `⚖️ ${d.grind} ${ORD[d.utfall]}: ${d.text}`.slice(0, 250);
+
+/** Ärendets text. En dom som väntar (SPÄRRAD, OAVGJORT) har ingen gräns förrän den har en frist, så ärendet ber om en. */
+export function brodtext(d: Dom, korning: string): string {
+  const vantar = d.utfall === "SPÄRRAD" || d.utfall === "OAVGJORT";
+  return [`Grinden **${d.grind}** skrev i körningen ${korning}:`, "", "```", `DOMRAD: ${d.grind} · ${d.utfall} · ${d.text}`, "```", "",
+    d.utfall === "LÄS" ? "Spärren har släppt: läs utskriften och fäll domslutet, och bokför det i DECISIONS."
+      : vantar ? "Domen väntar och har ingen gräns förrän den har en frist: skriv in i `docs/fristerna.json` datumet då spärren ska ha släppt " +
+        "eller underlaget ska räcka, med *klart när* domen är fälld eller ett nytt datum satt. Fristvakten larmar på dagen."
+      : "Bokför domen i DECISIONS på Bengts ord.",
+    vantar ? "Stäng ärendet när fristen står i listan." : "Stäng ärendet när det är bokfört.",
+    "Domlarmet (DECISIONS #649) larmar när grindens utfall ändras: samma utfall igen tiger, också efter att ärendet stängts, och ett annat utfall ger ett nytt ärende.",
+    "", MARK(d)].join("\n");
+}
 
 function sjalvtest(): void {
   const fel = (s: string) => { console.error(`✗ självtest: ${s}`); process.exit(1); };
@@ -52,17 +74,21 @@ function sjalvtest(): void {
   if (d.length !== 6) fel(`läste ${d.length} domrader, väntade 6 (okänt utfall ska inte läsas)`);
   if (d[1].grind !== "R-B" || d[1].utfall !== "LÄS") fel("en indragen rad lästes fel");
   const l = attLarma(d, []);
-  if (l.map(nyckel).join() !== "V-C:FALLER,R-B:LÄS,K-C:KLARAR") fel(`fel urval: ${l.map(nyckel).join()} (spärrad tiger, bokförd tiger, en gång per nyckel)`);
-  if (attLarma(d, [`x ${MARK({ grind: "V-C", utfall: "FALLER", text: "" })}`]).some((x) => x.grind === "V-C")) fel("ett befintligt ärende larmade igen");
-  if (!attLarma([{ grind: "V-C", utfall: "KLARAR", text: "" }], [`x ${MARK({ grind: "V-C", utfall: "FALLER", text: "" })}`]).length) fel("ett ändrat utfall larmade inte");
-  console.log("✓ domlarmet självtest: raderna läses, okända utfall och spärrade tiger, bokförda tiger, en gång per grind och utfall, ändrat utfall larmar");
+  if (l.map(nyckel).join() !== "V-C:FALLER,R-B:LÄS,NT:SPÄRRAD,K-C:KLARAR") fel(`fel urval: ${l.map(nyckel).join()} (spärrad larmar, bokförd tiger, samma utfall en gång)`);
+  const vc = (utfall: Utfall) => MARK({ grind: "V-C", utfall, text: "" });
+  if (attLarma(d, [`x ${vc("FALLER")}`]).some((x) => x.grind === "V-C")) fel("ett befintligt ärende larmade igen");
+  if (!attLarma([{ grind: "V-C", utfall: "KLARAR", text: "" }], [`x ${vc("FALLER")}`]).length) fel("ett ändrat utfall larmade inte");
+  if (!attLarma([{ grind: "V-C", utfall: "FALLER", text: "" }], [`x ${vc("KLARAR")}`, `x ${vc("FALLER")}`]).length) fel("ett utfall som kom tillbaka larmade inte");
+  if (!attLarma([{ grind: "V-B", utfall: "SPÄRRAD", text: "" }], []).length) fel("en bokförd grind som ändrat utfall larmade inte");
+  if (!brodtext(d[2], "x").includes("docs/fristerna.json")) fel("en spärrad dom bad inte om en frist");
+  console.log("✓ domlarmet självtest: raderna läses, okända utfall tiger, bokförda tiger, spärrade larmar, samma utfall en gång, ändrat och återkommet utfall larmar, väntande dom ber om frist");
 }
 
 async function kor(fil: string, torr: boolean): Promise<void> {
   if (!fil || !existsSync(fil)) { console.log(`domlarmet: ingen utskrift (${fil || "ingen fil angiven"}) — inget att läsa.`); return; }
   const domar = las(readFileSync(fil, "utf8"));
   console.log(`domlarmet: ${domar.length} domrader${domar.length ? ": " + domar.map((d) => `${d.grind} ${d.utfall}`).join(" · ") : ""}`);
-  if (!domar.some((d) => LARMAR.includes(d.utfall))) return;
+  if (!domar.length) return;
   const token = process.env.GITHUB_TOKEN;
   if (!token && !torr) { console.error("GITHUB_TOKEN saknas — kan inte larma."); process.exit(1); }
   const gh = async (path: string, method = "GET", payload?: unknown): Promise<any> => {
@@ -74,19 +100,15 @@ async function kor(fil: string, torr: boolean): Promise<void> {
   };
   const texter: string[] = [];
   for (let sida = 1; ; sida++) {
-    const del: any[] = await gh(`/issues?labels=dom&state=all&per_page=100&page=${sida}`);
+    const del: any[] = await gh(`/issues?labels=dom&state=all&sort=created&direction=desc&per_page=100&page=${sida}`);
     texter.push(...del.map((i) => String(i.body ?? "")));
     if (del.length < 100) break;
   }
   const korning = process.env.GITHUB_RUN_ID
     ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : "(lokal körning)";
   for (const d of attLarma(domar, texter)) {
-    const body = [`Grinden **${d.grind}** skrev i körningen ${korning}:`, "", "```", `DOMRAD: ${d.grind} · ${d.utfall} · ${d.text}`, "```", "",
-      d.utfall === "LÄS" ? "Spärren har släppt: läs utskriften och fäll domslutet, och bokför det i DECISIONS." : "Bokför domen i DECISIONS på Bengts ord.",
-      "Stäng ärendet när det är bokfört. Domlarmet (DECISIONS #649) larmar en gång per grind och utfall; ändras utfallet kommer ett nytt ärende.",
-      "", MARK(d)].join("\n");
     console.log(`→ ärende: ${rubrik(d)}${torr ? " (torrt — skrivs inte)" : ""}`);
-    if (!torr) { const i = await gh(`/issues`, "POST", { title: rubrik(d), body, labels: ["dom"], assignees: ["895845"] }); console.log(`  issue #${i.number}`); }
+    if (!torr) { const i = await gh(`/issues`, "POST", { title: rubrik(d), body: brodtext(d, korning), labels: ["dom"], assignees: ["895845"] }); console.log(`  issue #${i.number}`); }
   }
 }
 

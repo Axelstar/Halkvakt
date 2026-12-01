@@ -596,6 +596,8 @@ jobs:
           [ "${#KEY}" -ge 32 ] || { echo "::error::nyckeln gick inte att läsa ur cron.job (halkvakt-arkivexport)"; exit 1; }
           echo "::add-mask::$KEY"
           hink() { FN="$FN" KEY="$KEY" node --experimental-strip-types ingest/hinken.ts "$@" 2>> hinken.log; }
+          # finns <namn>: 0 = finns, 3 = saknas; svarar hinken inte (4) stoppar jobbet, i stället för att körningen räknas om.
+          finns() { local K=0; hink finns "$1" || K=$?; [ "$K" = 0 ] || [ "$K" = 3 ] || { echo "::error::hinken svarade inte"; exit 1; }; return "$K"; }
           node -e '
             const m = JSON.parse(require("fs").readFileSync("met-bit/i-hinken.json", "utf8"));
             const fran = Date.parse(process.env.FRAN + "T00:00:00Z") - 11 * 3600e3, till = Date.parse(process.env.TILL + "T23:00:00Z") - 6 * 3600e3;
@@ -614,7 +616,7 @@ jobs:
           # Timfilen går sist till hinken och visar att körningen är klar. gzip skriver klockslaget i filen, så en omräknad fil är aldrig
           # byte-lik: stationernas fil från ett avbrutet försök står kvar.
           while read -r S SHA <&3; do
-            if hink finns "$MAPP/timmar_$S.csv.gz"; then continue; fi
+            if finns "$MAPP/timmar_$S.csv.gz"; then continue; fi
             mkdir -p korning timmar
             hink hamta "$MAPP/metnordic_korning_$S.csv.gz" "korning/metnordic_korning_$S.csv.gz" "$SHA" \
               || { echo "::error::körningen gick inte att hämta ur hinken, eller kontrollsumman stämmer inte"; exit 1; }
@@ -629,7 +631,7 @@ jobs:
             python3 fysik/ny_kandidat/smavag_drift.py timmar --punkter "$PUNKTER" --ph ut-sv*/ny_kandidat_ph_"$S".csv.gz \
                 --korning "korning/metnordic_korning_$S.csv.gz" --ut "timmar/timmar_$S.csv.gz" > timmar.log 2>&1 \
               || { echo "::error::timfilen föll: $(tail -1 timmar.log | cut -c1-200)"; exit 1; }
-            hink finns "$MAPP/stationer_ph_$S.csv.gz" || hink ladda "ut-st/ny_kandidat_ph_$S.csv.gz" "$MAPP/stationer_ph_$S.csv.gz" \
+            finns "$MAPP/stationer_ph_$S.csv.gz" || hink ladda "ut-st/ny_kandidat_ph_$S.csv.gz" "$MAPP/stationer_ph_$S.csv.gz" \
               || { echo "::error::stationernas PH gick inte till hinken"; exit 1; }
             hink ladda "timmar/timmar_$S.csv.gz" "$MAPP/timmar_$S.csv.gz" || { echo "::error::timfilen gick inte till hinken"; exit 1; }
             rm -rf korning timmar ut-st ut-sv*
@@ -696,9 +698,11 @@ jobs:
           [ "${#KEY}" -ge 32 ] || { echo "::error::nyckeln gick inte att läsa ur cron.job (halkvakt-arkivexport)"; exit 1; }
           echo "::add-mask::$KEY"
           hink() { FN="$FN" KEY="$KEY" node --experimental-strip-types ingest/hinken.ts "$@" 2>> hinken.log; }
+          # finns <namn>: 0 = finns, 3 = saknas; svarar hinken inte (4) stoppar jobbet, i stället för att dygnet räknas om.
+          finns() { local K=0; hink finns "$1" || K=$?; [ "$K" = 0 ] || [ "$K" = 3 ] || { echo "::error::hinken svarade inte"; exit 1; }; return "$K"; }
           DAGAR=""
           for (( t = $(date -u -d "$BFRAN" +%s); t <= $(date -u -d "$BTILL" +%s); t += 86400 )); do
-            D=$(date -u -d "@$t" +%F); hink finns "$MAPP/dygn_$D.tar" || DAGAR="$DAGAR $D"
+            D=$(date -u -d "@$t" +%F); finns "$MAPP/dygn_$D.tar" || DAGAR="$DAGAR $D"
           done
           [ -n "$DAGAR" ] || { echo "blocket: klart (fanns redan)" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
           # Lägena som kuvos-smavag-timme.yml: småvägspunkterna, och stationerna ur säsongens release utan vägpunkterna.
