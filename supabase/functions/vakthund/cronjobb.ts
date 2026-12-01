@@ -26,7 +26,7 @@ export function kadensTimmar(cron: string): number | null {
   return 24;                            // dagligen
 }
 
-/** Fångstjobbens horisont i timmar: kandidatens tal gallras efter så många (kandidat_live sql/052, ny_kandidat_live sql/068), och
+/** Fångstjobbens horisont i timmar: kandidatens tal gallras efter så många (den frysta i sql/052, den nya i sql/068), och
  *  olycksfacits driftprövning och småvägslager tar bara olyckor fångade inom lika många (sql/108, sql/110, sql/150). Kontraktsgrinden
  *  vaktar kopiorna. */
 export const FANGST_HORISONT_H = 6;
