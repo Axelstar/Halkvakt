@@ -11,7 +11,7 @@
 // Inga Node- eller Deno-importer. Namnen krockar inte med snapshot-core.ts: båda buntas
 // in i SAMMA modul i publicera/index.ts.
 import { WX_SANE, KARANTAN_DYGN, KARANTAN_BROTT, type Q } from "./snapshot-core.ts";
-import { byggLanssidor, lsStartsida, lsKartsida, type LanSegment, type LanStation, type SmhiRad, type StartTal } from "./lanssidor.ts";
+import { byggLanssidor, lsStartsida, lsKartsida, tillHavs, type LanSegment, type LanStation, type SmhiRad, type StartTal } from "./lanssidor.ts";
 
 const featureCollection = (features: unknown[]) => ({ type: "FeatureCollection", features });
 const numOrNull = (x: unknown) => (x === null || x === undefined ? null : Number(x));
@@ -271,11 +271,13 @@ export async function buildMapData(q: Q, opts: {
             WHERE datetime > now() - interval '7 days' AND species IS NOT NULL
             GROUP BY species ORDER BY count(*) DESC LIMIT 1) AS vanligast
     FROM polisen_events`);
-  const smhiW = await q(`
+  // Havet bort FÖRE gränsen på tre (H2 1/12): med LIMIT 3 i frågan fyllde tre "Medelvind till havs" meta.json, och vägvarningen
+  // nådde aldrig halkvakt-larm, MCP eller webben, som alla sållar bort havet först efteråt.
+  const smhiW = (await q(`
     SELECT event_sv, level_sv, level_code, area_name
     FROM smhi_warnings
     WHERE event_code ~* 'SNOW|ICE|ICING|COLD|WIND'
-    ORDER BY array_position(ARRAY['RED','ORANGE','YELLOW','MESSAGE'], level_code) LIMIT 3`);
+    ORDER BY array_position(ARRAY['RED','ORANGE','YELLOW','MESSAGE'], level_code)`)).filter((r) => !tillHavs(r)).slice(0, 3);
   // Väntelistans storlek — socialt bevis på startsidan (visas från 25+).
   const wl = await q(`SELECT count(*)::int AS n FROM waitlist`);
 
