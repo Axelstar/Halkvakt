@@ -21054,3 +21054,22 @@ dygnsrapport med utslag). Ingen läste rapporterna förrän 1/12. Regel: ett kor
 ligger bakom, och ett läge som får vänta får också en gräns för hur länge.
 
 **Stomdokument:** MAT (småvägsröstens uppföljning: tiden och ärendet), SYS (pulsklockans tid för uppföljningen)
+
+## #1013 (1/12 2026) Uppföljningens dygn räknas bakåt från körningen, inte som "i går" (rättelse av #1012, kort #685)
+
+**Beslut** (Bengt 1/12: *"ja rätta"*, för #685). Genomgången av väntelägena 1/12 hittade ett fel i #1012: GitHub-cronen, som är
+uppföljningens reserv, startar här 8–13 timmar sent (09.41 gick 17.48–22.53 UTC 23–30/11). Med reserven på 14.41 hamnar den ofta efter
+midnatt. Med "i går" skrev den då dygnet som just slutat, innan P-II:s fil fanns och med driftkontrollen *väntar*, och pulsen 13.36
+hoppade sedan över dygnet som redan rapporterat. Det var samma fel som #1012 rättade, nu genom reserven.
+
+**Rättelsen.** Dygnet är det som slutade minst 13,5 timmar före körningen (`date -u -d "-37 hours -30 minutes"`):
+- pulsen 13.36 räknar i går;
+- en reserv efter midnatt räknar dygnet som redan är skrivet och hoppar över;
+- en reserv på kvällen tar dygnet om pulsen föll.
+
+`test/smavag-uppfoljning-flode.test.ts` prövar tiderna och fäller formen med "i går".
+
+**Alternativ.** Att ta bort reserven (förkastat: pulsklockan står när databasen står, 19–20/10). Att avbryta en körning före 13.30 (förkastat: en reserv efter midnatt skulle då
+bara avbryta, och ett dygn som pulsen missat räddas aldrig; med räkningen bakåt tar den dygnet).
+
+**Stomdokument:** inga — samma tid och samma rapport som #1012; bara vilket dygn en sen reserv räknar
