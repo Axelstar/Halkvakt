@@ -21010,3 +21010,47 @@ Läsfrågans skript i kuvösen får varianterna före läsningen, tidigast 1/4 2
 fukten i storstäderna mot friktionen). Att räkna varianterna bakåt (går inte: loggen bär bara antal).
 
 **Stomdokument:** MAT (fuktskuggan i storstäderna: K2a-V8 och S6)
+
+## #1012 (1/12 2026) Småvägsröstens uppföljning går efter P-II:s dygnsfil, och driftkontrollens ärende prövar varje räknat dygn (kort #685, körlistan B20)
+
+**Beslut** (Bengt 1/12: *"ja rätta"*). Månadsläsningen 1/12 visade att ingen av de 16 dygnsrapporterna 15–30/11 bar driftkontrollen (kort #662, #685).
+
+**Orsaken.** Uppföljningen (#883) startade 08.36 UTC, och kommentaren i flödet sa att P-II:s dygnsfil *från körningen 06* fanns då. Men
+körningen 06 är kuvos-stad för MET:s analys 06Z, och den startar omkring 12.40 UTC och är klar omkring 13.00: P-II skrev varje dygn 16–29/11
+i den körningen dagen efter (kuvos-stad 17–30/11). Dygnet räknades därför först ikapp nästa morgon. Ärendesteget läste bara `over_$D.txt`
+för dygnet som väntade, så ett ikapp-räknat dygn över larmgränsen hade inte gett något ärende. Inget dygn 13–29/11 låg över (flödets
+logg), så inget larm missades. Ett dygn som ännu väntade två dygn senare räknades aldrig, och det sades inte heller.
+
+**Rättelsen.**
+1. `puls-smavag-uppfoljning` startar 13.36 UTC i stället för 08.36 (`scripts/pulsklocka.ts`), och GitHub-cronen startar 14.41, efter pulsen.
+2. `larmet()` i `scripts/smavag-uppfoljning.ts` bestämmer ärendet. Det går i tre fall:
+   - ett dygn som räknas i körningen, också ikapp, ligger över gränsen;
+   - ett dygn har inte gått att räkna två dygn senare och är tappat;
+   - driftkontrollen har väntat `VANTAR_LARM` = 2 dygn i rad.
+
+   Rapporten bär `vantar_i_rad`, och rapportens text och loggraden säger när det larmar (loggraden utan tal).
+3. **Proven.** Självtestet har fall för larmet och väntan, och två motprov är fällda: larmet bara för dygnet självt, och en väntan som
+   aldrig räknas. `test/smavag-uppfoljning-flode.test.ts` fäller den gamla tiden och den gamla formen (prövat mot main).
+
+**I drift** när PR:en är ihopslagen och `pulsklocka.yml` körts skarpt. Beviset är den första dygnsrapporten efter det med
+driftkontrollens utslag i del 5.
+
+**Alternativ.**
+- Att del 5 visar det senast ikapp-räknade dygnet. Det var Claudes förslag i kort #685 innan orsaken var känd. Förkastat: det lagar
+  symptomet, och rapporten skulle fortfarande gå före filen.
+- Att starta uppföljningen när kuvos-stad blir klar (`workflow_run`). kuvos-stad går fyra gånger om dygnet och bara en av körningarna
+  skriver filen, så flödet skulle behöva en egen grind på filen.
+
+**Läxan** (Bengt 1/12 bad om en förklaring av hur ett så ofullständigt system kunde byggas). Det var tre fel i samma bygge, och alla tre
+var Claudes:
+- (a) Ett antagande om en annan del av systemet, att *körningen 06* var ett klockslag, skrevs som fakta i en kommentar och prövades aldrig
+  mot den delens körtider.
+- (b) Skyddsnätet, ikapp-räkningen, byggdes men kopplades inte till larmet.
+- (c) *Väntar* var ett tillåtet läge utan slut, samma familj som CLAUDE.md:s *tyst ALDRIG*. Provet prövade att texten för väntan
+  skrevs, inte att väntan tog slut.
+
+Kort #663 stängdes 17/11 på ett ställföreträdande bevis (stadsflödet startade i tid), inte på det kort #662:s Verify krävde (en
+dygnsrapport med utslag). Ingen läste rapporterna förrän 1/12. Regel: ett kort stängs på sitt eget utfall, inte på en orsak man tror
+ligger bakom, och ett läge som får vänta får också en gräns för hur länge.
+
+**Stomdokument:** MAT (småvägsröstens uppföljning: tiden och ärendet), SYS (pulsklockans tid för uppföljningen)

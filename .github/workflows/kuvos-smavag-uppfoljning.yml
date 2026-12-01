@@ -12,12 +12,16 @@ name: kuvos-smavag-uppfoljning
 #                     Radarn kring stationerna (sql/149, DECISIONS #992) läggs varje dygn i hinken (radar_station_<dygn>.json.gz), och
 #                     driftkontrollen räknar röstens hela fukt, N3 eller radarn, först när posten 20/11 är signerad; före det är radarn spärrad.
 # Rapporten går bara till den privata hinken (uppfoljning_<dygn>.json och .md, och rosten_drift_<dygn>.json): loggen säger bara vilka
-# delar som är klara och driftkontrollens ord per region (#768, #498). Ligger driftkontrollen över larmgränsen i en region får Bengt
-# ett ärende, utan tal. Avstängningen är Bengts och Axels beslut, med sql/107. Samma dygn skrivs aldrig två gånger.
-# Pulsklockan startar flödet 08.36 UTC (scripts/pulsklocka.ts), när P-II:s dygnsfil från körningen 06 finns. GitHub-cronen är reserven.
+# delar som är klara och driftkontrollens ord per region (#768, #498). Bengt får ett ärende, utan tal, när driftkontrollen ligger över
+# larmgränsen för något dygn som räknas i körningen (också de som räknas ikapp), när ett dygn inte gått att räkna två dygn senare och
+# därför aldrig räknas, och när den väntat VANTAR_LARM dygn i rad (kort #685). Avstängningen är Bengts och Axels beslut, med sql/107.
+# Samma dygn skrivs aldrig två gånger.
+# Pulsklockan startar flödet 13.36 UTC (scripts/pulsklocka.ts). P-II:s dygnsfil skrivs av kuvos-stad i körningen för MET:s analys 06Z,
+# som startar omkring 12.40 UTC och är klar omkring 13.00 (mätt 17–30/11); före 2/12 gick flödet 08.36, före filen (kort #685).
+# GitHub-cronen är reserven och ligger efter pulsklockan, så att den aldrig skriver dygnet innan filen finns.
 on:
   schedule:
-    - cron: "41 9 * * *"
+    - cron: "41 14 * * *"
   workflow_dispatch:
     inputs:
       dygn:
@@ -108,7 +112,8 @@ jobs:
           done
 
           # 3. Driftkontrollen. Spärren prövas INNAN någon dygnsfil hämtas: utan båda signaturerna läses ingenting.
-          STN=-; LAGE=fel
+          #    drift_status.txt får en rad "<dygn> <kod>" per dygn som räknas, och larmet läser den efter rapporten (kort #685).
+          STN=-; LAGE=fel; : > drift_status.txt
           set +e; python3 fysik/ny_kandidat/rosten_drift.py --sparren > sparr.log 2>&1; K=$?; set -e
           if [ "$K" = 2 ]; then LAGE=sparrad
           elif [ "$K" != 0 ]; then echo "::error::spärren gick inte att pröva"; exit 1
@@ -131,6 +136,7 @@ jobs:
               if [ "$B" != 0 ]; then set +e; h finns "$HINK/rosten_drift_$DAG.json"; F=$?; set -e; [ "$F" = 3 ] || continue; fi
               set +e; python3 fysik/ny_kandidat/rosten_drift.py provning --dygn "$DAG" --dygnsfiler p2 --radar rs --ut "rosten_drift_$DAG.json" --over "over_$DAG.txt" \
                 > "drift_$DAG.log" 2>&1; K=$?; set -e
+              echo "$DAG $K" >> drift_status.txt
               grep -h '^driftkontrollen ' "drift_$DAG.log" | tail -1 | tee -a "$GITHUB_STEP_SUMMARY" || true
               if [ "$K" = 0 ]; then h ladda "rosten_drift_$DAG.json" "$HINK/rosten_drift_$DAG.json" --finns-ok || { echo "::error::driftkontrollen gick inte till hinken"; exit 1; }; fi
               if [ "$B" = 0 ]; then
@@ -154,24 +160,30 @@ jobs:
           # Texten först och rapporten sist: rapportens fil är märket för att dygnet är skrivet.
           h ladda "uppfoljning_$D.md" "$HINK/uppfoljning_$D.md" --finns-ok || { echo "::error::rapportens text gick inte till hinken"; exit 1; }
           h ladda "uppfoljning_$D.json" "$HINK/uppfoljning_$D.json" || { echo "::error::rapporten gick inte till hinken"; exit 1; }
-          if [ -s "over_$D.txt" ]; then echo "OVER=$(sed 's/soder/söder/' "over_$D.txt" | paste -sd ' ')" >> "$GITHUB_ENV"; fi
+          # Larmet prövar varje dygn som räknades i körningen, också de ikapp-räknade (kort #685). Bara ord och datum, inga tal.
+          node --experimental-strip-types scripts/smavag-uppfoljning.ts larm "$D" drift_status.txt "uppfoljning_$D.json" > larm.env 2> larm.log \
+            || { echo "::error::larmet föll: $(tail -1 larm.log | cut -c1-200)"; exit 1; }
+          cat larm.env >> "$GITHUB_ENV"
           echo "PA=$(psql "$DATABASE_URL" -At -c 'select coalesce(bool_or(pa), false) from smavagsbrytare')" >> "$GITHUB_ENV"
-          rm -rf u p2 rs tid db.json radar.json radar_station_*.json.gz rosten_drift_*.json over_*.txt uppfoljning_*.json uppfoljning_*.md
+          rm -rf u p2 rs tid db.json radar.json radar_station_*.json.gz rosten_drift_*.json over_*.txt drift_status.txt larm.env uppfoljning_*.json uppfoljning_*.md
       - name: Ärendet om driftkontrollen
-        if: ${{ env.OVER != '' }}
+        if: ${{ env.OVER != '' || env.TAPPADE != '' || env.VANTAR != '' }}
         shell: bash
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           set -euo pipefail
           if [ "$PA" = t ]; then LAGE="en brytare är på, och avstängningen (sql/107) är Bengts och Axels beslut i dag"
           else LAGE="brytarna är av, så det är ett underlag inför påslaget"; fi
-          TEXT="Dygnet $DYGN (UTC): driftkontrollen av småvägsrösten låg över larmgränsen i: $OVER. Gränsen prövas på de sju dygnen till och med $DYGN vid stationerna långt från väglagsnätet: röstens regel har fel oftare än rätt, eller säger mindre än regeln för frysning ensam. Läget: $LAGE. Talen står i den privata hinken (uppfoljning_$DYGN.md), inte här (#768)."
+          TEXT=""
+          if [ -n "$OVER" ]; then TEXT="Driftkontrollen av småvägsrösten låg över larmgränsen (UTC-dygn: regioner) i $OVER. Gränsen prövas på de sju dygnen till och med varje dygn, vid stationerna långt från väglagsnätet: röstens regel har fel oftare än rätt, eller säger mindre än regeln för frysning ensam. Läget: $LAGE. Talen står i den privata hinken (rosten_drift_<dygn>.json), inte här (#768)."; fi
+          if [ -n "$TAPPADE" ]; then TEXT="${TEXT:+$TEXT }Driftkontrollen gick inte att räkna för $TAPPADE (UTC): P-II:s dygnsfil fanns inte heller två dygn senare, och dygnet räknas aldrig. Se P-II-steget i kuvos-stad."; fi
+          if [ -n "$VANTAR" ]; then TEXT="${TEXT:+$TEXT }Driftkontrollen för $DYGN (UTC) väntade på P-II:s dygnsfil, och har väntat flera dygn i rad: uppföljningen går före filen, så dygnsrapporten bär inte sitt utslag (kort #685). Jämför pulsklockans tid för puls-smavag-uppfoljning med när kuvos-stad blir klar med körningen för MET:s analys 06Z."; fi
           NR=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "Småvägsrösten: driftkontrollen in:title" --json number --jq '.[0].number // empty')
           if [ -n "$NR" ]; then gh issue comment "$NR" --repo "$GITHUB_REPOSITORY" --body "$TEXT"
           else
-            gh issue create --repo "$GITHUB_REPOSITORY" --assignee 895845 \
-              --title "Småvägsrösten: driftkontrollen, rösten över larmgränsen" \
-              --body "Driftkontrollen (DECISIONS #883, halkvakt-kuvos F68 och posten 16/11 i marsförregistreringens §14) prövar varje dygn röstens regel mot stationernas mätning. Ärendet kommenteras varje dygn över gränsen och stängs av Bengt.
+            if [ -n "$OVER" ]; then RUBRIK="Småvägsrösten: driftkontrollen, rösten över larmgränsen"; else RUBRIK="Småvägsrösten: driftkontrollen räknas inte i tid"; fi
+            gh issue create --repo "$GITHUB_REPOSITORY" --assignee 895845 --title "$RUBRIK" \
+              --body "Driftkontrollen (DECISIONS #883, halkvakt-kuvos F68 och posten 16/11 i marsförregistreringens §14) prövar varje dygn röstens regel mot stationernas mätning. Ärendet kommenteras varje dygn som något av detta gäller, och stängs av Bengt.
 
           $TEXT"
           fi
