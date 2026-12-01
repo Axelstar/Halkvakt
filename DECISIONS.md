@@ -20857,3 +20857,56 @@ Slutläsningen efter vintern står kvar (#968 punkt 7).
 trafiken (ÅDT, som i #972 och #1006) är inte med. U3:s *upp till* är en övre gräns.
 
 **Stomdokument:** MAT (läsningarna av de tre reglerna och var på sträckan), SYS (vägtestets förlorade förvarning)
+
+## #1008 (1/12 2026) Varianterna av Prognos på *Normalt, Våt* lästa, och domloggen som raderas efter 15 dygn (kort #681, körlistan C16)
+
+**Läsningen** (Bengt 1/12: *"Ja, börja med läsningarna"*; förregistreringen i DECISIONS #972, *Varianterna*). DB-knappen i läsläge:
+46597496721 (varianterna) och 46597341657 (basen, halkan och kontrollen). Inget skrevs, och ingen regel ändrades. Perioderna: A är
+27/11 00.00 svensk tid till och med timmen 1/12 06 UTC (104 räknade timmar), nya dagar. B är bara 18/11 00.00 till 26/11 24.00 svensk
+tid (213 timmar) av förregistreringens 6/11–26/11, eftersom domloggen raderas efter 15 dygn (avvikelserna nedan). B är redan lästa
+dagar och redovisas för sig.
+
+**Kontrollen (punkt 4).** V4 räknad i efterhand och domloggens `varnar > 0` var oeniga på 0 av 25 671 G-timmar efter migrationen
+26/11 11.32 UTC. V4 är alltså regeln i drift.
+
+**Utfallet på *Normalt, Våt*.** Singelolyckor per miljon fordonskilometer, med antal och exakt 95 %-intervall. *Behållen* är den del
+av den gamla regelns sträcktimmar (G) som varianten låter tala, och *tystad* är resten.
+
+| Variant | A behållen | A tystad | B behållen | B tystad |
+| :-- | :-- | :-- | :-- | :-- |
+| V1 den gamla regeln | 0,188 (12; 0,097–0,329) | – | 0,199 (27; 0,131–0,289) | – |
+| V2 radarn 1 h | 0 (0) | 0,191 (12) | 0,576 (7) | 0,162 (20) |
+| V3 radarn 3 h | 0 (0) | 0,194 (12) | 0,530 (10) | 0,145 (17) |
+| V4 radarn 6 h, i drift | 0 (0; 0–1,326) | 0,197 (12; 0,102–0,344) | 0,489 (13; 0,260–0,836) | 0,128 (14; 0,070–0,215) |
+| V5 radarn 12 h | 0 (0) | 0,203 (12) | 0,331 (14) | 0,139 (13) |
+| V6 radarn 24 h | 0,144 (1) | 0,194 (11) | 0,262 (18) | 0,134 (9) |
+| V7 stationerna 6 h | 0,304 (5; 0,099–0,710) | 0,148 (7; 0,059–0,305) | 0,251 (21; 0,155–0,383) | 0,115 (6; 0,042–0,250) |
+| V8 radarn eller stationerna 6 h | 0,298 (5) | 0,149 (7) | 0,250 (21) | 0,115 (6) |
+
+Bredvid, i samma perioder: *Normalt* utan G A 0,163 (32; 0,111–0,230) och B 0,089 (32; 0,061–0,126); Trafikverkets halka A 0,196 (21;
+0,121–0,300) och B 0,328 (90; 0,263–0,403). Andelen av G:s sträcktimmar på *Normalt, Våt* som behålls: A V4 6 % (903 av 14 646), V6
+13 % och V7 22 %; B V4 19 %, V6 50 % och V7 53 %. Singelolyckor under G som varianten tystar, i alla väglag: A V4 12 av 20 och V7 7;
+B V4 31 av 72, V6 17 och V7 10.
+
+**Mot förväntan (punkt 7).** I A låg V4:s tystade del på 0,197, mellan basen (0,163) och Trafikverkets halka (0,196). Det är inte
+nära basen, men intervallen överlappar båda, och A har 12 olyckor. Radarn såg nästan ingen nederbörd 27/11–1/12: V4 behöll 6 % av
+timmarna och ingen av de 12 olyckorna. I A skilde stationerna (V7) de två delarna åt, 0,304 mot 0,148, tvärt emot förväntan att de
+skulle skilja sämre än radarn. I B skilde radarn mer (0,489 mot 0,128), men tystade fler olyckor (14 mot 6). V5 och V6 behöll fler
+timmar nära basen, som förväntat. A kan alltså inte visa att V4:s tystade del ligger klart över basen, och den kan inte ensam välja
+variant.
+
+**Vad som räknas.** Ingen regel ändras av läsningen; Bengt och Axel avgör (punkt 8). Frågan står i bedömningen §4.2.
+
+**Avvikelser.**
+- *Domloggen raderas efter 15 dygn.* `arkiv2_radera_exporterat` har golvet 14 dygn, och dag D raderas D+15 kl. 03.50 UTC (DB-knappen
+  46596472402). Arkivdumpen (`dygn_hamta`) lämnar ut väderraderna, radarn och `ny_kandidat_station` ur hinken, men inte domloggen. Därför
+  gick B bara att läsa från 18/11. Samma sak gällde två tidigare läsningar, utan att det sades. Läsningen 26/11 i DECISIONS #972 hade
+  domloggen från 12/11, så K:s timmar 6–11/11 räknades som *utan K*. Stationssnön 30/11 (DECISIONS #1006) hade den från 16/11, så
+  *K varnar*, *Tillagd* och *Torr utan snö* gäller 16–30/11, och *Bas* bär också 6–15/11 med de dygnens K-timmar. Domen *oavgjord* i
+  #1006 står sig; talen ska läsas med den perioden.
+- Väderraderna i V7 är täta de senaste sju dygnen och glesade före (DECISIONS #740). `rain_sum_mm` och `snow_wateq_mm` är
+  trettiominuterssummor, så villkoret *över 0 inom 6 timmar* ger samma svar på båda.
+- Nattens timmar räknas som i #972 (timmen efter `observed_at`), och olyckorna på sträckorna utan ÅDT räknas utan trafik (#972,
+  gränserna).
+
+**Stomdokument:** MAT (varianterna och domloggens radering), BED §4.2
