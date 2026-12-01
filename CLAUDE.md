@@ -108,6 +108,8 @@ Define success criteria. Loop until verified.
   rapporteras som **OBESIKTIGAT** — det är ett hinder, inte en varning, och det friskförklaras
   inte av att talen råkar se rimliga ut. Bygger du något nytt som ska mätas: deklarera spannet i
   skriptets `SPANN` och kör knappen INNAN fältet används i en grind eller en tröskel.
+  Värdevakten (`vardevakten.yml`, måndagar 08.00 UTC) gör hindren till ett öppet ärende med etiketten `vardevakten`, tilldelat
+  Bengt; det kommenteras när listan ändras, och ett fält som står kvar när ärendet är stängt öppnar ett nytt (Bengt 1/12, DECISIONS #1015).
   Skälet: på ett dygn visade sig fyra fält innehålla koder som är typgiltiga men fysiskt omöjliga
   — byvind 85,5 m/s (trasig givare), sikt 20 000 m (sentinel i halva materialet), molnmängd 113 %
   (SMHI:s kod för himlen skymd), `precipitation` "no"/"Dry" (strängar som betyder torrt). Plus två
@@ -322,9 +324,12 @@ en körning skrev nådde aldrig synken, som läser beslut och commits, inte utsk
   flyttat datum ger ny rubrik. `fristvakten.ts --check` i ci fäller en trasig lista. Repot är publikt: en frist med personuppgifter,
   hemligheter eller leveransinnehåll skrivs inte dit.
 - **Domlarmet.** Grindskripten skriver en rad `DOMRAD: <grind> · <KLARAR|FALLER|LÄS|OAVGJORT|SPÄRRAD> · <text>`
-  (`scripts/domrad.ts`). Grindflödenas sista steg (`scripts/domlarm.ts`) gör ett ärende med etiketten `dom`, tilldelat Bengt, för
-  KLARAR, FALLER och LÄS (spärren har släppt och domslutet ska läsas), en gång per grind och utfall. Stäng ärendet när domen är
-  bokförd. Ett nytt grindskript skriver en domrad, och dess flöde får domlarmets steg.
+  (`scripts/domrad.ts`). Grindflödenas sista steg (`scripts/domlarm.ts`) gör ett ärende med etiketten `dom`, tilldelat Bengt, när
+  grindens utfall ändras: varje utfall, också SPÄRRAD och OAVGJORT, som skiljer sig från grindens senaste dom-ärende (öppet eller
+  stängt) eller, utan ärende, från den bokförda domen. Samma utfall igen tiger, också efter att ärendet stängts. Stäng ärendet när
+  domen är bokförd; en dom som väntar (SPÄRRAD, OAVGJORT) stängs först när den har en frist i `docs/fristerna.json` — datumet då
+  spärren ska ha släppt eller underlaget räcka — så att ingen dom väntar utan gräns (Bengt 1/12, DECISIONS #1015). Ett nytt
+  grindskript skriver en domrad, och dess flöde får domlarmets steg.
 - **En ägare per grind.** I projektkartan står en grinds dom i en enda ämnesdels Dom-steg; *Grindarna och domkalendern* bär bara det
   gemensamma (tröskeldokumenten, pulsklockan, självtesterna, domkalendern, domlarmet och fristvakten). En del som vilar på en annan
   dels grind pekar dit utan att upprepa talen: S1-grinden står i tillståndet, vägpunktsgrinden i prognoslagret.

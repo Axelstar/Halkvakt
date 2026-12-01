@@ -21116,3 +21116,28 @@ den gamla formen:
 H8–H11 och M3–M13 är inte beställda.
 
 **Stomdokument:** SYS vakthunden och domlarmet, MAT mätdygnen och värdevakten, BED §4.2
+
+## #1015 (1/12 2026) Bengts fyra val efter väntelägena: fristen för Kodgrinden C, domlarmets regel, tystnadsfelets radar och steg som faller i gröna körningar (kort #686)
+
+**Beslut** (Bengt 1/12: *"Ja, ta a–d"*, på Claudes förslag efter #1014):
+- **(a) Kodgrinden C får en frist 15/1 2027** (`kodgrinden-c-2027-01-15`, förvarning 3 dygn, Bengt). Kodgrinden körs varje dygn och släpper
+  av sig själv när arkivet bär minst 30 rader med vinterord på kod 1 från minst tre län (#510, #734). Står C spärrad i mitten av januari,
+  när snön legat i norr i veckor, är det kravet som ska prövas, inte vädret.
+- **(b) CLAUDE.md säger domlarmets regel sedan PR #2004:** ett ärende när grindens utfall ändras, också till SPÄRRAD och OAVGJORT; samma
+  utfall igen tiger; en väntande dom stängs först när den har en frist. VÄRDEVAKTEN säger att hindren blir ett öppet ärende.
+- **(c) Tystnadsfelets `--dom` blir OAVGJORT** när radarn inte täcker en miss (PR #2005), och radarn hämtas ur hinken först när en dom ska
+  fällas. Ingen dom är planerad.
+- **(d) Mätvakten ser ett steg som föll i en grön körning** (PR #2009). Storstädernas steg i `ny-kandidat-fysik` och `ny-kandidat-timme`
+  är `continue-on-error` och blir inte röda. Mätvakten läser i stället felnivåns annoteringar i den senaste gröna körningen av varje
+  bevakat flöde som har `continue-on-error`. Det gällde 1/12 sju flöden. Mätvakten skriver flödet i sitt ärende, utan tal och tid i
+  raden (#384). Jobbens API säger att ett sådant steg lyckades, så bara annoteringen bär felet (läst på reels 46585272902). Första
+  dygnet syns reels-mätningen (M11). Storstädernas steg föll inte en enda gång på 874 körningar de senaste 30 dygnen.
+
+**Alternativ.**
+- (c) Att skriva ut luckan utan att spärra domen. Förkastat: utan radarn blir en snöby som radarn såg *okänd* i stället för
+  *ursäktlig*, och domen lutar åt ett håll.
+- (d) Att göra storstädernas steg röda och låta flödena efter köra på `!= 'cancelled'`. Förkastat: ett krånglande steg hade stoppat
+  stadsmiljön, P-II och småvägsröstens timme, eller låtit dem köra på en del A som fallit.
+- (a) 31/1. Förkastat: förvarningen hade då kommit efter januaris kalla veckor.
+
+**Stomdokument:** SYS mätvakten och domlarmet, MAT tystnadsfelet, BED §4.2
