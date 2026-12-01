@@ -52,6 +52,7 @@ import { skaTrycka, senasteTryck, FROSTTRYCK_MARK, GALLRING_DYGN, TRYCK_INTERVAL
 import { I_RAD, datavakter, noter, rad as datavaktRad } from "./datavakter.ts";
 import { medOmprov, shaOrd, OMPROV_S } from "./omprov.ts";
 import { byggeLarm, byggeRad, type ByggeLage } from "./bygge.ts";
+import { scheman } from "./schemat.ts";
 import { nyckelGiltig } from "../_shared/nyckel.ts";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 1, prepare: false });
@@ -446,13 +447,11 @@ Deno.serve(async (req) => {
         .catch(() => ({ w, yaml: "" }))));
     const puls = await sql`SELECT schedule, substring(command from 'workflows/([A-Za-z0-9._-]+)/dispatches') AS fil
       FROM cron.job WHERE jobname LIKE 'puls-%' AND active`;
-    const schemalagda = filer
-      .map(({ w, yaml }) => ({ w, crons: [
-        ...[...yaml.matchAll(/^\s*-\s*cron:\s*["']([^"']+)["']/gm)].map((m) => m[1]),
-        ...puls.filter((p) => String(w.path).endsWith(`/${p.fil}`)).map((p) => String(p.schedule)),
-      ] }))
-      .filter((x) => x.crons.length);
+    // Own cron lines and pulse jobs; a flow without either that starts after another flow (workflow_run, e.g. kuvos-stad) inherits
+    // that flow's schedule (schemat.ts, 1/12).
+    const schemalagda = scheman(filer, puls);
     const viaPuls = schemalagda.filter(({ w }) => puls.some((p) => String(w.path).endsWith(`/${p.fil}`))).length;
+    const viaFlode = schemalagda.filter((x) => x.efter.length).length;
     // Kort #222: ett puls-jobb som avaktiveras eller raderas föll TYST ur bevakningslistan — vakten
     // såg en sen körning, aldrig ett försvunnet schema. Golvet är pulsklockans egen NYA-lista
     // (scripts/pulsklocka.ts); kontraktsgrinden vaktar att de två talen inte glider isär.
@@ -481,7 +480,7 @@ Deno.serve(async (req) => {
     }
     if (new URL(req.url).searchParams.get("matvaktprov") === "1")
       sena.push("**PROV** — påhittad rad för att bevisa mätvaktens larmväg. Försvinner vid nästa gröna körning.");
-    rad.push(`mätvakten: ${schemalagda.length} schemalagda flöden (${viaPuls} via pulsklockan), ${sena.length} med problem`);
+    rad.push(`mätvakten: ${schemalagda.length} schemalagda flöden (${viaPuls} via pulsklockan, ${viaFlode} efter ett annat flöde), ${sena.length} med problem`);
 
     // 6b. VÄXER KÄLLORNA? (kort #106, källkollen 12/9.) Tre tabeller bär varje dom vi ska
     //     fälla i vinter och ingen av dem hade en vakt: radarn är vattenplaningens enda
