@@ -137,7 +137,10 @@ jobs:
             # De två dygnen före som saknar sin fil räknas ikapp (dygnsfilen kom efter den morgonens körning); sedan dygnet självt.
             for B in 2 1 0; do
               DAG=$(date -u -d "$D -$B days" +%Y-%m-%d)
-              if [ "$B" != 0 ]; then set +e; h finns "$HINK/rosten_drift_$DAG.json"; F=$?; set -e; [ "$F" = 3 ] || continue; fi
+              if [ "$B" != 0 ]; then
+                set +e; h finns "$HINK/rosten_drift_$DAG.json"; F=$?; set -e
+                if [ "$F" = 0 ]; then continue; elif [ "$F" != 3 ]; then echo "::error::hinken svarade inte"; exit 1; fi
+              fi
               set +e; python3 fysik/ny_kandidat/rosten_drift.py provning --dygn "$DAG" --dygnsfiler p2 --radar rs --ut "rosten_drift_$DAG.json" --over "over_$DAG.txt" \
                 > "drift_$DAG.log" 2>&1; K=$?; set -e
               echo "$DAG $K" >> drift_status.txt
