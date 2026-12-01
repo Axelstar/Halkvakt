@@ -1933,6 +1933,17 @@
       "facebook": "1312515671952967_122117117643516187",
       "instagram": "18122227046074414",
       "x": "2127781884960669972"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-01-live-1641",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Norrbottens kustland:YELLOW",
+      "tid": "2026-12-01T15:41:43.512Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-01-live-1641.jpg",
+      "facebook": "1312515671952967_122117124795516187",
+      "instagram": "18031004810865572",
+      "x": "2127790310197543373"
     }
   ]
 }
