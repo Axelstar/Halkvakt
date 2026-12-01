@@ -21141,3 +21141,31 @@ H8–H11 och M3–M13 är inte beställda.
 - (a) 31/1. Förkastat: förvarningen hade då kommit efter januaris kalla veckor.
 
 **Stomdokument:** SYS mätvakten och domlarmet, MAT tystnadsfelet, BED §4.2
+
+## #1016 (1/12 2026) Småvägsrösten slås inte av på byggtidslarmet (kort #647, körlistan B6)
+
+**Beslut** (Bengt 1/12: *"Vi kommer ointe att slå av småvägsrösten"*, efter Claudes förklaring av larmet i issue #1989). Vakthundens kontroll 9l (#896) larmar att
+publiceringens bygge tagit mer än dubbelt så lång tid som referensen två körningar i rad. Larmet har gått i omgångar sedan 28/11 och utan
+uppehåll sedan 07.07 UTC 1/12; körningen 15.07 UTC såg 11,8 s mot referensen 3,9 s. Villkoret i #833 säger att Claude då slår av rösten
+med `sql/107` utan att fråga. Rösten står kvar på, och Claude slår inte av den på det larmet.
+
+**Varför.** Larmet ser ut att mäta dygnets belastning och inte rösten:
+- referensen 3,9 s är medianen över alla timmar de sju dygnen före påslaget (#896), nätternas snabba byggen inräknade;
+- larmen kommer mest på dagtid: 28/11 kl. 11–15, 30/11 kl. 10–16, 1/12 kl. 04–05 och från 07.07 (UTC);
+- 17/11, före påslaget, var medianen 8,3 s på sex timmar dagtid (#892), över dagens gräns 7,8 s;
+- publiceringen gick: kartans `meta.json` och hinkens manifest var färska när larmet gick.
+
+**Omfånget** (Claudes läsning av beslutet). Beslutet gäller byggtidsvillkoret. De andra villkoren i #833 gäller som förut: publiceringen
+som faller två körningar i rad eller en lägesfil som står still i mer än 10 minuter, en K-timme eller ett av storstädernas steg som faller
+av småvägskedjan, batteriet eller värmen, takten i skuggan och testarnas svar. #833 signerades av Bengt och Axel; Axel har inte hörts i
+den här sessionen.
+
+**Kvar.**
+- Vakthundens rad i issue #1989 säger fortfarande *slå av med sql/107*, varje timme medan larmet står. En session som läser raden följer
+  detta beslut. Raden är kod och ändras bara på Bengts ord.
+- 11,8 s är drygt 40 % över 17/11:s 8,3 s, så en del av byggtiden kan vara rösten. Byggtiderna timme för timme i `publicera_bygge` är
+  inte lästa. Claudes förslag att jämföra med samma timmar på dygnet i referensveckan, en ändring av #896, är inte beslutat.
+
+**Alternativ.** Att följa #833 och slå av rösten med `sql/107`. Förkastat: larmet hade gått också före påslaget, och publiceringen fungerar.
+
+**Stomdokument:** MAT 5 småvägsröstens avbrottsvillkor, BED §4.2
