@@ -20977,6 +20977,8 @@ veckorapporten för 30/11 föll tre gånger tills nyckeln byttes 1/12 (körlista
 - **Varslet** är 14 dygn, som nyckelkalenderns; kontraktsgrinden vaktar att de två är lika.
 - Nycklarna skrivs aldrig ut. Loggen och ärendet bär bara om de fungerar och deras datum, som nyckelkalenderns ärenden.
 - Självtestet (nio fall) körs före varje körning, och provet `test/nyckelvakten.test.ts` i ci.
+- **Provet av larmvägen:** knappen med `prov` lägger en påhittad larmrad, som öppnar ärendet; nästa körning utan prov stänger det, som
+  vakthundens nyckelprov.
 
 Fristen `kuvos-skrivnyckel-2027-02-22` (PR #1994) står kvar som en andra påminnelse för den nya nyckeln.
 

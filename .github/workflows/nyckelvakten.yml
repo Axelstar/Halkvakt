@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: "41 5 * * *"
   workflow_dispatch:
+    inputs:
+      prov:
+        description: "Prov av larmvägen: en påhittad larmrad öppnar ärendet, och nästa körning utan prov stänger det"
+        type: boolean
+        default: false
 permissions:
   contents: read
   issues: write
@@ -29,4 +34,5 @@ jobs:
           SKRIV: ${{ secrets.KUVOS_SKRIVNYCKEL }}
           LAS: ${{ secrets.KUVOS_LASNYCKEL }}
           GITHUB_TOKEN: ${{ github.token }}
+          PROV: ${{ inputs.prov && '1' || '' }}
         run: node --experimental-strip-types scripts/nyckelvakten.ts

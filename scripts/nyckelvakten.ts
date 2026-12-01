@@ -66,6 +66,9 @@ async function huvud(): Promise<void> {
   const prov = [await prova("KUVOS_SKRIVNYCKEL", process.env.SKRIV, true), await prova("KUVOS_LASNYCKEL", process.env.LAS, false)];
   for (const p of prov) console.log(lage(p, nu));
   const larm = prov.map((p) => bedom(p, nu)).filter((x): x is string => x !== null);
+  // Provet av larmvägen (knappen med prov): en påhittad rad öppnar ärendet, och nästa körning utan prov stänger det, som vakthundens
+  // nyckelprov (kort #86).
+  if (process.env.PROV === "1") larm.push("❌ **PROV** — påhittad rad för att bevisa nyckelvaktens larmväg. Försvinner vid nästa körning utan prov.");
   const oppna = (await gh("/issues?state=open&labels=nyckelkalender&per_page=50")) as { number: number; body: string | null; pull_request?: unknown }[];
   const mitt = oppna.find((i) => !i.pull_request && (i.body ?? "").includes(MARK));
   const kropp = `${MARK}\n**Nyckelvakten ${new Date(nu).toISOString()}**\n\n` +
