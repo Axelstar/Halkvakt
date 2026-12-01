@@ -5561,6 +5561,149 @@ test("#907 #908 the moisture shadow in the cities: P0, K1, K2a, svartis and rimf
   }
 });
 
+// V8 IN THE MOISTURE SHADOW (sql/152, DECISIONS #1011; halkvakt-kuvos F95, förregistreringen §15 punkt 3), against a real PostGIS.
+// One site per case, 0.5° of latitude apart north of 62°, as #907. K2a-V8 is Våt within 2 km only after precipitation on that stretch
+// by V8 (sql/151: the stretch's radar, or a station within 15 km of the stretch in vat_stationspar, in six hours); S6 is a station within
+// 15 km of the city point with rain or snow in six hours. Every trap lies where its case would otherwise give zero.
+//   FV1  the file runs twice; no rule function changes; the function keeps its fixed search path and time zone
+//   FV2  the rows, site by site: K2a-V8 by radar and by a station, both windows at their edges, 0.05 mm/h never, Våt required;
+//        S6 at 10 and 16 km; R0 gives every variant; the old columns are counted as before
+//   FV3  counter-tests: each mutation of the new lines is caught by at least one site
+test("#1011 V8 in the moisture shadow: K2a-V8 and S6 per site, no rule function changes, and the counter-tests", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const q = (s: string, p: unknown[] = []) => pool.query(s, p);
+  const las = (f: string) => q(readFileSync(new URL(`../sql/${f}`, import.meta.url), "utf8"));
+  const RIKTIG = readFileSync(new URL("../sql/152_fuktskuggan_v8.sql", import.meta.url), "utf8");
+  const REGLER = ["kandidat_regel()", "ny_kandidat_regel()", "talande_regel()", "ny_kandidat_regel_snabb()", "ny_kandidat_timme()"];
+  const md5 = async () => Object.fromEntries((await q(`SELECT f, md5(pg_get_functiondef(to_regprocedure(f))) AS m
+    FROM unnest($1::text[]) f WHERE to_regprocedure(f) IS NOT NULL`, [REGLER])).rows.map((r: any) => [r.f, r.m]));
+  const stad = async () => {
+    for (const s of ["DELETE FROM ny_kandidat_live WHERE punkt LIKE 'B911%' OR punkt LIKE 'vF911%'",
+      "DELETE FROM stadspunkt WHERE punkt LIKE 'B911%'", "DELETE FROM vagpunkt WHERE punkt LIKE 'vF911%'",
+      "DELETE FROM weather_observations WHERE station_id LIKE '9110%'", "DELETE FROM weather_latest WHERE station_id LIKE '9110%'",
+      "DELETE FROM vat_stationspar WHERE station_id LIKE '9110%' OR segment_id LIKE '9110%'",
+      "DELETE FROM road_conditions WHERE segment_id LIKE '9110%'", "DELETE FROM radar_precip WHERE segment_id LIKE '9110%'",
+      "DELETE FROM radar_stad WHERE grupp LIKE 'B-911-%'", "DELETE FROM ny_kandidat_fuktskugga_stad WHERE grupp LIKE 'B-911-%'",
+      "DELETE FROM ny_kandidat_fuktskugga_stad_korning WHERE korning > now() - interval '3 hours'", "UPDATE stadsbrytare SET pa = false"])
+      await q(s).catch(() => {});
+  };
+  // strackan: [metres north of the city point, Våt?, radar on the stretch as [minutes before T, mm/h] or null];
+  // station: [metres north (of the stretch when there is one, else of the city point), minutes before T, rain_sum_mm, snow_wateq_mm];
+  // vantat: p0, r0, k2a, k2a_v8, s6.
+  type Plats = { namn: string; strackan?: [number, boolean, [number, number] | null]; station?: [number, number, number, number];
+    radarStad?: boolean; vantat: number[] };
+  const PLATSER: Plats[] = [
+    { namn: "V1 Våt with the stretch's radar two hours ago", strackan: [1500, true, [120, 0.5]], vantat: [1, 0, 1, 1, 0] },
+    { namn: "V2 Våt with the stretch's radar seven hours ago", strackan: [1500, true, [420, 0.5]], vantat: [1, 0, 1, 0, 0] },
+    { namn: "V3 Våt with trace snow at a station 5 km from the stretch three hours ago", strackan: [1500, true, null],
+      station: [5000, 180, 0, 0.01], vantat: [1, 0, 1, 1, 1] },
+    { namn: "V4 Våt with rain at a station 5 km from the stretch eight hours ago", strackan: [1500, true, null],
+      station: [5000, 480, 0.3, 0], vantat: [1, 0, 1, 0, 0] },
+    { namn: "V5 S6: rain at a station 10 km away an hour ago, no stretch", station: [10000, 60, 0.2, 0], vantat: [1, 0, 0, 0, 1] },
+    { namn: "V6 S6: a station 16 km away does not count", station: [16000, 60, 0.2, 0], vantat: [1, 0, 0, 0, 0] },
+    { namn: "V7 R0 gives every variant", radarStad: true, vantat: [1, 1, 1, 1, 1] },
+    { namn: "V8 0.05 mm/h on the stretch is not precipitation", strackan: [1500, true, [60, 0.05]], vantat: [1, 0, 1, 0, 0] },
+    { namn: "V9 precipitation on a stretch without Våt is no K2a-V8", strackan: [1500, false, [60, 0.5]], vantat: [1, 0, 0, 0, 0] },
+  ];
+  const KOL = ["p0_punkter", "r0_punkter", "k2a_punkter", "k2a_v8_punkter", "s6_punkter"];
+  const flytta = async (lon: number, lat: number, m: number) => (await q(`SELECT ST_X(g::geometry) AS lon, ST_Y(g::geometry) AS lat
+    FROM ST_Project(ST_SetSRID(ST_MakePoint($1::float8, $2::float8), 4326)::geography, $3::float8, 0::float8) g`, [lon, lat, m])).rows[0] as { lon: number; lat: number };
+  try {
+    await q("CREATE TABLE IF NOT EXISTS shadow_log (id bigserial PRIMARY KEY, run_at timestamptz NOT NULL DEFAULT now(), alerts jsonb NOT NULL DEFAULT '[]'::jsonb)");
+    await q("DROP FUNCTION IF EXISTS kandidat_regel()");
+    for (const f of ["001_init.sql", "008_rain_sum.sql", "009_radar_precip.sql", "017_trend_kandidater.sql", "018_trend_berakna.sql",
+                     "029_brott_index.sql", "030_langsam_vakt.sql", "050_kandidat_live.sql", "053_arkiv_tabeller.sql", "055_vagpunkter.sql",
+                     "056_kandidat_regel.sql", "057_kandidat_skugga.sql", "058_kandidat_spridning.sql", "059_kandidat_brytare.sql",
+                     "065_kandidat_domlogg_punkter.sql", "068_ny_kandidat_skugga.sql", "069_radarns_tal.sql",
+                     "086_spridningsparren_frys_min.sql", "087_spridningsparren_f1.sql", "089_stadspunkter.sql", "090_radar_stad.sql",
+                     "091_stadsregeln.sql", "094_stadsgrenens_timme.sql", "096_olycksfacit_stad.sql", "070_bytet.sql",
+                     "078_kandidat_snabb.sql", "080_kandidat_snabb_skugga.sql", "146_vat_med_regn.sql", "151_vat_med_stationer.sql"]) await las(f);
+    await q("DELETE FROM arkiv_export_tabell WHERE tabell LIKE 'ny_kandidat%'");
+    for (const f of ["062_kortare_forvaring.sql", "063_arkiv_fyra_tabeller.sql", "072_gallringen_tillbaka.sql", "114_stadsloggen_arkiv.sql",
+                     "126_stadens_met_fukt.sql", "127_fuktskuggan_stad.sql"]) await las(f);
+    await stad();
+    await q("DELETE FROM ny_kandidat_live WHERE tid > date_trunc('hour', now())");
+
+    // FV1: the file twice, and no rule function changes.
+    const fore = await md5();
+    await q(RIKTIG);
+    await q(RIKTIG);
+    assert.deepEqual(await md5(), fore, "FV1: no rule function changes with sql/152");
+    const conf = (await q("SELECT proconfig FROM pg_proc WHERE proname = 'ny_kandidat_logga_fuktskugga'")).rows[0].proconfig as string[];
+    assert.ok(conf.includes("search_path=public, extensions") && conf.some((c) => /^timezone=UTC$/i.test(c)), `FV1: fixed search path and UTC: ${conf}`);
+
+    // The fixtures. T is the clock the rows hang on.
+    const T: Date = (await q("SELECT now() AS t")).rows[0].t;
+    const fore_T = (min: number) => new Date(T.getTime() - min * 60_000);
+    const tid: Date = (await q("SELECT date_trunc('hour', now()) AS t")).rows[0].t;
+    for (const [i, p] of PLATSER.entries()) {
+      const lon = 46, lat = 64.5 + 0.5 * i, nr = String(i + 1).padStart(2, "0"), grupp = `B-911-0${nr}`, punkt = `B911${nr}`;
+      await q("INSERT INTO stadspunkt (punkt, grupp, lager, omrade, lon, lat) VALUES ($1, $2, 'B', 'Stor-Stockholm', $3, $4)", [punkt, grupp, lon, lat]);
+      await q("INSERT INTO ny_kandidat_live (tid, punkt, pb, n_ank, spr, frys_min, ank_km) VALUES ($1, $2, -1, 1, 1, 0, 4)", [tid, punkt]);
+      if (p.radarStad) await q("INSERT INTO radar_stad (grupp, observed_at, rate_max_mmh, rate_mean_mmh) VALUES ($1, $2, 0.8, 0.5)", [grupp, fore_T(10)]);
+      let bas = { lon, lat };
+      if (p.strackan) {
+        const [m, vat, radar] = p.strackan, seg = `91100${nr}`;
+        bas = await flytta(lon, lat, m);
+        await q(`INSERT INTO road_conditions (segment_id, condition_code, condition_text, condition_info, geom)
+          SELECT $1, 1, 'Normalt', $2::text[], ST_MakeLine(ST_Project(n, 100::float8, radians(270))::geometry, ST_Project(n, 100::float8, radians(90))::geometry)
+          FROM (SELECT ST_SetSRID(ST_MakePoint($3::float8, $4::float8), 4326)::geography AS n) x`, [seg, vat ? ["Våt"] : [], bas.lon, bas.lat]);
+        await q("INSERT INTO vagpunkt (punkt, segment_id, lon, lat) VALUES ($1, $2, $3, $4)", [`vF911${nr}`, seg, bas.lon, bas.lat]);
+        if (radar) await q("INSERT INTO radar_precip (segment_id, observed_at, rate_max_mmh, rate_mean_mmh) VALUES ($1, $2, $3, $3)", [seg, fore_T(radar[0]), radar[1]]);
+      }
+      if (p.station) {
+        const [m, min, regn, sno] = p.station, id = `9110${nr}1`, x = await flytta(bas.lon, bas.lat, m);
+        await q(`INSERT INTO weather_latest (station_id, name, geom, sample_time, surface_temp_c, air_temp_c)
+          VALUES ($1, 'prov', ST_SetSRID(ST_MakePoint($2, $3), 4326), $4, -3, -2)`, [id, x.lon, x.lat, fore_T(min)]);
+        await q(`INSERT INTO weather_observations (station_id, name, geom, sample_time, surface_temp_c, air_temp_c, rain_sum_mm, snow_wateq_mm)
+          VALUES ($1, 'prov', ST_SetSRID(ST_MakePoint($2, $3), 4326), $4, -3, -2, $5, $6)`, [id, x.lon, x.lat, fore_T(min), regn, sno]);
+      }
+    }
+    await q("INSERT INTO ny_kandidat_live (tid, punkt, pb) SELECT $1, v.punkt, 5 FROM vagpunkt v ON CONFLICT DO NOTHING", [tid]);
+    await q("SELECT vat_stationspar_bygg()");
+    await q("UPDATE stadsbrytare SET pa = (omrade = 'Stor-Stockholm' AND lager = 'B')");
+
+    // FV2: the rows, site by site.
+    const kor = async () => {
+      await q("DELETE FROM ny_kandidat_fuktskugga_stad WHERE observed_at = $1 AND grupp LIKE 'B-911-%'", [tid]);
+      assert.equal((await q("SELECT ny_kandidat_logga_fuktskugga() AS m")).rows[0].m, "klart");
+      return Object.fromEntries((await q(`SELECT grupp, ${KOL.join(", ")} FROM ny_kandidat_fuktskugga_stad WHERE observed_at = $1 AND grupp LIKE 'B-911-%'`,
+        [tid])).rows.map((r: any) => [r.grupp, KOL.map((k) => r[k])]));
+    };
+    const fel = (r: Record<string, number[]>) => PLATSER.filter((p, i) => JSON.stringify(r[`B-911-0${String(i + 1).padStart(2, "0")}`] ?? null)
+      !== JSON.stringify(p.vantat)).map((p) => p.namn.split(" ")[0]);
+    const forsta = await kor();
+    for (const [i, p] of PLATSER.entries()) assert.deepEqual(forsta[`B-911-0${String(i + 1).padStart(2, "0")}`] ?? null, p.vantat, `FV2 ${p.namn}`);
+
+    // FV3: counter-tests on the new lines.
+    const MUTANTER: [string, string, string][] = [
+      ["V8's radar for eight hours", "WHERE r.observed_at > now() - interval '6 hours' AND r.rate_mean_mmh >= 0.1",
+        "WHERE r.observed_at > now() - interval '8 hours' AND r.rate_mean_mmh >= 0.1"],
+      ["V8's stations for nine hours", "WHERE w.sample_time > now() - interval '6 hours' AND (w.rain_sum_mm > 0 OR w.snow_wateq_mm > 0))",
+        "WHERE w.sample_time > now() - interval '9 hours' AND (w.rain_sum_mm > 0 OR w.snow_wateq_mm > 0))"],
+      ["V8's radar at 0.05 mm/h", "interval '6 hours' AND r.rate_mean_mmh >= 0.1", "interval '6 hours' AND r.rate_mean_mmh >= 0.05"],
+      ["K2a-V8 without Våt", "JOIN v8 ON v8.segment_id = rc.segment_id\n                     WHERE NOT rc.deleted AND 'Våt' = ANY (rc.condition_info)",
+        "JOIN v8 ON v8.segment_id = rc.segment_id\n                     WHERE NOT rc.deleted"],
+      ["S6 at 16.5 km", "p.geom::geography, 15000)) AS s6", "p.geom::geography, 16500)) AS s6"],
+      ["S6 for nine hours", "now() - interval '6 hours' AND w.sample_time <= now()", "now() - interval '9 hours' AND w.sample_time <= now()"],
+      ["K2a-V8 without R0", "count(*) FILTER (WHERE k.r0 OR k.k2a_v8)", "count(*) FILTER (WHERE k.k2a_v8)"],
+    ];
+    for (const [namn, fran, till] of MUTANTER) {
+      assert.ok(RIKTIG.includes(fran), `FV3 ${namn}: the text is in the file`);
+      await q(RIKTIG.split(fran).join(till));
+      const fallde = fel(await kor());
+      console.log(`counter-test V8 in the moisture shadow, ${namn}: caught by ${fallde.join(", ") || "NONE"}`);
+      assert.ok(fallde.length > 0, `FV3 ${namn}: no site catches the mutation`);
+    }
+    await q(RIKTIG);
+    assert.deepEqual(fel(await kor()), [], "FV3: the real file back, every site as expected");
+  } finally {
+    await stad();
+    await pool.end();
+  }
+});
+
 // SÄSONGSFACIT FOR THE CITIES (sql/128, docs/TROSKLAR-SASONGSFACIT.md §11, DECISIONS #913; körlistan C3): the daily aggregate against
 // PostGIS on invented days in March 2026 (Swedish time = UTC+1), in a transaction that is rolled back (kandidat_talar is the decision
 // log and must not be changed by the test). Two test cells of their own: Prov-913 B, three points in two groups south of 62° N, and
