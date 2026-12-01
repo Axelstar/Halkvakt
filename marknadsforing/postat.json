@@ -1900,6 +1900,17 @@
       "facebook": "1312515671952967_122117006037516187",
       "instagram": "18121422587080180",
       "x": "2127626639072976987"
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-12-01-lunch",
+      "typ": "svep",
+      "nyckel": "svep:lunch",
+      "tid": "2026-12-01T10:50:22.075Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-01-lunch-01.jpg",
+      "facebook": "1312515671952967_122117070201516187",
+      "instagram": "17902107315613604",
+      "x": "2127717190543519884"
     }
   ]
 }
