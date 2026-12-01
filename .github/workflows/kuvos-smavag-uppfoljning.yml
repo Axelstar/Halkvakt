@@ -18,14 +18,17 @@ name: kuvos-smavag-uppfoljning
 # Samma dygn skrivs aldrig två gånger.
 # Pulsklockan startar flödet 13.36 UTC (scripts/pulsklocka.ts). P-II:s dygnsfil skrivs av kuvos-stad i körningen för MET:s analys 06Z,
 # som startar omkring 12.40 UTC och är klar omkring 13.00 (mätt 17–30/11); före 2/12 gick flödet 08.36, före filen (kort #685).
-# GitHub-cronen är reserven och ligger efter pulsklockan, så att den aldrig skriver dygnet innan filen finns.
+# GitHub-cronen är reserven, och den startar ofta 8–13 timmar sent, gärna efter midnatt. Därför räknar flödet inte "i går" utan det
+# senaste dygnet vars P-II-fil har hunnit komma: dygnet som slutade minst 13,5 timmar före körningen (13.30 UTC dygnet efter). Pulsen
+# 13.36 räknar då i går, en reserv efter midnatt räknar dygnet som redan är skrivet och hoppar över, och en reserv på kvällen tar
+# dygnet om pulsen föll (kort #685, fynd 2/12 vid genomgången av väntelägena).
 on:
   schedule:
     - cron: "41 14 * * *"
   workflow_dispatch:
     inputs:
       dygn:
-        description: "UTC-dygnet att rapportera, ÅÅÅÅ-MM-DD (tomt = i går)"
+        description: "UTC-dygnet att rapportera, ÅÅÅÅ-MM-DD (tomt = i går efter 13.30 UTC, annars i förrgår)"
         required: false
         default: ""
 concurrency: { group: kuvos-smavag-uppfoljning, cancel-in-progress: false }
@@ -65,7 +68,8 @@ jobs:
         env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}", INDYGN: "${{ inputs.dygn }}" }
         run: |
           set -euo pipefail
-          D="${INDYGN:-$(date -u -d yesterday +%Y-%m-%d)}"
+          # Dygnet som slutade minst 13,5 timmar före körningen: 24 + 13,5 = 37,5 timmar bakåt (se rubriken).
+          D="${INDYGN:-$(date -u -d "-37 hours -30 minutes" +%Y-%m-%d)}"
           [[ "$D" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "::error::dygnet ska skrivas ÅÅÅÅ-MM-DD"; exit 1; }
           echo "DYGN=$D" >> "$GITHUB_ENV"
           command -v psql >/dev/null || sudo apt-get -qq install -y postgresql-client
