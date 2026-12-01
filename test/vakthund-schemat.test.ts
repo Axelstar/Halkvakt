@@ -59,7 +59,7 @@ test("every workflow_run flow in the repo is read, and follows flows that exist"
 test("vakthund 6a takes its watch list from scheman()", () => {
   const k = las("supabase/functions/vakthund/index.ts");
   const matvakt = k.slice(k.indexOf("// 6a. GÅR MÄTNINGSKÖRNINGARNA?"), k.indexOf("// 6b. VÄXER KÄLLORNA?"));
-  assert.match(k, /^import \{ scheman \} from "\.\/schemat\.ts";$/m);
+  assert.match(k, /^import \{[^}]*\bscheman\b[^}]*\} from "\.\/schemat\.ts";$/m);
   assert.match(matvakt, /const schemalagda = scheman\(filer, puls\);/, "mätvakten's list comes from scheman()");
   assert.doesNotMatch(matvakt, /yaml\.matchAll\(/, "the old inline reading saw only cron lines and pulse jobs");
 });

@@ -53,7 +53,7 @@ import { I_RAD, INGEST_I_RAD, datavakter, ingestLarm, ingestRad, ingestSvar, not
 import { medOmprov, shaOrd, OMPROV_S } from "./omprov.ts";
 import { byggeLarm, byggeRad, type ByggeLage } from "./bygge.ts";
 import { cronLage, kadensTimmar, type CronJobb } from "./cronjobb.ts";
-import { scheman } from "./schemat.ts";
+import { fallnaSteg, harFortsattVidFel, scheman } from "./schemat.ts";
 import { nyckelGiltig } from "../_shared/nyckel.ts";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 1, prepare: false });
@@ -454,13 +454,31 @@ Deno.serve(async (req) => {
     rad.push(`pulsjobb: ${puls.length} aktiva (golv ${PULS_GOLV})`);
     if (puls.length < PULS_GOLV) problem.push(
       `**Pulsklockan har tappat jobb**: ${puls.length} aktiva av ${PULS_GOLV} — ett schema har avaktiverats eller raderats och faller tyst ur bevakningslistan (kort #222)`);
+    const yamlAv = new Map(filer.map(({ w, yaml }) => [w.id, yaml]));
     const lagen = await Promise.all(schemalagda.map(async ({ w, crons }) => {
       const timmar = Math.min(...crons.map(kadensTimmar).filter((t): t is number => t !== null));
       const r = ((await gh(`/actions/workflows/${w.id}/runs?per_page=1`)).workflow_runs ?? [])[0];
-      return { namn: String(w.name), timmar, r };
+      // STEG SOM FÖLL I EN GRÖN KÖRNING (Bengt 1/12, DECISIONS #1015 d; ./schemat.ts): bara felnivåns annoteringar bär dem.
+      // -1 = gick inte att läsa, och det syns också.
+      let fallna = 0;
+      if (r?.conclusion === "success" && harFortsattVidFel(yamlAv.get(w.id) ?? "")) {
+        try {
+          const jobb = (await gh(`/actions/runs/${r.id}/jobs?per_page=100`)).jobs;
+          if (!Array.isArray(jobb)) throw new Error("jobben saknas i svaret");
+          for (const j of jobb) {
+            const a = await gh(`/check-runs/${j.id}/annotations?per_page=100`);
+            if (!Array.isArray(a)) throw new Error("annoteringarna saknas i svaret");
+            fallna += fallnaSteg(a);
+          }
+        } catch { fallna = -1; }
+      }
+      return { namn: String(w.name), timmar, r, fallna };
     }));
     const sena: string[] = [];
-    for (const { namn, timmar, r } of lagen) {
+    for (const { namn, timmar, r, fallna } of lagen) {
+      // Fyndraden bär inga tal och ingen tid: mätvakten kommenterar bara när raderna ändras (#384).
+      if (fallna > 0) sena.push(`**${namn}**: senaste körningen är grön, men ett steg med continue-on-error föll — läs körningens varningar`);
+      else if (fallna < 0) sena.push(`**${namn}**: stegen i den senaste gröna körningen gick inte att läsa — ett steg som föll syns inte`);
       if (!Number.isFinite(timmar)) { sena.push(`**${namn}**: cron-uttrycket går inte att tolka — kadensen okänd, vakten blind`); continue; }
       if (!r) { sena.push(`**${namn}**: schemalagd men har ALDRIG kört`); continue; }
       const alderH = (Date.now() - new Date(r.created_at).getTime()) / 3600000;
