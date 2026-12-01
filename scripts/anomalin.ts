@@ -37,6 +37,7 @@
 
 import { readFileSync } from "node:fs";
 import { RADVAKT_SQL, karantanSql } from "../publish/snapshot-core.ts";
+import { saknadeDygn, skrivSaknade } from "../publish/vaktdiagnos.ts";
 
 // ── Speglar publish/grind-a.ts. ÄNDRA DÄR FÖRST — driftvakten i självtestet fäller annars.
 const K_NEIGHBOURS = 5;
@@ -230,6 +231,9 @@ async function hamta(medGivarvakt: boolean): Promise<Map<string, Station>> {
 }
 
 console.log(`Anomalin i grind A — varför är 7–15 km sämst? (${DAGAR} dygn)\n`);
+// Saknade dygn (kort #252, DECISIONS #352): driften raderar exporterade väderdygn efter 14 dygn (sql/044), och fönstret får aldrig
+// krympa tyst. Flödet läser fönstret ur den tillfälliga databasen (DECISIONS #513); det som ändå saknas skrivs ut.
+skrivSaknade(await saknadeDygn((s, p) => pool.query(s, p as any[]).then((r) => r.rows), "weather_observations", DAGAR));
 const stationer = await hamta(false);   // exakt grind A:s urval
 console.log(`Underlag: ${stationer.size} stationer, ${[...stationer.values()].reduce((a, s) => a + s.series.size, 0)} bucketade avläsningar.`);
 if (stationer.size < 100) { console.error(`UNDERLAGSVAKT: för få stationer. Avbryter.`); await pool.end(); process.exit(1); }

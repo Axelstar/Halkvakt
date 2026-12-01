@@ -20,18 +20,26 @@ on:
 jobs:
   tystnadsfelet:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: node --experimental-strip-types scripts/tystnadsfelet.ts --sjalvtest
+      # Driften raderar exporterade väderdygn efter 14 dygn (sql/044): fönstret ur hinken och driften till en tillfällig PostGIS,
+      # som grindarna (kort #323, DECISIONS #513), med varje tabell måttet läser vid sidan av. Radarn och trenden följer bara med så
+      # långt driften har dem (sql/072); skriptet skriver ut radarns spann och räknar en miss där den inte räcker som otäckt.
+      - uses: ./.github/actions/tillfalliga-arkivet
+        with:
+          dagar: "${{ inputs.dagar || '30' }}"
+          drift-url: "${{ secrets.DATABASE_URL }}"
+          tabeller: "shadow_log,road_conditions,weather_latest,trend_kandidater,radar_precip,smhi_warnings_history,situation_archive,road_condition_history,driver_facit,kamerafacit"
       # shell: bash ger pipefail — annars äter tee exit-koden (läxan i DECISIONS #26).
       - name: Mät
         shell: bash
         env:
-          DATABASE_URL: "${{ secrets.DATABASE_URL }}"
+          DATABASE_URL: "${{ env.TILLFALLIG_URL }}"
           DAGAR: "${{ inputs.dagar || '30' }}"
           LAGE: "${{ inputs.lage || 'underlag' }}"
         run: |

@@ -40,6 +40,7 @@ import { N_SVEP } from "../publish/tillstand.ts";
 import { REGN_UTLOSARE_MMH } from "../publish/snapshot-core.ts";
 import { narmastLangs, FRYS_C } from "../engine/src/segment.ts";
 import { skuggmotornsRutter, hamtaHandelser, FACIT_KM, type Rutter, type Handelse } from "../publish/skuggfacit.ts";
+import { saknadeDygn, skrivSaknade } from "../publish/vaktdiagnos.ts";
 
 const RACKVIDD_KM = 7;       // §6: nära en VViS-station — grind A:s skarpaste band. INTE ankarradien (MAX_KM 50).
 const FLOTTA_H = 4;          // skuggflottan besöker varje rutt var 3,5:e h — inom den tiden finns ett varv att fråga
@@ -88,6 +89,16 @@ export function klassa(s: Signaler | null, radar: boolean): Klass {
   if (oursaktlig(s)) return "oursäktlig";
   return radar ? "ursäktlig" : "okänd";
 }
+/** OTÄCKT: driften håller väderdygnen och radarn i 14 dygn (sql/044, sql/072). Flödet läser vädret ur den tillfälliga databasen
+ *  (DECISIONS #513), men radarn bara så långt driften har den. En tyst miss vars klass vilar på något arkivet saknar är otäckt, inte
+ *  okänd — okänd betyder att ingen källa såg något (§3). Väderfönstret går max(N_SVEP) timmar bakåt, radarns ±1 h. `sig` null =
+ *  stationen saknade rader; då är klassen okänd vad radarn än såg, och bara ett saknat väderdygn gör missen otäckt. */
+export function otackt(sig: Signaler | null, t: Date, saknadeVaderdygn: Set<string>, radarFran: Date | null): boolean {
+  if (sig !== null && oursaktlig(sig)) return false;   // signalen fanns i det som täcks, och den slår radarn
+  const dag = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  if (saknadeVaderdygn.has(dag(+t)) || saknadeVaderdygn.has(dag(+t - Math.max(...N_SVEP) * 3600_000))) return true;
+  return sig !== null && (radarFran === null || +radarFran > +t - 3600_000);
+}
 /** Halkperioder: händelser mer än PERIOD_GAP_D dygn isär är olika perioder (samma regel som grind S-C). */
 export function halkperioder(tider: Date[]): number {
   const ts = [...tider].sort((a, b) => +a - +b);
@@ -113,7 +124,8 @@ export function episoderPerTroskel(rader: { st: string; t: Date; yta: number; fu
 }
 const pct = (a: number, b: number) => (b ? `${((100 * a) / b).toFixed(1)} %` : "–");
 
-if (process.argv.includes("--sjalvtest")) {
+const korsSjalv = !!process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/").split("/").pop()!);
+if (korsSjalv && process.argv.includes("--sjalvtest")) {
   console.log("SJÄLVTEST — klassningen mot känd sanning\n");
   let ok = true;
   const k = (namn: string, fick: unknown, vantat: unknown) => {
@@ -149,11 +161,20 @@ if (process.argv.includes("--sjalvtest")) {
   k("pris: episoder vid 2,0 °C", ep.get(2.0), 2);
   k("pris: episoder vid 2,5 °C", ep.get(2.5), 3);
   k("skuggmotorns rutter lästa (20)", Object.keys(skuggmotornsRutter()).length, 20);
+  const t = new Date(Date.UTC(2026, 10, 20, 12)), natt = new Date(Date.UTC(2026, 10, 20, 2));
+  const nov1 = new Date(Date.UTC(2026, 10, 1)), nov21 = new Date(Date.UTC(2026, 10, 21));
+  k("otäckt: väderdygnet saknas, stationen utan rader", otackt(null, t, new Set(["2026-11-20"]), nov1), true);
+  k("otäckt: stationen utan rader ett dygn arkivet har är okänd på riktigt", otackt(null, t, new Set(), null), false);
+  k("otäckt: utan signal före radarns första rad", otackt(ingen, t, new Set(), nov21), true);
+  k("otäckt: utan signal inom radarns fönster är prövad", otackt(ingen, t, new Set(), nov1), false);
+  k("otäckt: en signal slår radarns lucka", otackt({ ...ingen, regnInomN: true }, t, new Set(), null), false);
+  k("otäckt: regnfönstret når dygnet före", otackt(ingen, natt, new Set(["2026-11-19"]), nov1), true);
   if (!ok) { console.error("\nSJÄLVTEST FÄLLDE."); process.exit(1); }
-  console.log("\nSJÄLVTEST OK: tre klasser, orsakskolumnen, svepen är andras, halkperioder, prisets episoder, rutterna.");
+  console.log("\nSJÄLVTEST OK: tre klasser, orsakskolumnen, svepen är andras, halkperioder, prisets episoder, rutterna, det otäckta.");
   process.exit(0);
 }
 
+if (korsSjalv) {
 const url = process.env.DATABASE_URL;
 if (!url) { console.error("DATABASE_URL not set"); process.exit(1); }
 const DAGAR = Number(process.argv.slice(2).find((a) => /^\d+$/.test(a)) ?? 30);
@@ -171,6 +192,19 @@ async function avsnitt(namn: string, fn: () => Promise<void>) {
 }
 
 console.log(`TYSTNADSFELET — kort #98 mot facitstacken (${DAGAR} dygns fönster) · läge: ${LAGE.toUpperCase()}\n`);
+
+// Driften håller väderdygnen och radarn i 14 dygn (sql/044, sql/072). Flödet läser vädret ur den tillfälliga databasen (DECISIONS
+// #513); ett väderdygn som ändå saknas skrivs ut (kort #252), och radarns spann står här. Där arkivet inte räcker är missen otäckt.
+const saknade = await saknadeDygn(q, "weather_observations", DAGAR);
+skrivSaknade(saknade);
+const saknadeSet = new Set(saknade);
+const [rp] = await q(`SELECT min(observed_at) AS fran, max(observed_at) AS till FROM radar_precip`);
+const radarFran: Date | null = rp?.fran ? new Date(rp.fran) : null;
+const dag = (t: unknown) => new Date(t as string).toISOString().slice(0, 10);
+console.log(radarFran
+  ? `Radarn (radar_precip) bär ${dag(rp.fran)}–${dag(rp.till)}, ${(Date.parse(dag(rp.till)) - Date.parse(dag(rp.fran))) / 86_400_000 + 1} dygn:`
+    + ` en tyst miss utan signal före det är otäckt.\n`
+  : `Radarn (radar_precip) är tom: varje tyst miss utan signal är otäckt.\n`);
 
 // ── T1 FACIT: den delade händelselistan (publish/skuggfacit.ts), per källa.
 let facit: Handelse[] = [];
@@ -236,8 +270,9 @@ await avsnitt("T3 VAD SYSTEMET SA", async () => {
 });
 
 // ── T4 SIGNALERNA (§3): tre klasser och orsakskolumnen, över svepen.
-type Rad = { f: Inom; klass: Klass; orsak: Orsak[]; trendOkand: boolean };
+type Rad = { f: Inom; klass: Klass; orsak: Orsak[]; trendOkand: boolean; otackt: boolean };
 const perCell = new Map<string, Rad[]>();
+let otackta = 0;
 await avsnitt("T4 SIGNALERNA", async () => {
   console.log(`\nT4 SIGNALERNA — teg systemet TROTS signal? (§3, fyra signaler med tal, tre klasser, orsak per tröskel)`);
   if (!tysta.length) {
@@ -268,10 +303,14 @@ await avsnitt("T4 SIGNALERNA", async () => {
              WHERE rp.observed_at BETWEEN $3::timestamptz - interval '1 hour' AND $3::timestamptz + interval '1 hour'
                AND c.geom IS NOT NULL AND ST_DWithin(c.geom::geography, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, $12)) AS radar
         `, [f.lon, f.lat, f.t, gap, N, FRYS_C, f.stationId, YTA_NARA_MAX, TREND_FALL, TREND_YTA_MAX, REGN_UTLOSARE_MMH, RADAR_KM * 1000]);
-      if (!s.underlag) { rader.push({ f, klass: "okänd", orsak: [], trendOkand: !s.trend_underlag }); continue; }
+      if (!s.underlag) {
+        rader.push({ f, klass: "okänd", orsak: [], trendOkand: !s.trend_underlag, otackt: otackt(null, f.t, saknadeSet, radarFran) });
+        continue;
+      }
       const sig: Signaler = { daggpunktsgapSlots: !!s.gap, trendenPekade: !!s.trend, stationenVisadeRisk: !!s.risk,
         regnInomN: !!s.regn, stationNaraKm: f.stationKm, ytaNara: !!s.nara };
-      rader.push({ f, klass: klassa(sig, !!s.radar && !s.regn), orsak: orsaker(sig), trendOkand: !s.trend_underlag });
+      rader.push({ f, klass: klassa(sig, !!s.radar && !s.regn), orsak: orsaker(sig), trendOkand: !s.trend_underlag,
+        otackt: otackt(sig, f.t, saknadeSet, radarFran) });
     }
     perCell.set(`${gap}|${N}`, rader);
   }
@@ -291,6 +330,9 @@ await avsnitt("T4 SIGNALERNA", async () => {
   console.log(`  Orsak (gap ${DAGGGAP[0]}, N ${N_SVEP[0]} h; flera kan gälla): ${[...orsakN].map(([o, n]) => `${o} ${n}`).join(" · ") || "inga"}`);
   const trendOkand = bas.filter((r) => r.trendOkand).length;
   if (trendOkand) console.log(`  ⚠️ trendsignalen okänd för ${trendOkand} — trend_kandidater bär sju dygn; äldre händelser kan inte prövas på tid.`);
+  otackta = bas.filter((r) => r.otackt).length;
+  if (otackta) console.log(`  ⚠️ OTÄCKTA: ${otackta} av de tysta missarna (gap ${DAGGGAP[0]}, N ${N_SVEP[0]} h) ligger där arkivet inte räcker —`
+    + ` väderdygnet saknas eller radarn börjar efter dem. De står bland de okända men är inte prövade.`);
 });
 
 // ── T5 UNDERLAG, PARET (§4) OCH PRISET (§5).
@@ -303,6 +345,10 @@ if (LAGE === "underlag") {
   // T5-spärren stoppar också dom-läget (§6b, kort #252, DECISIONS #352): inga tal på tunt underlag.
   console.log(`\n⊘ INGEN DOM — T5-underlaget är inte uppfyllt. Paret och priset skrivs först när ${MIN_FACIT} tillfällen i`
     + ` ${MIN_PERIODER} halkperioder finns (§6b).`);
+} else if (saknade.length || otackta) {
+  // Andelar ur ett fönster som arkivet inte täcker vore räknade på en del av det: underlaget räcker inte, alltså OAVGJORT.
+  console.log(`\n⊘ OAVGJORT — arkivet täcker inte fönstret: ${saknade.length} väderdygn saknas och ${otackta} tysta missar är otäckta.`
+    + ` Paret och priset skrivs först när väderarkivet och radarn bär varje miss — ett kortare fönster, eller radarn ur hinken.`);
 } else {
   const bas = perCell.get(`${DAGGGAP[0]}|${N_SVEP[0]}`) ?? [];
   const o = bas.filter((x) => x.klass === "oursäktlig").length, u = bas.filter((x) => x.klass === "ursäktlig").length, k = bas.length - o - u;
@@ -328,3 +374,4 @@ function ruttWktLokal(r: Rutter): string {
   return "MULTILINESTRING(" + Object.values(r).map((l) => "(" + l.map(([x, y]) => `${x} ${y}`).join(",") + ")").join(",") + ")";
 }
 await pool.end();
+}

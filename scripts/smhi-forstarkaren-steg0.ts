@@ -24,7 +24,7 @@
 // Självtest utan DB: scripts/smhi-forstarkaren-steg0.ts --sjalvtest
 
 import { andelSe, utfallGolv, utfallTak, grindutfall, marginalPe } from "../publish/marginal.ts";
-import { vaktdiagnos, led234 } from "../publish/vaktdiagnos.ts";
+import { vaktdiagnos, led234, saknadeDygn, skrivSaknade } from "../publish/vaktdiagnos.ts";
 import { RADVAKT_SQL, karantanSql } from "../publish/snapshot-core.ts";
 
 const MIN_TIMMAR = 200;          // F-A1
@@ -147,6 +147,9 @@ await pool.query("SET statement_timeout = '300s'");
 const q = async (sql: string, p: unknown[] = []) => (await pool.query(sql, p)).rows as any[];
 
 console.log(`Steg 0 för kort #95 (d) — SMHI-förstärkaren, grind F-A (${DAGAR} dygns fönster)\n`);
+// Saknade dygn (kort #252, DECISIONS #352): driften raderar exporterade väderdygn efter 14 dygn (sql/044), och fönstret får aldrig
+// krympa tyst. Flödet läser fönstret ur den tillfälliga databasen (DECISIONS #513); det som ändå saknas skrivs ut.
+skrivSaknade(await saknadeDygn(q, "weather_observations", DAGAR));
 
 // VAKTDIAGNOSEN FÖRST (DECISIONS #141): bär stationssidan det den ska?
 await vaktdiagnos(q, "weather_observations",
