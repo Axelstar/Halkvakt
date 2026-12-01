@@ -33,7 +33,7 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
         env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
       # Domlarmet (DECISIONS #649): domraderna i utskriften (scripts/domrad.ts) blir ärenden med etiketten dom,
-      # en gång per grind och utfall. Körs även när grinden fällt jobbet — en FALLER ska också larma.
+      # när grindens utfall ändras. Körs även när grinden fällt jobbet — en FALLER ska också larma.
       - name: Domlarmet (#649)
         if: ${{ !cancelled() }}
         run: node --experimental-strip-types scripts/domlarm.ts "$RUNNER_TEMP/utskrift.txt"
