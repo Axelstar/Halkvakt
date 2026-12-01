@@ -20988,3 +20988,25 @@ ett datum som ingen flyttar, syns inte). Ett larm för varje flöde som faller (
 samtidigt).
 
 **Stomdokument:** SYS (nyckelvakten bredvid nyckelkalendern)
+
+## #1011 (1/12 2026) V8 i fuktskuggan i storstäderna: K2a-V8 och S6 räknas i skugga (sql/152; halkvakt-kuvos F95, körlistan C4)
+
+**Beslut** (Bengt 1/12, för sig och Axel: *"ok bygg småvägarna först och sen storstäderna och jag och axel godkänner pr och att du trycker på db knappen"*; tillägget signerat samma dag, *"jag och axel signerar pr 126"*). Storstädernas punkter
+har bara radarn som fukt (sql/091). Läsningen av varianterna (#1008) visade att radarn missar lätt snö, och kandidaten fick V8 (#1009).
+Kuvösens förregistrering av fuktskuggan (F74, §15 punkt 3 genom F95) prövar nu samma sak vid stadspunkterna, i skugga.
+
+**Bygget** (`sql/152`). Två kolumner till i `ny_kandidat_fuktskugga_stad`, och `ny_kandidat_logga_fuktskugga()` skapas om ur sql/127 ord
+för ord med två varianter till. Båda har fukt där R0 har det, som de andra:
+- **K2a-V8** (huvudjämförelse): *Våt* på en väglagssträcka inom 2 km, men bara när den sträckan har haft nederbörd enligt V8: radarn på
+  sträckan, eller en station inom 15 km från sträckan (`vat_stationspar`) med regn eller snö, de senaste sex timmarna. Raderna är sql/151:s.
+- **S6** (bredvid): en station inom 15 km från stadspunkten med `rain_sum_mm` eller `snow_wateq_mm` över 0 de senaste sex timmarna.
+
+Kolumnerna är tomma på raderna före filen: loggen bär antal per grupp och timme och kan inte räknas bakåt, så varianternas fönster
+börjar med den första räknade raden. Ingen regelfunktion ändras. Integrationsprovet #1011 (nio platser och sju motprov), värdevakten
+känner fälten, och kontraktsgrinden bär sql/152 i varje kontrakt som bär sql/127, med V8:s fönster och ett nytt kontrakt för V8:s 15 km.
+Läsfrågans skript i kuvösen får varianterna före läsningen, tidigast 1/4 2027.
+
+**Alternativ.** Att byta storstädernas regel direkt (förkastat: V8:s underlag är de stora vägarna, och fuktskuggan prövar redan
+fukten i storstäderna mot friktionen). Att räkna varianterna bakåt (går inte: loggen bär bara antal).
+
+**Stomdokument:** MAT (fuktskuggan i storstäderna: K2a-V8 och S6)

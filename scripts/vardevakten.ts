@@ -185,6 +185,9 @@ export const SPANN: Record<string, [number, number, string]> = {
   s3h_punkter: [0, 100000, "stadspunkter i P0 med R0 eller radarn i gruppen inom 3 timmar (S-3h, den som avgör)"],
   s4h_punkter: [0, 100000, "stadspunkter i P0 med R0 eller radarn i gruppen inom 4 timmar (S-4h)"],
   c7_alla_punkter: [0, 100000, "stadspunkter i P0 med R0, G-rim, M-dagg eller S-3h"],
+  // V8 in the same shadow (sql/152, DECISIONS #1011; halkvakt-kuvos F95): the same schema bounds; NULL on the rows before sql/152.
+  k2a_v8_punkter: [0, 100000, "stadspunkter i P0 med R0 eller Våt inom 2 km efter nederbörd enligt V8 (K2a-V8)"],
+  s6_punkter: [0, 100000, "stadspunkter i P0 med R0 eller en station inom 15 km med regn eller snö på sex timmar (S6)"],
   // MET Nordic's dew point per city point (sql/126, DECISIONS #908; F75 §8): F38's span, stricter than dewpoint_c, under a key of its
   // own since a key holds in every table. The humidity beside it is rh2m above, as a fraction.
   met_td_c: [-50, 30, "°C MET Nordics daggpunkt vid stadspunkten (ur kuvösens kedja) — F38:s spann, strängare än dewpoint_c"],
