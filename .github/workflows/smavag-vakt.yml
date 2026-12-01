@@ -57,12 +57,14 @@ jobs:
           [ "${#KEY}" -ge 32 ] || { echo "::error::nyckeln gick inte att läsa ur cron.job (halkvakt-arkivexport)"; exit 1; }
           echo "::add-mask::$KEY"
           hink() { FN="$FN" KEY="$KEY" node --experimental-strip-types ingest/hinken.ts "$@" 2>> hinken.log; }
+          # finns <namn>: 0 = finns, 3 = saknas; svarar hinken inte (4) stoppar vakten, i stället för att räknas som en fil som saknas.
+          finns() { local K=0; hink finns "$1" || K=$?; [ "$K" = 0 ] || [ "$K" = 3 ] || { echo "::error::hinken svarade inte"; exit 1; }; return "$K"; }
           : > hinken.txt
           for h in $(seq -w 0 23); do
-            for f in "underlag_${D//-/}T$h.csv.gz" "resor_${D//-/}T$h.csv.gz"; do if hink finns "$HINK/$f"; then echo "$f" >> hinken.txt; fi; done
+            for f in "underlag_${D//-/}T$h.csv.gz" "resor_${D//-/}T$h.csv.gz"; do if finns "$HINK/$f"; then echo "$f" >> hinken.txt; fi; done
           done
           node --experimental-strip-types scripts/smavag-vakt.ts "$D" hinken.txt "vakt_$D.json" $TORR 2>&1 | grep -v ExperimentalWarning | tee -a "$GITHUB_STEP_SUMMARY"
           if [ -z "$TORR" ]; then
-            hink finns "$HINK/vakt_$D.json" || hink ladda "vakt_$D.json" "$HINK/vakt_$D.json" || { echo "::error::timmarna gick inte till hinken"; exit 1; }
+            finns "$HINK/vakt_$D.json" || hink ladda "vakt_$D.json" "$HINK/vakt_$D.json" || { echo "::error::timmarna gick inte till hinken"; exit 1; }
           fi
           rm -f hinken.txt "vakt_$D.json"

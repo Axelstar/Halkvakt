@@ -196,13 +196,15 @@ jobs:
           [ "${#KEY}" -ge 32 ] || { echo "::error::nyckeln gick inte att läsa ur cron.job (halkvakt-arkivexport)"; exit 1; }
           echo "::add-mask::$KEY"
           set +e
-          FN="$FN" KEY="$KEY" node --experimental-strip-types ingest/hinken.ts finns "$HINK/timmar_$STAMP.csv.gz" 2>/dev/null
+          FN="$FN" KEY="$KEY" node --experimental-strip-types ingest/hinken.ts finns "$HINK/timmar_$STAMP.csv.gz" 2> hinken.log
           KOD=$?
           set -e
+          # 3 är en timfil som saknas; allt annat (4: hinken svarade inte) är rött, så att en hink som står inte ser ut som en lugn timme.
           case "$KOD" in
             0) TIMFIL=ja ;;
             3) TIMFIL=nej ;;
-            *) echo "Reserven: hinken svarade inte, ingenting startat." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0 ;;
+            *) echo "Reserven: hinken svarade inte, ingenting startat." | tee -a "$GITHUB_STEP_SUMMARY"
+               echo "::error::reserven: hinken svarade inte ($(tail -1 hinken.log | cut -c1-200)), ingenting startat"; exit 1 ;;
           esac
           upptagna() { gh run list --workflow "$1" --limit 10 --json status -q '[.[] | select(.status != "completed")] | length'; }
           set +e
