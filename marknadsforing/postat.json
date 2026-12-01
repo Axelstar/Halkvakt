@@ -1922,6 +1922,17 @@
       "facebook": "1312515671952967_122117112387516187",
       "instagram": "18122600482988103",
       "x": "2127774241370325247"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-01-live-1608",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Stora delar av Norrland:YELLOW",
+      "tid": "2026-12-01T15:08:08.218Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-01-live-1608.jpg",
+      "facebook": "1312515671952967_122117117643516187",
+      "instagram": "18122227046074414",
+      "x": "2127781884960669972"
     }
   ]
 }
