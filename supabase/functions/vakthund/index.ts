@@ -49,9 +49,10 @@
 // en rad om vilka stationer som tystas, och ett driftlarm när samma källa varit oläsbar tre publiceringar i rad. Prov: ?datavaktprov=1
 import postgres from "https://deno.land/x/postgresjs@v3.4.4/mod.js";
 import { skaTrycka, senasteTryck, FROSTTRYCK_MARK, GALLRING_DYGN, TRYCK_INTERVALL_D } from "./frosttryck.ts";
-import { I_RAD, datavakter, noter, rad as datavaktRad } from "./datavakter.ts";
+import { I_RAD, INGEST_I_RAD, datavakter, ingestLarm, ingestRad, ingestSvar, noter, rad as datavaktRad } from "./datavakter.ts";
 import { medOmprov, shaOrd, OMPROV_S } from "./omprov.ts";
 import { byggeLarm, byggeRad, type ByggeLage } from "./bygge.ts";
+import { cronLage, kadensTimmar, type CronJobb } from "./cronjobb.ts";
 import { scheman } from "./schemat.ts";
 import { nyckelGiltig } from "../_shared/nyckel.ts";
 
@@ -128,21 +129,6 @@ async function enOppen(etikett: string, mark: string, rad: string[]): Promise<an
   return nyast;
 }
 
-/** Kadens i timmar ur ett 5-fälts cron-uttryck. null = går inte att tolka, och DET är ett larm
- *  i sig — en vakt som inte förstår schemat kan inte se när schemat missas. */
-export function kadensTimmar(cron: string): number | null {
-  const f = cron.trim().split(/\s+/);
-  if (f.length !== 5) return null;
-  const [, tim, dom, , dow] = f;
-  const varje = tim.match(/^\*\/(\d+)$/);
-  if (varje) return Number(varje[1]);   // "23 */2 * * *" ⇒ varannan timme
-  if (tim === "*") return 1;
-  if (!/^\d+$/.test(tim)) return null;  // listor och intervall finns inte i repot i dag
-  if (dow !== "*") return 24 * 7;       // veckovis
-  if (dom !== "*") return 24 * 28;
-  return 24;                            // dagligen
-}
-
 Deno.serve(async (req) => {
   if (!(await nyckelGiltig(req))) return new Response("forbidden", { status: 403 });  // nyckeln i databasen, DECISIONS #571
 
@@ -186,6 +172,15 @@ Deno.serve(async (req) => {
     const wMin = w.t ? (Date.now() - new Date(w.t).getTime()) / 60000 : Infinity;
     rad.push(`nyaste väderobservation: ${wMin.toFixed(0)} min`);
     if (wMin > 90) problem.push(`**Väderdatan står stilla**: nyaste mätning ${wMin.toFixed(0)} min gammal`);
+    // 2b. RÄKNAR LIVEMOTORN? Trenden och den långsamma vakten svarar FEL i ett ok-svar (./datavakter.ts), och det svaret finns bara i
+    //     net._http_response. Larm när samma räkning stått still i INGEST_I_RAD svar i rad, långt före publiceringens frist.
+    try {
+      const svar = (await sql`SELECT content FROM net._http_response WHERE created > now() - interval '1 hour'
+        AND content LIKE '%"roadconditions"%' ORDER BY created DESC LIMIT ${INGEST_I_RAD * 2}`)
+        .map((r: any) => ingestSvar(r.content)).filter((s: Record<string, unknown> | null): s is Record<string, unknown> => s !== null);
+      rad.push(ingestRad(svar));
+      problem.push(...ingestLarm(svar));
+    } catch (e) { problem.push(`**Ingest-lives räkningar gick inte att läsa**: ${String(e).slice(0, 120)}`); }
 
     // 3. Når det APPEN? Inte "ligger filen på CDN" — apparna hämtar manifest.json och
     //    FÖRKASTAR en fil vars sha256 inte stämmer, och behåller den förra. 8/9 skrev den
@@ -478,6 +473,20 @@ Deno.serve(async (req) => {
       else if (alderH > timmar + MATVAKT_FRIST_H)
         sena.push(`**${namn}**: ${alderH.toFixed(0)} h sedan senaste körning, kadens ${timmar} h (frist ${MATVAKT_FRIST_H} h)`);
     }
+    // SUPABASES EGNA JOBB (./cronjobb.ts): varje aktivt halkvakt-* i pg_cron mot sitt schema, fångstjobben mot halva horisonten. Den
+    // senaste körningen efter runid (en körning som just startar har ingen starttid än) och den senaste starttiden. Aldrig command:
+    // varken cron.job:s eller körningens, de bär nyckeln.
+    try {
+      const jobb = await sql`SELECT j.jobname, j.schedule, d.status, d.start_time
+        FROM cron.job j LEFT JOIN (
+          SELECT DISTINCT ON (r.jobid) r.jobid, r.status, max(r.start_time) OVER (PARTITION BY r.jobid) AS start_time
+          FROM cron.job_run_details r WHERE r.jobid IN (SELECT jobid FROM cron.job WHERE jobname LIKE 'halkvakt-%')
+          ORDER BY r.jobid, r.runid DESC) d ON d.jobid = j.jobid
+        WHERE j.jobname LIKE 'halkvakt-%' AND j.active ORDER BY j.jobname`;
+      const l = cronLage(jobb as unknown as CronJobb[], Date.now(), MATVAKT_FRIST_H);
+      sena.push(...l.sena);
+      rad.push(l.rad);
+    } catch (e) { sena.push(`**pg_cron-jobben** gick inte att läsa — vakten blind: ${String(e).slice(0, 120)}`); }
     if (new URL(req.url).searchParams.get("matvaktprov") === "1")
       sena.push("**PROV** — påhittad rad för att bevisa mätvaktens larmväg. Försvinner vid nästa gröna körning.");
     rad.push(`mätvakten: ${schemalagda.length} schemalagda flöden (${viaPuls} via pulsklockan, ${viaFlode} efter ett annat flöde), ${sena.length} med problem`);

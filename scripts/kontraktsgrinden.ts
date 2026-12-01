@@ -1294,6 +1294,17 @@ export const KONTRAKT: Kontrakt[] = [
     filer: /sql\/151_|sql\/152_/,
     golv: 2,
   },
+  // FÅNGSTJOBBENS HORISONT (vakthundens cronjobb.ts): kandidatens tal gallras efter så många timmar (sql/052, sql/068), och olycksfacits
+  // driftprövning och småvägslager tar bara olyckor fångade inom lika många (sql/108, sql/110, sql/150). Vakthunden larmar på ett
+  // stillastående fångstjobb efter halva horisonten.
+  {
+    namn: "Fångstjobbens horisont i timmar — gallringen av kandidatens tal och olycksfacits fönster mot vakthundens gräns",
+    varfor: "Kortas horisonten utan vakthundens kopia kommer larmet om ett stillastående fångstjobb först när fallen redan är gallrade.",
+    former: [/const FANGST_HORISONT_H = (\d+);/, /DELETE FROM (?:ny_)?kandidat_live WHERE tid < now\(\) - interval '(\d+) hours'/,
+      /f\.fangad_at > now\(\) - interval '(\d+) hours'/],
+    filer: /supabase\/functions\/vakthund\/cronjobb\.ts$|sql\/052_|sql\/068_|sql\/108_|sql\/110_|sql\/150_/,
+    golv: 6,
+  },
 ];
 
 // ── SJÄLVTEST mot känd sanning, utan disk ──────────────────────────────────────────────
