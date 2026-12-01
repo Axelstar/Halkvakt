@@ -113,10 +113,12 @@ const NYA: { namn: string; schema: string; fil: string }[] = [
   { namn: "puls-kuvos-smavag", schema: "51 */6 * * *", fil: "kuvos-smavag.yml" },
   // Småvägsröstens dagliga kontroller (DECISIONS #883, kort #662): GitHub-cronen startade dem 6–8 timmar sent (15/11: 06.37 gick
   // 14.15 UTC), så ett dåligt dygn syntes först nästa kväll. Vakten och avbrottet prövar förra UTC-dygnet på morgonen, och
-  // uppföljningen går när P-II:s dygnsfil från körningen 06 finns. Minuterna :19, :39 och :36 är lediga bland pulsjobben.
+  // uppföljningen går när P-II:s dygnsfil finns. Minuterna :19, :39 och :36 är lediga bland pulsjobben.
+  // Kort #685: "körningen 06" är kuvos-stad för MET:s analys 06Z, som startar omkring 12.40 UTC och är klar omkring 13.00 (mätt
+  // 17–30/11), inte klockan 06. Uppföljningen gick 08.36, före filen, och ingen dygnsrapport 15–30/11 bar driftkontrollen.
   { namn: "puls-smavag-vakt", schema: "19 6 * * *", fil: "smavag-vakt.yml" },
   { namn: "puls-smavag-avbrott", schema: "39 6 * * *", fil: "kuvos-smavag-avbrott.yml" },
-  { namn: "puls-smavag-uppfoljning", schema: "36 8 * * *", fil: "kuvos-smavag-uppfoljning.yml" },
+  { namn: "puls-smavag-uppfoljning", schema: "36 13 * * *", fil: "kuvos-smavag-uppfoljning.yml" },
   // Reserven för timkörningen (DECISIONS #971, Bengt 26/11: "ja bygg"): 25/11 15:47 gick startsignalen ut men ingen körning
   // startade, och småvägsrösten saknade timmen. :54 startar timkörningen om den saknas, :58 försöker igen och larmar. Två jobb och
   // inte en lista (kadensTimmar, #558). :54 och :58 är lediga i databasens klocka och bland pulsjobben. ~15 s per körning.

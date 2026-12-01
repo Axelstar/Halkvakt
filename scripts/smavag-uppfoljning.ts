@@ -1,6 +1,7 @@
 // SMÅVÄGSRÖSTENS UPPFÖLJNING MOT VERKLIGA DATA (DECISIONS #883, kort #662; Bengt 16/11: "bygg uppföljningen på alla fyra delar och
 // implementera ett system som följer upp och rapporterar hur systemet förhåller sig till verkliga data").
-// Varje morgon skriver flödet kuvos-smavag-uppfoljning.yml en dygnsrapport för förra dygnet. Den här filen läser de tre delar som bor
+// Varje dag 13.36 UTC, när P-II:s dygnsfil finns, skriver flödet kuvos-smavag-uppfoljning.yml en dygnsrapport för förra dygnet (kort
+// #685: före 2/12 gick det 08.36, före filen, och ingen rapport bar driftkontrollen). Den här filen läser de tre delar som bor
 // i databasen och sätter ihop rapporten:
 //   räknaren     småvägsbeskeden i riktiga appar, per app och version, mot vaktpassen (app_raknare, svenskt dygn). Avbrottskontrollen
 //                prövar bara skuggans påhittade resor vid taket 30 minuter och 20 km; här syns vad varje appversion faktiskt sa;
@@ -18,6 +19,9 @@
 //   node --experimental-strip-types scripts/smavag-uppfoljning.ts radarn <dygn> <ut.json.gz>    DATABASE_URL
 //       radarn kring stationerna för ett färdigt UTC-dygn (sql/149, DECISIONS #992), till dygnsfilen som driftkontrollen läser.
 //       Utgångskod 3 = dygnet är inte färdigt (väntar).
+//   node --experimental-strip-types scripts/smavag-uppfoljning.ts larm <dygn> <status.txt> <rapport.json>
+//       vad ärendet om driftkontrollen ska säga, som rader till GITHUB_ENV (kort #685): status.txt har en rad "<dygn> <kod>" per dygn
+//       som driftkontrollen försökte räkna i körningen, och over_<dygn>.txt i katalogen regionerna över larmgränsen.
 import { readFileSync, writeFileSync, existsSync, renameSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -164,6 +168,7 @@ export function fonster(dygn: string): string[] {
   const d0 = Date.parse(`${dygn}T00:00:00Z`);
   return Array.from({ length: FONSTER_DYGN }, (_, i) => new Date(d0 - (FONSTER_DYGN - 1 - i) * 86_400_000).toISOString().slice(0, 10));
 }
+const dagarFore = (dygn: string, n: number) => new Date(Date.parse(`${dygn}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 
 type Radar = { dygn: string; timmar_med_underlag: number; regioner: Record<string, { andel_halkalage: number | null; [k: string]: unknown }> };
 type Stationer = { dygn: string; utslag: Record<string, string>; [k: string]: unknown };
@@ -172,7 +177,13 @@ export type Rapport = { dygn: string; fonster: string[]; niva: string; brytarna:
   raknaren: { dygnet: Record<string, AppTal>; sju_dygn: Record<string, AppTal> };
   facitsvaren: { dygnet: ReturnType<typeof facit>; sju_dygn: ReturnType<typeof facit> };
   olyckorna: { dygnet: OlycksTal; sju_dygn: OlycksTal };
-  radarkollen: Radar | null; driftkontrollen: Stationer | { lage: Lage } };
+  radarkollen: Radar | null; driftkontrollen: Stationer | { lage: Lage };
+  /** Hur många dygn i rad, detta medräknat, driftkontrollen har väntat på P-II:s dygnsfil (kort #685). 0 när den inte väntar. */
+  vantar_i_rad: number };
+
+/** Så många dygn i rad som driftkontrollen får vänta innan ärendet går (kort #685). Ett dygn kan vänta när stadsflödet är sent, och
+ *  räknas då ikapp nästa dag. Två i rad betyder att uppföljningen går före P-II:s dygnsfil: så stod det alla 16 dygnen 15–30/11. */
+export const VANTAR_LARM = 2;
 
 /** Halkalägets andel av punkt-timmarna över fönstret: dygnens andelar vägda med timmarna med underlag. Null utan något dygn. */
 export function halkalagetIFonstret(radar: (Radar | null)[]): number | null {
@@ -184,12 +195,20 @@ export function halkalagetIFonstret(radar: (Radar | null)[]): number | null {
   return n ? t / n : null;
 }
 
-/** Dygnsrapporten. tidigare: de föregående dygnens rapporter som finns (för halkalägets andel över fönstret). */
-export function rapport(db: Db, radar: Radar | null, stationer: Stationer | null, lage: Lage, tidigare: Pick<Rapport, "dygn" | "radarkollen">[]): Rapport {
+/** Dygnsrapporten. tidigare: de föregående dygnens rapporter som finns (för halkalägets andel över fönstret, och för hur länge
+ *  driftkontrollen har väntat). */
+export function rapport(db: Db, radar: Radar | null, stationer: Stationer | null, lage: Lage,
+                        tidigare: (Pick<Rapport, "dygn" | "radarkollen"> & Partial<Pick<Rapport, "driftkontrollen">>)[]): Rapport {
   const f = fonster(db.dygn), idag = new Set([db.dygn]), sju = new Set(f);
   const radarPerDygn = new Map(tidigare.filter((t) => sju.has(t.dygn) && t.dygn !== db.dygn).map((t) => [t.dygn, t.radarkollen]));
   if (radar) radarPerDygn.set(db.dygn, radar);
   const pa = db.brytarna.some((b) => b.pa);
+  // Dygnen före i rad, så långt rapporterna finns och driftkontrollen väntade i dem. Ett dygn utan rapport bryter raden.
+  let vantar = !stationer && lage === "vantar" ? 1 : 0;
+  for (let i = 1; vantar === i; i++) {
+    const t = tidigare.find((x) => x.dygn === dagarFore(db.dygn, i));
+    if ((t?.driftkontrollen as { lage?: Lage } | undefined)?.lage === "vantar") vantar++;
+  }
   return {
     dygn: db.dygn, fonster: f, brytarna: db.brytarna,
     niva: pa ? "i drift: en brytare är på, och rösten kan ha talat" : "skugga: brytarna är av, och rösten har inte talat för någon förare",
@@ -197,7 +216,7 @@ export function rapport(db: Db, radar: Radar | null, stationer: Stationer | null
     facitsvaren: { dygnet: facit(db.facit, idag), sju_dygn: facit(db.facit, sju) },
     olyckorna: { dygnet: olyckor(db.olyckor, idag, radar?.regioner?.alla?.andel_halkalage ?? null),
       sju_dygn: olyckor(db.olyckor, sju, halkalagetIFonstret([...radarPerDygn.values()])) },
-    radarkollen: radar, driftkontrollen: stationer ?? { lage },
+    radarkollen: radar, driftkontrollen: stationer ?? { lage }, vantar_i_rad: vantar,
   };
 }
 
@@ -212,7 +231,7 @@ export const radarnLage = (s: any): "spärrad" | "med" | null =>
 export function loggrad(r: Rapport): string {
   const s = r.driftkontrollen as Stationer & { lage?: Lage };
   const rl = radarnLage(s);
-  const drift = !s.utslag ? ORD[s.lage!] : rl === "med" ? `${regionOrd(s.utslag)} (med radarn); utan radarn ${regionOrd(s.utslag_n3 as Record<string, string>)}`
+  const drift = !s.utslag ? ORD[s.lage!] + (r.vantar_i_rad >= VANTAR_LARM ? ", flera dygn i rad" : "") : rl === "med" ? `${regionOrd(s.utslag)} (med radarn); utan radarn ${regionOrd(s.utslag_n3 as Record<string, string>)}`
     : `${regionOrd(s.utslag)}${rl ? " (radarn spärrad)" : ""}`;
   return `uppföljningen ${r.dygn}: räknaren klart; facitsvaren klart; olyckorna klart; radarkollen ${r.radarkollen ? "klart" : "saknas"}; driftkontrollen ${drift}`;
 }
@@ -255,7 +274,9 @@ export function markdown(r: Rapport): string {
   ut.push("## 5. Driftkontrollen: röstens regel mot stationernas mätning", "");
   const s = r.driftkontrollen as any;
   if (!s.utslag) ut.push(s.lage === "sparrad" ? "Spärrad: posten 16/11 i förregistreringen är inte signerad av Bengt och Axel. Ingenting är läst."
-    : s.lage === "vantar" ? "Väntar: dygnets fil från P-II finns inte än." : "Fel: driftkontrollen gick inte att räkna. Se flödets logg.", "");
+    : s.lage === "vantar" ? "Väntar: dygnets fil från P-II finns inte än. Dygnet räknas ikapp i nästa dags körning, och larmet prövar det då."
+      + (r.vantar_i_rad >= VANTAR_LARM ? ` Driftkontrollen har väntat ${r.vantar_i_rad} dygn i rad: uppföljningen går före P-II:s dygnsfil, och Bengt har fått ett ärende (kort #685).` : "")
+    : "Fel: driftkontrollen gick inte att räkna. Se flödets logg.", "");
   else {
     const tabell = (kand: string, utslag: Record<string, string>) => {
       ut.push("| Region | Utslag | Sju dygn: regeln sa halka | Stationen hade halka | Träffandel | Falsklarmsandel | Lyft mot fryser | Dygnet: falsklarmsandel |", "|:--|:--|--:|--:|--:|--:|--:|--:|");
@@ -279,6 +300,21 @@ export function markdown(r: Rapport): string {
     }
   }
   return ut.join("\n");
+}
+
+/** Vad ärendet om driftkontrollen ska säga (kort #685). status: varje dygn som driftkontrollen försökte räkna i körningen, med
+ *  utgångskoden (0 räknat, 3 väntar, annat fel); over: regionerna över larmgränsen per räknat dygn. Flödet försöker med dygnet självt
+ *  och räknar ikapp de två före som saknar sin fil, så ett dygn som inte gått att räkna när det är två dygn gammalt räknas aldrig:
+ *  det är tappat. Förut läste ärendet bara dygnet självt, som alltid väntade, och ett ikapp-räknat dygn över gränsen gav inget. */
+export function larmet(dygn: string, status: { dag: string; kod: number }[], over: Record<string, string[]>, vantarIRad: number):
+    { over: string; tappade: string; vantar: boolean } {
+  const reg = (x: string) => (x === "soder" ? "söder" : x);
+  const overDagar = status.filter((s) => s.kod === 0 && (over[s.dag] ?? []).length > 0).map((s) => s.dag).sort();
+  return {
+    over: overDagar.map((d) => `${d}: ${over[d].map(reg).join(", ")}`).join("; "),
+    tappade: status.filter((s) => s.dag === dagarFore(dygn, 2) && s.kod !== 0).map((s) => s.dag).join(", "),
+    vantar: vantarIRad >= VANTAR_LARM,
+  };
 }
 
 function sjalvtest(): number {
@@ -348,6 +384,23 @@ function sjalvtest(): number {
   k(md1.includes("Spärrad: posten 16/11") && md1.includes("| ios 0.4.0 | 6 | 3 | 2,00 | 8 | 4 | 2,00 | 0 |") && md1.includes("Överrepresentation: "), "texten med spärren och räknarens rad");
   k(md2.includes("| söder | över | 321 | 100 | 40,0 % (30,0 %–50,0 %) | 61,0 % (50,0 %–70,0 %) | 0,90 (0,80–1,10) |") && md2.includes("Inget underlag för dygnet."), "texten med driftkontrollens rad");
   k(markdown(rapport(db, null, null, "vantar", [])).includes("Väntar: dygnets fil från P-II finns inte än."), "texten när dygnets fil väntar");
+  // Kort #685: hur länge driftkontrollen har väntat, och ärendet för varje dygn som räknas i körningen, också de ikapp-räknade.
+  const v = (dygn: string, x: any) => ({ dygn, radarkollen: null, driftkontrollen: x });
+  const rv = rapport(db, null, null, "vantar", [v("2026-11-19", { lage: "vantar" }), v("2026-11-18", { lage: "vantar" }), v("2026-11-17", st)]);
+  k(rv.vantar_i_rad === 3, `tre dygn i rad väntar: ${rv.vantar_i_rad}`);
+  k(rapport(db, null, null, "vantar", [v("2026-11-18", { lage: "vantar" })]).vantar_i_rad === 1, "ett dygn utan rapport bryter raden");
+  k(rapport(db, null, null, "vantar", [v("2026-11-19", st)]).vantar_i_rad === 1 && rapport(db, null, st, "fel", [v("2026-11-19", { lage: "vantar" })]).vantar_i_rad === 0,
+    "ett räknat dygn bryter raden, och ett räknat dygn väntar inte");
+  k(loggrad(rv).endsWith("driftkontrollen väntar, flera dygn i rad") && !/\d/u.test(loggrad(rv).replace(D, "")), `loggraden när den väntat länge: ${loggrad(rv)}`);
+  k(markdown(rv).includes("har väntat 3 dygn i rad") && !markdown(rapport(db, null, null, "vantar", [])).includes("i rad"), "texten säger hur länge, bara när larmet går");
+  const L = larmet(D, [{ dag: "2026-11-18", kod: 0 }, { dag: "2026-11-19", kod: 0 }, { dag: D, kod: 3 }], { "2026-11-19": ["norr", "soder"] }, 1);
+  k(L.over === "2026-11-19: norr, söder" && L.tappade === "" && !L.vantar, `ett ikapp-dygn över gränsen larmar, fast dygnet självt väntar: ${JSON.stringify(L)}`);
+  k(larmet(D, [{ dag: D, kod: 0 }], { [D]: ["alla"] }, 0).over === `${D}: alla`, "dygnet självt över gränsen larmar som förut");
+  k(larmet(D, [{ dag: D, kod: 3 }], { "2026-11-19": ["norr"] }, 1).over === "", "en över-fil för ett dygn som inte räknades i körningen larmar inte");
+  k(larmet(D, [{ dag: "2026-11-18", kod: 3 }, { dag: "2026-11-19", kod: 3 }, { dag: D, kod: 3 }], {}, 1).tappade === "2026-11-18",
+    "dygnet som väntar två dygn senare är tappat, de yngre inte");
+  k(larmet(D, [{ dag: "2026-11-18", kod: 1 }], {}, 0).tappade === "2026-11-18", "ett fel två dygn senare tappar också dygnet");
+  k(larmet(D, [], {}, VANTAR_LARM).vantar && !larmet(D, [], {}, VANTAR_LARM - 1).vantar, "väntan larmar från VANTAR_LARM dygn i rad");
   // Radarn vid stationerna (DECISIONS #992): före posten 20/11 är radarn spärrad och larmet N3:s; efter den räknas larmet på N3 eller
   // radarn, med N3 bredvid. En fil från före radarn (st ovan) läses som förut.
   const n3 = { alla: "under", norr: "för få", soder: "över" }, alla = (x: string) => ({ alla: x, norr: x, soder: x });
@@ -427,5 +480,13 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     const r = rapport(db!, lasJson(a[3]), lasJson(a[4]), a[5] as Lage, tidigare);
     writeFileSync(a[6], JSON.stringify(r)); writeFileSync(a[7], markdown(r));
     console.log(loggrad(r));
-  } else { console.error("--sjalvtest | db <dygn> <db.json> | radarn <dygn> <ut.json.gz> | rapport <dygn> <db.json> <radar.json|-> <stationer.json|-> <sparrad|vantar|fel> <ut.json> <ut.md> [tidigare.json …]"); process.exit(2); }
+  } else if (a[0] === "larm" && dygnOk && a[2] && a[3]) {
+    const status = (existsSync(a[2]) ? readFileSync(a[2], "utf8") : "").split("\n").map((x) => x.trim().split(/\s+/u))
+      .filter((x) => /^\d{4}-\d\d-\d\d$/u.test(x[0] ?? "") && /^\d+$/u.test(x[1] ?? "")).map(([dag, kod]) => ({ dag, kod: Number(kod) }));
+    const over = Object.fromEntries(status.map((s) => [s.dag, existsSync(`over_${s.dag}.txt`) ? readFileSync(`over_${s.dag}.txt`, "utf8").split(/\s+/u).filter(Boolean) : []]));
+    const r = lasJson(a[3]) as Rapport | null;
+    if (!r || r.dygn !== a[1]) { console.error("smavag-uppfoljning: rapporten saknas eller gäller ett annat dygn"); process.exit(1); }
+    const l = larmet(a[1], status, over, r.vantar_i_rad ?? 0);
+    console.log(`OVER=${l.over}\nTAPPADE=${l.tappade}\nVANTAR=${l.vantar ? "ja" : ""}`);
+  } else { console.error("--sjalvtest | db <dygn> <db.json> | radarn <dygn> <ut.json.gz> | rapport <dygn> <db.json> <radar.json|-> <stationer.json|-> <sparrad|vantar|fel> <ut.json> <ut.md> [tidigare.json …] | larm <dygn> <status.txt> <rapport.json>"); process.exit(2); }
 }
