@@ -1274,6 +1274,15 @@ export const KONTRAKT: Kontrakt[] = [
     filer: /sql\/127_/,
     golv: 2,
   })),
+  // NYCKELVARSLET (DECISIONS #190, #1010): vakthundens nyckelkalender (PAT, pulsnyckeln, Supabase-tokenen) och nyckelvakten (kuvösens
+  // nycklar, körlistan B19) varnar lika många dygn före utgången. Driver de isär varnar den ena för sent för att hinna bevisa bytet.
+  {
+    namn: "Nyckelvarslet — dygn före utgången då en nyckel larmar",
+    varfor: "Nyckelkalendern och nyckelvakten ska varna lika tidigt (DECISIONS #190, #1010). Driver de isär hinner en rotation inte bevisas före utgången.",
+    former: [/const NYCKEL_VARSEL_DYGN = (\d+);/, /export const VARSEL_DYGN = (\d+);/],
+    filer: /supabase\/functions\/vakthund\/index\.ts$|scripts\/nyckelvakten\.ts$/,
+    golv: 2,
+  },
 ];
 
 // ── SJÄLVTEST mot känd sanning, utan disk ──────────────────────────────────────────────

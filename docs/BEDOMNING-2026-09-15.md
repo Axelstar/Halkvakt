@@ -534,7 +534,7 @@ Fem rader. Inget annat är "nu". **17/9: fyra klara — kvar är N3, nycklarna (
 <!-- LÄGESRADER §4: skrivs av scripts/projektkartan.ts ur docs/projektkartan.json, ändra inte för hand -->
 *Läget i projektkartan:*
 
-- [Grindarna och domkalendern](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-p-grindarna): delvis, 83 % · kvar: Domlarmet i drift: måndagsserien 26/10 med domlarmet i grind A, hojd-prov, V-A och V-B (bokförda domar, ska tiga; fristärendet #1218 stängt 27/10, utfallet inte läst ur repot)
+- [Grindarna och domkalendern](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-p-grindarna): delvis, 80 % · kvar: Domlarmet i drift: måndagsserien 26/10 med domlarmet i grind A, hojd-prov, V-A och V-B (bokförda domar, ska tiga; fristärendet #1218 stängt 27/10, utfallet inte läst ur repot)
 - [Termisk kartering](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-p-termisk): stängd · Inget: stängd 22/10 (#678). Ingen utrustning köps och ingen karteringsnatt planeras; kort #271 stängt; kort #321 prövas mot satellitens kallkarta utan mätbilen
 - [Regel L: ändra en tröskel efter sett utfall](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-p-regel-l): klar
 
@@ -1019,7 +1019,7 @@ bevisbart säker (vid 0 km/h går det inte att nå faran) och är rimligen stör
 - [Vattenplaningen](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-vattenplaning): stängd
 - [L4 räckvidden: segmentprognosen](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-segmentprognos): väntar, 75 % · Domen i mars 2027 (grind A–C) på kandidaten NIVÅ 2+BLANDNING som ny fråga, RÅ kontroll och reserv (#547), val d på kort #270 struket 21/10, domslut (b) döms per band (#655).
 - [L5 allvar som försprång](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-forsprang): delvis, 56 % · kvar: FS-A: nivå 2-fall i vinter (kod 3–4, eller yta ≤ 0 °C med väta ≥ 3); kod 3 och 4 finns i arkivet sedan 20–21/10 (kodgrinden 39617620449: 75 och 5 rader), andelen döms i mars
-- [Grindarna och domkalendern](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-p-grindarna): delvis, 83 % · kvar: Domlarmet i drift: måndagsserien 26/10 med domlarmet i grind A, hojd-prov, V-A och V-B (bokförda domar, ska tiga; fristärendet #1218 stängt 27/10, utfallet inte läst ur repot)
+- [Grindarna och domkalendern](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-p-grindarna): delvis, 80 % · kvar: Domlarmet i drift: måndagsserien 26/10 med domlarmet i grind A, hojd-prov, V-A och V-B (bokförda domar, ska tiga; fristärendet #1218 stängt 27/10, utfallet inte läst ur repot)
 - [Projektkartan](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-g-projektkartan): klar
 - [Actions-taket och kassavakten](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-g-kassan): delvis, 100 % · kvar: 0 USD debiterat för november i kassavakten (kort #311:s Verify)
 
