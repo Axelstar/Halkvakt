@@ -20803,3 +20803,57 @@ Starta vakten. Efter ett tomgångsstopp i en lång kö dröjer det upp till fem 
 inte längre startar hemma, är inte visat förrän Bengt läst loggen på sin J6 med bygge 87.
 
 **Stomdokument:** APP — självstarten på Android
+
+## #1007 (1/12 2026) Läsningarna 1/12: de tre reglerna mot singelolyckorna och var på sträckan (kort #680, #677)
+
+**Läsningen** (DB-knappen 46595194181, läsläge; olyckorna 6/11–30/11 svensk tid). Förregistreringarna i DECISIONS #968 och #960
+följdes, med avvikelserna sist. Facit är 599 singelolyckor utan vilt och dubbletter, 159 av dem på en sträcka som var hal (A1 inom
+100 m). Bredvid står olyckorna med flera fordon (523, varav 110 på hal sträcka) och de övriga (190 och 50).
+
+**U1, kostnaden:** singelolyckor på hal sträcka som regeln hade tystat.
+- V (inom 80 m och samma vägnummer): 4 av 159. Två låg 80–100 m bort och två på ett annat vägnummer. Flera fordon: 2 av 110.
+- P: 0 av de 144 där vägbanan är skattad. Flera fordon: 1 av 106.
+- V och P: 4 av 144, alla från V.
+- Å3 (tiger på halka äldre än 3 dygn): 59 av 159. Flera fordon: 20 av 110.
+- V, P och Å3: 57 av 144.
+
+**U2, åldern mot tiden.** Singelolyckorna per åldersband mot sträcktiden, med hala sträckor var sjätte timme (26 412 sträcktider,
+993 280 km-tider):
+
+| | under 6 h | 6–24 h | 1–3 dygn | över 3 dygn |
+| :-- | --: | --: | --: | --: |
+| Singelolyckor (159) | 42 (26 %) | 35 (22 %) | 23 (15 %) | 59 (37 %) |
+| Sträcktiden, per sträcka | 15 % | 23 % | 18 % | 44 % |
+| Sträcktiden, per km | 11 % | 18 % | 16 % | 54 % |
+| Kvot per km | 2,3 | 1,2 | 0,9 | 0,7 |
+
+Flera fordon (110): 34, 38, 18 och 20, kvot per km 2,7, 1,9, 1,0 och 0,3. Gammal halka ligger på längre sträckor än ny (44 % av
+sträcktiden men 54 % av km-tiden).
+
+**U3, nyttan i skuggan** (26/11 07.10–30/11, 643 körningar på 20 rutter). Vägtestet stoppade 3 152 hala sträckor före deras första
+varning. 2 069 av dem talade aldrig i körningen, mot 3 671 A1-varningar som sades. Upp till 36 % av den gamla motorns A1-varningar
+på rutterna försvann alltså; *upp till*, eftersom upprepningsregeln och halkzonen hade tystat en del ändå. Omkring 900 av de 2 069
+låg inom 80 m från sträckans linje men i fel riktning (korsande vägar), och 1 160 längre bort. Andelen var störst kring Stockholm
+(E4 Södertälje–Uppsala 62 %, E18 Karlstad–Örebro 59 %) och minst i Norrland (E14 Sundsvall–Åre 18 %, E4 Umeå–Luleå 27 %).
+De 1 083 sträckor som talade senare stoppades först vid median 611 m och talade vid median 38 m, 938 av dem inom 300 m. Det är
+29 % av A1-varningarna, som alltså kom vid sträckans början i stället för med full förvarning. U1 räknar inte den kostnaden: den
+räknar olyckor som tystades, inte förvarning som gick förlorad.
+
+**Var på sträckan, M1–M3 (#960;** sträcktimmarna 24/11 18.00–30/11, 150 timmar; olyckorna 11/11–30/11):
+- M1, delade sträcktimmar (en del på högst +1 °C och en över +3 °C): 0 av 13 788 för *Besvärligt utan vinterord*, 5 av 29 891 för resten.
+- M2, delar över +3 °C: 0,12 % (449 av 386 890) och 0,15 % (1 813 av 1 233 111). Alla delar hade ankare, och 14 % respektive 10 % hade
+  en station inom 2 km. Tabellen skiljer inte de varma delarna efter mätt och modellerat, så M2 redovisas för alla.
+- M3: 0 olyckor med halkord i *Besvärligt utan vinterord* (73 olyckor, 1 över +3 °C) och 1 i resten (220, ingen över +3 °C).
+  OAVGJORT, färre än 10. Enligt #961 är det en mellanläsning. Nästa läsning är 22/12, frist `strackdelen-lasning-2026-12-22`.
+
+**Mot förregistreringen.** Ingen regel följer (#968 punkt 6), och P är OAVGJORT (#960 punkt 5). I november var en hal sträcka nästan
+aldrig kall i ena änden och varm i den andra, så P hade inget att tysta. V kostar 4 av 159 singelolyckor och tar upp till en
+tredjedel av A1-varningarna på skuggrutterna, men nästan var tredje A1-varning kommer sent. Infärden i lägesfilen (körordningens
+omgång 3) är det som tar tillbaka förvarningen. Å duger inte att tysta med: 37 % av singelolyckorna kom på halka äldre än 3 dygn. Men
+halka yngre än 6 timmar hade drygt dubbelt så många singelolyckor per km och tid som snittet, och det stöder *ny halkrisk* (kort #669).
+Slutläsningen efter vintern står kvar (#968 punkt 7).
+
+**Avvikelser.** Perioden slutar 30/11, eftersom läsningen gjordes på morgonen 1/12. Kvoten är per km och inte per fordonskilometer;
+trafiken (ÅDT, som i #972 och #1006) är inte med. U3:s *upp till* är en övre gräns.
+
+**Stomdokument:** MAT (läsningarna av de tre reglerna och var på sträckan), SYS (vägtestets förlorade förvarning)
