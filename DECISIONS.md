@@ -20910,3 +20910,51 @@ variant.
   gränserna).
 
 **Stomdokument:** MAT (varianterna och domloggens radering), BED §4.2
+
+## #1009 (1/12 2026) V8: Trafikverkets Våt räknas som fukt efter nederbörd i radarn eller vid en station inom 15 km, och kontrolläsningen 22/12 (kort #683, körlistan C16)
+
+**Beslut** (Bengt 1/12, för sig och Axel: *"ja jag och axel säger byt till v8 nu i alla system och förregistrea en kontrollläsning 22/12"*). Claudes rekommendation efter läsningen av varianterna (DECISIONS #1008,
+bedömningen §4.2): V8 ersätter V4 (#972). Trafikverkets *Våt* räknas som fukt i kandidatens regel när radarn har visat minst 0,1 mm/h på
+sträckan de senaste sex timmarna (som förut), **eller** när en väderstation inom 15 km från någon av sträckans vägpunkter har haft regn
+eller snö (`rain_sum_mm` eller `snow_wateq_mm` över 0) lika länge. Radarvägen på 60 minuter, vetot, spridningsspärren och storstäderna,
+som bara har radarn, är orörda. En punkt vars enda fukt är *Våt* utan nederbörd i radarn och vid stationerna heter fortfarande
+*uppehåll*.
+
+**Skälet** (#1008). Radarn ser inte lätt snö: 26/11 hade stationerna 1 561 stationstimmar med snö och radarn 16 våta sträckor (DB-knappen
+46603681727). I de nya dagarna 27/11–1/12 tystade V4 alla 12 singelolyckor på *Normalt, Våt* under den gamla regeln. I A och B ihop
+fångade V8 26 av 39 mot V4:s 13; den del V8 tystar låg på 0,131 per miljon fordonskm mot basen 0,115, och den del den varnar på på 0,258,
+i nivå med Trafikverkets halka (0,291). Ett tillägg med radarns gräns för stationerna (0,05 mm per halvtimme; 46603965801, inte
+förregistrerat) visade att timmarna med bara spårsnö bar 7 singelolyckor, omkring 1,9 gånger basen, så gränsen är *över 0*. Talen är små,
+och A och B ihop var inte förregistrerat; därför kontrolläsningen nedan.
+
+**Bygget** (`sql/151`). `kandidat_regel()` och `ny_kandidat_regel()` skapas om ur sql/146 ord för ord, med stationerna i CTE:n `regn`.
+Paren sträcka–station står i tabellen `vat_stationspar`, som `vat_stationspar_bygg()` bygger ur `vagpunkt` och `weather_latest` när
+filen körs: avståndet är det sfäriska till närmaste vägpunkt, högst 15 km. Läsningen sållade först med en ruta på 0,3 längdgrader, som
+norr om omkring 63° tappade par 12–15 km rakt i öster eller väster; i driften är rutan 0,6 grader. En ny station eller sträcka kommer med
+när filen körs om. Den snabba regeln härleds på den nya texten (`sql/080`), så ordningen är sql/151, sql/080 och sql/081 med DB-knappen.
+TILLBAKA: sql/146, sedan sql/080 och sql/081. Integrationsprovet #1009 (VS0–VS8) och kontraktsgrinden, där stationernas sex timmar
+vaktas mot radarns. Ingen ny appversion: kartan och rösten följer lägesfilen. Kuvösens facitläsning (`kuvos/facit-trv.ts`, #593) är ingen
+varnande del och räknar fortfarande *Våt* utan villkor.
+
+**Förregistrering av kontrolläsningen 22/12**, skriven före bytet:
+1. *Perioden.* Från den första timmen kandidaten räknar efter att sql/151 och sql/080 körts, till 21/12 24.00 svensk tid. Domloggen
+   raderas efter 15 dygn (#1008); kan den inte läsas för hela perioden 22/12, läses det som finns, och perioden skrivs ut.
+2. *Grupperna*, som #972 och #1008: G är den gamla regelns sträcktimmar (`punkter − veto − torr − spridning > 0`) i räknade timmar.
+   *Behållen* är G-timmar med `varnar > 0` (V8 i drift), *tystad* är resten (uppehåll). Bredvid: V4 räknad i efterhand på samma timmar.
+3. *Väglaget, trafiken och facit* som #972 punkt 2–4 med tillägget om natt och dag: singelolyckorna utan dubbletter, inom 100 m från en
+   väglagssträcka, i K-lagrets timme och väglaget vid starten. *Normalt* utan G är basen, och Trafikverkets halka står bredvid.
+4. *Utfallet* på *Normalt, Våt*: singelolyckor per miljon fordonskm i behållen och tystad del, med antal och exakt 95 %-intervall, och
+   kvoterna mot basen med exakt villkorat binomialintervall.
+5. *Kontrollen.* V8 räknad i efterhand mot domloggens `varnar > 0`: andelen oeniga timmar.
+6. *Vad som räknas.* V8 står kvar om den tystade delen inte ligger klart över basen och den behållna ligger klart över. *Klart över*
+   betyder att kvotens nedre 95 %-gräns är över 1. Ligger den tystade delen klart över basen, tystar V8 för mycket, och Claude föreslår en
+   vidare variant. Ligger den behållna inte klart över, bär varningarna ingen förhöjd risk, och Claude föreslår en snävare. Läsningen
+   ändrar ingen regel; Bengt och Axel avgör. Med färre än 10 singelolyckor i den tystade delen är svaret OAVGJORT, och en ny läsning sätts.
+7. *Förväntan* (Claudes): den tystade delen nära basen (kvot under 1,5) och den behållna omkring två gånger basen.
+8. *När.* 22/12 (frist `vat-v8-kontroll-2026-12-22`), samma dag som andra läsningen av var på sträckan (#1007).
+
+**Alternativ.** Att behålla V4 och läsa om 22/12 (avvisat: radarn missar lätt snö, och olyckorna i den hade fortsatt att tystas i tre
+veckor). V6, radarn 24 h (lika blind för lätt snö; i de nya dagarna fångade den 1 av 12). Stationerna med radarns gräns, 0,05 mm per
+halvtimme (avvisat: spårsnön bar olyckor).
+
+**Stomdokument:** MAT (kontrolläsningen 22/12), SYS (kandidatens fukt i sql/151), BED §4.2 (frågan avgjord)

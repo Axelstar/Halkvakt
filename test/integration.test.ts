@@ -3216,6 +3216,99 @@ test("#972 Våt med regn: Våt utan radar på 6 h tiger som uppehåll, radarväg
   }
 });
 
+// VÅT MED REGN VID STATIONERNA (sql/151, DECISIONS #1009, kort #683): V8. Trafikverkets Våt räknas som fukt när radarn har visat
+// minst 0,1 mm/h på sträckan de senaste sex timmarna, eller när en väderstation inom 15 km från någon av sträckans vägpunkter har haft
+// regn eller snö (rain_sum_mm eller snow_wateq_mm över 0) lika länge. Stationen ensam gör ingen fukt: den gäller bara Våt. sql/080
+// härleds på den nya texten. Sedan TILLBAKA med sql/146.
+//   VS1  stationen 10 km bort med spårsnö för två timmar sedan: varnar (med 146: uppehåll)
+//   VS2  stationen 10 km bort med regn för sju timmar sedan: uppehåll
+//   VS3  stationen 20 km bort med snö för två timmar sedan: uppehåll
+//   VS4  stationen 10 km bort med torra rader: uppehåll
+//   VS5  radarn för två timmar sedan, ingen station: varnar (radarns väg står kvar)
+//   VS6  inte Våt, stationen 10 km bort med regn: torr (stationen gör ingen fukt själv)
+test("#1009 V8: Våt räknas som fukt efter nederbörd i radarn eller vid en station inom 15 km, och sql/146 tar tillbaka", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const q = (s: string, p: unknown[] = []) => pool.query(s, p);
+  const las = (f: string) => q(readFileSync(new URL(`../sql/${f}`, import.meta.url), "utf8"));
+  const stad = async () => {
+    for (const t of ["kandidat_live", "ny_kandidat_live"]) await q(`DELETE FROM ${t} WHERE punkt LIKE 'vS%'`).catch(() => {});
+    await q("DELETE FROM radar_precip WHERE segment_id LIKE '9995%'").catch(() => {});
+    await q("DELETE FROM vat_stationspar WHERE segment_id LIKE '9995%'").catch(() => {});
+    await q("DELETE FROM weather_observations WHERE station_id LIKE 'tS%'").catch(() => {});
+    await q("DELETE FROM weather_latest WHERE station_id LIKE 'tS%'").catch(() => {});
+    await q("DELETE FROM vagpunkt WHERE punkt LIKE 'vS%'");
+    await q("DELETE FROM road_conditions WHERE segment_id LIKE '9995%'");
+  };
+  try {
+    await q("CREATE TABLE IF NOT EXISTS shadow_log (id bigserial PRIMARY KEY, run_at timestamptz NOT NULL DEFAULT now(), alerts jsonb NOT NULL DEFAULT '[]'::jsonb)");
+    await q("DROP FUNCTION IF EXISTS kandidat_regel()");   // sql/056 har den äldre returtypen (som provet #800)
+    for (const f of ["001_init.sql", "008_rain_sum.sql", "009_radar_precip.sql", "017_trend_kandidater.sql", "018_trend_berakna.sql",
+                     "029_brott_index.sql", "030_langsam_vakt.sql", "050_kandidat_live.sql", "053_arkiv_tabeller.sql", "055_vagpunkter.sql",
+                     "056_kandidat_regel.sql", "057_kandidat_skugga.sql", "058_kandidat_spridning.sql", "059_kandidat_brytare.sql",
+                     "065_kandidat_domlogg_punkter.sql", "068_ny_kandidat_skugga.sql", "069_radarns_tal.sql",
+                     "086_spridningsparren_frys_min.sql", "087_spridningsparren_f1.sql", "089_stadspunkter.sql", "090_radar_stad.sql",
+                     "091_stadsregeln.sql", "094_stadsgrenens_timme.sql", "146_vat_med_regn.sql"]) await las(f);
+    await stad();
+    // [punkt, sträcka, lon, Våt, radarns ålder i minuter (null = ingen rad), stationens avstånd norrut i km (null = ingen),
+    //  stationens ålder i minuter, regn, snö, väntat med 151, väntat med 146]. Alla kalla, långt från provens stationer (70° N).
+    const P: [string, string, number, boolean, number | null, number | null, number, number, number, string, string][] = [
+      ["vS1", "99951", 30, true, null, 10, 120, 0, 0.01, "varnar", "uppehåll"],    // spårsnö vid stationen för två timmar sedan
+      ["vS2", "99952", 31, true, null, 10, 420, 0.4, 0, "uppehåll", "uppehåll"],   // regnet sju timmar gammalt
+      ["vS3", "99953", 32, true, null, 20, 120, 0, 0.3, "uppehåll", "uppehåll"],   // stationen 20 km bort
+      ["vS4", "99954", 33, true, null, 10, 120, 0, 0, "uppehåll", "uppehåll"],     // stationen torr
+      ["vS5", "99955", 34, true, 120, null, 0, 0, 0, "varnar", "varnar"],          // radarns väg står kvar
+      ["vS6", "99956", 35, false, null, 10, 120, 0.4, 0, "torr", "torr"],          // inte Våt: stationen gör ingen fukt
+    ];
+    for (const [p, s, lon, vat, rmin, km, smin, regn, sno] of P) {
+      await q("INSERT INTO vagpunkt (punkt, segment_id, lon, lat) VALUES ($1, $2, $3, 70)", [p, s, lon]);
+      await q("INSERT INTO road_conditions (segment_id, condition_code, condition_text, condition_info) VALUES ($1, 1, 'Normalt', $2)",
+        [s, vat ? ["Våt"] : []]);
+      if (rmin !== null) await q(`INSERT INTO radar_precip (segment_id, observed_at, rate_max_mmh, rate_mean_mmh)
+        VALUES ($1, now() - make_interval(mins => $2), 0.5, 0.5)`, [s, rmin]);
+      if (km !== null) {
+        const st = `tS${p.slice(2)}`, lat = 70 + km / 111.2;
+        await q(`INSERT INTO weather_latest (station_id, name, geom, sample_time, surface_temp_c)
+          VALUES ($1, 'prov', ST_SetSRID(ST_MakePoint($2, $3), 4326), now(), -3)`, [st, lon, lat]);
+        await q(`INSERT INTO weather_observations (station_id, name, geom, sample_time, surface_temp_c, rain_sum_mm, snow_wateq_mm)
+          VALUES ($1, 'prov', ST_SetSRID(ST_MakePoint($2, $3), 4326), now() - make_interval(mins => $4), -3, $5, $6)`,
+          [st, lon, lat, smin, regn, sno]);
+      }
+    }
+    await las("151_vat_med_stationer.sql");
+    await las("151_vat_med_stationer.sql");   // idempotent
+    for (const f of ["078_kandidat_snabb.sql", "080_kandidat_snabb_skugga.sql"]) await las(f);   // 080 på 151:s text
+    const par = (await q("SELECT segment_id, station_id, round(km::numeric) AS km FROM vat_stationspar WHERE segment_id LIKE '9995%' ORDER BY 1"))
+      .rows.map((r: any) => `${r.segment_id}:${r.station_id}:${r.km}`);
+    assert.deepEqual(par, ["99951:tS1:10", "99952:tS2:10", "99954:tS4:10", "99956:tS6:10"], "VS0: paren inom 15 km, inte 20 km");
+
+    const tid: Date = (await q("SELECT date_trunc('hour', now()) AS t")).rows[0].t;
+    for (const tab of ["kandidat_live", "ny_kandidat_live"]) {
+      await q(`INSERT INTO ${tab} (tid, punkt, pb) SELECT $1, v.punkt, 5 FROM vagpunkt v WHERE v.punkt NOT LIKE 'vS%' ON CONFLICT DO NOTHING`, [tid]);
+      for (const [p] of P)
+        await q(`INSERT INTO ${tab} (tid, punkt, pb, n_ank, spr, frys_min, ank_km) VALUES ($1, $2, -1, 1, 1, 0, 4)`, [tid, p]);
+    }
+    const utfall = async (fn: string) => Object.fromEntries((await q(`SELECT punkt, utfall FROM ${fn}() WHERE punkt LIKE 'vS%'`)).rows
+      .map((r: any) => [r.punkt, r.utfall]));
+    const v8 = Object.fromEntries(P.map(([p, , , , , , , , , v]) => [p, v]));
+    const v4 = Object.fromEntries(P.map(([p, , , , , , , , , , g]) => [p, g]));
+    assert.deepEqual(await utfall("ny_kandidat_regel"), v8, "VS1–VS6: den nyas regel med 151");
+    assert.deepEqual(await utfall("kandidat_regel"), v8, "VS1–VS6: den frystas regel ger samma");
+
+    // VS7: sql/080 härleds på 151:s text, och den snabba bär stationerna.
+    const def = (await q("SELECT pg_get_functiondef('ny_kandidat_regel_snabb()'::regprocedure) AS d")).rows[0].d as string;
+    assert.ok(def.includes("FROM vat_stationspar p") && def.includes("THEN 'uppehåll'"), "VS7: den snabba regeln bär stationerna");
+
+    // VS8: TILLBAKA med sql/146.
+    await las("146_vat_med_regn.sql");
+    assert.deepEqual(await utfall("ny_kandidat_regel"), v4, "VS8: sql/146 tar tillbaka V4");
+    assert.deepEqual(await utfall("kandidat_regel"), v4, "VS8: också för den frysta");
+  } finally {
+    await stad().catch(() => {});
+    await pool.end();
+  }
+});
+
 // STORSTÄDERNAS PUNKTER (sql/089, DECISIONS #804, kort #378): tabellen och brytarna, och laddarens satser, mot riktig PostGIS.
 //   SP1  filen går att köra två gånger; RLS på båda tabellerna; fyra brytare, alla av
 //   SP2  laddarens skriv tar två punkter; en andra skrivning med samma värden ändrar inget; ett ändrat läge skrivs
