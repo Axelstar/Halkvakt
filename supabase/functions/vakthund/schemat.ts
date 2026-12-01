@@ -32,3 +32,14 @@ export function scheman<W extends { name: unknown; path: unknown }>(filer: { w: 
     return { w, crons: egna.filter((u) => efter.includes(String(u.w.name))).flatMap((u) => u.crons), efter };
   }).filter((x) => x.crons.length);
 }
+
+/** A step with `continue-on-error: true` that fails leaves its run green, and the jobs API reports the step as a success; only the job's
+ *  failure-level annotation ("Process completed with exit code 1.") carries it (read on reels 46585272902, 1/12). Mätvakten reads those
+ *  annotations in the latest green run of every watched flow that has such a step (Bengt 1/12, DECISIONS #1015 d): the cities' steps in
+ *  ny-kandidat-fysik and ny-kandidat-timme stay non-blocking, so that stadsmiljön, P-II and the small roads' hour keep running, but a
+ *  step that fell is no longer silent. */
+export const harFortsattVidFel = (yaml: string) => /^\s*continue-on-error:\s*true\b/m.test(yaml);
+
+/** The failure-level annotations among a job's annotations. Warnings (a deprecated Node, a step's own ::warning::) do not count. */
+export const fallnaSteg = (annoteringar: { annotation_level?: unknown }[]) =>
+  annoteringar.filter((a) => a.annotation_level === "failure").length;
