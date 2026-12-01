@@ -395,13 +395,17 @@
       <li><span aria-hidden="true">○</span> <b>Slutläsning</b> <span style="color: var(--dampad, #4A5763)">saknas · efter vintern (DECISIONS #968 punkt 7)</span></li>
     </ul>
   </details>
-  <details><summary style="cursor: pointer"><span aria-hidden="true" style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--gul, #B35C00); margin-right: 6px"></span><a href="https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-vat-regn">Prognos på Normalt, Våt: Våt räknas som fukt bara efter nederbörd</a> <span style="color: var(--dampad, #4A5763)">delvis, 92 % · kvar: Bengts och Axels val om regeln efter varianterna (DECISIONS #1008, bedömningen §4.2)</span></summary>
+  <details><summary style="cursor: pointer"><span aria-hidden="true" style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--gul, #B35C00); margin-right: 6px"></span><a href="https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-vat-regn">Prognos på Normalt, Våt: Våt räknas som fukt bara efter nederbörd</a> <span style="color: var(--dampad, #4A5763)">delvis, 70 % · kvar: V8 i drift: sql/151, sql/080 och sql/081 med DB-knappen (DECISIONS #1009)</span></summary>
     <ul style="margin: 4px 0 8px; padding-left: 1.6em; display: grid; gap: 2px; font-size: 13px; list-style: none">
       <li><span aria-hidden="true">✓</span> <b>Läst mot singelolyckorna</b> <span style="color: var(--dampad, #4A5763)">klart · DB-knappen 45805730615, 45806032260 och 45806267905 i läsläge, 26/11 (DECISIONS #972)</span></li>
       <li><span aria-hidden="true">✓</span> <b>Beslut om regeln</b> <span style="color: var(--dampad, #4A5763)">klart · Bengt 26/11 på beslutskortet: &quot;Ändra regeln nu&quot;, och &quot;axel säger ja till ändringen&quot; (DECISIONS #972)</span></li>
       <li><span aria-hidden="true">✓</span> <b>Migrationen skriven och prövad</b> <span style="color: var(--dampad, #4A5763)">klart · PR #1874 ihopslagen 26/11 (0547f75) på Bengts &quot;slå ihop&quot;, ci, md-vakt och fristvakten gröna; integrationsprovet #972</span></li>
       <li><span aria-hidden="true">✓</span> <b>I drift, mätt efter migrationen</b> <span style="color: var(--dampad, #4A5763)">klart · DB-knappen 45811383641 (sql/146), 45811501763 (sql/080) och 45811583678 (sql/081) 26/11 11.32–11.34 UTC; regeln: 4 sträckor varnar och 222 tystas som uppehåll; den snabba talar igen (talande_timme snabb 11.29); publiceringen 11.34 UTC: kandidat 4 sträckor mot 219 kl. 11.30 (DB-knappen 45812167637)</span></li>
       <li><span aria-hidden="true">✓</span> <b>Varianterna lästa</b> <span style="color: var(--dampad, #4A5763)">klart · DB-knappen 46597496721 och 46597341657 i läsläge 1/12 (DECISIONS #1008): A 27/11–1/12 och B 18/11–26/11; V4 är regeln i drift, 0 oeniga av 25 671 G-timmar</span></li>
+      <li><span aria-hidden="true">✓</span> <b>Beslut om V8</b> <span style="color: var(--dampad, #4A5763)">klart · Bengt 1/12 för sig och Axel: &quot;byt till v8 nu i alla system och förregistrea en kontrollläsning 22/12&quot; (DECISIONS #1009)</span></li>
+      <li><span aria-hidden="true">◐</span> <b>V8 skriven och prövad (sql/151)</b> <span style="color: var(--dampad, #4A5763)">pågår · sql/151, integrationsprovet #1009 och kontraktsgrinden 1/12</span></li>
+      <li><span aria-hidden="true">○</span> <b>V8 i drift, mätt efter migrationen</b> <span style="color: var(--dampad, #4A5763)">saknas · sql/151, sql/080 och sql/081 med DB-knappen</span></li>
+      <li><span aria-hidden="true">○</span> <b>Kontrolläsningen 22/12</b> <span style="color: var(--dampad, #4A5763)">saknas · frist vat-v8-kontroll-2026-12-22</span></li>
       <li><span aria-hidden="true">◐</span> <b>Stationssnö som fukt för kandidaten läst mot singelolyckorna (DECISIONS #1006)</b> <span style="color: var(--dampad, #4A5763)">pågår · förregistrerad 30/11 (DECISIONS #1006, PR #1976); läsknappen stationssno-kandidaten.yml och scripts/matningar/stationssno-kandidaten-2026-11-30.ts byggda 30/11, självprovet grönt, och dess rad som block så att GitHub kan läsa flödet (3f90bca); körd 30/11 på main (körning 46507525609, efter PR #1978 1d0f93a2): oavgjord, intervallen för breda, och den läses om efter mer av vintern (förregistreringen punkt 7); domloggen räckte bara från 16/11, så K varnar, Tillagd och Torr utan snö gäller 16–30/11 (DECISIONS #1008)</span></li>
     </ul>
   </details>
@@ -1799,7 +1803,7 @@
 
 <!-- ÖPPNA KORT: genereras av scripts/kortkartan.ts ur TAVLA.md och docs/kortkartan.json, ändra inte för hand -->
   <h2 id="oppna-kort">Öppna kort</h2>
-  <p class="litet">Korten på tavlan som rör den här sidan, ordnade efter sidans avsnitt: 23 kort. Ägaren står efter strecket. Listan skrivs av <span class="mono">scripts/kortkartan.ts</span> ur <span class="mono">TAVLA.md</span> och <span class="mono">docs/kortkartan.json</span>.</p>
+  <p class="litet">Korten på tavlan som rör den här sidan, ordnade efter sidans avsnitt: 24 kort. Ägaren står efter strecket. Listan skrivs av <span class="mono">scripts/kortkartan.ts</span> ur <span class="mono">TAVLA.md</span> och <span class="mono">docs/kortkartan.json</span>.</p>
   <h3><a href="#avsnitt-2">2. Delområdena</a></h3>
   <ul>
     <li>#676 💧 #676 FUKTREGELN FÖR A2 — BESLUT OM RÄCKVIDDEN OCH DAGGPUNKTEN, OCH OBEROENDE FACIT I OLYCKSFACIT (BESTÄLLT … <span class="litet">· Bengt</span></li>
@@ -1813,6 +1817,7 @@
     <li>#203 FACIT UTAN ATT STANNA — svaret efter resan, och med rösten under den <span class="litet">· Claude</span></li>
     <li>#673 🔒 🚑 #673 OLYCKSFACITS A1 FÅR MODDEN MED FÖRSTA APPBYGGET (BESTÄLLT 20/11 — Bengt: "gör 1 och 2 enligt … <span class="litet">· Claude, låst</span></li>
     <li>#209 BILDFACITBESLUTET FLYTTAT TILL EFTER FÖRSTA FROSTEN <span class="litet">· Claude, låst</span></li>
+    <li>#683 🔨 🌧️ #683 V8: VÅT SOM FUKT EFTER NEDERBÖRD I RADARN ELLER VID EN STATION (BESTÄLLT 1/12 — Bengt: "ja jag … <span class="litet">· pågår</span></li>
   </ul>
   <h3><a href="#avsnitt-4">4. Trovärdighet (L1)</a></h3>
   <ul>
