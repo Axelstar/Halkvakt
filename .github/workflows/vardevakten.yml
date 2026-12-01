@@ -11,6 +11,10 @@ on:
         description: "Fönster i dygn"
         required: false
         default: "30"
+# Hindren blir ett öppet ärende med etiketten vardevakten (scripts/vardevakten.ts --larma, Bengt 1/12); inget annat behöver token.
+permissions:
+  contents: read
+  issues: write
 jobs:
   vardevakten:
     runs-on: ubuntu-latest
@@ -25,6 +29,6 @@ jobs:
       - shell: bash
         run: |
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          node --experimental-strip-types scripts/vardevakten.ts "${{ inputs.dagar || '30' }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          node --experimental-strip-types scripts/vardevakten.ts "${{ inputs.dagar || '30' }}" --larma | tee -a "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}", GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
