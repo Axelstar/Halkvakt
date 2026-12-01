@@ -1,0 +1,32 @@
+name: nyckelvakten
+# NYCKELVAKTEN (Bengt 1/12 2026: "det måste finnas en påminnelse för det"; DECISIONS #1010, kort #684, körlistan B19). Varje dygn:
+# fungerar kuvösens nycklar (KUVOS_SKRIVNYCKEL, KUVOS_LASNYCKEL), får skrivnyckeln skriva i halkvakt-kuvos, och går någon ut inom 14
+# dygn? Utgången läses ur GitHubs svarshuvud, som vakthundens nyckelkalender (kort #86) läser PAT:ens. Ett ärende med etiketten
+# nyckelkalender, tilldelat Bengt, när något är fel; stängs när allt är i ordning. Nycklarna skrivs aldrig ut.
+# Skälet: KUVOS_SKRIVNYCKEL gällde sju dygn och dog 28/11 14.49 UTC utan varning, och stationsfuktens stickprov och veckorapporten föll
+# i tre dygn (körlistan B18).
+on:
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency: { group: nyckelvakten, cancel-in-progress: false }
+jobs:
+  vakt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Självtestet
+        run: node --experimental-strip-types scripts/nyckelvakten.ts --sjalvtest
+      - name: Nycklarna
+        env:
+          SKRIV: ${{ secrets.KUVOS_SKRIVNYCKEL }}
+          LAS: ${{ secrets.KUVOS_LASNYCKEL }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node --experimental-strip-types scripts/nyckelvakten.ts

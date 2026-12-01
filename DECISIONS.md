@@ -20958,3 +20958,31 @@ veckor). V6, radarn 24 h (lika blind för lätt snö; i de nya dagarna fångade 
 halvtimme (avvisat: spårsnön bar olyckor).
 
 **Stomdokument:** MAT (kontrolläsningen 22/12), SYS (kandidatens fukt i sql/151), BED §4.2 (frågan avgjord)
+
+## #1010 (1/12 2026) Nyckelvakten: kuvösens nycklar prövas varje dygn, och ett ärende kommer 14 dygn före utgången eller när en nyckel slutar fungera (kort #684, körlistan B19)
+
+**Beslut** (Bengt 1/12: *"det är ju sanslöst att jag inte fått påminnelse om att nyckeln håller på att gå ut och att vi förlorat data på grund av det. det måste finnas en påminnelse för det"*). `KUVOS_SKRIVNYCKEL` gällde sju dygn från 21/11 14.03 UTC och dog 28/11 14.49 UTC. Ingenting varnade:
+vakthundens nyckelkalender (#190, kort #86) läser bara PAT:en, pulsnyckeln och Supabase-tokenen, som den når från Supabase, och
+GitHub-hemligheterna når den inte. Mätvakten såg inte felet, eftersom stationsfukten växlade mellan grönt och rött. Förlusten: 36 av 72
+körningar i `kuvos-smavag-stationsfukt` föll, alltså varje stickprov i kuvösens mätning *Stationsfukten* 28/11 14.48–1/12 06.48 UTC, och
+veckorapporten för 30/11 föll tre gånger tills nyckeln byttes 1/12 (körlistan B18).
+
+**Bygget.** Flödet `nyckelvakten.yml` (varje dygn 05.41 UTC och med knappen) kör `scripts/nyckelvakten.ts`:
+- **Prövar** `KUVOS_SKRIVNYCKEL` och `KUVOS_LASNYCKEL` mot halkvakt-kuvos i GitHubs API: fungerar nyckeln, och får skrivnyckeln skriva?
+- **Utgången** läses ur svarshuvudet `github-authentication-token-expiration`, som nyckelkalendern läser PAT:ens. En ny nyckel flyttar
+  datumet av sig självt, och ingen behöver komma ihåg det.
+- **Larmet** är ett ärende med etiketten `nyckelkalender`, tilldelat Bengt, när en nyckel saknas, inte fungerar, inte får skriva eller
+  går ut inom 14 dygn. Det kommenteras varje dygn så länge något är fel och stängs när allt är i ordning. GitHub mejlar den som är
+  tilldelad.
+- **Varslet** är 14 dygn, som nyckelkalenderns; kontraktsgrinden vaktar att de två är lika.
+- Nycklarna skrivs aldrig ut. Loggen och ärendet bär bara om de fungerar och deras datum, som nyckelkalenderns ärenden.
+- Självtestet (nio fall) körs före varje körning, och provet `test/nyckelvakten.test.ts` i ci.
+
+Fristen `kuvos-skrivnyckel-2027-02-22` (PR #1994) står kvar som en andra påminnelse för den nya nyckeln.
+
+**Alternativ.** Att lägga nycklarna i vakthundens nyckelkalender (går inte: GitHub-hemligheterna når inte Supabase, och ett datum i
+koden måste flyttas för hand, som Supabase-tokenens). Att bara lägga datumet i fristerna (avvisat: en nyckel som dör före sitt datum, eller
+ett datum som ingen flyttar, syns inte). Ett larm för varje flöde som faller (större; nyckelvakten tar orsaken som slog ut flera flöden
+samtidigt).
+
+**Stomdokument:** SYS (nyckelvakten bredvid nyckelkalendern)
