@@ -13,17 +13,21 @@ on:
 jobs:
   smhi-forstarkaren-steg0:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: node --experimental-strip-types scripts/smhi-forstarkaren-steg0.ts --sjalvtest
+      # Driften raderar exporterade väderdygn efter 14 dygn (sql/044): fönstret ur hinken och driften till en tillfällig PostGIS,
+      # som grindarna (kort #323, DECISIONS #513), med karantänens dygn före och varningsarkivet vid sidan av.
+      - uses: ./.github/actions/tillfalliga-arkivet
+        with: { dagar: "${{ inputs.dagar || '30' }}", drift-url: "${{ secrets.DATABASE_URL }}", tabeller: "smhi_warnings_history" }
       # shell: bash ger pipefail — annars äter tee exit-koden (läxan i DECISIONS #26).
       - shell: bash
         run: |
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           node --experimental-strip-types scripts/smhi-forstarkaren-steg0.ts "${{ inputs.dagar || '30' }}" | tee -a "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
+        env: { DATABASE_URL: "${{ env.TILLFALLIG_URL }}" }
