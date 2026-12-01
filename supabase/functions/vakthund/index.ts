@@ -49,7 +49,7 @@
 // en rad om vilka stationer som tystas, och ett driftlarm när samma källa varit oläsbar tre publiceringar i rad. Prov: ?datavaktprov=1
 import postgres from "https://deno.land/x/postgresjs@v3.4.4/mod.js";
 import { skaTrycka, senasteTryck, FROSTTRYCK_MARK, GALLRING_DYGN, TRYCK_INTERVALL_D } from "./frosttryck.ts";
-import { I_RAD, datavakter, noter, rad as datavaktRad } from "./datavakter.ts";
+import { I_RAD, INGEST_I_RAD, datavakter, ingestLarm, ingestRad, ingestSvar, noter, rad as datavaktRad } from "./datavakter.ts";
 import { medOmprov, shaOrd, OMPROV_S } from "./omprov.ts";
 import { byggeLarm, byggeRad, type ByggeLage } from "./bygge.ts";
 import { nyckelGiltig } from "../_shared/nyckel.ts";
@@ -185,6 +185,15 @@ Deno.serve(async (req) => {
     const wMin = w.t ? (Date.now() - new Date(w.t).getTime()) / 60000 : Infinity;
     rad.push(`nyaste väderobservation: ${wMin.toFixed(0)} min`);
     if (wMin > 90) problem.push(`**Väderdatan står stilla**: nyaste mätning ${wMin.toFixed(0)} min gammal`);
+    // 2b. RÄKNAR LIVEMOTORN? Trenden och den långsamma vakten svarar FEL i ett ok-svar (./datavakter.ts), och det svaret finns bara i
+    //     net._http_response. Larm när samma räkning stått still i INGEST_I_RAD svar i rad, långt före publiceringens frist.
+    try {
+      const svar = (await sql`SELECT content FROM net._http_response WHERE created > now() - interval '1 hour'
+        AND content LIKE '%"roadconditions"%' ORDER BY created DESC LIMIT ${INGEST_I_RAD * 2}`)
+        .map((r: any) => ingestSvar(r.content)).filter((s: Record<string, unknown> | null): s is Record<string, unknown> => s !== null);
+      rad.push(ingestRad(svar));
+      problem.push(...ingestLarm(svar));
+    } catch (e) { problem.push(`**Ingest-lives räkningar gick inte att läsa**: ${String(e).slice(0, 120)}`); }
 
     // 3. Når det APPEN? Inte "ligger filen på CDN" — apparna hämtar manifest.json och
     //    FÖRKASTAR en fil vars sha256 inte stämmer, och behåller den förra. 8/9 skrev den
