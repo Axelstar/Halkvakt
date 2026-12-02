@@ -34,6 +34,9 @@ const MIN_HANDELSER = 20;   // förstudiens underlagsvakt: färre än så ⇒ OA
 const UTHALL_MIN = 30;      // ett regnstopp måste hålla i sig så länge, annars är det flimmer
 const MAXGAP_MIN = 20;      // längre lucka före omslaget ⇒ arkivdieten, inte vädret, gjorde det
 const DIST_M = 15000;       // station <-> olycka (förstudiens §9 0f; cellmätningen kör 5 km)
+/** Grovsållningen före ST_DWithin, i grader. 0,25 kapade 15 km åt öster och väster norr om 57° N; 0,4 räcker upp till 70° N
+ *  (Bengt 2/12, DECISIONS #1018, som i vindsikt-steg0). */
+const SALLNING_GRAD = 0.4;
 const OLYCKSFONSTER_MIN = 20;
 
 // ── Motorns fuktdefinition, ordagrant ur publish/snapshot-core.ts:42. Den finns här i TVÅ
@@ -107,6 +110,7 @@ if (process.argv.includes("--sjalvtest")) {
   const oeniga = [{ sql: true, js: fukt({ precipitation: "no" }) }, { sql: false, js: fukt({ rain: true }) }]
     .filter((r) => r.sql !== r.js).length;
   k("driftvakten fångar två oeniga rader", oeniga, 2);
+  k("sållningen kapar inte räckvidden vid 70° N", SALLNING_GRAD * 111320 * Math.cos(70 * Math.PI / 180) >= DIST_M, true);
   if (!ok) { console.error("\nSJÄLVTEST FÄLLDE."); process.exit(1); }
   console.log("\nSJÄLVTEST OK: fukten, klassningen, percentilen och vakterna återfinner den kända sanningen.");
   process.exit(0);
@@ -393,7 +397,7 @@ await avsnitt("0d — UNDERLAG (b)", async () => {
          AND w.sample_time > p.t_forra AND w.sample_time < p.t_start)::int AS rader_i_luckan,
       (SELECT count(*) FROM situation_archive a WHERE a.geom IS NOT NULL
          AND a.start_time BETWEEN p.t_start AND p.t_start + interval '${OLYCKSFONSTER_MIN} minutes'
-         AND a.geom && ST_Expand(p.geom, 0.25)
+         AND a.geom && ST_Expand(p.geom, ${SALLNING_GRAD})
          AND ST_DWithin(a.geom::geography, p.geom::geography, ${DIST_M}))::int AS olyckor
     FROM p WHERE p.torrdygn >= 3 ORDER BY p.torrdygn DESC LIMIT 3000`, [DAGAR]);
   for (const d of [3, 5, 7]) {

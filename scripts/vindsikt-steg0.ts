@@ -43,10 +43,13 @@
 // Självtest utan DB: scripts/vindsikt-steg0.ts --sjalvtest
 
 import { skiljbarKvot } from "../publish/marginal.ts";
-import { vaktdiagnos } from "../publish/vaktdiagnos.ts";
+import { vaktdiagnos, saknadeDygn, skrivSaknade } from "../publish/vaktdiagnos.ts";
 import { domrad } from "./domrad.ts";
 
 export const RACKVIDD_M = 15000;      // station ↔ olycka, samma som #89:s steg 0 (0d)
+/** Grovsållningen före ST_DWithin, i grader åt alla håll. Den får aldrig vara snävare än räckvidden: 0,25 gav knappt 14 km åt öster
+ *  och väster vid 60° N och drygt 10 km vid 68° N (bedömningen §4.2, 24/10). 0,4 räcker till 15 km upp till 70° N (Bengt 2/12). */
+export const SALLNING_GRAD = 0.4;
 export const MIN_STATIONSTIMMAR = 500; // W-A4, högsta bandet
 export const MIN_OLYCKOR = 20;         // W-A4, totalt
 export const KVOT_KRAV = 1.5;          // W-A2 och W-A3, högsta bandet mot lägsta
@@ -211,6 +214,8 @@ if (direkt && process.argv.includes("--sjalvtest")) {
   k("spärrad rad visar ingen kvot", waRad(br, false).includes("1.87"), false);
   k("spärrad rad visar ingen frekvens", waRad(br, false).includes("25.00"), false);
   k("öppen rad visar kvoten", waRad(br, true).includes("1.87"), true);
+  // Räckvidden: grovsållningen täcker 15 km åt öster och väster ända upp till 70° N (Bengt 2/12).
+  k("sållningen kapar inte räckvidden vid 70° N", SALLNING_GRAD * 111320 * Math.cos(70 * Math.PI / 180) >= RACKVIDD_M, true);
   if (!ok) { console.error("\nSJÄLVTEST FÄLLDE."); process.exit(1); }
   console.log("\nSJÄLVTEST OK: frekvensen delar med exponeringen, monotonin fångar ett fall, vakten håller.");
   process.exit(0);
@@ -236,6 +241,8 @@ if (direkt) {
       { namn: "sikt under taket 20 000 m", bar: "visibility_m IS NOT NULL", villkor: "visibility_m < 20000" },
       { namn: "#75: lufttemperatur finns", bar: "air_temp_c IS NOT NULL", villkor: "true" },
     ]);
+  // Saknade dygn (kort #252): flödet läser fönstret ur den tillfälliga databasen (B4-93); det som ändå saknas skrivs ut.
+  skrivSaknade(await saknadeDygn(q, "weather_observations", DAGAR));
 
   // ── A. GIVARKOLLEN
   console.log(`A — GIVARKOLLEN: går det att lita på vind och sikt?`);
@@ -306,7 +313,7 @@ if (direkt) {
           count(*) FILTER (WHERE EXISTS (
             SELECT 1 FROM situation_archive a
             WHERE a.geom IS NOT NULL AND a.start_time >= i.h AND a.start_time < i.h + interval '1 hour'
-              AND a.geom && ST_Expand(i.geom, 0.25)
+              AND a.geom && ST_Expand(i.geom, ${SALLNING_GRAD})
               AND ST_DWithin(a.geom::geography, i.geom::geography, ${RACKVIDD_M})))::int AS olyckor
         FROM i`, [DAGAR, lo, hi, uteslutna]))[0];
       ut.push({ namn, timmar: Number(r.timmar), olyckor: Number(r.olyckor) });

@@ -10,7 +10,7 @@ on:
       dagar:
         description: "Fönster i dygn"
         required: false
-        default: "14"
+        default: "60"
 # Domlarmet (DECISIONS #649) skriver ärenden; inget annat behöver token.
 permissions:
   contents: read
@@ -18,20 +18,24 @@ permissions:
 jobs:
   vindsikt-steg0:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: node --experimental-strip-types scripts/vindsikt-steg0.ts --sjalvtest
+      # Driften raderar exporterade väderdygn efter 14 dygn (sql/044): W-A läser sina 60 dygn ur hinken och driften via grindarnas
+      # tillfälliga PostGIS (kort #323, DECISIONS #513, #662; åtgärdslistan B4-93), med olyckorna ur situation_archive.
+      - uses: ./.github/actions/tillfalliga-arkivet
+        with: { dagar: "${{ inputs.dagar || '60' }}", drift-url: "${{ secrets.DATABASE_URL }}", tabeller: "situation_archive" }
       # shell: bash ger pipefail — annars äter tee exit-koden (läxan i DECISIONS #26).
       - shell: bash
         run: |
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          node --experimental-strip-types scripts/vindsikt-steg0.ts "${{ inputs.dagar || '14' }}" | tee -a "$GITHUB_STEP_SUMMARY" "$RUNNER_TEMP/utskrift.txt"
+          node --experimental-strip-types scripts/vindsikt-steg0.ts "${{ inputs.dagar || '60' }}" | tee -a "$GITHUB_STEP_SUMMARY" "$RUNNER_TEMP/utskrift.txt"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
+        env: { DATABASE_URL: "${{ env.TILLFALLIG_URL }}" }
       # Domlarmet (DECISIONS #649): domraderna i utskriften (scripts/domrad.ts) blir ärenden med etiketten dom,
       # när grindens utfall ändras. Körs även när grinden fällt jobbet — en FALLER ska också larma.
       - name: Domlarmet (#649)
