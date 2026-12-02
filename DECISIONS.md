@@ -21209,7 +21209,8 @@ snävare. Inget tal i TROSKLAR-VIND-SIKT ändras: räckvidden var 15 km i texten
 **Domen #491** (8/10, *W-A faller för sikten*) räknades med den snävare sållningen. Den räknas inte om här. Den första körningen med
 15 km är byvindens körning med 60 dygn ur hinken (#662, fristen `w-a-byvind-1`, issue #1904).
 
-**Samma sållning** (0,25 grader framför 15 km) står i `scripts/overgangar-steg0.ts`. Den rörs inte här; frågan står i §4.2.
+**Samma sållning** (0,25 grader framför 15 km) stod i `scripts/overgangar-steg0.ts` och blir också 0,4 grader, med samma självtest
+(Bengt 2/12: *"ja, fixa övergångarna också"*).
 
 **Alternativ.** Att låta driften stå kvar och redovisa avvikelsen vid olycksdomen (Bengt valde 15 km). Att ta bort sållningen och bara
 räkna med `ST_DWithin` på geography (förkastat: utan sållningen används inget index, och frågan körs per band över 60 dygn).
