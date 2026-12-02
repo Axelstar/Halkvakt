@@ -21390,3 +21390,61 @@ väljer gränsen på 2015–2019 och prövar den på 2020–2024.
 - Skriptändringen i PR #2032 är inte sammanslagen.
 
 **Stomdokument:** BED §4.2
+
+## #1023 (2/12 2026) Viltsträckan: målet är både appen och hemsidan, med kommunsidor, och provet görs som backtest — Viltolycksrådets rådata går att hämta öppet (kort #657)
+
+**Bengts ord 2/12**, efter läsningen i #1022:
+- *"jag vill inte att du är alldeles för hård när du sätter gränserna här. är de för hårda?"*
+- *"vår ambition här är att varningen ska komma in både i appen och på hemsidan; jag tänker att man ska kunna ha speciella
+  kommunsidor som kan laddas ned och sidor för allmänheten"*
+- *"Jag vill också att vi kan backtesta det här mot tidigare år så att vi inte i onödan behöver köra långa testperioder på
+  innevarande år"*
+
+**Vad det ändrar.**
+1. *Målet.* Varningen ska in både i appen och på hemsidan. Hemsidan får två slags sidor: för allmänheten, och en per kommun som
+   går att ladda ned. Utfallet *bara hemsidan* i förslaget i #1021 är då inget mål. Claudes läsning: det är det som blir kvar om
+   rösten inte går att göra sann.
+2. *Provet.* Det som går att pröva mot tidigare år prövas så, i stället för i en lång skuggperiod.
+3. *Villkoren.* Claudes bedömning 2/12, inte beslutad: (a) och (b) i #1021 är inte för hårda, men (c) är det. Talet ett rop per
+   40 km var Claudes och inte mätt, och DECISIONS #200 säger att ett tak ska komma ur mätning och att tystnad betyder inga fel ord,
+   inte färre ord. Förslaget är att (b) blir grinden och att takten blir ett reglage: trappsteget väljs i backtestet, och taket
+   väljs av Bengt och Axel. Bengt har inte sagt villkoren. En ändring bokförs som en ändring i efterhand (#1021).
+
+**Fyndet: rådata går att hämta öppet.** Nationella viltolycksrådet har på statistik.viltolycka.se sidan *Hämta rådata från vår
+databas* (läst 2/12). Uttaget bär varje djur i en viltolycka från 2015, med koordinater, väg eller järnväg, art, datum och tid och
+utfall. Det hämtas per år som Excel eller csv; allt är omkring 100 MB. Sidans villkor är att det vid återgivning ska anges att
+uppgifterna har hämtats från Nationella viltolycksrådet, www.viltolycka.se. Någon licens står inte. De senaste två månaderna är
+inte kompletta, och statistiken före 2015 redovisas inte.
+- Körschemats steg 4 (*frågan till Viltolycksrådet*) faller: ingen behöver frågas (KONTAKTREGELN, egna vägar först).
+- Filen är inte hämtad. Den hämtas på Bengts ord och läggs utanför repot, eftersom ingen licens är bekräftad. Om ett aggregat per
+  sträcka eller kommun får publiceras med källan angiven avgörs före en publicering.
+
+**Backtestet (Claudes plan, förregistreras innan filen öppnas).** Det ersätter körschemats steg 1 och 2.
+- *Var:* sträckor väljs på fem år och prövas på året efter, år för år 2020–2025: andelen av årets olyckor på sträckorna mot
+  sträckornas andel av väglängden.
+- *När:* olyckornas tid mot solens upp- och nedgång, per art, månad och landsdel. Det ersätter tiden ur de egna rapporterna om
+  djur på vägen, som bara bär en höst.
+- *Var och när ihop:* hela regeln, sträcka och tidsfönster: andelen av olyckorna inom varningen mot andelen av vägens
+  kilometertimmar under varning.
+- *Takten:* regeln är kartan gånger klockan och beror inte på vädret. Takten per rutt och datum går därför att räkna ut, och
+  skuggperioden (steg 6) krymper till en teknisk kontroll.
+- *Vägnätet:* Trafikverkets länklager 2020–2024, som redan är hämtat. Serien 2015–2019 och de fyra äldre serierna behövs inte om
+  rådata hämtas.
+- *Det backtestet inte visar:* om förare saktar in, om olyckorna blir färre och hur rösten upplevs. Claudes bedömning är att ett
+  år i drift inte heller visar de två första, med appens antal förare, och att det tredje kräver en kort beta i säsong. Risken
+  per förare kräver trafikflödet per länk, som inte är hämtat.
+
+**Kommunsidorna.** Viltolycksrådet visar redan olyckorna per kommun, med karta och antal (*Här händer viltolyckorna i din kommun*),
+och när de sker (*När händer olyckorna*). En kommunsida hos Halkvakt ska bära det deras sidor inte bär: vilka sträckor som har stått
+sig över åren, när på dygnet och året, och ett blad som går att ladda ned. En sträcka visas bara om den bär tillräckligt många
+olyckor och står sig, så en liten kommun får färre sträckor: sidan får aldrig säga mer än data bär. Kommungränserna i
+`data/kommuner/kommuner.json` har en obekräftad licens (`data/KALLOR.json`) och ska bekräftas eller bytas före en publicering.
+
+**Inte beslutat.** Villkoren för Beslut A, hämtningen av rådata, sidornas form och antal, och rösten. Fristen `vilt-beslut-a`
+(18/12) står kvar.
+
+**Alternativ.** (1) Stabiliteten ur Trafikverkets färdiga femårsserier (2013–2017 mot 2018–2022 och 2015–2019 mot 2020–2024): går
+utan rådata, men bär ingen tid och bara två par. (2) Skugga och beta genom 2027, som körschemat skrev: Bengt vill inte ha långa
+provperioder i onödan. (3) Att fråga Viltolycksrådet om en leverans: behövs inte.
+
+**Stomdokument:** BED §4.2
