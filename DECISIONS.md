@@ -21695,3 +21695,37 @@ när de blir klara: då blir det inget släpp.
   därför bära något mer än utkastet gör i dag.
 
 **Stomdokument:** BED §4.2
+
+## #1029 (3/12 2026) Förslag utbyggnad: ett eget menyval i admin för utredningar, med bilderna inbakade (kort #687)
+
+**Beställning** (Bengt 3/12: *"jag vill att du skriver ned allt vi talat om när det gäller viltolyckor här i chatten i en utredning som du sparar och lägger i admin under en ny flik som heter Förslag utbyggnad"* och *"jag vill också att bilderna läggs in i dokumentet"*). Det som sagts om viltolyckor 2–3/12 (DECISIONS #1021–#1028, korten #687–#689) skrivs ihop
+till en utredning, och den ska ligga i admin.halkvakt.se med sex bilder ur utkastet till pilotsidan.
+
+**Beslut.** Adminsidan får menyvalet *Förslag utbyggnad* (`utbyggnad`), för utredningar och förslag om hur Halkvakt kan byggas ut.
+Utredningen om viltolyckor är det första dokumentet.
+- Dokumenten ligger i `admin_dokument` bredvid *Mallar och rutiner*, med `utb-` först i namnet. Funktionen `admin` håller isär
+  dem: Mallar listar, öppnar och ändrar aldrig ett `utb-`-dokument, och delen `utbyggnad` bara sådana. Ingen ny tabell och ingen
+  migration.
+- Bilderna står i texten som `data:image/jpeg;base64`. `md.js` i halkvakt-admin visar bara sådana inbakade bilder (jpeg, png,
+  webp), aldrig en adress, så ett dokument kan inte få sidan att hämta något utifrån. Därför tar delen texter upp till 3 000 000
+  tecken och avvisar större (413); Mallar behåller sina 60 000. Utredningen är 845 238 tecken.
+- Sidan `utbyggnad.html` lägger in ett dokument från en Markdown-fil. Rubriken är filens första rad med `# `, och en fil med samma
+  rubrik ersätter dokumentet. Ingen redigering i rutan, eftersom texten med bilderna är för stor för det.
+- Menyvalet ges inte till något konto av sig självt. Bengt kryssar i det på sidan Användare för dem som ska se utredningarna.
+- Provet `test/admin-utbyggnad.test.ts` kör funktionen med Deno och fetch utbytta och prövar menyvalet, att listorna och
+  läsningarna hålls isär, att ett dokument med bilder sparas helt och att Mallar sparar som förut. Tre motprov fäller det: main,
+  prefixspärren borttagen och den gamla gränsen för kroppen.
+
+**Varför bakom inloggningen och inte i repot.** Utredningen bär tal per kommun ur Nationella viltolycksrådets uppgifter, som inte
+läggs ut förrän rådet har svarat (#1026–#1028), och utkastet till mejlet. Båda repona är publika, så filen ligger bara på Bengts
+dator och, när den är inlagd, i databasen.
+
+**Alternativ.** (1) Dokumentet under Mallar och rutiner med gruppen *Förslag utbyggnad*: ingen egen flik, och Mallars gräns på
+60 000 tecken rymmer inte bilderna. (2) Bilderna i en privat hink med signerade adresser: md.js skulle behöva hämta från en adress
+och funktionen dela ut länkar, mer kod för samma sak. (3) Utredningen i `docs/`: publikt.
+
+**Kvar:** sammanslagningen av den här PR:en och halkvakt-admin PR #14, deploy av `admin` med deploy-knappen (Bengts ord),
+menyvalet ikryssat på Bengts konto och filen `utredning_med_bilder.md` inlagd. Klart när utredningen syns under fliken med sina
+sex bilder.
+
+**Stomdokument:** SYS edge-funktionerna — admin och menyvalet utbyggnad
