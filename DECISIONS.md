@@ -21244,3 +21244,27 @@ valde en läsning till). (2) Att låta vakthunden skicka 60 dygn, som #662 skrev
 samma data. (3) Att låta spridningsgrinden läsa driften och redovisa luckan vid marsdomen.
 
 **Stomdokument:** MAT W-A och spridningsgrinden, SYS vakthundens frostutlösare och grindarnas tillfälliga databas, BED §4.2
+
+## #1020 (2/12 2026) Fristen `norr-62` flyttas tills uppspelningen av november är gjord (kort #317 b och #669, körlistan B16)
+
+**Beslut.** Bengt 2/12: *"flytta fristen tills uppspelningen är gjord"*, efter underlaget för norr om 62° i bedömningens §4.2 (PR #2030 och #2031). Fristen `norr-62` (3/12)
+avgörs inte på underlaget utan efter steg V2 i DECISIONS #897, som punkt 5 där säger. Där spelas november upp längs vägen med rösten
+som skiljer ny halkrisk från vinterväglag, och halkolyckorna i norr prövas mot nytt och stående. Rösten (kort #669, körlistan B16)
+vilar sedan 18/11 på Bengts ord. V2 är alltså inte gjord och har inget datum.
+
+**Gränsen.** Ett läge som väntar får en gräns och ett larm (Bengt 1/12, körlistan B21). Fristen får därför kontrolldagen 7/1 2027,
+med förvarning sju dygn. Är V2 inte gjord då, larmar fristvakten, och Bengt väljer mellan att väcka B16 och att flytta fristen igen.
+Kravet i #317 b på kuvösens mätning före beslutet står kvar.
+
+**Underlaget som finns** (DB-knappen 46919891211 och 46920849201, läsläge, 6/11–30/11, kontrollen mot #1007 stämmer exakt).
+- I norr var halka äldre än 3 dygn 79 % av den hala vägen och 79 % av singelolyckorna på hal sträcka (57 av 72). I söder var
+  det 17 % och 2 av 87.
+- Halka äldre än 3 dygn stod för 73 % av skuggans A1-varningar i norr.
+- Räknat från när sträckan blev hal kom 68 av de 72 olyckorna i norr på stående halka och 4 på ny.
+- Om den glesare takten för vinterväglag hade tystat rösten före en olycka är inte mätt. Det är V2.
+
+**Alternativ.** (1) Att besluta 3/12 på underlaget. Claudes förslag var då ingen egen regel för norr. (2) Å3 bara i norr (eget
+beslut och förregistrering, #502 punkt 2). (3) Att vänta till slutläsningen efter vintern (#968 punkt 7). (4) Att flytta fristen
+utan datum, vilket ger ett väntande läge utan gräns.
+
+**Stomdokument:** BED §4.2
