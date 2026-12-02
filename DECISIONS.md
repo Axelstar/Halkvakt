@@ -21496,3 +21496,62 @@ slump och måttet skulle fälla sträckor som står sig. (3) Lyft minst 3, som i
 urvalsåren även för sträckor som står sig, eftersom en del av urvalet är slump.
 
 **Stomdokument:** BED §4.2
+
+## #1025 (2/12 2026) Viltsträckan: backtestet läst mot villkoren i #1024 — stabiliteten håller i sex av sex provår (kort #657)
+
+**Läsningen.** Backtestet kördes 2/12 med `scripts/matningar/vilt-backtest-2026-12-02.ts` (commit 91311a23, PR #2032, väntar på
+Bengts ord) mot Nationella viltolycksrådets rådata 2015–2025 och Trafikverkets länklager för klövvilt 2020–2024. Måtten låg på
+origin 19.16 UTC (947339f4, DECISIONS #1024), innan rådata öppnades. Nivån är **bakåträknat**: ingen skugga och ingen drift.
+Uppgifterna om olyckorna har hämtats från Nationella viltolycksrådet, www.viltolycka.se. Beslut A är Bengts (frist `vilt-beslut-a`
+18/12).
+
+**Utskriften.**
+1. *Underlaget:* 714 687 rader, 669 972 på väg med de fem arterna, och 658 675 olyckor när fler djur i samma olycka och 1 655
+   olyckor utan koordinater är borträknade. År 2015 bär 43 457 olyckor och 2025 bär 69 356.
+2. *Knytningen:* 86,4 % av olyckorna ligger inom 100 m från en länk i nätet (79,0 % inom 50 m och 92,6 % inom 250 m).
+3. *Avstämningen:* rådata ger 274 769 olyckor på nätet 2020–2024, mot 293 153 i Trafikverkets lager (kvot 0,94). Kvoten per län
+   har medianen 0,93 (lägst 0,91, högst 0,97), och sambandet per länk är r = 0,997. Läsningen gick vidare.
+4. *Var:* heta länkar valda på de fem åren före provåret, prövade på provårets olyckor, 2020–2025.
+
+| Gräns, olyckor per km och år | Andel av nätet | Andel av provårets olyckor på nätet | Andel av alla provårets olyckor | Lyft, lägst–högst |
+|---|---|---|---|---|
+| över 0,5 | 26,0–30,0 % | 74,8–78,5 % | 64,4–71,1 % | 2,62–2,88 |
+| över 1 (Trafikverkets gräns) | 13,5–16,9 % | 54,2–60,4 % | 46,7–54,6 % | 3,57–4,00 |
+| över 2 | 4,2–5,9 % | 26,2–32,6 % | 22,6–29,5 % | 5,51–6,26 |
+| över 3 | 1,5–2,2 % | 12,7–16,2 % | 10,9–14,7 % | 7,45–8,69 |
+
+   Lyftet på Trafikverkets gräns per provår 2020–2025: 4,00, 3,78, 3,76, 3,68, 3,67 och 3,57.
+   **(b) håller:** lyftet är minst 2 i sex av sex provår; kravet var fem. `DOMRAD: vilt-b · KLARAR`.
+5. *När:* fönstret valdes på 2015–2019. Det går från en timme före soluppgången till en halvtimme efter, och från solnedgången
+   till fyra timmar efter. Därtill bär det en halvtimme 5,5–6 timmar efter solnedgången och några fack 9–11 timmar från upp-
+   och nedgången, som bara finns under långa nätter. Prövat på 2020–2025 (385 492 olyckor) ligger 49,5 % av olyckorna inom fönstret, som är öppet 23,1 % av årets tid
+   (5,6 timmar per dygn i medel): lyft 2,14. Per art: älg 55,1 %, dovhjort 54,8 %, kronhjort 51,5 %, vildsvin 49,1 % och rådjur
+   48,3 %. Per landsdel: Götaland 50,6 %, Svealand 49,1 % och Norrland 44,6 %. Per månad är andelen lägst i juni (36,4 %) och
+   högst i september (58,0 %). Oktober, november och december bär 36,2 % av årets olyckor.
+6. *Var och när ihop:* på Trafikverkets gräns ligger 27,3–31,1 % av olyckorna på nätet på en het länk inom fönstret. Lyftet är i
+   median 8,2 (5,9 över 0,5, 12,6 över 2 och 17,3 över 3).
+7. *Takten* före tidsfönstret, med sträckorna valda på 2021–2025, längs 20 skuggrutter: medianen är 1,56 rop per 40 km över 0,5,
+   1,28 över 1, 0,70 över 2 och 0,32 över 3. Rutter över ett rop per 40 km: 17, 15, 6 och 3.
+
+**Mot villkoren i #1024.** (a) håller (#1022) och (b) håller. Villkoren pekar på att *fortsätta mot en varning i appen och på
+hemsidan*. Trappsteget, tidsfönstret och taket är reglage: Bengt väljer, och taket för rösten väljs av Bengt och Axel.
+
+**Avvikelser från förregistreringen.**
+- Året tas ur radens datum, eftersom årsfilen också bär nästa års första minut (1 491 rader).
+- Klockslaget 00.00 prövades som kod för okänd tid. Det var det inte: 3 896 olyckor, mot 6 323 kl. 23.00 och 2 643 kl. 01.00.
+
+**Reservationer.**
+- Måttet är olyckor per km väg, inte risken per förare. En väg med mycket trafik har många olyckor varje år, så en del av
+  stabiliteten är att trafikmängden står sig. Risken per förare kräver trafikflödet per länk, som inte är hämtat.
+- Fönstrets lyft räknas mot klockans tid, inte mot trafiken. Timmarna efter solnedgången sammanfaller vintertid med
+  eftermiddagens trafik.
+- 16,9 % av klockslagen står på hel timme: tiden är ofta avrundad.
+- 13,6 % av olyckorna ligger längre än 100 m från nätet och är inte med i lyftet. De heta länkarna på Trafikverkets gräns bär
+  46,7–54,6 % av alla provårets olyckor.
+- Antalet olyckor växer, så en fast gräns gör fler länkar heta år för år: 13,5 % av nätet för provåret 2020 och 16,9 % för 2025.
+- År 2015 bär färre olyckor än åren efter. Viltolycksrådet redovisar statistik från 2015, då arbetssättet blev enhetligt.
+- Ren står inte i Viltolycksrådets uttag. E10 Luleå–Kiruna har ingen het sträcka.
+- Takten är mätt på stora vägar, som i #1022.
+- Skriptet är inte sammanslaget (PR #2032). Självtestet är grönt, och sju motprov fälldes av rätt rad.
+
+**Stomdokument:** BED §4.2
