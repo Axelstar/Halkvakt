@@ -21216,3 +21216,31 @@ snävare. Inget tal i TROSKLAR-VIND-SIKT ändras: räckvidden var 15 km i texten
 räkna med `ST_DWithin` på geography (förkastat: utan sållningen används inget index, och frågan körs per band över 60 dygn).
 
 **Stomdokument:** MAT W-A och räckvidden, BED §4.2
+
+## #1019 (2/12 2026) Byvinden läses en gång till 31/1 på nya dygn, vakthunden slutar starta W-A och spridningsgrinden läser den tillfälliga databasen
+
+**Beslut** (Bengt 2/12: *"1,4-8"*, svaret på bedömningens §4.2-fråga från 2/12 och Claudes förslag 4–8).
+
+1. **Byvindens dom (B1).** W-A med 60 dygn ur hinken 2/12 (körning 46887327724) nådde underlaget, med 655 stationstimmar i högsta
+   bandet, men utfallet blev OAVGJORT: kvoten 1,75 går inte att skilja från 1,5 (marginalvakten, #128). Läsningen bokförs som
+   *underlaget räckte, ingen dom*: när utfallet är OAVGJORT går #128 före #662:s *den första körning där W-A4 släpper är domen*.
+   Byvinden läses en gång till 31/1 (fristen `w-a-byvind-2`) med 60 dygn, tidigast 13.00 UTC, så att fönstret bara har dygn efter
+   läsningen 2/12. Den läsningen är domen: KLARAR eller FALLER bokförs som byvindens dom, och blir den OAVGJORT igen står byvinden
+   oavgjord i vinter och läses inte igen utan ett nytt beslut. Ingen annan körning av W-A före 31/1 räknas. Sikten (B2) föll igen 2/12
+   (kvot 0,64) och står kvar som fälld (#491).
+2. **Vakthunden** startar inte längre W-A vid frostlarmet (PR #2025, 52d375af; deploy 46913664205). Frostutlösaren skickade 14 dygn,
+   som inte når underlaget (65 stationstimmar 2/12, issue #2021), och enligt #662 ändrar senare körningar på samma dygn inte domen.
+   Det avviker från #662:s *körs vid frostlarmet*. Utlösarprovet trycker fortfarande `vindsikt-steg0` med ett dygn.
+3. **Spridningsgrinden** (`grind-s-b`) läser sitt fönster ur grindarnas tillfälliga databas (PR #2026, d1174e28), som de fem
+   mätningarna 1/12 (#1015) och W-A (#1018). 2/12 saknade 3 259 av 7 059 facithändelser en station för orsaksklassningen och räknades
+   som utstrålning, eftersom driften raderar väderdygnen efter 14 dygn. Underlagsläget omkört ur den tillfälliga databasen (körning
+   46914261187): 3 av 7 075 facithändelser utan station; 70 dygn ur hinken och 9 ur driften, inga saknade, 11 minuter; täckningen 69,4 %, C1 1 av 3 perioder och C2 uppfyllt, som med driften. Orsaken används bara när domläget delar missarna på utstrålning och nederbörd; att
+   luckan också rörde C1 och C2, som Claude skrev 2/12, stämde inte.
+4. **Ärendena.** #2021 (W-A spärrad med 14 dygn) och #2022 (kodgrinden C spärrad; fristen `kodgrinden-c-2027-01-15` finns sedan
+   #1015) stängda 2/12; #2023 (W-A oavgjord) stängs med den här bokföringen. Åtgärdslistans B4-93 klar i en egen PR (#2027, f014069f).
+
+**Alternativ.** (1) Att läsa dagens OAVGJORT som domen enligt #662, så att byvinden står oavgjord i vinter utan fler läsningar (Bengt
+valde en läsning till). (2) Att låta vakthunden skicka 60 dygn, som #662 skrev: varannan dag på samma dygn blir upprepade läsningar av
+samma data. (3) Att låta spridningsgrinden läsa driften och redovisa luckan vid marsdomen.
+
+**Stomdokument:** MAT W-A och spridningsgrinden, SYS vakthundens frostutlösare och grindarnas tillfälliga databas, BED §4.2
