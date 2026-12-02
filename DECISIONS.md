@@ -21665,3 +21665,33 @@ allmänheten är byggd: kommunsidan visar vad sidorna kan bära, och Bengt kan l
 - Uppgifterna om olyckorna har hämtats från Nationella viltolycksrådet, www.viltolycka.se.
 
 **Stomdokument:** BED §4.2
+
+## #1028 (2/12 2026) Viltsidorna publiceras tidigast om en månad och kommer som ett nytt släpp (kort #687)
+
+**Beslutet.** Bengt 2/12, efter att ha fått utkastet till pilotsidan (#1027): *"Vi ska inte publicera det här på någon månad ännu. Det ska bli ett nytt släpp. Hur kan vi förbättra det ännu mer"*.
+
+**Vad det betyder.**
+- Ingen publicering av viltsidorna före januari 2027. Utkastet ligger kvar som lokal fil.
+- Sidorna släpps samlat, som en egen nyhet, och inte en sida i taget.
+- Tiden fram till släppet används till att göra sidorna bättre.
+
+**Inte beslutat.**
+- Vad släppet omfattar: bara hemsidan, eller hemsidan och rösten i appen samtidigt. Bengt har inte sagt det, och frågan står i
+  bedömningens §4.2. Claudes bedömning är att rösten inte hinner till ett släpp om en månad: den väntar på trafikflödet
+  (kort #688), ett signerat tröskeldokument, en mätt skugga och Beslut B (kort #689), och skuggan mäts innan ett tak sätts (#200).
+- Dagen för släppet.
+- Vilka förbättringar som byggs. Claudes förslag står på kort #687 och väljs av Bengt.
+- Om tal per kommun ur Nationella viltolycksrådets uppgifter får publiceras. Det avgörs före släppet (#1026, #1027).
+
+**Fristen.** `vilt-pilotsidan` 15/1 2027 står kvar: sidan för allmänheten och pilotkommunens sida visade för Bengt, med frågan om
+publiceringen avgjord. Den är gränsen för väntan fram till släppet (körlistan B21) och flyttas på Bengts ord.
+
+**Alternativ.** (1) Att publicera pilotsidan nu som den är: Bengt valde att vänta. (2) Att publicera kommunsidorna en i taget
+när de blir klara: då blir det inget släpp.
+
+**Reservationer.**
+- Januari är Claudes läsning av *någon månad*. Bengt har inte sagt ett datum.
+- Nationella viltolycksrådets egen sajt visar redan olyckor per kommun med karta och när de sker (#1023). Ett eget släpp bör
+  därför bära något mer än utkastet gör i dag.
+
+**Stomdokument:** BED §4.2
