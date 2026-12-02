@@ -1,0 +1,95 @@
+name: kandidat-sakerhetslasning
+# SÄKERHETSLÄSNINGEN (FORREGISTRERING-2026-27 §4b punkt 17; DECISIONS #1017, halkvakt-kuvos BESLUT F96). Är kandidaten säkert sämre
+# än stationerna ensamma (RÅ)? ΔA2, kandidaten minus RÅ, på förarnas mått, med omdragning av hela stationer och dygn, ensidigt 95 %,
+# för domfönstret från signeringen 26/10 till och med UTC-dygnet före läsningen: den låsta på kandidat_station, den nya på
+# ny_kandidat_station. Körs för hand vid läsningarna (1/12, försenad till frysningens dag; 1/1; 1/2; fristerna i docs/fristerna.json).
+#
+# Domskriptet ligger i det privata repot och är FRYST: listan fysik/ny_kandidat/kandidat_dom.sha256 ska ha summan i FRYST (F96), och
+# varje fil i listan sin summa, innan något läses. Grindarnas tillfälliga databas (kort #323) bär väderarkivet för fönstret, och
+# loggarnas äldre dygn hämtas ur hinken (arkivdump dygn_hamta). Loggen är publik (#498) och säger bara stopp, inget stopp eller
+# obedömd per kandidat och om loggen var komplett: talen, intervallen och underlaget visas inte före domen i mars (punkt 17). Vid
+# STOPP stängs kandidatens betavarning av med nyckeln samma dag (TROSKLAR-SKUGGAN §4 d); flödet gör det inte själv.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: kandidat-sakerhetslasning, cancel-in-progress: false }
+jobs:
+  lasningen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      FRYST: b4ce58fd322beaa99503ff960fcb7ee2dad39b4b1570017217e6e438f083e94e
+      FRAN: "2026-10-26"
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      # Fysiken och kuvösen ligger i det privata repot Axelstar/halkvakt-kuvos (DECISIONS #768): koden läggs ovanpå utcheckningen.
+      - uses: actions/checkout@v4
+        with: { repository: Axelstar/halkvakt-kuvos, token: "${{ secrets.KUVOS_LASNYCKEL }}", path: .kuvos-privat, persist-credentials: false }
+      - name: Koden ur det privata repot ovanpå
+        run: rsync -a --exclude .git --exclude '/*.md' .kuvos-privat/ ./ && rm -rf .kuvos-privat
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: fysik/requirements.txt }
+      # FRYSNINGEN och SPÄRREN först: utan dem läses ingenting. Fönstret till och med dygnet före i dag (UTC).
+      - name: Frysningen, spärren, självtesten och fönstret
+        id: fonstret
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install -q $(grep -E '^(numpy|pandas)==' fysik/requirements.txt)
+          prov() { if "${@:2}" > /dev/null 2>&1; then echo "$1: klart"; else echo "::error::$1: fel"; return 1; fi; }
+          prov "frysningen (F96): listans summa" sh -c 'echo "$FRYST  fysik/ny_kandidat/kandidat_dom.sha256" | sha256sum -c --quiet'
+          prov "frysningen (F96): filerna i listan" sha256sum -c --quiet fysik/ny_kandidat/kandidat_dom.sha256
+          prov "spärren (förregistreringen signerad)" python3 fysik/ny_kandidat/sparren.py docs/FORREGISTRERING-2026-27.md
+          prov "domskriptets självtest (påhittade data)" python3 fysik/ny_kandidat/kandidat_dom.py --sjalvtest
+          prov "databasdelens självtest och grind A:s vakter" node --experimental-strip-types fysik/ny_kandidat/kandidat_dom_db.ts --sjalvtest
+          TILL=$(date -u +%F)
+          echo "till=$TILL" >> "$GITHUB_OUTPUT"
+          echo "dagar=$(( ( $(date -u -d "$TILL" +%s) - $(date -u -d "$FRAN" +%s) ) / 86400 + 1 ))" >> "$GITHUB_OUTPUT"
+          echo "fönstret: $FRAN till och med dygnet före $TILL"
+      - uses: ./.github/actions/tillfalliga-arkivet
+        with: { dagar: "${{ steps.fonstret.outputs.dagar }}", drift-url: "${{ secrets.DATABASE_URL }}", tabeller: "arkiv_export_tabell,kandidat_station,ny_kandidat_station" }
+      - name: Loggarna ur hinken och driften, och läsningen
+        shell: bash
+        env: { DRIFT_URL: "${{ secrets.DATABASE_URL }}", TILL: "${{ steps.fonstret.outputs.till }}" }
+        run: |
+          set -euo pipefail
+          read -r FN KEY < <(psql "$DRIFT_URL" -At -F ' ' -c "select substring(command from '(https://[a-z0-9]+[.]supabase[.]co)') || '/functions/v1/arkivdump', substring(command from 'x-halkvakt-key[^A-Za-z0-9_-]+([A-Za-z0-9_-]+)') from cron.job where jobname = 'halkvakt-arkivexport'")
+          [ "${#KEY}" -ge 32 ] || { echo "::error::nyckeln gick inte att läsa ur cron.job (halkvakt-arkivexport)"; exit 1; }
+          echo "::add-mask::$KEY"
+          export FN KEY
+          DB() { DATABASE_URL="$TILLFALLIG_URL" node --experimental-strip-types fysik/ny_kandidat/kandidat_dom_db.ts "$@" 2>&1 | grep -v ExperimentalWarning; }
+          mkdir -p logg
+          DB bokforing bokf.csv
+          DB logg kandidat_station logg/kandidat_station.drift.csv
+          DB logg ny_kandidat_station logg/ny_kandidat_station.drift.csv
+          DB pop "$FRAN" "$TILL" pop.csv
+          # Loggarnas dygnsfiler i fönstret som arkiv_export_tabell bokför; domskriptet prövar varje fil mot bokföringen.
+          node -e '
+            const { execFileSync } = require("child_process"), fs = require("fs");
+            // execFileSync:s fel bär kommandoraden och därmed nyckeln eller den signerade adressen: fångas, bara statusen skrivs ut.
+            const curl = (a, vad) => { try { return execFileSync("curl", ["-sS", "--fail", ...a], { maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] }); }
+              catch (e) { console.error(`${vad} föll (curl ${e.status})`); process.exit(1); } };
+            const rader = fs.readFileSync("bokf.csv", "utf8").trim().split("\n").slice(1).map((r) => r.split(","));
+            for (const t of ["kandidat_station", "ny_kandidat_station"]) {
+              const dagar = rader.filter(([tab, dag]) => tab === t && dag >= process.env.FRAN && dag < process.env.TILL).map(([, dag]) => dag);
+              fs.mkdirSync(`logg/${t}`, { recursive: true });
+              for (let i = 0; i < dagar.length; i += 70) {   // arkivdumps MAX_DYGN
+                const s = JSON.parse(curl(["-X", "POST", `${process.env.FN}?lage=dygn_hamta`, "-H", `x-halkvakt-key: ${process.env.KEY}`,
+                  "-H", "Content-Type: application/json", "-d", JSON.stringify({ dagar: dagar.slice(i, i + 70), tabell: t })], `adresserna för ${t}`));
+                for (const f of s.filer) curl(["-o", `logg/${t}/${f.dag}.ndjson.gz`, f.url], `hämtningen av ${t} ${f.dag}`);
+              }
+            }
+            console.log("loggarnas dygnsfiler ur hinken: klart");'
+          RC=0; python3 fysik/ny_kandidat/kandidat_dom.py --lasning --till "$TILL" --population pop.csv --logg logg --bokforing bokf.csv \
+            > lasning.txt 2> /dev/null || RC=$?
+          # Bara orden lämnar jobbet: utfallet och loggens fullständighet per kandidat, eller vilket steg som föll. Aldrig ett tal.
+          grep -E '^(SÄKERHETSLÄSNINGEN: den (låsta|nya) · (stopp|inget stopp|obedömd)|LOGGEN: den (låsta|nya) · (komplett|ofullständig)|SÄKERHETSLÄSNINGEN FÖLL: [^0-9]{1,40})$' \
+            lasning.txt | tee -a "$GITHUB_STEP_SUMMARY" || true
+          rm -rf lasning.txt logg pop.csv bokf.csv
+          if [ "$RC" -ne 0 ]; then echo "::error::säkerhetsläsningen föll (kod $RC)"; exit "$RC"; fi
+          echo "säkerhetsläsningen: klart (fönstret $FRAN till och med dygnet före $TILL)"

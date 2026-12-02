@@ -150,6 +150,7 @@ jobs:
           node --experimental-strip-types ingest/metnordic-historik.ts --sjalvtest # DECISIONS #556, steg 2
           node --experimental-strip-types fysik/vintrar/metnordic_vinter.ts --sjalvtest   # fler vintrar: förprovet och hämtningen (DECISIONS #666–#668)
           node --experimental-strip-types fysik/ny_kandidat/metnordic_reserv.ts --sjalvtest   # den nya kandidaten: MET utan långvåg, vinden ur x och y (DECISIONS #670)
+          node --experimental-strip-types fysik/ny_kandidat/kandidat_dom_db.ts --sjalvtest    # säkerhetsläsningen: populationen och grind A:s frysta vakter (DECISIONS #1017)
           node --experimental-strip-types fysik/vintrar/langvag_v4.ts --sjalvtest        # den frysta på 2018/19–2021/22: långvågen ur MET:s v4 (DECISIONS #711)
           node --experimental-strip-types ingest/kandidat-db.ts --sjalvtest        # DECISIONS #558, steg 3: databasens in- och utgång
           node --experimental-strip-types ingest/ny-kandidat-db.ts --sjalvtest     # den nya kandidatens skugga: flaggan och den nyas tabeller (DECISIONS #692)
@@ -196,6 +197,7 @@ jobs:
           python3 fysik/ny_kandidat/trana.py --help > /dev/null && python3 fysik/ny_kandidat/forbered.py --help > /dev/null && python3 fysik/ny_kandidat/provning.py --help > /dev/null
           python3 fysik/ny_kandidat/sjalvtest_levande.py     # den nyas levande kedja: reserven alla timmar, paret, pariteten, den frysta orörd (DECISIONS #692)
           python3 fysik/ny_kandidat/levande.py --help > /dev/null
+          python3 fysik/ny_kandidat/kandidat_dom.py --sjalvtest  # säkerhetsläsningen: punkterna, förarnas mått, omdragningen, utskriften (DECISIONS #1017)
           python3 fysik/niva2/vagb.py --help > /dev/null
           python3 fysik/niva2/vagb_terrang.py --help > /dev/null      # DECISIONS #549
           python3 fysik/niva2/frysta.py --help > /dev/null            # DECISIONS #544 punkt 6
