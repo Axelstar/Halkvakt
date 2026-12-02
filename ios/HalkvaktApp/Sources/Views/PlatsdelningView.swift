@@ -7,13 +7,21 @@ struct DinDataView: View {
     @State private var plats = Platsdelning.shared
     @State private var raderar = false
     @State private var raderingFel = false
+    private static let dag = Date.FormatStyle(locale: Locale(identifier: "sv_SE")).day().month(.abbreviated)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             MonoLabel(text: "Din data").padding(.bottom, 10).padding(.horizontal, 4)
             if plats.svar == .ja {
+                // Kommunerna telefonen stått i de senaste 90 dagarna (DECISIONS #1019), senast sedda först.
                 RowPanel {
-                    ReceiptRow(label: "Kommun", value: plats.kommunNamn ?? "Inte läst än")
+                    if plats.kommuner.isEmpty {
+                        ReceiptRow(label: "Kommuner", value: plats.kommunNamn ?? "Inte läst än")
+                    } else {
+                        ForEach(plats.kommuner, id: \.k) { b in
+                            ReceiptRow(label: b.n, value: "Senast " + b.sedd.formatted(Self.dag))
+                        }
+                    }
                     ReceiptRow(label: "Skickad", value: plats.skickad?.dagOchKlockslag ?? (plats.sandningFel ? "Gick inte, försöker igen" : "Inte än"))
                     ReceiptRow(label: "Notiser", value: plats.notisadress == nil ? "Ingen adress sparad" : "Adress sparad", divider: false)
                 }
@@ -43,7 +51,7 @@ struct DinDataView: View {
                         .font(Typo.sans(13)).foregroundStyle(Brand.yellow).padding(.top, 10).padding(.horizontal, 4)
                 }
             } else {
-                Text("Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss.")
+                Text("Du delar inte dina kommuner. Inget om den här telefonens plats är sparat hos oss.")
                     .font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2).padding(.horizontal, 4)
                 MonoLink(title: "Visa frågan igen") { plats.visaBladet = true }.padding(.top, 8)
             }

@@ -14,6 +14,8 @@ Syfte: den dag kontot är godkänt ska formuläret kunna fyllas i på fem minute
 > **20/11 2026 (DECISIONS #917, #918): platsdelningen gäller inte Android än.** iPhone-appen skickar i TestFlight-byggen kommunen
 > telefonen senast var i, med förarens ja. Android-appen skickar inget sådant, så svaren nedan står kvar. Den dag Android får
 > platsdelningen skrivs formuläret om i samma commit: ungefärlig plats samlas in, kopplad till ett enhets-id, för appens funktion.
+> **2/12 2026 (DECISIONS #1019):** på iPhone gäller ja:et nu också en lista över kommunerna telefonen stått i de senaste 90 dagarna.
+> Android är fortfarande orört, så svaren nedan står kvar.
 
 ## Vad appen faktiskt skickar (läst ur koden 20/9, inte ur minnet)
 
