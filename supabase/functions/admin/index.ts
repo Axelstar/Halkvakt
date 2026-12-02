@@ -16,7 +16,10 @@
 // GET  ?del=mallar&slug=…               → dokumentet med sin text
 // POST {del:"mallar", gor:"spara", slug, grupp, rubrik, text}
 // POST {del:"mallar", gor:"tabort", slug}
-// GET  ?del=social                     (menyval social) → [{namn, typ, pass, postas, antal, text, text_ig, status, andrad, andrad_av}]
+// GET  ?del=utbyggnad                   (menyval utbyggnad) → som mallar, för dokumenten under Förslag utbyggnad (DECISIONS #1029)
+// GET  ?del=utbyggnad&slug=utb-…        → dokumentet med sin text, där bilderna står som data:image/…;base64
+// POST {del:"utbyggnad", gor:"spara" | "tabort", …} → som mallar; slug börjar med utb-, texten högst MAX_UTB tecken
+// GET  ?del=social                    (menyval social) → [{namn, typ, pass, postas, antal, text, text_ig, status, andrad, andrad_av}]
 //                                       utkasten som väntar eller är slängda och inte har postats (Halkvakt sql/134, DECISIONS #937)
 // POST {del:"social", gor:"spara", namn, text, textIg} → ändrar texten i ett utkast som väntar
 // POST {del:"social", gor:"slang" | "angra", namn}     → slänger utkastet, eller tar tillbaka det, fram till passet
@@ -34,8 +37,12 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, content-type",
   "Vary": "Origin",
 };
-const MENYVAL = ["statistik", "olyckor", "social", "mallar", "prioriteringar", "anvandare"];
+const MENYVAL = ["statistik", "olyckor", "social", "mallar", "prioriteringar", "utbyggnad", "anvandare"];
 const SLUG = /^[a-z0-9-]{1,60}$/;
+// Förslag utbyggnad (DECISIONS #1029) keeps its documents in admin_dokument beside Mallar och rutiner. The slug prefix keeps
+// them apart, so Mallar never lists, opens or changes them. Their pictures ride in the text, hence the larger limit.
+const UTB = "utb-";
+const MAX_UTB = 3_000_000;
 const MINST_LOSEN = 12;
 
 const svar = (kropp: unknown, status = 200) =>
@@ -189,12 +196,12 @@ async function andraAnvandare(jag: Jag, d: Record<string, unknown>) {
   return fel("okänd åtgärd", 400);
 }
 
-async function lasMallar(u: URL) {
+async function lasMallar(u: URL, utb = false) {
   const slug = u.searchParams.get("slug") ?? "";
-  if (slug && !SLUG.test(slug)) return fel("fel uppgifter", 400);
+  if (slug && (!SLUG.test(slug) || slug.startsWith(UTB) !== utb)) return fel("fel uppgifter", 400);
   const q = slug
     ? `select=slug,grupp,rubrik,text,ordning,andrad,andrad_av&slug=eq.${slug}`
-    : "select=slug,grupp,rubrik,ordning,andrad,andrad_av&order=grupp.asc,ordning.asc,rubrik.asc";
+    : `select=slug,grupp,rubrik,ordning,andrad,andrad_av&slug=${utb ? "" : "not."}like.${UTB}*&order=grupp.asc,ordning.asc,rubrik.asc`;
   const r = await fetch(`${SB}/rest/v1/admin_dokument?${q}`, { headers: H });
   if (!r.ok) return fel("kunde inte läsa", 500);
   const rader = await r.json();
@@ -202,13 +209,14 @@ async function lasMallar(u: URL) {
   return rader[0] ? svar(rader[0]) : fel("dokumentet finns inte", 404);
 }
 
-async function andraMallar(jag: Jag, d: Record<string, unknown>) {
-  const slug = typeof d.slug === "string" && SLUG.test(d.slug) ? d.slug : "";
+async function andraMallar(jag: Jag, d: Record<string, unknown>, utb = false) {
+  const slug = typeof d.slug === "string" && SLUG.test(d.slug) && d.slug.startsWith(UTB) === utb ? d.slug : "";
   if (!slug) return fel("fel uppgifter", 400);
   if (d.gor === "spara") {
     const grupp = typeof d.grupp === "string" ? d.grupp.trim().slice(0, 60) : "";
     const rubrik = typeof d.rubrik === "string" ? d.rubrik.trim().slice(0, 120) : "";
-    const text = typeof d.text === "string" ? d.text.slice(0, 60000) : "";
+    if (utb && typeof d.text === "string" && d.text.length > MAX_UTB) return fel("dokumentet är för stort", 413);
+    const text = typeof d.text === "string" ? d.text.slice(0, utb ? MAX_UTB : 60000) : "";
     if (!grupp || !rubrik) return fel("grupp och rubrik behövs", 400);
     const r = await fetch(`${SB}/rest/v1/admin_dokument`, {
       method: "POST",
@@ -264,7 +272,7 @@ Deno.serve(async (req) => {
     const u = new URL(req.url);
     let d: Record<string, unknown> = {};
     if (req.method === "POST") {
-      d = JSON.parse((await req.text()).slice(0, 200000) || "{}");
+      d = JSON.parse((await req.text()).slice(0, MAX_UTB + 200000) || "{}");
       if (d.del === "start") return await start(d);
     } else if (req.method !== "GET") {
       return fel("fel metod", 405);
@@ -282,6 +290,7 @@ Deno.serve(async (req) => {
     if (del === "anvandare") return req.method === "GET" ? await listaAnvandare() : await andraAnvandare(jag, d);
     if (del === "social") return req.method === "GET" ? await lasUtkast() : await andraUtkast(jag, d);
     if (del === "mallar") return req.method === "GET" ? await lasMallar(u) : await andraMallar(jag, d);
+    if (del === "utbyggnad") return req.method === "GET" ? await lasMallar(u, true) : await andraMallar(jag, d, true);
     return fel("delen är inte byggd än", 404);
   } catch (_e) {
     return fel("internt fel", 500);
