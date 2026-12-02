@@ -8,9 +8,12 @@ import { otackt, type Signaler } from "../scripts/tystnadsfelet.ts";
 // still missing (kort #252) — never a 60-day label on 14 days of data.
 const las = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-const MATNINGAR = ["smhi-prov", "cell-matning", "anomalin", "smhi-forstarkaren-steg0", "tystnadsfelet", "vindsikt-steg0"];
+const MATNINGAR = ["smhi-prov", "cell-matning", "anomalin", "smhi-forstarkaren-steg0", "tystnadsfelet", "vindsikt-steg0", "grind-s-b"];
 /** Modules whose SQL a measurement runs besides its own script. */
-const KALLOR: Record<string, string[]> = { tystnadsfelet: ["publish/skuggfacit.ts"] };
+const KALLOR: Record<string, string[]> = { tystnadsfelet: ["publish/skuggfacit.ts"], "grind-s-b": ["publish/skuggfacit.ts"] };
+/** A measurement's own script, where it is not scripts/<name>.ts. */
+const SKRIPT: Record<string, string> = { "grind-s-b": "publish/grind-s-b.ts" };
+const skriptet = (namn: string) => SKRIPT[namn] ?? `scripts/${namn}.ts`;
 /** What the temporary database always carries (scripts/tillfalliga-arkivet.ts: the weather archive and ALLTID). */
 const ALLTID = new Set(["weather_observations", "givarfel_dygn", "arkiv_export"]);
 
@@ -22,7 +25,7 @@ for (const f of readdirSync(new URL("../sql/", import.meta.url)))
 
 /** The tables a measurement's SQL reads: names after FROM/JOIN that are tables in sql/ (CTE aliases are not). */
 function lasta(namn: string): string[] {
-  const kod = [`scripts/${namn}.ts`, ...(KALLOR[namn] ?? [])].map(las).join("\n");
+  const kod = [skriptet(namn), ...(KALLOR[namn] ?? [])].map(las).join("\n");
   return [...new Set([...kod.matchAll(/\b(?:FROM|JOIN)\s+([a-z_][a-z0-9_]*)\b/g)].map((m) => m[1]).filter((t) => TABELLER.has(t)))];
 }
 
@@ -36,7 +39,7 @@ for (const namn of MATNINGAR) {
   test(`${namn}: the window comes from the temporary database, with every table the measurement reads`, () => {
     const y = las(`.github/workflows/${namn}.yml`);
     const akt = y.indexOf("uses: ./.github/actions/tillfalliga-arkivet");
-    const korning = y.search(new RegExp(`scripts/${namn}\\.ts "`));
+    const korning = y.search(new RegExp(`${skriptet(namn).replace(".", "\\.")} "`));
     assert.ok(akt > 0, "the flow builds the temporary database");
     assert.ok(korning > akt, "before the measurement runs");
     const aktion = steget(y, akt), matning = steget(y, korning);
@@ -50,7 +53,7 @@ for (const namn of MATNINGAR) {
   });
 
   test(`${namn}: the days the window lacks are printed (kort #252)`, () => {
-    const kod = las(`scripts/${namn}.ts`);
+    const kod = las(skriptet(namn));
     assert.match(kod, /skrivSaknade\(/);
     assert.match(kod, /saknadeDygn\(.*"weather_observations"/);
   });
