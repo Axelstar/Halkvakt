@@ -21253,7 +21253,7 @@ som skiljer ny halkrisk från vinterväglag, och halkolyckorna i norr prövas mo
 vilar sedan 18/11 på Bengts ord. V2 är alltså inte gjord och har inget datum.
 
 **Gränsen.** Ett läge som väntar får en gräns och ett larm (Bengt 1/12, körlistan B21). Fristen får därför kontrolldagen 7/1 2027,
-med förvarning sju dygn. Är V2 inte gjord då, larmar fristvakten, och Bengt väljer mellan att väcka B16 och att flytta fristen igen.
+med förvarning sju dygn (Claudes förslag; Bengt: *"ja, 7/1 är bra"*). Är V2 inte gjord då, larmar fristvakten, och Bengt väljer mellan att väcka B16 och att flytta fristen igen.
 Kravet i #317 b på kuvösens mätning före beslutet står kvar.
 
 **Underlaget som finns** (DB-knappen 46919891211 och 46920849201, läsläge, 6/11–30/11, kontrollen mot #1007 stämmer exakt).
