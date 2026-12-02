@@ -25,7 +25,9 @@ permissions:
 jobs:
   grind-s-b:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 15 minuter räckte för 20 sekunders körningar i oktober; 2/12 avbröts underlagsläget efter 15 minuter utan en rad (körning
+    # 46827287846): fönstret sedan 23/9 är över två månader, och skuggfacit frågar driften en gång per halkhändelse.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
