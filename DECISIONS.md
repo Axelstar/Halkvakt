@@ -21614,3 +21614,54 @@ per 40 km före tidsfönstret (#1025). (2) Bara hemsidan: villkoren håller, och
   tolv år och högst två år till). Omläsningen redovisar mätmetoden och mätåret bredvid lyftet.
 
 **Stomdokument:** BED §4.2
+
+## #1027 (2/12 2026) Viltsidorna: pilotkommunen är Norrtälje, och ett utkast till pilotsidan är visat för Bengt som lokal fil (kort #687)
+
+**Beslutet.** Bengt 2/12, på frågan *"Ska Norrtälje bli pilotkommun?"*: *"Ok"*. Pilotkommunen för viltsidorna (#1026, kort #687)
+är Norrtälje.
+
+**Regeln bakom förslaget.** Kommunen med flest viltolyckor på väg 2021–2025 i Nationella viltolycksrådets uppgifter, med de fem
+arterna (älg, rådjur, vildsvin, dovhjort, kronhjort) och en olycka per år och OlycksID. Det är samma urval som i backtestet
+(#1025). Talen per kommun skrivs inte här: rådata ligger utanför repot, och om aggregat per kommun får publiceras är inte avgjort.
+
+**Utkastet.** Byggt 2/12 som en lokal html-fil hos Bengt. Det är inte publicerat och ligger inte i repot. Sidan lånar
+halkvakt.se:s stil och länssidornas skal, och bär:
+- ett svar överst: antalet olyckor 2021–2025, hur ofta det är, det vanligaste djuret och andelen i oktober–december
+- en karta över det statliga vägnätet i kommunen, färgat efter olyckor med klövvilt per km och år 2020–2024 (Trafikverkets
+  viltolyckskartor, CC0), med de tio sträckor där flest olyckor har skett
+- en tabell över de tio sträckorna: väg, ungefär var, längd, olyckor, olyckor per km och år och de vanligaste djuren
+- olyckorna per månad och timme på dygnet, djuren, och år för år från 2015
+- nedladdning: utskrift eller pdf, och talen bakom diagrammen som csv
+- *Så har vi räknat* och källraderna
+Sidan säger var och när olyckor har skett. Den säger uttryckligen att den inte visar risken för den som kör, eftersom
+trafikmängden inte är inräknad (#1026).
+
+**Val i utkastet.** De är Claudes och inte beslutade:
+- Kommunen är den som står i Viltolycksrådets kolumn *Kommun*. Kolumnen bär 291 namn och inte de 290 kommunerna: *Råneå*,
+  *Mölndal, Askim* och *Dals Ed* avviker. Pilotkommunen berörs inte. Sidor för hela landet lägger olyckan i sin kommun efter
+  koordinaterna.
+- Sträckorna är Trafikverkets egna, ur viltolyckskartornas lager över sträckor med många olyckor. Kartan visar de väglänkar
+  vars mittpunkt ligger innanför kommunens förenklade gräns.
+- Kartans trappa är högst 0,5, 0,5–1, 1–2, 2–3 och över 3 olyckor per km och år. Länkar kortare än 250 m färgas inte, som i
+  Trafikverkets gräns (#1022).
+- Ortsnamnen på kartan och kolumnen *Ungefär var* kommer ur OpenStreetMap (ODbL), med källraden *© OpenStreetMaps
+  bidragsgivare*. En sträcka sägs aldrig nå en ort som dess ände ligger långt ifrån: den beskrivs då från en ort åt ett
+  väderstreck, förbi en ort eller med avståndet till närmaste större ort.
+- På en smal skärm rullas kartan och diagrammen i sidled i läsbar storlek, och utskriften har en egen ljus färgskala.
+
+**Inte beslutat.** Publiceringen (Bengts ord för varje deploy, och frågan om aggregat ur Viltolycksrådets uppgifter får läggas
+ut), sidan för allmänheten, hur sidorna byggs in i sajten (`publish/` och halkvakt-karta) och om fler kommuner får sidor.
+
+**Alternativ.** (1) Uppsala, som har näst flest olyckor med samma regel. (2) En kommun vald efter olyckor per invånare eller
+per km väg: nämnaren är inte vald, och trafikflödet är inte hämtat (kort #688). (3) Att vänta med piloten tills sidan för
+allmänheten är byggd: kommunsidan visar vad sidorna kan bära, och Bengt kan läsa den nu.
+
+**Reservationer.**
+- Utkastet är läst av Claude i webbläsaren, på bred och smal skärm och i utskriftens färger. Det är inte läst av någon som
+  känner kommunen, och kolumnen *Ungefär var* är räknad ur orternas lägen.
+- Kommunens gräns på kartan är förenklad. Den kommer ur `data/kommuner/kommuner.json`, vars licens står öppen på kort #674.
+- Skripten som räknar aggregaten och bygger sidan ligger hos rådata utanför repot. De är engångsskript i Python och är inte
+  sajtens bygge.
+- Uppgifterna om olyckorna har hämtats från Nationella viltolycksrådet, www.viltolycka.se.
+
+**Stomdokument:** BED §4.2
