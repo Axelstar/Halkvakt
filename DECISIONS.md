@@ -21448,3 +21448,51 @@ utan rådata, men bär ingen tid och bara två par. (2) Skugga och beta genom 20
 provperioder i onödan. (3) Att fråga Viltolycksrådet om en leverans: behövs inte.
 
 **Stomdokument:** BED §4.2
+
+## #1024 (2/12 2026) Viltsträckan: de mildare villkoren gäller, rådata är hämtade och backtestet förregistreras innan filen öppnas (kort #657)
+
+**Bengts ord 2/12**, på tre frågor: *"1.ja 2 kör om 3. jag vill att villkoren ska vara de mildare"*. (1) Ja till att hämta
+Viltolycksrådets rådata. (2) Kontrollen på PR #2032 körs om. (3) Villkoren för Beslut A är de mildare i #1023.
+
+**Villkoren för Beslut A (Bengt 2/12; de ersätter förslaget i #1021).** För (c) är det en ändring i efterhand: talen för (a) och
+(c) var lästa (#1022). Måttet för (b) sätts här, innan rådata har öppnats.
+- **(a) Koncentrationen** står kvar: länkarna över Trafikverkets gräns bär minst tre gånger så stor andel av olyckorna som av
+  väglängden. Läst i #1022: 3,6 gånger.
+- **(b) Stabiliteten** är grinden. Måttet och gränsen står under *Backtestet* nedan.
+- **(c) Takten är ingen grind.** Den är ett reglage: trappsteget och tidsfönstret väljs av Bengt ur backtestets tabell, och ett
+  tak för rösten väljs av Bengt och Axel ur mätning (DECISIONS #200).
+- **Fortsätt mot en varning i appen och på hemsidan** om (a) och (b) håller.
+- **Stryk sträckorna**, kartan och rösten, om (b) inte håller. Allmänna sidor om vilt beror inte på sträckorna.
+
+**Filen.** Hämtad 2/12 från statistik.viltolycka.se (*Hämta rådata från vår databas*), ett år per fil, 2015–2026: tolv csv-filer,
+106 MB, lagda utanför repot. Innehållet är inte läst när detta bokförs. Hämtskriptet skrev bara storlek, typ och kontrollsumma.
+
+**Backtestet, förregistrerat.**
+1. *Underlaget.* En olycka är ett `OlycksID` (en rad där det saknas). Bara olyckor på väg, med älg, rådjur, vildsvin, dovhjort
+   eller kronhjort, och med koordinater. Åren 2015–2025. År 2026 läses inte som provår: året är inte slut, och de senaste två
+   månaderna är ofullständiga.
+2. *Nätet.* Trafikverkets länklager för klövvilt 2020–2024 (#1022), en rad per `Vaglank_ID`. En olycka knyts till närmaste länk
+   inom 100 m. Andelen som inte knyts redovisas, och hur den ändras med 50 och 250 m.
+3. *Avstämningen.* Olyckorna 2020–2024 per länk jämförs med Trafikverkets antal i samma lager innan något annat läses. Ligger
+   medianen av kvoten per län utanför 0,8–1,25 stannar läsningen, och skillnaden reds ut först.
+4. *Var, måttet för (b).* För varje provår 2020–2025 väljs heta länkar på de fem åren före: länkar längre än 250 m med över
+   1 olycka per km och år (Trafikverkets gräns). Lyftet är andelen av provårets olyckor på de heta länkarna, delad med de heta
+   länkarnas andel av nätets längd. **(b) håller om lyftet är minst 2 i minst fem av de sex provåren.** Trappans övriga steg (över
+   0,5, 2 och 3) redovisas bredvid, med andelen av olyckorna och av nätet.
+5. *När.* Varje olyckas tid räknas mot solens upp- och nedgång på platsen den dagen, i halvtimmar, och knyts till den närmaste av
+   de två. Fönstret väljs på 2015–2019: de halvtimmar, tätast först, som tillsammans bär minst hälften av olyckorna. Det prövas på
+   2020–2025: andelen av olyckorna inom fönstret mot fönstrets andel av årets timmar, räknad per län och dag och vägd med länets
+   andel av olyckorna. Art, månad och landsdel redovisas bredvid. Ingen grind.
+6. *Var och när ihop.* Andelen av provårets olyckor som ligger på en het länk och inom fönstret, mot de heta länkarnas andel av
+   nätets längd gånger fönstrets andel av tiden.
+7. *Takten.* Rop per 40 km längs de 20 skuggrutterna per trappsteg, som i #1022, med sträckorna valda på 2021–2025, och hur stor
+   del av dygnet fönstret är öppet per månad. Ingen grind.
+
+Nivån är **bakåträknat**: ingen skugga och ingen drift. Det backtestet inte visar står i #1023.
+
+**Alternativ.** (1) Att behålla (c) som grind med ett högre tal: talet vore fortfarande inte mätt. (2) Att mäta (b) länk för
+länk, som andelen heta länkar som förblir heta: en länk på 300 m blir het av två olyckor på fem år, så korta länkar byter sida av
+slump och måttet skulle fälla sträckor som står sig. (3) Lyft minst 3, som i (a): lyftet på åren efter urvalet blir lägre än på
+urvalsåren även för sträckor som står sig, eftersom en del av urvalet är slump.
+
+**Stomdokument:** BED §4.2
