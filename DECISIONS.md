@@ -21268,3 +21268,74 @@ beslut och förregistrering, #502 punkt 2). (3) Att vänta till slutläsningen e
 utan datum, vilket ger ett väntande läge utan gräns.
 
 **Stomdokument:** BED §4.2
+
+## #1021 (2/12 2026) Viltsträckan: körschemat på kortet, filerna hämtade och Beslut A får en frist (kort #657)
+
+**Beslut.** Bengt 2/12: *"jag är riktigt sugen på att testa viltolyckor. Ge mej ett körschema för ett varningssystem för
+viltolyckor"* och, efter förslaget, *"bokför ett körschema på kortet och hämta filerna från lastkajen på D"*. Körschemat står på
+kort #657. Det beslutar inget bygge: bara steg 0 är beslutat (DECISIONS #860), och varje steg efter Beslut A kräver sitt eget ord.
+
+**Körschemat.**
+- **0 a, filerna:** klart 2/12, se nedan.
+- **0 b, `falt` och `rakna`** (Claude): fälten binds efter `falt`, sedan de fyra läsningarna i #860. Utskriften bokförs i
+  DECISIONS med Bengts ord om fortsättningen.
+- **1, stabiliteten** (Claude): samma räkning på 2015–2019, som inte delar något år med 2020–2024. Är samma sträckor heta, och hur
+  stor del av olyckorna 2020–2024 föll på sträckor som var heta 2015–2019? Förregistreras före körningen.
+- **2, tiden ur egna data** (Claude, på Bengts ord): när på dygnet, räknat mot solen, kom Trafikverkets rapporter om djur på vägen
+  sedan 22/9, och hur många låg på en het sträcka? En läsning i databasen.
+- **Beslut A** (Bengt, 18/12): fortsätta mot en varning, bara hemsidan, eller lägga ner.
+- **3, hemsidan först** (mål januari): sträckorna som ett lager på kartan, en sida per län och en rad i rutan.
+- **4, Viltolycksrådets rådata** (mål januari): fråga eller inte, bara om steg 0–2 visar en smal och stabil regel (KONTAKTREGELN).
+- **5, tröskeldokumentet `TROSKLAR-VILT`** (mål 31/1): sträckans definition, tidsfönstret per art, taket, tystnaden, rösttexten
+  och grinden. Bengt och Axel signerar, och rösttexten är Axels.
+- **6, skuggan** (mål 1/3): regeln körs tyst på skuggrutterna och takten mäts.
+- **Beslut B** (Bengt och Axel, mål 1/4): taket sätts ur den mätta takten (DECISIONS #200), och rösten får ja eller nej.
+- **7, rösten i beta** (tidigast maj 2027, annars september) och **8, viltfacit och dom** (mål 15/12 2027).
+
+Datumen efter Beslut A är mål. De får frister först när steget är beslutat.
+
+**Filerna (steg 0 a).** Hämtade 2/12 av Claude i Bengts inloggade webbläsare, på Bengts ord, och lagda utanför repot.
+- Paket 10094, *Viltolyckskartor* 2020–2024: sju zip-filer, en per art (älg, rådjur, vildsvin, dovhjort, kronhjort och ren) och
+  en för allt klövvilt, tillsammans 0,36 GB. Varje fil är ett GeoPackage med ett lager per väglänk, ett lager med Trafikverkets
+  hotspots och täthetskartor som raster.
+- Paket 10175, *Tidigare årsserier*: serien 2015–2019, sju zip-filer, tillsammans 1,7 GB. Den delar inget år med 2020–2024 och är
+  den steg 1 behöver. Den är shapefiler (`F_KLV_iLINK1519` med flera) och inte GeoPackage, så steg 1 behöver en egen läsare.
+  Paketet bär fyra serier till (2013–2017, 2014–2018, 2016–2020 och 2018–2022), omkring 6 GB, som inte är hämtade.
+- Lastkajens knapp för nedladdning svarade inte 2/12: sidan anropar `lastkajen2-p.trafikverket.se`, som inte finns i DNS. Samma
+  tjänst svarar på `lastkajen.trafikverket.se`, och därifrån hämtades filerna.
+
+**Vad `falt` visade** (2/12, klövviltsfilen 2020–2024). Fältnamnen i 2019:179 gäller inte den här serien. Lagret
+`Olycksfrekvens_per_väglänk_klövvilt` har 61 071 rader med `Olyckor_km_ar`, `Olyckor_inom_vaglank`, `Langd` (meter), `Vagnummer`,
+`Lansnamn`, `Vagtyp` och `Vaglank_ID`. Lagret med hotspots har 9 594 rader för 7 715 hotspots. Tre saker är inte som skriptet antog:
+1. Arterna står inte i länklagret. Varje art har en egen fil med samma lager, och artkolumner finns bara i lagret med hotspots.
+2. 448 länkar korsar en länsgräns och står en gång per län, med samma antal, frekvens och längd på varje rad (897 rader). Räknas
+   raderna rakt av blir det 300 217 olyckor mot 293 153 med en rad per länk, och 107 125 km mot 104 612.
+3. 20 512 rader är länkar på 250 m eller kortare, och 13 länkar är längre än 50 km (den längsta 110 km). `Vagnummer` saknas på
+   15 859 rader.
+
+Skriptet får därför två val i en egen PR, före `rakna`: ett artfält får bindas till `-` (fältet står inte i lagret), och
+`id=<kolumn>` gör att en länk läses en gång. Inga trösklar och ingen läsning ändras.
+
+**Villkoren för Beslut A (Claudes förslag, bokfört före `rakna`).** Steg 0 har ingen dom och inga egna trösklar (#860). För att
+läsningen inte ska formas av talen står förslaget här innan `rakna` har körts. Det skrevs i körschemat innan någon fil var hämtad.
+När det bokförs är `falt` och lagrets form ovan lästa, men inte koncentrationen, trappan eller takten.
+- **Fortsätt mot en varning** om alla tre håller: (a) länkarna över Trafikverkets gräns (över 1 olycka per km och år, längre än
+  250 m) bär minst tre gånger så stor andel av olyckorna som av väglängden; (b) sträckorna står sig mellan 2015–2019 och 2020–2024
+  (steg 1, som förregistrerar sitt mått); (c) medianen av de skuggrutter som har kopplade länkar får högst ett rop per 40 km, en
+  halvtimme i 80 km/h, på trappans steg över 1 och före tidsvillkoret.
+- **Bara hemsidan** om (a) och (b) håller men inte (c).
+- **Lägg ner** om (b) inte håller: då visar kartan slump.
+
+Talen är Claudes, och Bengt har inte sagt dem. Bengt väljer vid Beslut A och får ändra dem. En ändring efter att utskriften är
+läst bokförs då som en ändring i efterhand.
+
+**Gränsen.** Kortet väntade från 13/11 utan gräns (Bengt 1/12, körlistan B21: ett läge som väntar får en gräns och ett larm).
+Fristen `vilt-beslut-a` (18/12, förvarning tre dygn) larmar Bengt och Claude; steg 1 och 2 ska vara lästa före.
+
+**Inte beslutat.** Hemsidan, frågan till Viltolycksrådet, tröskeldokumentet, skuggan, rösten och viltfacit. Körlistan får ingen
+rad nu: Bengt sa *på kortet*, och frågan om en rad väcks vid Beslut A.
+
+**Alternativ.** (1) Att köra `rakna` utan villkor, som #860 lät steg 0 stå: då formas läsningen av talen. (2) Att vänta med
+körschemat tills steg 0 är läst. (3) Att hämta alla fem äldre serier, omkring 8 GB: steg 1 behöver bara en serie utan gemensamma år.
+
+**Stomdokument:** BED §4.2
