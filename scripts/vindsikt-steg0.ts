@@ -43,7 +43,7 @@
 // Självtest utan DB: scripts/vindsikt-steg0.ts --sjalvtest
 
 import { skiljbarKvot } from "../publish/marginal.ts";
-import { vaktdiagnos } from "../publish/vaktdiagnos.ts";
+import { vaktdiagnos, saknadeDygn, skrivSaknade } from "../publish/vaktdiagnos.ts";
 import { domrad } from "./domrad.ts";
 
 export const RACKVIDD_M = 15000;      // station ↔ olycka, samma som #89:s steg 0 (0d)
@@ -236,6 +236,8 @@ if (direkt) {
       { namn: "sikt under taket 20 000 m", bar: "visibility_m IS NOT NULL", villkor: "visibility_m < 20000" },
       { namn: "#75: lufttemperatur finns", bar: "air_temp_c IS NOT NULL", villkor: "true" },
     ]);
+  // Saknade dygn (kort #252): flödet läser fönstret ur den tillfälliga databasen (B4-93); det som ändå saknas skrivs ut.
+  skrivSaknade(await saknadeDygn(q, "weather_observations", DAGAR));
 
   // ── A. GIVARKOLLEN
   console.log(`A — GIVARKOLLEN: går det att lita på vind och sikt?`);

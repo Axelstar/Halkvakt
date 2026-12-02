@@ -8,7 +8,7 @@ import { otackt, type Signaler } from "../scripts/tystnadsfelet.ts";
 // still missing (kort #252) — never a 60-day label on 14 days of data.
 const las = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-const MATNINGAR = ["smhi-prov", "cell-matning", "anomalin", "smhi-forstarkaren-steg0", "tystnadsfelet"];
+const MATNINGAR = ["smhi-prov", "cell-matning", "anomalin", "smhi-forstarkaren-steg0", "tystnadsfelet", "vindsikt-steg0"];
 /** Modules whose SQL a measurement runs besides its own script. */
 const KALLOR: Record<string, string[]> = { tystnadsfelet: ["publish/skuggfacit.ts"] };
 /** What the temporary database always carries (scripts/tillfalliga-arkivet.ts: the weather archive and ALLTID). */
