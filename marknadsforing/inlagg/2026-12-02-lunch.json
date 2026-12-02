@@ -1,0 +1,24 @@
+{
+  "typ": "svep",
+  "nyckel": "svep:lunch",
+  "etikett": "Halkläget kl. 11:00",
+  "rubrik": "Halt i dag",
+  "underrad": "Halka på 141 vägavsnitt i 8 län.",
+  "fler": 0,
+  "text": "Halkläget kl. 11:00, onsdag 2 december: halka på 141 vägavsnitt i 8 län. Svep för att se ditt län.\n\nNorrbotten: halka på 58 av 58 vägavsnitt, 48 stationer under noll, kallast −5,7 °C vid Rimjokk.\nVästerbotten: halka på 40 av 44 vägavsnitt, 33 stationer under noll, kallast −5,5 °C vid Ammarnäs.\nVästernorrland: halka på 20 av 22 vägavsnitt, 10 stationer under noll, kallast −1,2 °C vid Gammbodarna.\nJämtland: halka på 13 av 17 vägavsnitt, 19 stationer under noll, kallast −1,0 °C vid Åre.\nDalarna: halka på 6 av 38 vägavsnitt.\nVärmland: halka på 2 av 52 vägavsnitt, 1 station under noll, kallast −0,2 °C vid 1740 Vadje Fjärryta.\nKronoberg: halka på 1 av 28 vägavsnitt.\nGävleborg: halka på 1 av 27 vägavsnitt.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Västernorrland #Jämtland #Dalarna #halkvakt",
+  "textIg": "Halkläget kl. 11:00, onsdag 2 december: halka på 141 vägavsnitt i 8 län. Svep för att se ditt län.\n\nNorrbotten: halka på 58 av 58 vägavsnitt, 48 stationer under noll, kallast −5,7 °C vid Rimjokk.\nVästerbotten: halka på 40 av 44 vägavsnitt, 33 stationer under noll, kallast −5,5 °C vid Ammarnäs.\nVästernorrland: halka på 20 av 22 vägavsnitt, 10 stationer under noll, kallast −1,2 °C vid Gammbodarna.\nJämtland: halka på 13 av 17 vägavsnitt, 19 stationer under noll, kallast −1,0 °C vid Åre.\nDalarna: halka på 6 av 38 vägavsnitt.\nVärmland: halka på 2 av 52 vägavsnitt, 1 station under noll, kallast −0,2 °C vid 1740 Vadje Fjärryta.\nKronoberg: halka på 1 av 28 vägavsnitt.\nGävleborg: halka på 1 av 27 vägavsnitt.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Västernorrland #Jämtland #Dalarna #halkvakt",
+  "pass": "lunch",
+  "antal": 10,
+  "datum": "2026-12-02",
+  "generated_at": "2026-12-02T10:00:13.187Z",
+  "lan": [
+    "norrbotten",
+    "vasterbotten",
+    "vasternorrland",
+    "jamtland",
+    "dalarna",
+    "varmland",
+    "kronoberg",
+    "gavleborg"
+  ]
+}
