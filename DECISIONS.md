@@ -21169,3 +21169,31 @@ den här sessionen.
 **Alternativ.** Att följa #833 och slå av rösten med `sql/107`. Förkastat: larmet hade gått också före påslaget, och publiceringen fungerar.
 
 **Stomdokument:** MAT 5 småvägsröstens avbrottsvillkor, BED §4.2
+
+## #1017 (2/12 2026) Kandidatens domskript steg 1: säkerhetsläsningen byggd och fryst (halkvakt-kuvos F96)
+
+**Beslut** (Bengt 2/12: *"ja bygg och lås axel och jag signerar"*, med valet *Två steg*; Bengt signerar för sig och för Axel, som i #729).
+Domskriptet för kandidatens förregistrering byggs i två steg, och varje steg fryses med sha256 före sin egen första läsning. Steg 1 är
+säkerhetsläsningen (förregistreringen §4b punkt 17, issue #1822): är kandidaten säkert sämre än stationerna ensamma (RÅ)? Steg 2, grind
+A:s nivåer, grind B och C, frysflaggan och domslutet, byggs och fryses före sin första läsning, långt före mars. Hela posten, med
+räknevalen, proven och frysningens sha256, står i det privata repot som BESLUT F96 (DECISIONS #768).
+
+**Rörarbetet här:**
+- Flödet `kandidat-sakerhetslasning.yml` körs för hand vid läsningarna. Det prövar frysningen (listans sha256 står i flödet), spärren och
+  självtesten innan något läses, bygger grindarnas tillfälliga databas (kort #323) för fönstret och hämtar loggarnas äldre dygn ur hinken.
+  Loggen är publik och säger bara *stopp*, *inget stopp* eller *obedömd* per kandidat och om loggen var komplett: talen, intervallen och
+  underlaget visas inte före domen i mars.
+- Arkivdumpens `dygn_hamta` lämnar sedan 2/12 också ut den frysta kandidatens stationslogg (`kandidat_station`), bara hämtning, som för
+  den nya kandidatens logg sedan 5/11. Skuggorna lämnas inte ut.
+- ci kör de två självtesten.
+
+**Förseningen.** Skriptet skulle vara fryst 1/12. Läsningen görs den dag frysningen når main i det privata repot, och den här posten och
+STATUS redovisar dagen.
+
+**Vid stopp** stängs kandidatens betavarning av med nyckeln samma dag (TROSKLAR-SKUGGAN §4 d). Den talar sedan bara om Bengt och Axel
+beslutar det i en daterad post. Flödet slår inte av något själv.
+
+**Alternativ.** Allt i ett steg före första läsningen (förkastat: läsningen 1/12 var redan försenad, och grind B och C behövs inte för den).
+Att vänta till mars (förkastat: förregistreringen kräver läsningen nu).
+
+**Stomdokument:** MAT kandidatens dom och säkerhetsläsningen, SYS arkivdumpens dygnsfiler och flödet, BED §4.2
