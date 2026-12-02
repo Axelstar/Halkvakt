@@ -13,7 +13,7 @@ registerHooks({
 
 let hantera: (req: Request) => Promise<Response> = () => { throw new Error("Deno.serve anropades inte"); };
 (globalThis as Record<string, unknown>).Deno = {
-  env: { get: (k: string) => ({ SUPABASE_URL: "https://sb.prov", SUPABASE_SERVICE_ROLE_KEY: "nyckel" } as Record<string, string>)[k] },
+  env: { get: (k: string) => ({ SUPABASE_URL: "http://localhost:54321", SUPABASE_SERVICE_ROLE_KEY: "nyckel" } as Record<string, string>)[k] },
   serve: (h: typeof hantera) => { hantera = h; },
 };
 
@@ -31,9 +31,9 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
 await import("../supabase/functions/admin/index.ts");
 
 const AUTH = { Authorization: "Bearer prov" };
-const hamta = (fraga: string) => hantera(new Request(`https://sb.prov/functions/v1/admin?${fraga}`, { headers: AUTH }));
+const hamta = (fraga: string) => hantera(new Request(`http://localhost:54321/functions/v1/admin?${fraga}`, { headers: AUTH }));
 const skicka = (kropp: unknown) =>
-  hantera(new Request("https://sb.prov/functions/v1/admin", { method: "POST", headers: AUTH, body: JSON.stringify(kropp) }));
+  hantera(new Request("http://localhost:54321/functions/v1/admin", { method: "POST", headers: AUTH, body: JSON.stringify(kropp) }));
 const forsok = async (val: string[], f: () => Promise<Response>) => { menyval = val; anrop = []; const r = await f(); return { status: r.status, anrop }; };
 
 test("utbyggnad är ett eget menyval: mallar räcker inte", async () => {
