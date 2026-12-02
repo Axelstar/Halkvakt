@@ -21197,3 +21197,21 @@ beslutar det i en daterad post. Flödet slår inte av något själv.
 Att vänta till mars (förkastat: förregistreringen kräver läsningen nu).
 
 **Stomdokument:** MAT kandidatens dom och säkerhetsläsningen, SYS arkivdumpens dygnsfiler och flödet, BED §4.2
+
+## #1018 (2/12 2026) W-A räknar olyckor inom 15 km, som olycksförregistreringen
+
+**Beslut** (Bengt 2/12: *"kör vidare med 15 km"*, svaret på bedömningens §4.2-fråga från 24/10). W-A (`scripts/vindsikt-steg0.ts`) räknar
+en olycka till en stationstimme när den ligger inom 15 km åt alla håll, som skriptets egen konstant `RACKVIDD_M`, olycksförregistreringen
+och läsaren (#698). Grovsållningen före avståndsprovet var 0,25 grader och kapade räckvidden åt öster och väster till knappt 14 km vid
+60° N och drygt 10 km vid 68° N. Den blir 0,4 grader, som räcker till 15 km upp till 70° N, och självtestet fäller en sållning som är
+snävare. Inget tal i TROSKLAR-VIND-SIKT ändras: räckvidden var 15 km i texten och i konstanten, och bara sållningen var snävare.
+
+**Domen #491** (8/10, *W-A faller för sikten*) räknades med den snävare sållningen. Den räknas inte om här. Den första körningen med
+15 km är byvindens körning med 60 dygn ur hinken (#662, fristen `w-a-byvind-1`, issue #1904).
+
+**Samma sållning** (0,25 grader framför 15 km) står i `scripts/overgangar-steg0.ts`. Den rörs inte här; frågan står i §4.2.
+
+**Alternativ.** Att låta driften stå kvar och redovisa avvikelsen vid olycksdomen (Bengt valde 15 km). Att ta bort sållningen och bara
+räkna med `ST_DWithin` på geography (förkastat: utan sållningen används inget index, och frågan körs per band över 60 dygn).
+
+**Stomdokument:** MAT W-A och räckvidden, BED §4.2
