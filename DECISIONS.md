@@ -21339,3 +21339,54 @@ rad nu: Bengt sa *på kortet*, och frågan om en rad väcks vid Beslut A.
 körschemat tills steg 0 är läst. (3) Att hämta alla fem äldre serier, omkring 8 GB: steg 1 behöver bara en serie utan gemensamma år.
 
 **Stomdokument:** BED §4.2
+
+## #1022 (2/12 2026) Viltsträckan steg 0: `rakna` läst mot villkoren i #1021 — koncentrationen håller, takten håller inte på Trafikverkets gräns (kort #657)
+
+**Läsningen.** `rakna` kördes 2/12 18.33 UTC mot Trafikverkets viltolyckskarta för klövvilt 2020–2024 (Lastkajen, paket 10094, CC0),
+lagret `Olycksfrekvens_per_väglänk_klövvilt`, med skriptet i commit 5eaf6227 (PR #2032, väntar på Bengts ord) och bindningen i
+skriptets huvud. Villkoren i DECISIONS #1021 låg på origin 18.30 UTC (cfbe7e1d), före körningen. Nivån är **bakåträknat** ur
+statistiken 2020–2024: ingen tid på dygnet, ingen skugga och ingen drift. Det är ingen dom. Steg 0 har inga egna trösklar (#860),
+och Bengts ord om fortsättningen väntar (Beslut A, frist `vilt-beslut-a` 18/12).
+
+**Utskriften.**
+1. *Nätet:* 60 622 länkar, 104 612 km och 293 153 olyckor. 449 rader med ett id som redan var läst räknades inte. Frekvensfältet
+   stämmer mot antal per km och fem år (median 1,00, p10 1,00, p90 1,00), och längdfältet mot geometrin (1,00). 20 493 länkar är
+   250 m eller kortare och räknas inte som heta.
+2. *Koncentrationen:* 10 % av olyckorna ligger på 1 % av väglängden, 17 % på 2 %, 31 % på 5 %, 48 % på 10 % och 70 % på 20 %.
+3. *Trappan* (länkar längre än 250 m) och *takten* längs de 20 svenska skuggrutterna (omkring 3 100 km; korridor 5 km, zon 500 m,
+   tak ett rop per 13,3 km). Alla 20 rutter fick kopplade länkar.
+
+| Gräns, olyckor per km och år | Länkar | km | Andel av nätet | Andel av olyckorna | Länkar med färre än tre olyckor | Sträckor på rutterna | Andel av rutterna inom en sträcka | Rop på ett varv | Rop per 40 km, medianrutten | Rutter över 1 rop per 40 km |
+|---|---|---|---|---|---|---|---|---|---|---|
+| över 0,5 | 14 734 | 33 027 | 31,6 % | 83,1 % | 2 516 | 150 | 42,4 % | 105 | 1,48 | 17 av 20 |
+| över 1 (Trafikverkets gräns) | 8 603 | 18 924 | 18,1 % | 65,8 % | 511 | 137 | 23,3 % | 90 | 1,25 | 16 av 20 |
+| över 2 | 3 402 | 6 855 | 6,6 % | 36,8 % | 0 | 90 | 8,7 % | 56 | 0,73 | 6 av 20 |
+| över 3 | 1 432 | 2 586 | 2,5 % | 19,1 % | 0 | 43 | 3,7 % | 30 | 0,32 | 3 av 20 |
+
+Heta länkar över 1 är 1,4 km långa i median (p10 0,4 km, p90 5,1 km). Mest het väg över 1 har Västra Götaland (3 272 km), Skåne
+(1 782), Stockholm (1 481), Värmland (1 275), Kalmar (1 269) och Östergötland (1 121). Raden om vanligaste art säger att arterna
+inte står i lagret. Rop per 40 km och rutt är räknat ur utskriften med `scripts/matningar/vilt-takt-per-rutt-2026-12-02.ts` (PR #2032).
+
+**Mot villkoren i #1021.**
+- **(a) håller.** Länkarna över Trafikverkets gräns bär 65,8 % av olyckorna på 18,1 % av väglängden, 3,6 gånger.
+- **(c) håller inte.** Medianrutten får 1,25 rop per 40 km, mot högst 1, och 16 av 20 rutter ligger över. Nästan en fjärdedel av
+  rutternas längd ligger inom en het sträcka.
+- **(b) är inte läst.** Det är steg 1.
+
+Som villkoren skrevs pekar läsningen på *bara hemsidan* om (b) håller, och på *lägg ner* om (b) inte håller.
+
+**Vad trappan visar därutöver.** På steget över 2 bär 6,6 % av nätet 36,8 % av olyckorna (5,6 gånger), och medianrutten får 0,73
+rop per 40 km. På steget över 3 bär 2,5 % av nätet 19,1 % (7,6 gånger), och medianen är 0,32. Att flytta villkor (c) till en högre
+gräns nu vore en ändring i efterhand, eftersom talen är lästa. Claudes förslag, inte beslutat: steg 1 förregistrerar en regel som
+väljer gränsen på 2015–2019 och prövar den på 2020–2024.
+
+**Reservationer.**
+- Tidsvillkoret är inte med. Filen bär ingen tid, och artens veckor och timmar minskar takten (steg 2).
+- Ruttlinjerna är grova, och en länk kopplas på vägnummer och 5 km korridor. De 20 rutterna är stora vägar, och takten på mindre
+  vägar är inte mätt.
+- En het sträcka kan vara lång, eftersom heta länkar slås ihop när luckan är högst 500 m.
+- Arterna är inte lästa. De sex artfilerna ligger bredvid klövviltsfilen. Om ren ingår i klövviltsfilens antal är inte prövat;
+  E10 Luleå–Kiruna har ingen het sträcka över 1.
+- Skriptändringen i PR #2032 är inte sammanslagen.
+
+**Stomdokument:** BED §4.2
