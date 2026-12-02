@@ -21555,3 +21555,62 @@ hemsidan*. Trappsteget, tidsfönstret och taket är reglage: Bengt väljer, och 
 - Skriptet är inte sammanslaget (PR #2032). Självtestet är grönt, och sju motprov fälldes av rätt rad.
 
 **Stomdokument:** BED §4.2
+
+## #1026 (2/12 2026) Viltsträckan: Beslut A — fortsätta mot en varning i appen och på hemsidan, med hemsidan först och trafikflödet inräknat före rösten (kort #657 stängt, nya kort #687–#689)
+
+**Beslutet.** Bengt 2/12, på frågan *"Säger du ja till det: fortsätta, med hemsidan först och trafikflödet inräknat före rösten?"*:
+*"Ja"*. Villkoren (a) och (b) i #1024 håller (#1022, #1025). Frågan följde Claudes rekommendation, som Bengt hade bett om
+(*"Vad är din rekommendation"*):
+
+| Val | Rekommendationen |
+|---|---|
+| Beslut A | Fortsätta mot en varning i appen och på hemsidan. |
+| Hemsidan | Börja nu, med sidor för allmänheten och en kommun som prov. |
+| Rösten | Väntar tills trafikflödet är inräknat. |
+| Trappsteg för rösten | Preliminärt över 2 olyckor per km och år. |
+| Tidsfönster | En timme före soluppgången till en halvtimme efter, och solnedgången till fyra timmar efter. |
+| PR #2032 (mätskripten) | Slå ihop. |
+
+**Vad som är beslutat och inte.**
+- *Beslutat:* arbetet fortsätter, hemsidan byggs först, och rösten väljs inte förrän backtestet är läst om med trafikflödet.
+- *Preliminärt:* trappsteget och tidsfönstret för rösten. De är reglage (#1024) och väljs av Bengt när backtestet är läst om.
+  Taket väljs av Bengt och Axel ur skuggans mätning (#200).
+- *Inte beslutat:* en publicering på hemsidan (Bengts ord för varje deploy), tröskeldokumentet, skuggan och rösten (körschemat
+  i #1021, steg 5–8).
+- PR #2032 är inte sammanslagen när detta skrivs.
+
+**En ändring i efterhand.** Fönstret som valdes på 2015–2019 bar också en halvtimme 5,5–6 timmar efter solnedgången och några
+fack 9–11 timmar från upp- och nedgången (#1025). Rekommendationen stryker dem, efter att utfallet var läst. Det förenklade
+fönstret mäts om på 2020–2025 när trafikflödet räknas in. Talen i #1025 gäller fönstret som det valdes.
+
+**Varför trafikflödet före rösten.** Måttet i #1022 och #1025 är olyckor per km väg, inte risken per förare. En väg med mycket
+trafik har många olyckor varje år, så rösten skulle tala mest där trafiken är störst. Kartan på hemsidan säger var olyckorna
+har skett, och det är sant som det står.
+
+**Trafikflödet, läst i Trafikverkets specifikation** (*Dataproduktspecifikation – Trafik*, version 4.0, 2022-11-02). NVDB:s
+dataprodukt *Trafik* bär *ÅDT samtliga fordon* och *ÅDT tunga fordon* per mätavsnitt på hela det statliga bilvägnätet, med
+mätmetod, mätår och osäkerhet. Det är samma nät som viltolyckskartornas. Uppgiften gäller båda riktningarna ihop. Vägar med
+nummer 1–499 mäts vart fjärde år och övriga länsvägar vart tolfte, och avsnitt som inte mäts får ett bedömt flöde. Öppna data,
+CC0. Produkten hämtas ur Lastkajen, som kräver inloggning: färdiga filer per län eller ett eget uttag. Paketets namn och storlek
+är inte lästa, och ingenting är hämtat.
+
+**Bokföringen.**
+- Kort #657 stängs. Dess Verify är uppfylld: utskriften av `falt` och `rakna` (#1021, #1022) och Bengts ord här.
+- Tre nya kort bär fortsättningen: #687 viltsidorna på hemsidan, #688 backtestet med trafikflödet och #689 rösten.
+- Fristen `vilt-beslut-a` tas bort, eftersom beslutet är fattat. Två nya frister ger väntelägena en gräns (körlistan B21):
+  `vilt-trafikflodet` 18/12 och `vilt-pilotsidan` 15/1 2027. Datumen är Claudes och flyttas på Bengts ord.
+- Körlistan: #1021 sköt frågan om en egen rad till Beslut A. Den står som en fråga till Bengt i bedömningens §4.2, med Claudes
+  rekommendation, och körlistan är orörd.
+
+**Alternativ.** (1) Rösten först, på Trafikverkets gräns: den skulle tala där trafiken är störst, och medianrutten får 1,28 rop
+per 40 km före tidsfönstret (#1025). (2) Bara hemsidan: villkoren håller, och Bengts mål är både appen och hemsidan (#1023).
+(3) Att vänta med hemsidan tills trafikflödet är inräknat: kartan över var olyckorna har skett beror inte på det.
+
+**Reservationer.**
+- Talen i #1022 och #1025 är bakåträknade. Ett backtest visar var och när olyckorna sker, inte att en varning förhindrar dem.
+- Nationella viltolycksrådet anger krav på källhänvisning men ingen licens. Om aggregat per sträcka och kommun får publiceras
+  avgörs före en publicering (kort #687). Uppgifterna om olyckorna har hämtats från Nationella viltolycksrådet, www.viltolycka.se.
+- Trafikflödet är mätt i en punkt per mätavsnitt och kan vara upp till fjorton år gammalt på de mindre vägarna (mätcykeln
+  tolv år och högst två år till). Omläsningen redovisar mätmetoden och mätåret bredvid lyftet.
+
+**Stomdokument:** BED §4.2
