@@ -52,6 +52,7 @@ import { Z, andelSe, utfallTak, utfallGolv, grindutfall, type Utfall } from "./m
 import { narmastLangs, FRYS_C } from "../engine/src/segment.ts";
 import { skuggmotornsRutter, hamtaHandelser, FACIT_KM, type Rutter, type Handelse } from "./skuggfacit.ts";
 import { domrad } from "../scripts/domrad.ts";
+import { saknadeDygn, skrivSaknade } from "./vaktdiagnos.ts";
 
 const B1_MAX = 0.20, B2_MAX = 0.30, B3_MIN = 0.25;                        // §3 grind B
 const C1_MIN_HANDELSER = 20, C1_MIN_PERIODER = 3, C2_MIN_EPISODER = 30, C3_MAX_PE = 10;   // §3 grind C
@@ -441,9 +442,11 @@ if (process.argv.includes("--sjalvtest")) {
 }
 
 // ── Skarpt.
+const DAYS = Number(process.argv.find((a) => /^\d+$/.test(a)) ?? Math.ceil((Date.now() - Date.parse(`${PROGNOS_START}T00:00:00Z`)) / 86_400_000));
+// Fönstret i dygn, utan databas: grind-s-b.yml hämtar lika många dygn till den tillfälliga databasen (Bengt 2/12, DECISIONS #1019).
+if (process.argv.includes("--fonstret")) { console.log(DAYS); process.exit(0); }
 const url = process.env.DATABASE_URL;
 if (!url) { console.error("DATABASE_URL not set"); process.exit(1); }
-const DAYS = Number(process.argv.find((a) => /^\d+$/.test(a)) ?? Math.ceil((Date.now() - Date.parse(`${PROGNOS_START}T00:00:00Z`)) / 86_400_000));
 const LAGE: "underlag" | "dom" = process.argv.includes("--dom") ? "dom" : "underlag";
 const gaIdx = process.argv.indexOf("--grindA2");
 const GRIND_A2 = gaIdx > 0 ? Number(process.argv[gaIdx + 1]) : GRIND_A2_DOMD;
@@ -457,7 +460,10 @@ const rader = await pool.query(`
   ORDER BY run_at`, [DAYS]);
 const varv: Varv[] = rader.rows.map((r) => ({ t: new Date(r.run_at), rutt: r.route, p: r.prognos.p ?? [], h: r.prognos.h ?? [], alerts: Array.isArray(r.alerts) ? r.alerts : [] }));
 // Facithändelserna (§2) ur den delade listan — samma som tystnadsfelet läser (publish/skuggfacit.ts).
-const handelser = await hamtaHandelser((s, p) => pool.query(s, p as any[]).then((r) => r.rows), rutter, DAYS);
+const q = (s: string, p?: unknown[]) => pool.query(s, p as any[]).then((r) => r.rows);
+const handelser = await hamtaHandelser(q, rutter, DAYS);
+// Saknade dygn (kort #252): flödet läser fönstret ur den tillfälliga databasen (#1019); det som ändå saknas skrivs ut.
+skrivSaknade(await saknadeDygn(q, "weather_observations", DAYS));
 await pool.end();
 const okandNed = handelser.filter((e) => e.nederbord === null).length;
 if (okandNed) console.log(`(${okandNed} händelser utan station inom räckhåll för orsaksklassning — räknas som utstrålning)`);

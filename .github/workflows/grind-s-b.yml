@@ -34,16 +34,32 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: node --experimental-strip-types publish/grind-s-b.ts --sjalvtest
+      # Fönstret: det inmatade, annars dygnen sedan prognosloggens början, räknat av skriptet självt (--fonstret).
+      - name: Fönstret
+        shell: bash
+        env: { DAGAR_IN: "${{ inputs.dagar }}" }
+        run: |
+          D=$(node --experimental-strip-types --no-warnings publish/grind-s-b.ts $DAGAR_IN --fonstret)
+          [[ "$D" =~ ^[0-9]+$ ]] || { echo "::error::fönstret blev inte ett tal: $D"; exit 1; }
+          echo "fönstret: $D dygn"
+          echo "DAGAR=$D" >> "$GITHUB_ENV"
+      # Driften raderar exporterade väderdygn efter 14 dygn (sql/044): 2/12 saknade 3 259 av 7 059 facithändelser en station för
+      # orsaksklassningen (körning 46887333164). Fönstret ur hinken och driften till grindarnas tillfälliga PostGIS (kort #323,
+      # DECISIONS #513, #1019), med varje tabell grinden och skuggfacit läser vid sidan av.
+      - uses: ./.github/actions/tillfalliga-arkivet
+        with:
+          dagar: "${{ env.DAGAR }}"
+          drift-url: "${{ secrets.DATABASE_URL }}"
+          tabeller: "shadow_log,road_conditions,weather_latest,smhi_warnings_history,situation_archive,road_condition_history,driver_facit,kamerafacit"
       # shell: bash ger pipefail — annars äter tee exit-koden (läxan i DECISIONS #26).
       - shell: bash
         env:
-          DATABASE_URL: "${{ secrets.DATABASE_URL }}"
-          DAGAR: "${{ inputs.dagar }}"
+          DATABASE_URL: "${{ env.TILLFALLIG_URL }}"
           LAGE: "${{ inputs.lage || 'underlag' }}"
           GA2: "${{ inputs.grindA2 }}"
         run: |
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          node --experimental-strip-types publish/grind-s-b.ts "$DAGAR" "--$LAGE" ${GA2:+--grindA2 "$GA2"} | tee -a "$GITHUB_STEP_SUMMARY" "$RUNNER_TEMP/utskrift.txt"
+          node --experimental-strip-types publish/grind-s-b.ts "${{ env.DAGAR }}" "--$LAGE" ${GA2:+--grindA2 "$GA2"} | tee -a "$GITHUB_STEP_SUMMARY" "$RUNNER_TEMP/utskrift.txt"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
       # Domlarmet (DECISIONS #649): domraderna i utskriften (scripts/domrad.ts) blir ärenden med etiketten dom,
       # när grindens utfall ändras. Körs även när grinden fällt jobbet — en FALLER ska också larma.
