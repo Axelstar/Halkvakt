@@ -21890,4 +21890,4 @@ den är avstängd). Att öppna iPhonens Inställningar från *Gå till Inställn
 **Bevis.** `test/app-enhet.test.ts` (fältet `varn`) och `test/app-push.test.ts` (villkoret i utskicket). `sql/154` körd två gånger mot
 en lokal Postgres 16 efter 130 och 153. TestFlight-flödets prov på grenen. Driftsättningen och bygget står i STATUS.
 
-**Stomdokument:** APP introduktionen, startsidan, Inställningar och Integritet; SYS platsdelningens tabeller och utskicket; BED §4.2
+**Stomdokument:** APP introduktionen och startsidan med inställningarna och integritetssidan; SYS platsdelningens tabeller och utskicket; BED §4.2
