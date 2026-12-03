@@ -2035,5 +2035,18 @@
       "instagram": "18081320288750799",
       "x": "2128155041420742839"
     }
+  ],
+  "2026-12-03": [
+    {
+      "pass": "morgon",
+      "namn": "2026-12-03-morgon",
+      "typ": "forandring",
+      "nyckel": "forandring",
+      "tid": "2026-12-03T04:50:25.020Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-03-morgon.jpg",
+      "facebook": "1312515671952967_122117455119516187",
+      "instagram": "17947307262379740",
+      "x": "2128351172805251418"
+    }
   ]
 }
