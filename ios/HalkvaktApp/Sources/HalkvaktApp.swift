@@ -30,10 +30,11 @@ struct InstallningarView: View {
                         NavigationLink(value: Sida.varnaFor) { NavRowLabel(title: "Varna för", value: "\(antalPa) av 5") }
                         NavigationLink(value: Sida.forvarning) { NavRowLabel(title: "Förvarning", value: Self.avstand(prefs.leadMaxM)) }
                         NavigationLink(value: Sida.start) {
-                            NavRowLabel(title: "Start", value: sjalvstart ? "Automatisk" : "Manuell",
-                                        sub: sjalvstart ? "Vakten känner av när du kör och startar själv."
-                                                        : "Starta vakten i appen före varje körning. Välj Alltid för platsen så startar den själv.",
-                                        subColor: sjalvstart ? Brand.dim : Brand.yellow)
+                            NavRowLabel(title: "Start", value: platsAv ? "Av" : sjalvstart ? "Automatisk" : "Manuell",
+                                        sub: platsAv ? "Platsen är avstängd för Halkvakt. Vakten kan inte varna."
+                                            : sjalvstart ? "Vakten känner av när du kör och startar själv."
+                                            : "Starta vakten i appen före varje körning. Välj Alltid för platsen så startar den själv.",
+                                        subColor: sjalvstart && !platsAv ? Brand.dim : Brand.yellow)
                         }
                         NavigationLink(value: Sida.rosten) { NavRowLabel(title: "Rösten", value: "iOS", divider: false) }
                     }
@@ -43,14 +44,14 @@ struct InstallningarView: View {
                     RowPanel {
                         // Reglaget om kommunen står bara där frågan om kommunen ställs (#918).
                         if Platsdelning.tillaten {
-                            GreenToggleRow(title: Foreresanord.reglage, sub: kommunText, subColor: kommunGul ? Brand.yellow : Brand.dim,
+                            GreenToggleRow(title: Foreresanord.reglage, sub: kommunText, subColor: kommunPa ? Brand.dim : Brand.yellow,
                                            isOn: Binding(get: { kommunPa }, set: { _ in kommunTryck() }))
                             DashedDivider()
                         }
                         GreenToggleRow(title: "Under resans gång",
-                                       sub: notiserPa ? "För alla aktiva varningar."
-                                           : notiser == .denied ? Foreresanord.reglageAvITelefonen : "Av. Reglaget frågar om notiser.",
-                                       subColor: notiser == .denied ? Brand.yellow : Brand.dim,
+                                       sub: !notiserPa ? (notiser == .denied ? Foreresanord.reglageAvITelefonen : "Av. Reglaget frågar om notiser.")
+                                           : platsAv ? "Aktiveras när du delar platsen." : "För alla aktiva varningar.",
+                                       subColor: notiserPa && !platsAv ? Brand.dim : Brand.yellow,
                                        isOn: Binding(get: { notiserPa }, set: { _ in notisTryck() }))
                     }
                     .padding(.top, 10)
@@ -105,9 +106,11 @@ struct InstallningarView: View {
     /// Start är automatisk först med platsen Alltid och självstarten på.
     private var sjalvstart: Bool { prefs.autoWake && guardM.authStatus == .authorizedAlways }
     private var notiserPa: Bool { [.authorized, .provisional, .ephemeral].contains(notiser) }
-    private var kommunPa: Bool { notiserPa && plats.svar == .ja && plats.kommunvarningar }
-    private var kommunGul: Bool { plats.svar == .ja && notiser == .denied }
+    /// Platsen är nekad: vakten kan inte varna, och kommunen kan inte räknas ut.
+    private var platsAv: Bool { guardM.authStatus == .denied || guardM.authStatus == .restricted }
+    private var kommunPa: Bool { !platsAv && notiserPa && plats.svar == .ja && plats.kommunvarningar }
     private var kommunText: String {
+        if platsAv { return "Kräver att platsen är på." }
         if plats.svar != .ja { return Foreresanord.reglageKraver }
         if notiser == .denied { return Foreresanord.reglageAvITelefonen }
         return kommunPa ? Foreresanord.reglagePa : notiserPa ? Foreresanord.reglageAv : "Av. Reglaget frågar om notiser."
@@ -116,7 +119,10 @@ struct InstallningarView: View {
     /// Ett tryck på Varningar inom kommunen. Reglaget slås aldrig på utan att kommunen delas: då öppnas bladet, där ett ja
     /// sätter båda. Av stänger bara reglaget; kommunen delas tills föraren stänger Dela min kommun under Integritet.
     private func kommunTryck() {
-        if plats.svar != .ja {
+        if platsAv {
+            // Platsen slås på i iPhonens Inställningar; appen kan inte fråga igen.
+            if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) }
+        } else if plats.svar != .ja {
             plats.visaBladet = true
         } else if kommunPa {
             plats.kommunvarningar = false

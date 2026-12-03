@@ -1,11 +1,11 @@
 // Bladen bakom ⓘ i rutan För bästa upplevelse (DECISIONS #1032, Malins tavla Variant 2): vad självstarten och notiserna ger.
-// Bladet om kommunen är ForeResanBlad.
+// Bladet om kommunen är ForeResanBlad. Därför behövs platsen visas när platsen är nekad.
 import SwiftUI
 
 /// Bladet bakom ⓘ när platsen Alltid eller notiserna saknas. Knappen leder till fliken Inställningar.
 struct Infoblad: View {
     enum Slag: String, Identifiable {
-        case notiser, sjalvstart, sjalvstartOchNotiser, sjalvstartNotiserOchKommun, sjalvstartOchKommun
+        case notiser, sjalvstart, sjalvstartOchNotiser, sjalvstartNotiserOchKommun, sjalvstartOchKommun, platsen
         var id: String { rawValue }
     }
 
@@ -19,6 +19,7 @@ struct Infoblad: View {
         case .sjalvstart: "Vakten startar själv"
         case .sjalvstartOchNotiser, .sjalvstartNotiserOchKommun: "Självstart och notiser"
         case .sjalvstartOchKommun: "Självstart och kommundata"
+        case .platsen: "Därför behövs platsen"
         }
     }
 
@@ -49,6 +50,11 @@ struct Infoblad: View {
         case .sjalvstartOchNotiser: return [Self.sjalvstartKort, Self.notiserKort, Self.byggde]
         case .sjalvstartNotiserOchKommun: return [Self.sjalvstartKort, Self.notiserKort, Self.kommunKort, Self.byggde]
         case .sjalvstartOchKommun: return Self.sjalvstart + [Self.kommundata]
+        case .platsen:
+            return [
+                (nil, "Halkvakt jämför var du är med varningarna på vägen framför dig. Utan platsen vet appen inte vad som ligger framför dig och kan inte varna."),
+                (nil, "Välj Alltid, så startar vakten dessutom själv när du kör. Din exakta position skickas aldrig till Halkvakt."),
+            ]
         }
     }
 

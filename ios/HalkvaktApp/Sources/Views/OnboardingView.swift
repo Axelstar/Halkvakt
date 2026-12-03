@@ -20,7 +20,7 @@ struct OnboardingView: View {
     /// Rutan om Alltid är begärd men inte besvarad. Sidan före rutan står kvar bakom den tills svaret finns: på Axels
     /// inspelning 13/11 syntes "Du startar vakten själv" bakom rutan, innan han hunnit svara.
     @State private var vantarPaAlltid = false
-    /// Föraren har tryckt Öppna Inställningar på Du startar vakten. Kommer hen tillbaka med Alltid går introduktionen vidare
+    /// Föraren har tryckt Öppna Inställningar på Du startar vakten eller Vakten kan inte varna. Kommer hen tillbaka med Alltid går introduktionen vidare
     /// till nästa steg, inte till Platsen är klar.
     @State private var bytteIInstallningar = false
     // Platsdelningen (DECISIONS #917, #979): ett eget steg efter platsen, för den som inte redan svarat. Bara i TestFlight (#918).
@@ -116,12 +116,14 @@ struct OnboardingView: View {
 
     /// Slå på notiser, från notissteget och slutskärmen: iOS egen ruta om den aldrig har visats, annars iPhonens Inställningar.
     /// Stegen läser själva av läget efteråt: notissteget byter till Se varningen på skärmen, och slutskärmens rader byts.
-    private func slaPaNotiser() {
+    /// Från notissteget går ett Tillåt i rutan vidare till slutskärmen (sedan).
+    private func slaPaNotiser(sedan: Steg? = nil) {
         guard notifStatus == .notDetermined else { return oppnaInstallningar() }
         Task {
             await HeadsUpService.shared.requestAuthorizationIfNeeded()
             notifStatus = await HeadsUpService.shared.status()
             plats.uppdatera()
+            if let sedan, notiserPa { ga(till: sedan) }
         }
     }
 
@@ -204,7 +206,8 @@ struct OnboardingView: View {
                 Fot(text: Self.platsText)
             }
         default:
-            Sida(knapp: "Öppna Inställningar", action: oppnaInstallningar, lank: "Fortsätt utan plats", lankAction: { ga(till: .notiserna) }) {
+            Sida(knapp: "Öppna Inställningar", action: { bytteIInstallningar = true; oppnaInstallningar() },
+                 lank: "Fortsätt utan plats", lankAction: { ga(till: .notiserna) }) {
                 MonoLabel(text: "Platsen är av", color: Brand.yellow, size: 11)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 10)
                 Rubrik(titel: "Vakten kan inte varna",
@@ -239,7 +242,7 @@ struct OnboardingView: View {
             }
         } else {
             Sida(knapp: notifStatus == .denied ? "Slå på i Inställningar" : "Slå på notiser",
-                 action: slaPaNotiser, lank: "Inte nu, bara rösten", lankAction: { ga(till: .klar) }) {
+                 action: { slaPaNotiser(sedan: .klar) }, lank: "Inte nu, bara rösten", lankAction: { ga(till: .klar) }) {
                 Rubrik(titel: "Få varningar under körningen", text: brodtext)
                 Etikett(text: "Exempel på notis")
                 NotisExempel(tid: "nu", text: "Fartkamera om 500 meter. Gränsen är 80.")
@@ -260,14 +263,6 @@ struct OnboardingView: View {
 
     private var antalPa: Int { [prefs.accident, prefs.slippery, prefs.icing, prefs.wildlife, prefs.camera].filter { $0 }.count }
 
-    @ViewBuilder private var bannerRad: some View {
-        if notiserPa {
-            ValRad(titel: "Banner på skärmen", varde: "På", divider: false)
-        } else {
-            StegRad(bock: false, titel: "Banner på skärmen", text: "Rösten varnar ändå.", marke: "Av", divider: false)
-        }
-    }
-
     /// Varningarna inom kommunen kommer först när kommunen delas, reglaget är på och notiserna är tillåtna (DECISIONS #1032).
     private var kommunPa: Bool { plats.svar == .ja && plats.kommunvarningar && notiserPa }
     private var sjalv: Bool { always && prefs.autoWake }
@@ -281,7 +276,7 @@ struct OnboardingView: View {
             StegRad(bock: true, titel: "Varningar inom kommunen", text: "Notiser om större varningar inom kommunen, inte bara när du kör.")
         } else if plats.svar == .ja && !notiserPa {
             StegRad(bock: false, titel: ingen, text: "Du har godkänt kommundata, men notiserna är av. Slå på dem så får du varningarna.",
-                    lank: "Slå på notiser", lankAction: slaPaNotiser)
+                    lank: "Slå på notiser", lankAction: { slaPaNotiser() })
         } else if plats.svar == .ja {
             StegRad(bock: false, titel: ingen, text: Foreresanord.reglageAv, lank: "Slå på varningarna", lankAction: { plats.kommunvarningar = true })
         } else if notiserPa {
@@ -329,7 +324,7 @@ struct OnboardingView: View {
                         StegRad(bock: false, titel: "Notiserna är av",
                                 text: Platsdelning.tillaten ? "Inga pushnotiser alls, varken under resans gång eller om varningar inom kommunen."
                                                             : "Inga pushnotiser under resans gång. Rösten varnar ändå.",
-                                lank: "Slå på notiser", lankAction: slaPaNotiser, divider: false)
+                                lank: "Slå på notiser", lankAction: { slaPaNotiser() }, divider: false)
                     }
                 }
             }
@@ -337,16 +332,23 @@ struct OnboardingView: View {
             Sida(knapp: "Slå på platsen", action: {
                 if guardM.authStatus == .notDetermined { ga(till: .platsen) } else { oppnaInstallningar() }
             }, lank: "Gör det senare", lankAction: { dismiss() }) {
-                Rubrik(titel: "Nästan redo", text: "En sak saknas för att vakten ska kunna varna.")
+                Rubrik(titel: "Nästan redo", text: "En sak saknas. Utan platsen vet Halkvakt inte vad som ligger framför dig och kan inte varna.")
                 Etikett(text: "Det här saknas")
                 RowPanel {
-                    StegRad(bock: false, titel: "Platsen", text: "Utan plats vet vakten inte vad som ligger framför dig.", marke: "Av",
+                    StegRad(bock: false, titel: "Platsen", text: "Slå på den så kan vakten varna dig på vägen.", marke: "Av",
                             markeFarg: Brand.yellow, divider: false)
                 }
-                Etikett(text: "Det här har du nu")
+                Etikett(text: "Det här får du när platsen är på")
                 RowPanel {
-                    ValRad(titel: "Varningar", varde: "\(antalPa) av 5")
-                    bannerRad
+                    VStack(alignment: .leading, spacing: 0) {
+                        StegRad(bock: false, titel: "Varnar för allt på vägen", text: "Halka, olyckor, fartkameror, vilt och frysrisk.", divider: false)
+                        FemIkoner(storlek: 26).padding(.leading, 36).padding(.bottom, 14)
+                    }
+                    // Raden om kommunen står bara där frågan om kommunen ställs.
+                    if Platsdelning.tillaten {
+                        DashedDivider()
+                        StegRad(bock: false, titel: "Varningar inom kommunen", text: "Notiser om större varningar inom kommunen, inte bara när du kör.", divider: false)
+                    }
                 }
             }
         }

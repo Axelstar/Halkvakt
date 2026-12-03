@@ -119,7 +119,16 @@ struct VaktenView: View {
             // inställningarna, utan knappar som inte kan göra något. Självstart: bara Planera resa. Annars båda, bredvid
             // varandra och lika breda (Axel 14/11, DECISIONS #874), med länken till självstarten.
             if nekad {
-                LocationDeniedRow().padding(.top, 14)
+                HStack(alignment: .top) {
+                    LocationDeniedRow()
+                    Spacer(minLength: 0)
+                    Button { info = .platsen } label: {
+                        Image(systemName: "info.circle").font(.system(size: 17)).foregroundStyle(Brand.yellow)
+                            .frame(width: 44, height: 44, alignment: .topTrailing)
+                    }
+                    .accessibilityLabel("Läs mer")
+                }
+                .padding(.top, 14)
             } else if wakes {
                 YellowPill(title: "Planera resa") { plan.begarSok() }.padding(.top, 24)
                 // Självstarten vilar tio minuter efter ett stopp för hand. Den som kör vidare ska kunna starta själv (DECISIONS #991).
@@ -152,10 +161,12 @@ struct VaktenView: View {
             // självstart, notiser och varningar inom kommunen. Inte utan plats: då står vägen till inställningarna ovanför.
             if !nekad {
                 if delning.kvitto {
-                    Text(Foreresanord.kvitto).font(Typo.sans(15, .medium)).foregroundStyle(Brand.greenText)
+                    Label(Foreresanord.kvitto, systemImage: "checkmark.circle.fill")
+                        .font(Typo.sans(15, .medium)).foregroundStyle(Brand.greenText)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 20).padding(.vertical, 16)
                         .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
+                        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Brand.green, lineWidth: 1))
                         .padding(.top, 20)
                 } else if notiser != nil, !saknas.inget {
                     BastaUpplevelse(saknas: saknas, kommunblad: { delning.visaBladet = true }, info: { info = $0 }, installningar: installningar)
