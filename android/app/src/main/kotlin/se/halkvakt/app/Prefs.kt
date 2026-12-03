@@ -208,4 +208,34 @@ object Prefs {
         ctx.dataStore.edit { p -> if (p[KEY_RAKNARE_AKTIV_DAG] != dag) { ny = true; p[KEY_RAKNARE_AKTIV_DAG] = dag } }
         return ny
     }
+
+    // ── Platsdelningen (Platsdelning.kt): the answer, the random id, the kommuner and the toggle Varningar inom kommunen ──
+    private val KEY_PLATS_SVAR = booleanPreferencesKey("plats_svar")
+    private val KEY_PLATS_ID = stringPreferencesKey("plats_id")
+    private val KEY_PLATS_KOMMUNER = stringPreferencesKey("plats_kommuner")   // one per line, latest first: code, time, name
+    private val KEY_PLATS_SKICKAD = longPreferencesKey("plats_skickad")
+    private val KEY_PLATS_ANDRAD = booleanPreferencesKey("plats_andrad")
+    private val KEY_PLATS_REGLAGE = booleanPreferencesKey("plats_reglage")
+    private val KEY_PLATS_FEL = booleanPreferencesKey("plats_fel")
+    private fun plats(p: Preferences): Platsdelning.Lage {
+        val kommuner = (p[KEY_PLATS_KOMMUNER] ?: "").lines().mapNotNull { rad ->
+            val d = rad.split("\t", limit = 3)
+            if (d.size == 3) Platsdelning.Besok(d[0], d[2], d[1].toLongOrNull() ?: 0L) else null
+        }
+        return Platsdelning.Lage(p[KEY_PLATS_SVAR], p[KEY_PLATS_ID], kommuner.firstOrNull()?.k, kommuner.firstOrNull()?.n, kommuner,
+            p[KEY_PLATS_SKICKAD] ?: 0L, p[KEY_PLATS_ANDRAD] ?: false, p[KEY_PLATS_REGLAGE] ?: false, p[KEY_PLATS_FEL] ?: false)
+    }
+    fun plats(ctx: Context): Flow<Platsdelning.Lage> = ctx.dataStore.data.map { plats(it) }
+    /** One read-change-write, and the state after it. */
+    suspend fun platsAndra(ctx: Context, f: (Platsdelning.Lage) -> Platsdelning.Lage): Platsdelning.Lage {
+        var ny = Platsdelning.Lage()
+        ctx.dataStore.edit { p ->
+            ny = f(plats(p))
+            if (ny.svar == null) p.remove(KEY_PLATS_SVAR) else p[KEY_PLATS_SVAR] = ny.svar!!
+            if (ny.id == null) p.remove(KEY_PLATS_ID) else p[KEY_PLATS_ID] = ny.id!!
+            p[KEY_PLATS_KOMMUNER] = ny.kommuner.joinToString("\n") { "${it.k}\t${it.sedd}\t${it.n}" }
+            p[KEY_PLATS_SKICKAD] = ny.skickad; p[KEY_PLATS_ANDRAD] = ny.andrad; p[KEY_PLATS_REGLAGE] = ny.reglage; p[KEY_PLATS_FEL] = ny.fel
+        }
+        return ny
+    }
 }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -75,6 +76,8 @@ import se.halkvakt.app.Matningen
 import se.halkvakt.app.MattResa
 import se.halkvakt.app.Missar
 import se.halkvakt.app.Nearby
+import se.halkvakt.app.Ord
+import se.halkvakt.app.Platsdelning
 import se.halkvakt.app.NearbyItem
 import se.halkvakt.app.Prefs
 import se.halkvakt.app.R
@@ -189,10 +192,13 @@ fun RowPanel(content: @Composable ColumnScope.() -> Unit) =
     Column(Modifier.fillMaxWidth().background(Brand.panel, RoundedCornerShape(18.dp)).padding(horizontal = 20.dp), content = content)
 
 @Composable
-fun NavRow(title: String, value: String? = null, divider: Boolean = true, onClick: () -> Unit) {
+fun NavRow(title: String, value: String? = null, divider: Boolean = true, sub: String? = null, subColor: Color = Brand.dim, onClick: () -> Unit) {
     Column(Modifier.clickable(onClick = onClick)) {
-        Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = if (sub == null) 0.dp else 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(title, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 16.sp)
+                sub?.let { Text(it, color = subColor, fontFamily = Typo.sans, fontSize = 13.sp, lineHeight = 18.sp) }
+            }
             value?.let { MonoLabel(it, size = 11.sp) }
             Text("→", color = Brand.dim, fontFamily = Typo.mono, fontSize = 13.sp)
         }
@@ -213,13 +219,15 @@ fun ReceiptRow(label: String, value: String, valueColor: Color = Brand.text, div
 }
 
 @Composable
-fun GreenToggleRow(title: String, sub: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+fun GreenToggleRow(title: String, sub: String?, checked: Boolean, subColor: Color = Brand.dim, onChange: (Boolean) -> Unit) {
+    // The whole row is the switch: the line under it can say "Tryck för att läsa mer" (variant 2).
+    Row(Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
             Text(title, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 16.sp)
-            sub?.let { Text(it, color = Brand.dim, fontFamily = Typo.sans, fontSize = 13.sp) }
+            sub?.let { Text(it, color = subColor, fontFamily = Typo.sans, fontSize = 13.sp, lineHeight = 18.sp) }
         }
-        Switch(checked = checked, onCheckedChange = onChange,
+        Switch(checked = checked, onCheckedChange = null,
             colors = SwitchDefaults.colors(checkedTrackColor = Brand.green, checkedThumbColor = Brand.text,
                 uncheckedTrackColor = TrackOff, uncheckedThumbColor = Brand.text, uncheckedBorderColor = TrackOff))
     }
@@ -255,7 +263,7 @@ fun FloatingTabBar(tab: Int, onTab: (Int) -> Unit) {
 /* ---------- 01 REDO och 01b REDO EFTER TUR ---------- */
 
 @Composable
-fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Composable () -> Unit) {
+fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: () -> Unit = {}, overst: @Composable () -> Unit) {
     val ctx = LocalContext.current
     val historik by Prefs.history(ctx).collectAsStateWithLifecycle(initialValue = emptyList())
     val start by Prefs.tripStart(ctx).collectAsStateWithLifecycle(initialValue = 0L)
@@ -353,11 +361,11 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
                 ?: "Inget rapporterat nära dig"
         }, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 34.sp,
             letterSpacing = (-0.03).em, lineHeight = 40.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
-        val gorSa = if (vaknar) "Vakten vaknar själv när du kör." else "Tryck Starta vakten innan du kör."
+        val gorSa = if (vaknar) Ord.STARTAR_SJALV_NAR_DU_KOR else Ord.TRYCK_STARTA
         Text(when {
             nekad -> "Utan platsen vet Halkvakt inte vad som ligger framför dig."
             snapshot != null && !farskt -> "Läget kunde inte hämtas just nu. Halkvakt försöker igen."
-            !laget -> (if (vaknar) "Vakten vaknar själv när du kör. " else "") + "Din position skickas aldrig till Halkvakt av sig själv."
+            !laget -> (if (vaknar) Ord.STARTAR_SJALV_NAR_DU_KOR + " " else "") + Platsdelning.lofte
             narmast == null -> "Inget inom sex mil just nu. $gorSa"
             else -> gorSa
         }, color = Text2, fontFamily = Typo.sans, fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center,
@@ -395,6 +403,9 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
             MonoLink("Låt vakten starta själv") { if (autostart) activity.openAppSettings() else activity.onAutostartToggle() }
         }
         Problemrader(activity)
+        // Variant 2 (3/12): what is missing for the best experience, between the buttons and the map. Not without the location:
+        // then the page already says what is missing.
+        if (!nekad) BastaUpplevelse(activity, vaknar, installningar)
         // Nära dig, som på iPhone: kartan och listan byggs ur läget och platsen som sidan redan har. Inte utan plats, inte på
         // ett gammalt läge och inte medan vakten går (kartan hämtade annars bilder längs den körda vägen, DECISIONS #991).
         // Kartbilderna kommer från Google (DECISIONS #1000); listan hämtar ingenting. Utan något nära har rubriken redan sagt
@@ -418,7 +429,7 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, overst: @Compos
         if (tur.isNotEmpty()) MonoLabel("${tur.size} ${if (tur.size == 1) "varning" else "varningar"} · visas tills nästa tur",
             Muted2, modifier = Modifier.padding(top = 16.dp))
         // Löftet står i underrubriken när platsen eller läget saknas, annars här.
-        if (laget) Text("Din position skickas aldrig till Halkvakt av sig själv.", color = Muted2, fontFamily = Typo.sans, fontSize = 13.sp,
+        if (laget) Text(Platsdelning.lofte, color = Muted2, fontFamily = Typo.sans, fontSize = 13.sp,
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
     }
 }
@@ -623,6 +634,9 @@ private fun SettingsRoot(activity: MainActivity, onIntro: (() -> Unit)?, open: (
     val disabled by remember { Prefs.disabledKinds(ctx) }.collectAsStateWithLifecycle(initialValue = emptySet())
     val warn by remember { Prefs.warnDistanceM(ctx) }.collectAsStateWithLifecycle(initialValue = Prefs.WARN_MAX_M)
     val autostart by activity.autostartOn.collectAsStateWithLifecycle()
+    val behorighet by activity.behorighetLage.collectAsStateWithLifecycle()
+    val vaknar = autostart && remember(behorighet) { activity.platsLage() == MainActivity.Plats.EXAKT && activity.bakgrundOk() && activity.sjalvstartBehorigheter() }
+    val delar = platsdelningLage().delar
     val facitOn by Prefs.facitEnabled(ctx).collectAsStateWithLifecycle(initialValue = false)
     var ingenMejl by remember { mutableStateOf(false) }
     val urklipp = LocalClipboardManager.current
@@ -641,16 +655,18 @@ private fun SettingsRoot(activity: MainActivity, onIntro: (() -> Unit)?, open: (
         RowPanel {
             NavRow("Varna för", "${5 - disabled.size} av 5") { open(Sida.VARNA_FOR) }
             NavRow("Förvarning", avstand(warn)) { open(Sida.FORVARNING) }
-            NavRow("Start", if (autostart) "Själv" else "Manuellt") { open(Sida.START) }
+            if (vaknar) NavRow("Start", Ord.START_AUTOMATISK, sub = Ord.START_AUTOMATISK_TEXT) { open(Sida.START) }
+            else NavRow("Start", Ord.START_MANUELL, sub = Ord.START_MANUELL_TEXT, subColor = Brand.yellow) { open(Sida.START) }
             NavRow("Rösten", "Android", divider = false) { open(Sida.ROSTEN) }
         }
+        NotisGrupp(activity)
         Spacer(Modifier.height(14.dp))
         RowPanel {
             if (Prefs.betatestTillaten) NavRow("Betatest", if (facitOn) "På" else "Av") { open(Sida.BETATEST) }   // bara i testbyggen (#681)
-            NavRow("Integritet") { open(Sida.INTEGRITET) }
-            NavRow("Om Halkvakt", divider = onIntro != null) { open(Sida.OM) }
-            // Sist i panelen: fotostudion trycker på raderna ovanför i procent av skärmen (android.yml).
-            onIntro?.let { NavRow("Visa introduktionen igen", divider = false, onClick = it) }
+            if (Platsdelning.tillaten) NavRow("Integritet", Ord.KOMMUNDATA_PA.takeIf { delar }, sub = Ord.INTEGRITET_TEXT) { open(Sida.INTEGRITET) }
+            else NavRow("Integritet") { open(Sida.INTEGRITET) }
+            onIntro?.let { NavRow("Visa introduktionen igen", onClick = it) }
+            NavRow("Om Halkvakt", divider = false) { open(Sida.OM) }
         }
         // DECISIONS #829: tipsa, tyck till och betygsätt. Delningsarket, förarens mejlapp och Google Play; appen sänder inget.
         MonoLabel("Halkvakt", modifier = Modifier.padding(top = 24.dp, start = 4.dp, bottom = 10.dp))
@@ -661,7 +677,7 @@ private fun SettingsRoot(activity: MainActivity, onIntro: (() -> Unit)?, open: (
         }
         Column(Modifier.padding(top = 24.dp, start = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             MonoLabel("Löftet")
-            Text("Din position skickas aldrig till Halkvakt av sig själv.", color = Text2, fontFamily = Typo.sans, fontSize = 15.sp)
+            Text(Platsdelning.lofte, color = Text2, fontFamily = Typo.sans, fontSize = 15.sp)
         }
     }
 }
@@ -798,22 +814,25 @@ private fun Undersida(sida: Sida, activity: MainActivity, open: (Sida) -> Unit, 
                 Column(Modifier.padding(top = 24.dp).fillMaxWidth().background(Brand.panel, RoundedCornerShape(18.dp)).padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     MonoLabel("Löftet", size = 11.sp)
-                    Text("Din position skickas aldrig till Halkvakt av sig själv.", color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 20.sp)
+                    Text(Platsdelning.lofte, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 20.sp)
                     // Kort #357 (DECISIONS #616, #625): "ingen spårning" blev osant när resor kan sparas — samma ord som iOS.
-                    Text(if (Prefs.betatestTillaten) "All matchning mot vägdata sker lokalt i appen. Inget konto. Undantaget är betatestet — bara om du själv slår på det."
+                    Text(if (Platsdelning.tillaten) Ord.LOFTET_UNDANTAG
+                         else if (Prefs.betatestTillaten) "All matchning mot vägdata sker lokalt i appen. Inget konto. Undantaget är betatestet — bara om du själv slår på det."
                          else "All matchning mot vägdata sker lokalt i appen. Inget konto.",
                         color = Text2, fontFamily = Typo.sans, fontSize = 14.sp, lineHeight = 21.sp)
                     // #772: räknaren är alltid på och står här — texten "inget skickas" var sann till 0.3.15. #787: de sex områdena.
-                    Text("Appen räknar anonymt vilka behörigheter som väljs, hur ofta och ungefär hur länge vakten är på, vilka varningar som sägs, vilka inställningar som ändras och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du kör eller vem du är.",
+                    Text(Ord.RAKNAREN,
                         color = Text2, fontFamily = Typo.sans, fontSize = 14.sp, lineHeight = 21.sp)
                     Text("Slår du på Fråga om jag vill spara resan under Resor sparas vägarna du väljer, bara i telefonen och aldrig i en säkerhetskopia. Du tar bort dem där.",
                         color = Text2, fontFamily = Typo.sans, fontSize = 14.sp, lineHeight = 21.sp)
                 }
-                Spacer(Modifier.height(10.dp))
-                RowPanel {
-                    if (Prefs.betatestTillaten) NavRow("Betatest", if (facitOn) "På" else "Av") { open(Sida.BETATEST) }
-                    NavRow("Integritetspolicy", divider = false) { uri.openUri("https://axelstar.github.io/halkvakt-karta/integritet.html") }
+                val kort = @Composable {
+                    RowPanel {
+                        if (Prefs.betatestTillaten) NavRow("Betatest", if (facitOn) "På" else "Av") { open(Sida.BETATEST) }
+                        NavRow("Integritetspolicy", divider = false) { uri.openUri("https://axelstar.github.io/halkvakt-karta/integritet.html") }
+                    }
                 }
+                if (Platsdelning.tillaten) Kommundata(activity, kort) else { Spacer(Modifier.height(10.dp)); kort() }
             }
             Sida.OM -> {
                 val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?" }

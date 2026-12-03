@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Introduktionens vägar på en emulator (kort #652; android.yml, jobbet introprov). Från en nollställd app: välkomstens bilder (V)
-# och fem vägar: A (ja till allt), K (inte nu), L (backar från sidan utan "Tillåt alltid" och väljer det sedan i telefonens
-# inställningar), M (ungefärlig plats) och N (tillåt inte). Emulatorn ställs på svenska,
+# Introduktionens vägar på en emulator (kort #652; android.yml, jobbet introprov), som variant 2 den 3/12. Från en nollställd
+# app: välkomstens bilder (V) och fem vägar: A (ja till allt), K (manuellt på allt, sedan startsidans ruta, bladet, reglaget
+# och Integritet), L (backar från sidan utan "Tillåt alltid", väljer det i telefonens inställningar, säger ja på frågan och
+# Tillåt inte i notisrutan), M (ungefärlig plats) och N (tillåt inte). Emulatorn ställs på svenska,
 # och texten i varje ruta från Android skrivs ut, så att introduktionens knappnamn går att stämma av mot systemets.
 # Trycker på text (uiautomator), som demovideo.sh. Ett steg som saknas skriver MISSING och provet faller på slutet.
 set -u
@@ -50,54 +51,75 @@ shot() { adb exec-out screencap -p > "/tmp/introprov/$1.png"; }
 ny() { adb shell pm clear $PKG >/dev/null; adb shell am start -S -W -n $PKG/.MainActivity >/dev/null; sleep 4; echo "=== väg $1"; ser "Kom igång"; }
 tillplatsen() { tap "Kom igång"; ser "Nu slår vi på vakten"; tap "Fortsätt"; sleep 2; }
 exaktplats() { tap_any "Exakt" "Precise"; tap_any "När du använder appen" "När appen används" "While using the app"; ser "Bra. En sida till: Alltid"; }
-notiserna() { ser "Se varningen på skärmen"; tap "Fortsätt"; sleep 2; systemtext notiser; tap_any "Tillåt" "Allow"; ser "Notiser"; tap "Fortsätt"; }
+# text anywhere on the screen, also inside a picture's description (the welcome pictures are one element each for TalkBack)
+har() { for i in 1 2 3 4 5 6; do dump; grep -qF "$1" /tmp/u.xml && { echo "har '$1'"; return 0; }; sleep 1; done; echo "MISSING texten '$1'"; FEL=$((FEL+1)); return 1; }
+tillfragan() { tap "Fortsätt"; sleep 3; systemtext platssidan; }
+alltid() { tap_any "Tillåt alltid" "Tillåt hela tiden" "Allow all the time"; }
 
-# V: välkomstens tre bilder (DECISIONS #979). De byts av sig själva efter 5,5 sekunder och stannar på den sista; ett tryck
-# byter bild. Provet väntar in den sista, trycker sig till den första och ser de två följande komma av sig själva.
-ny V; sleep 8; ser "Vi varnar för"; ser "Fartkameror"; shot V3-ikonerna
-dump; xy=$(find_xy "Vi varnar för"); echo "tryck på bilden @ $xy"; adb shell input tap $xy
-ser "Varnad innan du är framme"; shot V1-kartan; ser "En röst i bilen, inget att titta på"; shot V2-rosten
-sleep 8; ser "Vi varnar för"; adb shell input swipe 540 1600 540 700 400; sleep 2; shot V4-ansvaret; ser "Frysrisk"; ser "Halkvakt är ett stöd, inte en garanti. Den varnar för halka främst på de större vägarna där Trafikverket rapporterar väglaget, och är ofta tyst på mindre vägar och gator. Att den är tyst betyder inte att vägen är fri från halka. Kör alltid efter väglaget."
+# V: välkomstens tre bilder (DECISIONS #979, nya som på iPhone 3/12). De byts av sig själva efter 5,5 sekunder och stannar på
+# den sista; ett tryck byter bild.
+ny V; har "Hör om halkan innan du är där"; shot V1-halkan; sleep 6; har "Planera resan, eller bara kör"; shot V2-resan
+sleep 6; har "Så får du ut mest av Halkvakt"; shot V3-mest; sleep 7; har "Så får du ut mest av Halkvakt"
+adb shell input tap 540 1000; har "Hör om halkan innan du är där"; adb shell input swipe 540 1600 540 600 400; sleep 2; shot V4-ansvaret; har "Ett stöd, inte en garanti"
 
-# A: ja till allt. Platsen, sedan "Tillåt alltid" på Androids sida, och sist rutorna om fysisk aktivitet och enheter i närheten
-ny A; tillplatsen; systemtext platsen; shot A1-platsrutan; exaktplats; shot A2-alltid; tap "Fortsätt"; sleep 3
-systemtext platssidan; shot A3-platssidan; tap_any "Tillåt alltid" "Tillåt hela tiden" "Allow all the time"; adb shell input keyevent 4; sleep 3
+# A: ja till allt. Platsen, "Tillåt alltid" på Androids sida, rutorna om fysisk aktivitet och enheter i närheten, och sedan
+# direkt frågan om kommunen (sidan Platsen är klar är borta), Androids notisruta och slutskärmen med fyra bockar
+ny A; tillplatsen; systemtext platsen; shot A1-platsrutan; exaktplats; shot A2-alltid; tillfragan; shot A3-platssidan; alltid; adb shell input keyevent 4; sleep 3
 systemtext aktivitet; shot A4-aktivitetsrutan; tap_any "Tillåt" "Allow"; sleep 2; systemtext enheter; shot A5-enhetsrutan; tap_any "Tillåt" "Allow"
-ser "Platsen är klar"; ser "Självstart när du kör"; shot A6-platsen-klar; tap "Fortsätt"
-notiserna; ser "Vakten är redo"; ser "Själv när du kör"; shot A7-vakten-ar-redo; tap "Klar"; ser "Planera resa"; shot A8-startsidan
+ser "Få en varning innan du kör"; shot A6-fragan; tap "Ja, varna mig"; sleep 2; systemtext notiser; tap_any "Tillåt" "Allow"
+ser "Vakten är redo"; ser "Vakten startar själv"; ser "Varningar inom kommunen"; ser "Pushnotiser under resans gång"; shot A7-vakten-ar-redo; tap "Klar"; ser "Planera resa"; shot A8-startsidan
 dump; [ -z "$(find_xy "Starta vakten")" ] || { echo "MISSING: startsidan har Starta vakten fast självstarten är på"; FEL=$((FEL+1)); }
+dump; [ -z "$(find_xy "För bästa upplevelse")" ] || { echo "MISSING: rutan För bästa upplevelse visas fast allt är på"; FEL=$((FEL+1)); }
+tap "INSTÄLLNINGAR"; ser "Automatisk"; ser "Notiser om större varningar inom kommunen."; ser "Kommundata på"; shot A9-installningar
 # Tas "Tillåt alltid" bort i telefonens inställningar medan vippan är på, säger raden under vippan det, med vägen dit
 adb shell pm revoke $PKG android.permission.ACCESS_BACKGROUND_LOCATION; adb shell am start -S -W -n $PKG/.MainActivity >/dev/null; sleep 4
-tap "INSTÄLLNINGAR"; tap "Start"; shot A9-installningar-utan-alltid
+tap "INSTÄLLNINGAR"; tap "Start"; shot A10-installningar-utan-alltid
 ser "Vakten kan inte starta själv nu: platsen står inte på Tillåt alltid. Tryck Öppna inställningar, sedan Behörigheter och Plats, och välj Tillåt alltid."
 
-# K: tillåter platsen, väljer "Inte nu, jag startar själv"
-ny K; tillplatsen; exaktplats; tap "Inte nu, jag startar själv"; ser "Du startar vakten själv"; shot K2-startar-sjalv; tap "Fortsätt"
-notiserna; ser "Redo när du startar"; shot K3-redo-nar-du-startar; tap "Klar"; ser "Starta vakten"; shot K4-startsidan
+# K: manuellt på allt. Backar från Androids sida utan att välja, Fortsätt utan Alltid, Inte nu på frågan, Inte nu bara rösten
+ny K; tillplatsen; exaktplats; tillfragan; adb shell input keyevent 4; sleep 3; ser "Du startar vakten"; ser "Låt vakten starta själv"; shot K1-startar-sjalv
+tap "Fortsätt utan Alltid"; ser "Få en varning innan du kör"; tap "Inte nu"; ser "Få varningar under körningen"; ser "Halkvakt fungerar bäst med notiser."; shot K2-notiserna
+tap "Inte nu, bara rösten"; ser "Redo när du startar"; ser "Startar inte av sig själv"; shot K3-redo-nar-du-startar
+adb shell input swipe 540 1600 540 700 400; sleep 2; ser "Notiserna är av"; shot K3b-redo-nedre; tap "Klar"; ser "Starta vakten"; adb shell input swipe 540 1700 540 900 400; sleep 2
+ser "För bästa upplevelse"; ser "Gå till Inställningar →"; shot K4-startsidan
+# ⓘ öppnar bladet för allt som saknas, och knappen leder till appens flik Inställningar
+tap "Läs mer"; ser "Självstart och notiser"; shot K5-bladet; tap "Gå till Inställningar"; ser "Manuell"; ser "Kräver att du delar din kommun. Tryck för att läsa mer och godkänna."; shot K6-installningar
+# Reglaget öppnar bladet, aldrig Integritet. Ett tryck godkänner och Android frågar om notiser, som inte har frågats förut
+tap "Varningar inom kommunen"; ser "Varningar inom din kommun"; ser "I nästa steg frågar Android om notiser. Välj Tillåt."; shot K7-bladet-kommun
+tap "Godkänn och slå på notiser"; sleep 2; systemtext notiser-fran-bladet; tap_any "Tillåt" "Allow"
+ser "Notiser om större varningar inom kommunen."; ser "För alla aktiva varningar."; ser "Kommundata på"; shot K8-installningar-efterat
+# Reglaget stängs utan att delningen stängs
+tap "Varningar inom kommunen"; ser "Av. Din kommun delas fortfarande, ändra under Integritet."; shot K9-reglaget-av; tap "Varningar inom kommunen"; ser "Notiser om större varningar inom kommunen."
+tap "Integritet"; ser "Dela min kommun"; shot K10-integritet; adb shell input swipe 540 1700 540 600 400; sleep 2; ser "Radera min data"; shot K11-din-data
+# Dela min kommun av: varningarna slocknar och kräver nytt godkännande
+tap "Radera min data"; sleep 3; ser "Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss."; shot K12-delar-inte
+adb shell input keyevent 4; sleep 2; ser "Kräver att du delar din kommun. Tryck för att läsa mer och godkänna."
 # Inställningar, Start: raden under vippan säger att självstarten kräver "Tillåt alltid"
-tap "INSTÄLLNINGAR"; tap "Start"; shot K5-installningar-start
+tap "Start"; shot K13-installningar-start
 ser "Kräver att platsen står på Tillåt alltid. Slå på här och välj Tillåt alltid på sidan som öppnas."
 
-# L: backar från sidan utan att välja "Tillåt alltid". Länken leder sedan till appens sida i telefonens inställningar,
-# och med "Tillåt alltid" vald där går introduktionen vidare av sig själv när föraren är tillbaka
-ny L; tillplatsen; exaktplats; tap "Fortsätt"; sleep 3; systemtext platssidan; shot L1-platssidan
-adb shell input keyevent 4; sleep 3; ser "Du startar vakten själv"; shot L2-startar-sjalv
-tap "Ändra till Alltid"; sleep 3; systemtext appsidan; shot L3-appsidan
-tap_any "Behörigheter" "Permissions"; tap_any "Plats" "Location"; systemtext platssidan-igen; tap_any "Tillåt alltid" "Tillåt hela tiden" "Allow all the time"; shot L4-tillat-alltid
+# L: backar från sidan utan att välja "Tillåt alltid". Öppna Inställningar på 1d leder till appens sida i telefonens
+# inställningar, och med "Tillåt alltid" vald där går introduktionen vidare till frågan när föraren är tillbaka.
+# Sedan ja på frågan men Tillåt inte i notisrutan: steget med Slå på i Inställningar, och slutskärmen med kommunen godkänd
+ny L; tillplatsen; exaktplats; tillfragan; shot L1-platssidan
+adb shell input keyevent 4; sleep 3; ser "Du startar vakten"; shot L2-startar-sjalv
+tap "Öppna Inställningar"; sleep 3; systemtext appsidan; shot L3-appsidan
+tap_any "Behörigheter" "Permissions"; tap_any "Plats" "Location"; systemtext platssidan-igen; alltid; shot L4-tillat-alltid
 adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 3
 systemtext efter-installningarna; tap_any "Tillåt" "Allow"; sleep 2; tap_any "Tillåt" "Allow"
-ser "Platsen är klar"; shot L5-platsen-klar; tap "Fortsätt"
-notiserna; ser "Vakten är redo"; shot L6-vakten-ar-redo
+ser "Få en varning innan du kör"; shot L5-fragan; tap "Ja, varna mig"; sleep 2; tap_any "Tillåt inte" "Don’t allow" "Don't allow"
+ser "Få varningar under körningen"; ser "Slå på i Inställningar"; shot L6-notiserna-avslagna; tap "Inte nu, bara rösten"
+ser "Vakten är redo"; adb shell input swipe 540 1600 540 700 400; sleep 2; ser "Du har godkänt kommundata, men notiserna är av. Slå på dem så får du varningarna."; shot L7-vakten-ar-redo
 
-# M: väljer ungefärlig plats
+# M: väljer ungefärlig plats. Frågan om kommunen hoppas över, notissteget visas
 ny M; tillplatsen; tap_any "Ungefärlig" "Approximate"; shot M1-ungefarlig; tap_any "När du använder appen" "När appen används" "While using the app"
 ser "Exakt plats behövs"; shot M2-exakt-behovs; tap "Fortsätt utan exakt plats"
-notiserna; ser "Nästan redo"; shot M3-nastan-redo; tap "Gör det senare"; ser "Starta vakten"
+ser "Få varningar under körningen"; tap "Slå på notiser"; sleep 2; tap_any "Tillåt" "Allow"; ser "Nästan redo"; ser "Det här får du när platsen är på"; shot M3-nastan-redo; tap "Gör det senare"; ser "Starta vakten"
 
 # N: tillåter inte platsen. Startsidan har då bara knappen Öppna inställningar (DECISIONS #981), och provet trycker på den
 ny N; tillplatsen; tap_any "Tillåt inte" "Don’t allow" "Don't allow"
 ser "Vakten kan inte varna"; shot N1-kan-inte-varna; tap "Fortsätt utan plats"
-notiserna; ser "Nästan redo"; shot N2-nastan-redo; tap "Gör det senare"; ser "VAKTEN"; ser "Vakten kan inte varna"; shot N3-startsidan
+ser "Få varningar under körningen"; tap "Inte nu, bara rösten"; ser "Nästan redo"; shot N2-nastan-redo; tap "Gör det senare"; ser "VAKTEN"; ser "Vakten kan inte varna"; shot N3-startsidan
 tap "Öppna inställningar"; sleep 3; shot N4-oppna-installningar; systemtext efter-oppna; dump
 python3 - <<'P'
 import re,html

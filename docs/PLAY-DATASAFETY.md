@@ -17,6 +17,18 @@ Syfte: den dag kontot är godkänt ska formuläret kunna fyllas i på fem minute
 > **2/12 2026 (DECISIONS #1031):** på iPhone gäller ja:et nu också en lista över kommunerna telefonen stått i de senaste 90 dagarna.
 > Android är fortfarande orört, så svaren nedan står kvar.
 
+> **3/12 2026 (DECISIONS #1032): platsdelningen är byggd på Android, bakom en byggflagga som är av i produktionens bygge.**
+> Koden finns från bygget efter 0.4.3 (87) (`Platsdelning.kt`), men bara ett bygge gjort med `-Phalkvakt.platsdelning=true`
+> frågar om kommunen, och bara ett sådant release-bygge skickar den. `android.yml` bygger produktionens AAB utan flaggan, så
+> det bygge som laddas upp till produktionsspåret varken frågar eller skickar, och svaren nedan står kvar för det.
+> **Innan ett bygge med flaggan på laddas upp till något spår i Play (också internt test) skrivs formuläret om:** Google
+> kräver att formuläret täcker alla spår. Då gäller: *Location → Approximate location*: Collected ja, Shared nej, Optional
+> (förarens ja på en egen skärm, och reglaget Dela min kommun under Integritet), Purposes App functionality och Analytics
+> (varningen före resan och statistik per kommun), **Linked to the user's identity: ja i Googles mening** (kopplad till ett
+> slumpat nummer som appen skapar, *Device or other IDs*, som också deklareras som insamlad), och *Do you provide a way for
+> users to request that their data is deleted?* blir **Yes** (Radera min data i appen, och gallring efter 90 dygn). Axel
+> avgör orden; Harald läser texterna (DECISIONS #1031).
+
 ## Vad appen faktiskt skickar (läst ur koden 20/9, inte ur minnet)
 
 | Utgående anrop | När | Innehåll | Sker för |
@@ -27,6 +39,8 @@ Syfte: den dag kontot är godkänt ska formuläret kunna fyllas i på fem minute
 | `POST` facit-svar — **miss** (kort #203 lager 2) | **bara** när föraren markerat *Appen missade* (knapp eller Siri) OCH efter resan valt vad det var, och bara när bilen står stilla eller appen öppnas | `{miss, t, vad, station, segment, app, ver}` — klockslaget, förarens val (halka/vatten/vilt/olycka/annat), närmaste mätstation (`wx:2135`), närmaste halkavsnitt inom 2 km (`seg:16010` eller null), plattform, appversion | **bara betatestare som själva slagit på BETATEST** |
 
 | `POST` places.googleapis.com och routes.googleapis.com, och Googles kartbilder — **Planera resa, från 0.4.1 (72) (DECISIONS #941, #943)** | **bara** när föraren själv söker en adress i Planera resa: söktexten medan föraren skriver, vägen när föraren väljer ett förslag, kartbilderna när skärmen *Till {målet}* visar kartan | till **Google**, aldrig till Halkvakt: söktexten (utan position); förarens position och den valda platsens id; kartans utsnitt längs vägen. Därtill appens paketnamn, signeringsnyckelns fingeravtryck och kartnyckeln, som Google kräver | alla som använder Planera resa |
+
+| `POST` och `DELETE` app-enhet (Supabase edge function) — **platsdelningen, från bygget efter 0.4.3 (87) (DECISIONS #1032), bara i ett testbygge** | **bara** efter förarens ja på frågan *Få en varning innan du kör* eller i bladet *Varningar inom din kommun*, och bara när bilen står: appen öppnas, vakten stannar eller föraren svarar. Högst en gång per dygn om inget ändrats. `DELETE` när föraren trycker *Radera min data* eller stänger av *Dela min kommun* | `{id, app, kommun, erbj, kommuner}` — ett slumpat nummer som appen skapar, plattformen, koden för kommunen telefonen senast stod i (räknad i telefonen ur `Kommunkarta`), `erbj` alltid falskt, och koderna för högst tio kommuner från de senaste 90 dagarna. **Aldrig koordinater, aldrig en resa, ingen tid, ingen notisadress** (appen har ingen Firebase än) | **bara ett release-bygge gjort med `-Phalkvakt.platsdelning=true`**. Produktionens bygge frågar inte och skickar inget; ett debug-bygge frågar och visar skärmarna men skickar inget |
 
 `FacitSender.swift` / `FacitSender.kt`, `Facit.body()`, `supabase/functions/facit-svar/index.ts`, `sql/022`;
 räknaren: `Raknare.swift` / `Raknare.kt`, `supabase/functions/app-raknare/index.ts`, `sql/077`, `sql/082`.

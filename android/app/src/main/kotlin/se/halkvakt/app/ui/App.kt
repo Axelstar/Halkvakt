@@ -140,7 +140,7 @@ fun HalkvaktApp(activity: MainActivity) {
                 // Ingen flikrad medan vakten kör: körläget täcker allt (designen v2, DECISIONS #444).
                 if (running) PaVaktScreen(activity)
                 else when (tab) {
-                    0 -> RedoScreen(activity, planera = { sokFokus = true; tab = 1 }) { BetaOverst(activity) }
+                    0 -> RedoScreen(activity, planera = { sokFokus = true; tab = 1 }, installningar = { tab = 2 }) { BetaOverst(activity) }
                     // Kort #357, #659, DECISIONS #616, #982: den mittersta fliken, Resor, med sökningen och den planerade resan.
                     1 -> key(resorHem) { FavoriterScreen(activity, fokusera = sokFokus) { sokFokus = false } }
                     else -> SettingsScreen(activity) { visaIntro = true }

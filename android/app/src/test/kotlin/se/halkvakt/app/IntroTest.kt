@@ -43,4 +43,32 @@ class IntroTest {
         assertFalse(Intro.visasVidStart(introKlar = false, harPlats = true), "använde appen före introduktionen; fotostudion likaså")
         assertFalse(Intro.visasVidStart(introKlar = true, harPlats = false))
     }
+
+    @Test fun fraganOmKommunenKommerBaraMedExaktPlats() {
+        assertEquals(Intro.Steg.FRAGAN, Intro.efterPlatsen(exakt = true, fragas = true))
+        assertEquals(Intro.Steg.NOTISER, Intro.efterPlatsen(exakt = false, fragas = true), "utan exakt plats kan telefonen inte räkna ut kommunen")
+        assertEquals(Intro.Steg.NOTISER, Intro.efterPlatsen(exakt = true, fragas = false), "butiksbygget frågar inte, och den som redan svarat får inte frågan igen")
+    }
+
+    @Test fun efterNotisrutanKommerSlutskarmenEllerStegetOmAvslagnaNotiser() {
+        assertEquals(Intro.Steg.KLAR, Intro.efterNotisrutan(notiser = true), "Tillåt, eller notiserna var redan på")
+        assertEquals(Intro.Steg.NOTISER, Intro.efterNotisrutan(notiser = false), "Tillåt inte: steget med Slå på i Inställningar (3c)")
+    }
+
+    @Test fun slutskarmensRadOmKommunenHarEttLagePerKombination() {
+        assertEquals(Intro.KommunRad.PA, Intro.kommunRad(tillaten = true, delar = true, reglage = true, notiser = true))
+        assertEquals(Intro.KommunRad.NOTISER_AV, Intro.kommunRad(tillaten = true, delar = true, reglage = true, notiser = false))
+        assertEquals(Intro.KommunRad.KOMMUN_AV, Intro.kommunRad(tillaten = true, delar = false, reglage = false, notiser = true))
+        assertEquals(Intro.KommunRad.BADA_AV, Intro.kommunRad(tillaten = true, delar = false, reglage = false, notiser = false))
+        assertEquals(Intro.KommunRad.REGLAGET_AV, Intro.kommunRad(tillaten = true, delar = true, reglage = false, notiser = true), "introduktionen visad igen efter att föraren stängt av reglaget")
+        assertEquals(null, Intro.kommunRad(tillaten = false, delar = true, reglage = true, notiser = true), "butiksbygget har ingen rad om kommunen")
+    }
+
+    @Test fun lampanArGronBaraNarAlltArPa() {
+        assertTrue(Intro.alltPa(sjalvstart = true, notiser = true, kommun = Intro.KommunRad.PA))
+        assertTrue(Intro.alltPa(sjalvstart = true, notiser = true, kommun = null), "butiksbygget: raden om kommunen finns inte")
+        assertFalse(Intro.alltPa(sjalvstart = false, notiser = true, kommun = Intro.KommunRad.PA))
+        assertFalse(Intro.alltPa(sjalvstart = true, notiser = false, kommun = Intro.KommunRad.NOTISER_AV))
+        assertFalse(Intro.alltPa(sjalvstart = true, notiser = true, kommun = Intro.KommunRad.KOMMUN_AV))
+    }
 }

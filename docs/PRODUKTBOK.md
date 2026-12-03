@@ -572,6 +572,61 @@ före resan* med *PÅ* eller *AV*. Den som inte har platsen på får inte steget
 
 Inga konton, ingen e-post, inga fler frågor.
 
+## Variant 2 på Android: introduktionen, kommunvarningarna och Integritet (3/12, DECISIONS #1032)
+
+Byggd 3/12 på grenen `claude/android-variant-2` (PR, inte sammanslagen: Androids släpp är inte godkänt). Facit är Malins tavla
+*Variant 2 · varje val från början till slut* för iPhone; Android följer den med sina egna steg. **Det här avsnittet gäller
+före avsnittet nedan där de säger olika.** Orden bor i `Ord.kt`, reglerna i `Intro.kt` och `Kommunvarning.kt`.
+Skärmbilder: fotostudion tar dem (`shot-20`–`shot-24`, `shot-51`, `shot-54`, `shot-40`–`shot-42`) och introprovet går vägarna;
+de förs in här när en körning är läst.
+
+**Vad som frågas och skickas.** Bara ett testbygge frågar om kommunen (byggflaggan `halkvakt.platsdelning`); produktionens
+bygge har varken frågan, raderna om kommunen eller avsnittet Kommundata. Efter förarens ja skickar ett testbygge ett slumpat
+nummer och koderna för kommunerna telefonen stått i (högst tio, 90 dagar) till Halkvakt, när bilen står. Aldrig positionen.
+Ett utvecklarbygge (debug) visar allt men skickar inget, och raden *Skickad* säger det. Android får inga notiser från servern
+än: appen har ingen Firebase, så *Varningar inom kommunen* kan slås på men ingen varning kommer.
+
+**Introduktionen, steg för steg.**
+1. *Välkommen*: tre bilder som byts efter 5,5 sekunder eller ett tryck, och knappen *Kom igång* på alla tre. *Hör om halkan
+   innan du är där* (kortet med repliken, tre rader och rutan *Ett stöd, inte en garanti*), *Planera resan, eller bara kör*
+   och *Så får du ut mest av Halkvakt* (fyra rader; raden *Din kommun* bara i ett testbygge).
+2. *Steg 1 av 2*, platsen: *Nu slår vi på vakten* och Androids ruta. Med exakt plats sidan *Bra. En sida till: Alltid* och
+   Androids sida, sedan rutorna om fysisk aktivitet och enheter i närheten. Sidan *Platsen är klar* är borta: efter rutorna
+   kommer frågan direkt. Den som backar utan att välja Tillåt alltid får *Du startar vakten* med rutan *Låt vakten starta
+   själv*, knappen *Öppna Inställningar* och länken *Fortsätt utan Alltid*. Väljs Tillåt alltid i telefonens inställningar går
+   introduktionen vidare av sig själv. Ungefärlig plats ger *Exakt plats behövs*, ingen plats *Vakten kan inte varna*.
+3. *Steg 2 av 2*, frågan (bara testbygge, bara med exakt plats): *Få en varning innan du kör*, ett exempel på notisen, vad
+   som sparas, *Ja, varna mig* och *Inte nu*. Efter ett ja visar Android sin notisruta direkt (Android 13 och senare).
+4. Notiserna: *Få varningar under körningen* med rutan *Rekommenderas* och knappen *Slå på notiser* (Androids ruta). Efter
+   Tillåt inte heter knappen *Slå på i Inställningar* och öppnar telefonens inställningar. Är notiserna på: *Se varningen på
+   skärmen* och *Fortsätt*. Länken *Inte nu, bara rösten*.
+5. *Klart*: *Vakten är redo* eller *Redo när du startar*, med fyra rader under *Det här har du nu*: starten, *Varnar för
+   allt på vägen* med de fem ikonerna, kommunen och notiserna. En rad som är av har en grå ring och en länk: *Ändra till
+   Alltid →* (telefonens inställningar), *Slå på notiser →* (Androids ruta om den inte visats, annars telefonens
+   inställningar), *Godkänn kommundata →* och *Godkänn och slå på notiser →* (frågan visas igen). Lampan är grön bara när
+   alla rader är på. Utan plats: *Nästan redo* med *Slå på platsen* och *Gör det senare*.
+
+**Startsidan** har rutan *För bästa upplevelse* mellan knapparna och kartan när något saknas, med en rad per sak (*Plats:
+Alltid.*, *Notiser på.*, *Dela din kommun.*), ett ⓘ som öppnar ett blad och en länk: *Godkänn kommundata →* när bara kommunen
+saknas, annars *Gå till Inställningar →* (appens flik). Bladen: *Varningar inom din kommun*, *Två sorters notiser*, *Vakten
+startar själv*, *Självstart och notiser* (två eller tre stycken) och *Självstart och kommundata*. Efter ett ja i bladet är
+rutan borta och kvittot *Klart. Varningar inom kommunen är på.* visas en stund.
+
+**Inställningar.** *Start* säger *Automatisk* eller *Manuell* med en rad under. Ny grupp *Notiser* med två reglage.
+*Varningar inom kommunen*: på med *Notiser om större varningar inom kommunen.*; avstängt av föraren *Av. Din kommun delas
+fortfarande, ändra under Integritet.*; utan delad kommun *Kräver att du delar din kommun. Tryck för att läsa mer och
+godkänna.* (ett tryck öppnar bladet, aldrig Integritet); med notiserna av i telefonen *Av i telefonens inställningar.
+Reglaget öppnar inställningar.* *Under resans gång* följer telefonens notisinställning. Raden *Integritet* har texten
+*Kommundata, vad som sparas och Radera min data.* och värdet *Kommundata på*.
+
+**Reglerna** (Malins ja 3/12): ett tryck på *Godkänn* delar kommunen och slår på reglaget; reglaget kan stängas utan att
+delningen stängs; stängs delningen slocknar varningarna och kräver nytt godkännande; *Inte nu* ändrar ingenting.
+
+**Integritet.** Löftet säger *Din exakta position skickas aldrig till Halkvakt av sig själv.* i ett testbygge. Nytt avsnitt
+*Kommundata* med reglaget *Dela min kommun*, och *Din data*: kommunerna, när raden skickades, numret och knappen *Radera min
+data*. Att stänga av *Dela min kommun* är detsamma som *Radera min data*: raden tas bort på servern och allt om den i
+telefonen. Utan delning står *Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss.*
+
 ## Första gången — introduktionen (Android)
 
 Byggd 13/11 (kort #652, DECISIONS #862), från 0.4.0 (49). Samma upplägg och texter som på iPhone, ritad för Androids egna

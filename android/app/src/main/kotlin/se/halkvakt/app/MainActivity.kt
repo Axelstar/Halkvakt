@@ -304,6 +304,38 @@ class MainActivity : ComponentActivity() {
             android.net.Uri.fromParts("package", packageName, null)))
     }
 
+    /** The phone's own page with Halkvakt's notifications. */
+    fun openNotisInstallningar() = runCatching {
+        startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName))
+    }
+
+    /** Android has never asked about notifications (Android 13+), so its own dialog can still be shown. Android does not tell
+     *  a no from a question never asked, so the app remembers that it asked, as it remembers a no about the location. */
+    fun notiserKanFragas(): Boolean = Build.VERSION.SDK_INT >= 33 && !notificationsOk() &&
+        !getSharedPreferences("behorighet", 0).getBoolean("notiser_fragad", false)
+
+    /** Turns notifications on: Android's dialog where it may still be shown, otherwise the phone's settings. */
+    fun slaPaNotiser() {
+        if (notiserKanFragas()) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 14) else openNotisInstallningar()
+    }
+
+    /** One tap in the sheet Varningar inom din kommun: the kommun is shared and the toggle is on (Kommunvarning rule 1), and
+     *  where notifications are off the next step turns them on. */
+    fun godkannKommundata() {
+        lifecycleScope.launch {
+            kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { Platsdelning.svara(this@MainActivity, ja = true) } }
+            platsdelningUppdatera()
+            if (!notificationsOk()) slaPaNotiser()
+        }
+    }
+
+    /** The car stands (the app is open): the kommun is worked out on the phone and sent if the driver has said yes. */
+    fun platsdelningUppdatera() {
+        val plats = lastLoc.value.takeIf { !fotostudioNara }
+        lifecycleScope.launch(Dispatchers.IO) { runCatching { Platsdelning.uppdatera(this@MainActivity, plats) } }
+    }
+
     fun openVoiceSettings() = runCatching { startActivity(android.content.Intent("com.android.settings.TTS_SETTINGS")) }
 
     /* ---------- Introduktionen (kort #652) ----------
@@ -399,6 +431,7 @@ class MainActivity : ComponentActivity() {
         // #772: ett nej i platsrutan räknas här; ett ja räknas i onResume, som följer efter rutan.
         if (Manifest.permission.ACCESS_FINE_LOCATION in perms && !hasPermissions())
             lifecycleScope.launch(Dispatchers.IO) { runCatching { Raknare.behorighet(this@MainActivity, nekad = true) } }
+        if (Manifest.permission.POST_NOTIFICATIONS in perms) getSharedPreferences("behorighet", 0).edit().putBoolean("notiser_fragad", true).apply()
         if (Manifest.permission.ACCESS_FINE_LOCATION in perms) {
             getSharedPreferences("behorighet", 0).edit().putBoolean("plats_nekad", platsLage() == Plats.INGEN).apply()
             behorighetLage.value++
@@ -431,13 +464,14 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch(Dispatchers.IO) { runCatching {
             Prefs.raknareKohort(this@MainActivity)
             Raknare.behorighet(this@MainActivity); Raknare.notiser(this@MainActivity, notisPa, notisFragat); Raknare.flush(this@MainActivity) } }
+        platsdelningUppdatera()
         if (hasPermissions() && !fotostudioNara) {
             val fused = LocationServices.getFusedLocationProviderClient(this)
             fused.lastLocation.addOnSuccessListener { l ->
-                if (l != null) lastLoc.value = l.longitude to l.latitude
+                if (l != null) { lastLoc.value = l.longitude to l.latitude; platsdelningUppdatera() }
                 else fused.getCurrentLocation(com.google.android.gms.location.Priority.PRIORITY_BALANCED_POWER_ACCURACY,
                         com.google.android.gms.tasks.CancellationTokenSource().token)
-                    .addOnSuccessListener { c -> c?.let { lastLoc.value = it.longitude to it.latitude } }
+                    .addOnSuccessListener { c -> c?.let { lastLoc.value = it.longitude to it.latitude; platsdelningUppdatera() } }
             }
         }
     }

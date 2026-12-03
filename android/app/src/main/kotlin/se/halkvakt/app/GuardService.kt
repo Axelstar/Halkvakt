@@ -414,6 +414,9 @@ class GuardService : Service() {
         favoritResanSlut(this)   // kort #357, #817: dagens resor och notisen, bara om insamlingen var på
         scope.cancel()
         running = false
+        // The guard has stopped and the car stands: the kommun is worked out on the phone and sent if the driver has said yes (Platsdelning.kt).
+        val plats = if (prevLon.isNaN()) null else prevLon to prevLat
+        CoroutineScope(Dispatchers.IO).launch { runCatching { Platsdelning.uppdatera(app, plats) } }
         fused.removeLocationUpdates(callback)
         tts?.shutdown()
         AlertBus.post("Tjänsten stoppad.")
