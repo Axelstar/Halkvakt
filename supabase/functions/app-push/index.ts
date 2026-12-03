@@ -51,7 +51,10 @@ Deno.serve(async (req) => {
     const oppna = await sql`SELECT id, slag, enhet, kommun, lan, rubrik, text, partner, lank FROM push_utskick WHERE klar IS NULL ORDER BY id LIMIT 5`;
     if (oppna.length === 0) return svar(200, { utskick: 0 });
     const token = await jwt();
-    const google = await fcm();
+    // Går Googles nyckel inte att hämta hoppas Android över i det här anropet, och svaret säger varför. iPhone får sitt utskick.
+    let google: Awaited<ReturnType<typeof fcm>> = null;
+    let googleFel: string | null = null;
+    try { google = await fcm(); } catch (e) { googleFel = String(e).slice(0, 120); }
     const ut: unknown[] = [];
     for (const u of oppna) {
       // Erbjudanden går bara till den som valt dem. En telefon utan notisadress får ingenting.
@@ -96,7 +99,7 @@ Deno.serve(async (req) => {
       await sql`UPDATE push_utskick SET klar = now(), skickade = ${skickade}, fallna = ${fallna}, fel = ${fel} WHERE id = ${u.id}`;
       ut.push({ id: u.id, skickade, fallna, fel });
     }
-    return svar(200, { utskick: ut.length, ut });
+    return svar(200, { utskick: ut.length, ut, ...(googleFel ? { googleFel } : {}) });
   } catch (e) {
     return svar(500, { fel: String(e).slice(0, 160) });
   }
