@@ -229,7 +229,7 @@ nedre() {
     nya=(); while IFS= read -r l; do [ -n "$l" ] && nya+=("$l"); done < <(ui has "${kvar[@]}")
     [ ${#nya[@]} -eq 0 ] && { kvar=(); break; }
     kvar=("${nya[@]}"); [ $v = 3 ] && break
-    adb shell input swipe 540 1500 540 1000 1000; sleep 1; dump; STATUS=ok; bild "$kod" "$titel" "svep" extra
+    svep; dump; STATUS=ok; bild "$kod" "$titel" "svep" extra
   done
   if [ ${#kvar[@]} -gt 0 ]; then echo "MISSING $RAD $kod längre ned: ${kvar[*]}"; FEL=$((FEL+1))
     printf '%s\t%02d\t%s\t%s\t%s\t%s\t%s\t%s\n' "$RAD" "$N" "$kod" "$titel" "svep" "SAKNAS: $(printf '%s|' "${kvar[@]}")" "" "extra" >> "$UT/steg.tsv"; fi
@@ -240,7 +240,7 @@ tryck() {
   local xy i; xy=$(ui xy "$1")
   for i in 1 2 3 4 5 6 7 8 9; do
     [ -n "$xy" ] && break
-    case $i in 4|5) adb shell input swipe 540 1500 540 1000 1000;; 6|7|8|9) adb shell input swipe 540 1000 540 1500 1000;; *) sleep 1;; esac
+    case $i in 4|5) svep;; 6|7|8|9) adb shell input swipe $((BR/2)) $((HO*52/100)) $((BR/2)) $((HO*78/100)) 1000;; *) sleep 1;; esac
     dump; xy=$(ui xy "$1")
   done
   if [ -z "$xy" ]; then echo "MISSING $RAD: knappen '$1'"; FEL=$((FEL+1)); printf '%s\t%02d\t%s\t%s\t%s\t%s\t%s\t%s\n' "$RAD" "$N" "-" "-" "$1" "SAKNAS: knappen $1" "" "extra" >> "$UT/steg.tsv"; return 1; fi
@@ -256,18 +256,21 @@ system() {
 }
 vanta_system() { local i; for i in 1 2 3 4 5 6 7 8; do dump; ui sys "$1" >/dev/null && return 0; sleep 1; done; echo "MISSING $RAD: Androids ruta eller sida '$1'"; FEL=$((FEL+1)); return 1; }
 bakat() { adb shell input keyevent 4; slang; sleep "${1:-2}"; }
-upp() { adb shell input swipe 540 900 540 1900 300; sleep 1; adb shell input swipe 540 900 540 1900 300; sleep 1; slang; }
+upp() { adb shell input swipe $((BR/2)) $((HO*45/100)) $((BR/2)) $((HO*90/100)) 300; sleep 1; adb shell input swipe $((BR/2)) $((HO*45/100)) $((BR/2)) $((HO*90/100)) 300; sleep 1; slang; }
+# one slow sweep up the page, a quarter of the screen, slow enough not to fling
+svep() { adb shell input swipe $((BR/2)) $((HO*78/100)) $((BR/2)) $((HO*52/100)) 1000; sleep 1; }
 
 nyrad() { RAD=$1; N=0; EX=1; adb shell pm clear $PKG >/dev/null; adb shell am start -S -W -n $PKG/.MainActivity >/dev/null; sleep 3; slang; echo "=== rad $1"; }
 
 # ----- The screens, with the board's captions and words -----
 valkomsten() {
-  vanta "~Så får du ut mest av Halkvakt" 12 || true; adb shell input tap 540 1000; slang; sleep 1
+  vanta "~Så får du ut mest av Halkvakt" 12 || true; adb shell input tap $((BR/2)) $((HO*52/100)); slang; sleep 1
   skarm 0a "0a Välkommen" "Appen öppnas" "~Hör om halkan innan du är där" "~Ett stöd, inte en garanti" "~Ungefär 30 sekunder innan" "Kom igång" "^Välkommen"
   skarm 0b "0b Planera, eller bara kör" "Efter 5,5 s eller ett tryck" "~Planera resan, eller bara kör" "~Vakten startar själv" "Kom igång"
   skarm 0c "0c Så får du ut mest" "Efter 5,5 s eller ett tryck" "~Så får du ut mest av Halkvakt" "~Platsen: Alltid" "~Din kommun" "~Ljudet på" "Kom igång"
 }
-p1a() { tryck "Kom igång"; skarm 1a "1a Nu slår vi på vakten" "Kom igång" "Nu slår vi på vakten" "Fortsätt" "^Steg 1 av 2" "Först platsen: vakten behöver veta var du är för att kunna varna." "Exakt" "När du använder appen" "Bara den här gången" "Tillåt inte" "Sedan visar Android en sida till. Vi visar vad du väljer där också."; }
+p1a() { tryck "Kom igång"; skarm 1a "1a Nu slår vi på vakten" "Kom igång" "Nu slår vi på vakten" "Fortsätt" "^Steg 1 av 2" "Först platsen: vakten behöver veta var du är för att kunna varna." "Exakt" "När du använder appen"
+  nedre 1a "1a Nu slår vi på vakten" "Bara den här gången" "Tillåt inte" "Sedan visar Android en sida till. Vi visar vad du väljer där också."; }
 platsrutan() { tryck "Fortsätt"; system platsrutan "Android: platsrutan" "Fortsätt" "plats"; }
 p1b() { skarm 1b "1b En sida till: Alltid" "$1" "Bra. En sida till: Alltid" "Fortsätt" "^Steg 1 av 2" "Tillåt bara när appen används" "Tillåt alltid" "Din exakta position skickas aldrig till Halkvakt, även med Alltid."; }
 # The start of every Väg: the welcome, 1a, Android's location dialog with Exakt and När du använder appen, and 1b
@@ -304,6 +307,7 @@ slut() {
   if [ "$1" = 1 ]; then t+=("Vakten startar själv" "När du kör iväg. Du behöver inte öppna appen.")
     if [ "$2$3" = 11 ]; then t+=("Du behöver inte göra något mer. Kör som vanligt, så säger Halkvakt till."); else t+=("Kör som vanligt, så säger Halkvakt till. En del är avstängt, tryck för att ändra."); fi
   else t+=("Startar inte av sig själv" "Starta vakten i appen före varje körning." "^Ändra till Alltid →"); fi
+  vanta "$titel" 3 || upp
   skarm "$kod" "$kod $titel" "$4" "${t[@]}"
   l=("Varnar för allt på vägen" "Halka, olyckor, fartkameror, vilt och frysrisk.")
   case "$2$3" in
@@ -329,8 +333,9 @@ start() {
     l=("För bästa upplevelse" "Läs mer")
     for s in $2; do case $s in plats) l+=("Plats: Alltid. Vakten startar själv.");; notis) l+=("Notiser på. Varningar på skärmen.");; kommun) l+=("Dela din kommun. Varningar inom kommunen.");; esac; done
     nedre start "$titel" "${l[@]}" "$lank"
+    svep; dump; STATUS=ok; bild start "$titel" "svep" extra
   else
-    adb shell input swipe 540 1500 540 1000 1000; sleep 1; saknar "För bästa upplevelse"; STATUS=ok; bild start "$titel" "svep" extra
+    svep; saknar "För bästa upplevelse"; STATUS=ok; bild start "$titel" "svep" extra
   fi
 }
 # blad KOD TITEL ATGARD RUBRIK KNAPP LANK [TEXT...]: a sheet from the bottom
@@ -357,7 +362,7 @@ inst() {
     av) t+=("^Av" "Platsen är avstängd för Halkvakt. Vakten kan inte varna.");;
   esac
   skarm "$1" "$2" "$3" "${t[@]}"
-  l=("^Notiser" "Varningar inom kommunen" "Under resans gång" "Integritet" "Kommundata, vad som sparas och Radera min data." "Betatest" "Visa introduktionen igen" "Om Halkvakt")
+  l=("^Notiser" "Varningar inom kommunen" "Under resans gång" "Integritet" "Kommundata, vad som sparas och Radera min data." "Betatest" "Visa introduktionen igen" "Om Halkvakt" "Tipsa en vän" "Tyck till" "Betygsätt Halkvakt")
   case $5 in
     on) l+=("Notiser om större varningar inom kommunen." "reglage:Varningar inom kommunen=på");;
     need) l+=("Kräver att du delar din kommun. Tryck för att läsa mer och godkänna." "reglage:Varningar inom kommunen=av");;
@@ -463,7 +468,13 @@ rad_A2() { nyrad A2; tyst_till_1b; tryck "Fortsätt"; vanta_system "tillåt"; tr
   n3b "Inte nu"; tryck "Fortsätt"; slut 1 0 1 "Fortsätt"; tryck "Klar"; start 1 "kommun" "Klar"; kommun_fran_startsidan; }
 
 : > "$UT/steg.tsv"
-[ "$DEL" = sidor ] || adb emu geo fix 11.97 57.71   # Göteborg, so that the phone has a kommun to work out
+# The screen as it is (the wm size above does not show in what these emulators dump): sweeps and taps are counted in percent of it, and a
+# screen that is not 1080 wide gets the density that makes it 411 dp wide, like the Android 14 emulator's.
+read BR HO <<< "$(adb shell wm size | tr -d '\r' | head -1 | sed 's/.*: //; s/x/ /')"
+if [ "$DEL" != sidor ] && [ "$BR" != 1080 ]; then adb shell wm size reset; adb shell wm density $((BR*160/411)); sleep 3; fi
+echo "skärm: ${BR}x${HO}"
+# Göteborg, again and again, so that the phone has a position and a kommun to work out
+GEO=""; if [ "$DEL" != sidor ]; then ( while :; do adb emu geo fix 11.97 57.71 >/dev/null 2>&1; sleep 5; done ) & GEO=$!; fi
 echo "android: $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r')), del $DEL" | tee "$UT/android.txt"
 case "$DEL" in
   sidor) sidovagar;;
@@ -474,6 +485,7 @@ case "$DEL" in
   aldre) rad_A1; rad_A2;;
   *) echo "okänd del: $DEL"; FEL=$((FEL+1));;
 esac
+[ -n "$GEO" ] && kill $GEO 2>/dev/null
 grep -c . "$UT/steg.tsv" | sed 's/^/steg i steg.tsv: /'
 
 ls -la /tmp/introprov

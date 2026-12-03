@@ -145,9 +145,9 @@ fun IntroScreen(activity: MainActivity, startSteg: Int = 0, onKlar: () -> Unit) 
     val ljus = if (sjalvPa) Brand.green else Brand.yellow
     val topp: Pair<String, Color> = when (steg) {
         Steg.VALKOMMEN -> "Välkommen" to Brand.yellow
+        // 1e and 1f keep "Steg 1 av 2" in the bar, as the board draws them: what is wrong stands in yellow above the heading.
         Steg.PLATSEN -> when (Intro.platsSkarm(exakt, plats == Plats.UNGEFARLIG, fragadPlats)) {
-            Intro.PlatsSkarm.EXAKT_BEHOVS -> "Platsen är ungefärlig" to Brand.yellow
-            Intro.PlatsSkarm.NEKAD -> "Platsen är av" to Brand.yellow
+            Intro.PlatsSkarm.EXAKT_BEHOVS, Intro.PlatsSkarm.NEKAD -> "Steg 1 av 2" to Brand.yellow
             else -> "Steg 1 av 2" to ljus
         }
         Steg.FRAGAN -> "Steg 2 av 2" to Brand.green
@@ -209,20 +209,22 @@ fun IntroScreen(activity: MainActivity, startSteg: Int = 0, onKlar: () -> Unit) 
                         }
                     }
                 }
-                Intro.PlatsSkarm.EXAKT_BEHOVS -> Sida("Öppna inställningar", { andraTillAlltid() },
+                Intro.PlatsSkarm.EXAKT_BEHOVS -> Sida(Ord.OPPNA_INSTALLNINGAR, { andraTillAlltid() },
                     lank = "Fortsätt utan exakt plats", onLank = { steg = Steg.NOTISER }) {
+                    MonoLabel("Platsen är ungefärlig", Brand.yellow, size = 11.sp, modifier = Modifier.padding(bottom = 8.dp))
                     Rubrik("Exakt plats behövs",
                         "Med ungefärlig plats vet Halkvakt inte vilken väg du kör på, och kan inte varna. Det ändras i telefonens inställningar.")
                     Etikett("Så gör du")
-                    Atgardslista(listOf("Tryck Öppna inställningar", "Tryck Behörigheter, sedan Plats", "Slå på Använd exakt plats", "Kom tillbaka hit"))
+                    Atgardslista(listOf("Tryck ${Ord.OPPNA_INSTALLNINGAR}", "Tryck Behörigheter, sedan Plats", "Slå på Använd exakt plats", "Kom tillbaka hit"))
                 }
-                Intro.PlatsSkarm.NEKAD -> Sida("Öppna inställningar", { andraTillAlltid() },
+                Intro.PlatsSkarm.NEKAD -> Sida(Ord.OPPNA_INSTALLNINGAR, { andraTillAlltid() },
                     lank = "Fortsätt utan plats", onLank = { steg = Steg.NOTISER }) {
+                    MonoLabel("Platsen är av", Brand.yellow, size = 11.sp, modifier = Modifier.padding(bottom = 8.dp))
                     Rubrik("Vakten kan inte varna",
                         "Utan platsen vet Halkvakt inte vad som ligger framför dig. Det ändras i telefonens inställningar.")
                     Etikett("Så gör du")
-                    Atgardslista(listOf("Tryck Öppna inställningar", "Tryck Behörigheter, sedan Plats",
-                        "Välj Tillåt bara när appen används", "Kom tillbaka hit"))
+                    Atgardslista(listOf("Tryck ${Ord.OPPNA_INSTALLNINGAR}", "Tryck Behörigheter, sedan Plats",
+                        "Välj $alltid eller Tillåt bara när appen används", "Kom tillbaka hit"))
                 }
             }
 

@@ -179,7 +179,7 @@ object Ord {
 
     // Without the location (S10 on the board).
     const val PLATSEN_AV = "Platsen är avstängd för Halkvakt"
-    fun platsenAvText(alltid: String) = "Vakten behöver din position i telefonen för att kunna varna. Slå på Plats: Tillåt bara när appen används eller $alltid."
+    fun platsenAvText(alltid: String) = "Vakten behöver din position i telefonen för att kunna varna. Slå på Plats → Tillåt bara när appen används eller $alltid."
     const val BLAD_PLATSEN = "Därför behövs platsen"
     val BLAD_PLATSEN_STYCKEN = listOf(
         "Halkvakt jämför var du är med varningarna på vägen framför dig. Utan platsen vet appen inte vad som ligger framför dig och kan inte varna.",
