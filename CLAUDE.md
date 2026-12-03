@@ -64,8 +64,8 @@ Define success criteria. Loop until verified.
   no order; the server sets the day), and only after a yes to the question that says so. Never
   coordinates, never a trip; sent only while the car stands still; one row per id plus one row per municipality in the list, deleted by
   *Radera min data* or after 90 days. An App Store build neither asks nor sends (`Platsord.testbygge`). The same on Android from the build after
-  0.4.3 (87) (Axel 3/12, variant 2, DECISIONS #1032), and ONLY in a test build: after the driver's yes, `{id, app, kommun, erbj, kommuner}`
-  goes to `app-enhet` (the same list of at most ten codes) — no notification address, since
+  0.4.3 (87) (Axel 3/12, variant 2, DECISIONS #1033), and ONLY in a test build: after the driver's yes, `{id, app, kommun, erbj, kommuner, varn}`
+  goes to `app-enhet` (the same list of at most ten codes, and `varn`, the toggle *Varningar inom kommunen*) — no notification address, since
   the Android app has no Firebase yet. The gate is `BuildConfig.PLATSDELNING_TILLATEN`: false in a release build unless it is built
   with `-Phalkvakt.platsdelning=true`, so a Play production build neither asks nor sends; a debug build asks and shows the screens
   but sends nothing (`Platsdelning.kt`). Rewritten 20/9 by Axel

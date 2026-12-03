@@ -21810,3 +21810,62 @@ körd och funktionerna inte driftsatta förrän Axel säger till; mätningen eft
 fick nästa lediga nummer när grenen slogs ihop med main 3/12. Innehållet är oförändrat.
 
 **Stomdokument:** APP introduktionen och Din data; SYS platsdelningens tabeller med gallringen och utskicket; BED §4.2
+
+## #1033 (3/12 2026) Variant 2 på Android: introduktionen, kommunvarningarna och platsdelningen bakom en byggflagga (kort #691)
+
+**Beslut** (Axel 3/12 21:19 om Malins tavla *Variant 2 · varje val från början till slut*: *"Detta är så vi vill att iOS ska se ut."*,
+och 21:21 *"Ja kör"*: iPhone före Android; Malin 3/12 om kommunvarningarna med ett tryck: *"Jättebra, vi kör på detta"*). Android
+byggs som iPhone (DECISIONS #1032), med Androids egna steg. Byggt av Claude natten 3–4/12 medan Axel var borta; det som tavlan
+lämnade öppet avgjordes så här, och står som frågor i bedömningens §4.2. PR #2054 slås inte ihop: Androids släpp är inte godkänt.
+
+**1. Spärren.** Bara ett testbygge frågar om kommunen. Android kan inte se ett testspår i Google Play (som #681), så spärren är
+en byggflagga: `BuildConfig.PLATSDELNING_TILLATEN` är falsk i ett release-bygge om det inte byggs med
+`-Phalkvakt.platsdelning=true`, och `android.yml` bygger produktionens AAB utan flaggan. Flaggan är av om inget sägs, till
+skillnad från betatestets, så att ett bygge som någon glömmer att märka inte frågar. Ett debug-bygge frågar och visar
+skärmarna men skickar ingenting, som iPhones utvecklarbygge och som räknaren: emulatorn i CI kör debug-bygget med platsen
+beviljad (skill §5). APK:n som Axel och Malin tittar på är ett debug-bygge, och raden *Skickad* säger att det inte skickar.
+
+**2. Vad ett testbygge skickar.** `{id, app, kommun, erbj, kommuner, varn}` till `app-enhet`, efter förarens ja och bara när
+bilen står (appen öppnas, vakten stannar, föraren svarar), högst en gång per dygn om inget ändrats. Ingen notisadress: appen
+har ingen Firebase. `varn` är serverns fält för reglaget (DECISIONS #1032); ett anrop med fältet avvisas av en server som inte
+har #1032 driftsatt, så ett Android-testbygge byggs först efter den driftsättningen.
+
+**3. Notiser från servern byggs inte nu.** Firebase i appen kräver filen `google-services.json`, som enligt DECISIONS #941
+ligger som hemligheten `GOOGLE_SERVICES_JSON`. Sessionen kan inte läsa hemligheternas namn (GitHubs sökväg är spärrad i
+proxyn), `app-push` skickar bara över Apple, och kraven i DECISIONS #978 (ingen adress före förarens ja, inget Analytics,
+adressen bort hos Google vid Radera min data) går inte att bevisa utan en telefon. Reglaget *Varningar inom kommunen* går
+att slå på, men ingen varning kommer till en Android-telefon. Frågan *Få en varning innan du kör* säger *Testbygge: notiserna
+är inte påslagna än.*
+
+**4. Reglerna för kommunvarningarna** är Malins (tre lägen: notiser i telefonen, kommunen delas, reglaget), i `Kommunvarning.kt`
+med ett prov per rad i tabellen. *Dela min kommun* av är detsamma som *Radera min data*: svaret blir nej, raden tas bort på
+servern och allt om den i telefonen, som iPhone-bygget gör med ett nej efter ett ja. Når appen inte servern står numret kvar
+och raden tas bort nästa gång appen öppnas; under tiden skickas ingenting. Reglaget på *Dela min kommun* öppnar bladet med
+samtycket när det slås på, så att det finns en enda väg till ett ja.
+
+**5. Där Android avviker från tavlan, med skälen.**
+- *Självstarten.* Tavlan säger att telefonen väcker appen och att vakten startar *"i bilfart, över 30 km/h"*. Androids
+  självstart är rörelseigenkänningen och bilens Bluetooth (`Autostart.kt`), utan någon fartgräns på 30 km/h, så bladen säger
+  *"telefonen märker att du åker bil, eller att bilens Bluetooth kopplas"* och välkomstens bricka *"Telefonen märker att du åker
+  bil"*. En text får inte säga mer än koden gör.
+- *Notisrutan.* Har Android aldrig frågat om notiser visas Androids egen ruta, och under knappen står *"I nästa steg frågar
+  Android om notiser. Välj Tillåt."*; telefonens inställningar öppnas först efter ett nej. Tavlan ritar inställningarna också
+  för den som aldrig fått frågan (tillägg 1 punkt 37).
+- *Knapparna står fast nederst* på introduktionens sidor, som i dagens Android-app; tavlan ritar dem sist i det som rullar.
+- *Platsen:* sidan *Bra. En sida till: Alltid* med stycket Google Play kräver, *Exakt plats behövs* för ungefärlig plats, och
+  stegen *Välj Behörigheter, sedan Plats* i rutan *Låt vakten starta själv*. Sidan *Platsen är klar* är borta.
+- *Din data* visar alla sparade kommuner på raden *Kommun*, inte bara den senaste: det som visas ska vara det som är sparat.
+- *Startsidan utan plats* är dagens (DECISIONS #981): tavlans kort *Platsen är avstängd för Halkvakt*, bladet *Därför behövs
+  platsen* och *Halkan i landet just nu* är inte byggda. Ikonerna i rutans rader likaså.
+
+**6. Orden bor i `Ord.kt`.** Appen har ingen `strings.xml` (regeln i CLAUDE.md har aldrig byggts på Android); texterna i
+variant 2 är samlade i en fil så att Axel, Malin och Harald kan rätta dem utan att skärmarna byggs om.
+
+**Alternativ.** En egen byggtyp för internt test (förkastad: mer i Gradle för samma verkan som en flagga). Låta debug-bygget
+skicka, så att APK:n visar hela kedjan (förkastad: emulatorn i CI hade skrivit rader i `app_enhet`). Skicka reglaget genom att
+utelämna notisadressen (förkastad när iPhone-PR:en gav servern fältet `varn`). Firebase i samma varv (förkastad, punkt 3).
+
+**Bevis.** `IntroTest`, `KommunvarningTest` och `PlatsdelningTest` (android.yml på grenen, byggjobbet); debug-APK:n som artefakt
+i samma körning; introprovet går vägarna på en svensk emulator med Android 14. Inte provat på en telefon.
+
+**Stomdokument:** APP Android: introduktionen och startsidan med Inställningar och Integritet; BED §4.2

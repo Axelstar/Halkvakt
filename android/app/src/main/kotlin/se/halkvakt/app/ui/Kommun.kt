@@ -152,7 +152,7 @@ fun BastaUpplevelse(activity: MainActivity, sjalvstart: Boolean, installningar: 
 
 /** Inställningar, the group Notiser: the two toggles and their states. */
 @Composable
-fun NotisGrupp(activity: MainActivity) {
+fun NotisGrupp(activity: MainActivity, plats: Boolean) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val pd = platsdelningLage()
@@ -163,10 +163,14 @@ fun NotisGrupp(activity: MainActivity) {
     RowPanel {
         if (Platsdelning.tillaten) {
             val rad = Kommunvarning.rad(Kommunvarning.Lage(notiser, pd.delar, pd.reglage))
-            GreenToggleRow(Ord.REGLAGE_KOMMUN, rad.text, rad.pa, if (rad.gul) Brand.yellow else Brand.dim) {
+            // Without the location the phone cannot work out the kommun: the row says so, and a tap does nothing.
+            if (!plats) GreenToggleRow(Ord.REGLAGE_KOMMUN, Ord.REGLAGE_KRAVER_PLATSEN, false, Brand.yellow) {}
+            else GreenToggleRow(Ord.REGLAGE_KOMMUN, rad.text, rad.pa, if (rad.gul) Brand.yellow else Brand.dim) {
                 when (rad.tryck) {
-                    Kommunvarning.Tryck.STANG_AV -> scope.launch(Dispatchers.IO) { Platsdelning.setReglage(ctx, false) }
-                    Kommunvarning.Tryck.SLA_PA -> scope.launch(Dispatchers.IO) { Platsdelning.setReglage(ctx, true) }
+                    Kommunvarning.Tryck.STANG_AV, Kommunvarning.Tryck.SLA_PA -> scope.launch {
+                        withContext(Dispatchers.IO) { Platsdelning.setReglage(ctx, rad.tryck == Kommunvarning.Tryck.SLA_PA) }
+                        activity.platsdelningUppdatera()
+                    }
                     Kommunvarning.Tryck.BLADET -> blad = true
                     Kommunvarning.Tryck.NOTISERNA -> activity.slaPaNotiser()
                 }
@@ -174,8 +178,8 @@ fun NotisGrupp(activity: MainActivity) {
             DashedDivider()
         }
         // Android does not let an app turn its own notifications off, so the toggle opens the phone's settings both ways.
-        GreenToggleRow(Ord.REGLAGE_RESAN, if (notiser) Ord.REGLAGE_RESAN_PA else Ord.AV_I_TELEFONEN, notiser,
-            if (notiser) Brand.dim else Brand.yellow) { if (notiser) activity.openNotisInstallningar() else activity.slaPaNotiser() }
+        GreenToggleRow(Ord.REGLAGE_RESAN, if (!notiser) Ord.AV_I_TELEFONEN else if (plats) Ord.REGLAGE_RESAN_PA else Ord.REGLAGE_RESAN_UTAN_PLATS, notiser,
+            if (notiser && plats) Brand.dim else Brand.yellow) { if (notiser) activity.openNotisInstallningar() else activity.slaPaNotiser() }
     }
 }
 

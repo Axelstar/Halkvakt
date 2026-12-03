@@ -51,7 +51,9 @@ class PlatsdelningTest {
         val l = Lage(svar = true, id = id, kommun = "1480", kommunNamn = "Göteborg",
             kommuner = listOf(Besok("1480", "Göteborg", 5L), Besok("1280", "Malmö", 3L)), reglage = true)
         val o = JSONObject(Platsdelning.kropp(l))
-        assertEquals(setOf("id", "app", "kommun", "erbj", "kommuner"), o.keySet(), "ett okänt fält fäller anropet (app-enhet/regler.ts)")
+        assertEquals(setOf("id", "app", "kommun", "erbj", "kommuner", "varn"), o.keySet(), "ett okänt fält fäller anropet (app-enhet/regler.ts)")
+        assertEquals(true, o.get("varn"), "reglaget Varningar inom kommunen")
+        assertEquals(false, JSONObject(Platsdelning.kropp(l.copy(reglage = false))).get("varn"), "reglaget av: kommunen delas, men servern skickar ingen kommunvarning")
         assertEquals(id, o.get("id")); assertEquals("android", o.get("app")); assertEquals("1480", o.get("kommun")); assertEquals(false, o.get("erbj"))
         assertEquals("""["1480","1280"]""", o.getJSONArray("kommuner").toString(), "bara koder: inget namn, ingen tid")
     }

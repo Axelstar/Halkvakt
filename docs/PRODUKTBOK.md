@@ -572,7 +572,7 @@ före resan* med *PÅ* eller *AV*. Den som inte har platsen på får inte steget
 
 Inga konton, ingen e-post, inga fler frågor.
 
-## Variant 2 på Android: introduktionen, kommunvarningarna och Integritet (3/12, DECISIONS #1032)
+## Variant 2 på Android: introduktionen, kommunvarningarna och Integritet (3/12, DECISIONS #1033)
 
 Byggd 3/12 på grenen `claude/android-variant-2` (PR, inte sammanslagen: Androids släpp är inte godkänt). Facit är Malins tavla
 *Variant 2 · varje val från början till slut* för iPhone; Android följer den med sina egna steg. **Det här avsnittet gäller

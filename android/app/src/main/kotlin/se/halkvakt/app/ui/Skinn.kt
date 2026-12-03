@@ -635,7 +635,8 @@ private fun SettingsRoot(activity: MainActivity, onIntro: (() -> Unit)?, open: (
     val warn by remember { Prefs.warnDistanceM(ctx) }.collectAsStateWithLifecycle(initialValue = Prefs.WARN_MAX_M)
     val autostart by activity.autostartOn.collectAsStateWithLifecycle()
     val behorighet by activity.behorighetLage.collectAsStateWithLifecycle()
-    val vaknar = autostart && remember(behorighet) { activity.platsLage() == MainActivity.Plats.EXAKT && activity.bakgrundOk() && activity.sjalvstartBehorigheter() }
+    val harPlats = remember(behorighet) { activity.platsLage() == MainActivity.Plats.EXAKT }
+    val vaknar = autostart && harPlats && remember(behorighet) { activity.bakgrundOk() && activity.sjalvstartBehorigheter() }
     val delar = platsdelningLage().delar
     val facitOn by Prefs.facitEnabled(ctx).collectAsStateWithLifecycle(initialValue = false)
     var ingenMejl by remember { mutableStateOf(false) }
@@ -655,11 +656,12 @@ private fun SettingsRoot(activity: MainActivity, onIntro: (() -> Unit)?, open: (
         RowPanel {
             NavRow("Varna för", "${5 - disabled.size} av 5") { open(Sida.VARNA_FOR) }
             NavRow("Förvarning", avstand(warn)) { open(Sida.FORVARNING) }
-            if (vaknar) NavRow("Start", Ord.START_AUTOMATISK, sub = Ord.START_AUTOMATISK_TEXT) { open(Sida.START) }
+            if (!harPlats) NavRow("Start", Ord.START_UTAN_PLATS, sub = Ord.START_AV_PLATSEN, subColor = Brand.yellow) { open(Sida.START) }
+            else if (vaknar) NavRow("Start", Ord.START_AUTOMATISK, sub = Ord.START_AUTOMATISK_TEXT) { open(Sida.START) }
             else NavRow("Start", Ord.START_MANUELL, sub = Ord.START_MANUELL_TEXT, subColor = Brand.yellow) { open(Sida.START) }
             NavRow("Rösten", "Android", divider = false) { open(Sida.ROSTEN) }
         }
-        NotisGrupp(activity)
+        NotisGrupp(activity, harPlats)
         Spacer(Modifier.height(14.dp))
         RowPanel {
             if (Prefs.betatestTillaten) NavRow("Betatest", if (facitOn) "På" else "Av") { open(Sida.BETATEST) }   // bara i testbyggen (#681)

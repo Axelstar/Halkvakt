@@ -1,10 +1,11 @@
 // Platsdelningen (DECISIONS #917, #918, #1019). Mirror of iOS Platsdelning.swift and of the server: supabase/functions/app-enhet.
 //
-// WHAT LEAVES THE PHONE, and only after the driver's yes: {id, app, kommun, erbj, kommuner} to app-enhet. id is random and made
-// here in the app, kommun is the code of the kommun the phone was last in, worked out on the phone with Kommunkarta, and kommuner
-// is the codes of the kommuner the phone has stood in during the last 90 days, at most ten. Only codes: no day, no time and no
-// order. Never coordinates, never a trip. Android sends no notification address: the app has no Firebase yet, so the server
-// cannot send a notification to an Android phone, whatever the toggle Varningar inom kommunen says (Kommunvarning.kt, rule 5).
+// WHAT LEAVES THE PHONE, and only after the driver's yes: {id, app, kommun, erbj, kommuner, varn} to app-enhet. id is random and
+// made here in the app, kommun is the code of the kommun the phone was last in, worked out on the phone with Kommunkarta, kommuner
+// is the codes of the kommuner the phone has stood in during the last 90 days, at most ten, and varn is the toggle Varningar inom
+// kommunen: false = the kommun is shared but the server sends no kommun warning (Kommunvarning.kt rule 5; the field is the
+// server's since DECISIONS #1032). Only codes: no day, no time and no order. Never coordinates, never a trip. Android sends no
+// notification address: the app has no Firebase yet, so the server cannot send a notification to an Android phone at all.
 // The server keeps one row per id and one per kommun in the list; Radera min data, or turning Dela min kommun off, removes them.
 //
 // THE GATE. Only where BuildConfig.PLATSDELNING_TILLATEN is true does the app ask, and it is false in a release build unless
@@ -66,7 +67,7 @@ object Platsdelning {
 
     /** The only thing the app sends. The server rejects any other field (app-enhet/regler.ts). */
     fun kropp(l: Lage): String =
-        """{"id":"${l.id}","app":"android","kommun":"${l.kommun}","erbj":false,"kommuner":[${l.kommuner.joinToString(",") { "\"${it.k}\"" }}]}"""
+        """{"id":"${l.id}","app":"android","kommun":"${l.kommun}","erbj":false,"kommuner":[${l.kommuner.joinToString(",") { "\"${it.k}\"" }}],"varn":${l.reglage}}"""
 
     /* ---------- State and sending ---------- */
 
@@ -77,7 +78,8 @@ object Platsdelning {
         Prefs.platsAndra(ctx) { svara(it, ja, UUID.randomUUID().toString()) }
     }
 
-    suspend fun setReglage(ctx: Context, pa: Boolean) { Prefs.platsAndra(ctx) { if (it.delar) it.copy(reglage = pa) else it } }
+    /** The toggle: the row is sent again, so that the server knows (varn). */
+    suspend fun setReglage(ctx: Context, pa: Boolean) { Prefs.platsAndra(ctx) { if (it.delar) it.copy(reglage = pa, andrad = true) else it } }
 
     /** Works out the kommun from the last known position and sends the row when it is new, changed or older than a day.
      *  A no from a driver who has a row removes it, and tries again until it is gone. Blocks: call off the main thread. */

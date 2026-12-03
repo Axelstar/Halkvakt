@@ -2,8 +2,8 @@
 // Three separate states, stored separately: (A) notifications allowed in the phone, (B) the kommun is shared (the consent),
 // (C) the toggle Varningar inom kommunen. A kommun warning is sent only when A, B and C are true.
 //   1. Approving in the sheet sets B and C.           4. Turning B off turns the warnings off: the toggle shows off.
-//   2. C is never on without B: the toggle then       5. The server must not send when C is off (Platsdelning.kt: no
-//      opens the sheet, never Integritet.                notification address is sent then).
+//   2. C is never on without B: the toggle then       5. The server must not send when C is off (Platsdelning.kt: the
+//      opens the sheet, never Integritet.                field varn tells the server).
 //   3. C can be turned off without B.                 6. "Inte nu" changes nothing.
 // The words live in Ord.kt.
 package se.halkvakt.app

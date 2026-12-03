@@ -182,6 +182,11 @@ object Ord {
     const val START_AUTOMATISK_TEXT = "Vakten känner av när du kör och startar själv."
     const val START_MANUELL = "Manuell"
     const val START_MANUELL_TEXT = "Starta vakten i appen före varje körning. Välj Alltid för platsen så startar den själv."
+    // Without the location (I8 on the board): what the three rows say then.
+    const val START_UTAN_PLATS = "Av"
+    const val START_AV_PLATSEN = "Platsen är avstängd för Halkvakt. Vakten kan inte varna."
+    const val REGLAGE_KRAVER_PLATSEN = "Kräver att platsen är på."
+    const val REGLAGE_RESAN_UTAN_PLATS = "Aktiveras när du delar platsen."
     const val NOTISER = "Notiser"
     const val REGLAGE_KOMMUN = "Varningar inom kommunen"
     const val REGLAGE_PA = "Notiser om större varningar inom kommunen."
