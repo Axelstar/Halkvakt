@@ -21729,3 +21729,39 @@ menyvalet ikryssat på Bengts konto och filen `utredning_med_bilder.md` inlagd. 
 sex bilder.
 
 **Stomdokument:** SYS edge-funktionerna — admin och menyvalet utbyggnad
+
+## #1030 (3/12 2026) Storstäderna på hemsidan: stadssidan räknar alla vägavsnitt inom 10 km, och kortet visar stadens tal (kort #690)
+
+**Beslut.** Bengt 3/12: *"Ja, bygg 2 och 1"*, efter läsningen av startsidans kort och stadssidorna (Bengt: *"jag tycker att
+översiktsbilden säger en sak när det gäller halka på avsnitt och när man sen klickar på respektive storstad så säger den något annat"*).
+
+**Fallet 3/12 kl. 08.30.** Korten under *Storstäderna* på startsidan bar länets tal (Stockholms län: halka på 7 av 44 vägavsnitt,
+Västra Götaland 101 av 133, Skåne 14 av 88) under texten *Väglaget på vägarna till och från …*. Stadssidans svar räknade bara de
+vägavsnitt som bär stadens namn i Trafikverkets benämning, regeln från 28/10: Stockholm 1 av 3, Göteborg 4 av 14, Malmö 0 av 10.
+Båda var rätt räknade, men på olika områden. I Göteborg låg dessutom tio hala vägavsnitt inom 5 km från centrum som bär gatans namn
+(Götaälvbron väg 570, Lillhagsvägen, Litteraturgatan, Per Dubbsgatan, Dag Hammarskjöldsleden, Tuvevägen, Högsboleden med flera):
+kartan på sidan ritade dem, svaret räknade dem inte. Inom 10 km rapporterade Trafikverket halka på 14 av 24 vägavsnitt.
+
+1. **Storstäderna väljer på avståndet** (`LS_STORSTADER` i `publish/lanssidor.ts`). Stockholm, Göteborg och Malmö tar alla
+   vägavsnitt vars linje går inom 10 km (`LS_NARA_AVSNITT_KM`) från stadens punkt, och de som bär namnet, utan taket på åtta som
+   gäller andra orter (regeln från 9/11). Svaret säger *inom 10 km från Göteborg*, rubriken *Vägarna runt Göteborg*, och varje rad
+   bär avståndet. De övriga 288 ortssidorna är oförändrade: sidorna byggda med main och med grenen ur samma väglagsfil skilde sig i
+   fyra filer av 477, de tre stadssidorna och `data/lan.json`.
+2. **Kortet visar stadens tal med länets bredvid.** `data/lan.json` får `stader`, en rad per storstad med samma urval och samma ord
+   som stadssidans svar, till exempel *Inom 10 km från Göteborg: ny halkrisk på 14 av 24 vägavsnitt · Västra Götaland: ny halkrisk
+   på 104 av 133 vägavsnitt*. `publicera` skriver raden i startsidans HTML (`lsStartsida`), och startsidans skript i kartrepot läser
+   samma rad ur filen i stället för att räkna länets. Kortens text säger *i och runt* i stället för *till och från*. Raden står som
+   färdig text i filen, ett undantag från att `lan.json` bär tal utan text, så att publicera och skriptet inte kan säga olika saker.
+
+Provet *storstäderna (3/12, DECISIONS #1030)* i `test/lanssidor.test.ts` prövar att gatorna räknas, att storstäderna inte har något
+tak, kortets rad med och utan tiden, startsidan ur filen och att andra orter har kvar taket på åtta. Det fällde koden före ändringen.
+Torrkörningen på halkvakt.se:s väglagsfil 3/12 09.10 gav Stockholm 4 av 12, Göteborg 14 av 24 och Malmö 0 av 11.
+
+**Alternativ.** (1) Bara orden på kortet, så att det syns att talet gäller länet: Göteborgs svar hade fortfarande missat gatorna.
+(2) Kortet med stadens tal enligt namnregeln: kortet och sidan hade stämt med varandra, men båda hade missat gatorna. (3) Kortets tal
+räknat i startsidans skript ur `data/vaglag.geojson`: en andra kopia av urvalet och avståndsräkningen, i kartrepot.
+
+**Kvar:** sammanslagningen av den här PR:en och kartrepots, deploy av `publicera` med deploy-knappen (Bengts ord), och läsning live
+efter nästa :00 eller :30: korten och stadssidornas svar säger samma tal, och Göteborgs svar räknar gatorna.
+
+**Stomdokument:** APP §9 — storstadssidorna och startsidans kort

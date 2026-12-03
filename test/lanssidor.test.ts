@@ -516,8 +516,7 @@ test("startsidan och kartan i HTML (6/11, DECISIONS #807): samma tal som sidorna
   assert.equal(t["halt-lista"], '<a class="lan-halt" href="lan/varmland/" title="Halka eller vinterväglag på 3 av 4 vägavsnitt"><span>Värmland</span><em>3 av 4</em><s><u style="width:75%"></u></s></a>' +
     '<a class="lan-halt" href="lan/skane/" title="Halka eller vinterväglag på 1 av 9 vägavsnitt"><span>Skåne</span><em>1 av 9</em><s><u style="width:11%"></u></s></a>' +
     '<p class="lugnt">Ingen halka rapporterad i <a href="lan/gotland/">Gotland</a>.</p><a class="lank-mono" href="lan/">Alla 21 län →</a>');
-  assert.equal(t["s-malmo"], "Skåne: halka på 1 av 9 vägavsnitt", "storstadskortet bär länets tal");
-  assert.equal(t["s-stockholm"], undefined, "ett län som saknas i filen ger inget id");
+  assert.equal(t["s-malmo"], undefined, "utan storstädernas rader i filen rörs korten inte (#1030: stadens rad, inte länets)");
   assert.equal(t["v-e4"], "2 av 5 hala"); assert.equal(t["v-e22"], "0 av 3 hala");
   assert.equal(t["t-halka"], "2", "arHalt som startsidan: kod 2 och Nysnö, inte fläckvis Våt");
   assert.equal(t["t-kalla"], "2"); assert.equal(t["t-av"], "av 3 stationer", "SE, rimlig och med yta: Trasig, Rovaniemi och Tom räknas inte");
@@ -581,6 +580,47 @@ test("alla kommunerna (9/11): en ortssida per kommun, avsnitten nära orten när
   const ak = [1, 2].map((i) => ({ code: 1, text: "Normalt", info: [], road: "Väg 276", plats: `Väg 276 Åkersberga - Ort${i}`, lan: 1 }));
   assert.equal(lsOrtVagar(ost, ak).avsnitt.length, 2);
   assert.ok(lsLankar("").includes('<a href="ort/osteraker/" data-alias="Åkersberga">Österåker</a>'));
+});
+
+test("storstäderna (3/12, DECISIONS #1030): alla avsnitt inom 10 km, också gatorna, utan taket, och kortet säger samma sak som sidan", () => {
+  // Fallet 3/12: Göteborgs sida sa ny halkrisk på 4 av 14 avsnitt som bär stadens namn, medan tio hala gator inom 5 km från centrum
+  // (Götaälvbron, Lillhagsvägen …) bär gatans namn och inte räknades. Startsidans kort bar länets 101 av 133.
+  const gbg = ORTER.find((o) => o.namn === "Göteborg")!;
+  const linje = (dlat: number, dlon = 0): [number, number][][] => [[[gbg.lon + dlon - 0.01, gbg.lat + dlat], [gbg.lon + dlon + 0.01, gbg.lat + dlat]]];
+  const namn = [1, 2].map((i) => ({ code: 1, text: "Normalt", info: ["Våt"], road: "E 6", plats: `E 6 Ort${i} - Vädermotet Göteborg`, lan: 14,
+    linje: linje(0.01 * i) }));
+  const gator = Array.from({ length: 10 }, (_, i) => ({ code: 2, text: "Besvärligt (risk för)", info: ["Våt"], road: "Lillhagsvägen väg 572",
+    plats: `Lillhagsvägen väg 572 Gata${i} - Brunnsbo`, lan: 14, linje: linje(0.005 * i, 0.02), ny: true }));
+  const langt = { code: 2, text: "Besvärligt (risk för)", info: ["Is"], road: "E 6", plats: "E 6 Kungälv - Stenungsund", lan: 14, linje: linje(0.4) };
+  const alla = [...namn, ...gator, langt];
+  const v = lsOrtVagar(gbg, alla);
+  assert.equal(v.nara, true, "storstaden väljer på avståndet fast två avsnitt bär namnet");
+  assert.equal(v.avsnitt.length, 12, "alla tolv inom 10 km, inte högst åtta");
+  assert.ok(gator.every((s) => v.avsnitt.includes(s)) && !v.avsnitt.includes(langt));
+  const sidor = byggLanssidor({ vaglag: alla, stationer: [], olyckor: [], now: NOW });
+  assert.ok(sidor["ort/goteborg/index.html"].includes(
+    `Kl. 07:30 rapporterar Trafikverket halka eller vinterväglag på 10 av 12 vägavsnitt inom ${LS_NARA_AVSNITT_KM} km från Göteborg.`));
+  const stader = JSON.parse(sidor["data/lan.json"]).stader as { slug: string; text: string; halt: number; vagavsnitt: number }[];
+  assert.deepEqual(stader.map((s) => s.slug), ["stockholm", "goteborg", "malmo"]);
+  const g = stader.find((s) => s.slug === "goteborg")!;
+  assert.equal(g.text, `Inom ${LS_NARA_AVSNITT_KM} km från Göteborg: halka eller vinterväglag på 10 av 12 vägavsnitt · ` +
+    "Västra Götaland: halka eller vinterväglag på 11 av 13 vägavsnitt");
+  assert.equal(g.halt, 10); assert.equal(g.vagavsnitt, 12);
+  // Med tiden: kortet och sidan med rutans ord, och länet delat på nytt och stående.
+  const medTid = byggLanssidor({ vaglag: alla, stationer: [], olyckor: [], now: NOW, tid: true });
+  assert.ok(medTid["ort/goteborg/index.html"].includes(`rapporterar Trafikverket ny halkrisk på 10 av 12 vägavsnitt inom ${LS_NARA_AVSNITT_KM} km från Göteborg.`));
+  const gt = (JSON.parse(medTid["data/lan.json"]).stader as { slug: string; text: string }[]).find((s) => s.slug === "goteborg")!;
+  assert.equal(gt.text, `Inom ${LS_NARA_AVSNITT_KM} km från Göteborg: ny halkrisk på 10 av 12 vägavsnitt · ` +
+    "Västra Götaland: ny halkrisk på 10 och vinterväglag på 1 av 13 vägavsnitt");
+  // Startsidan skriver kortets rad ur filen, samma rad som sidans skript läser; en stad utan avsnitt nära säger det.
+  const t = lsStartsida({ vader: [], vaglag: [], lan: [], stader, now: NOW });
+  assert.equal(t["s-goteborg"], g.text);
+  assert.ok(t["s-stockholm"].startsWith(`Inom ${LS_NARA_AVSNITT_KM} km från Stockholm: inget väglag rapporterat · Stockholms län: `));
+  // Andra orter som förut: högst åtta avsnitt nära orten.
+  const sim = ORTER.find((o) => o.namn === "Simrishamn")!;
+  const tio = Array.from({ length: 10 }, (_, i) => ({ code: 1, text: "Normalt", info: [], road: "Väg 9", plats: `Väg 9 A${i} - B${i}`, lan: 12,
+    linje: [[[sim.lon - 0.01, sim.lat + 0.002 * i], [sim.lon + 0.01, sim.lat + 0.002 * i]]] as [number, number][][] }));
+  assert.equal(lsOrtVagar(sim, tio).avsnitt.length, 8);
 });
 
 // Kort #668 steg R3 (DECISIONS #897): rutans två datafiler bär tiden och Trafikverkets fält. Vad som är nytt avgörs i databasen
