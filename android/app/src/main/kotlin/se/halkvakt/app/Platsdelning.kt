@@ -1,11 +1,12 @@
 // Platsdelningen (DECISIONS #917, #918, #1019). Mirror of iOS Platsdelning.swift and of the server: supabase/functions/app-enhet.
 //
-// WHAT LEAVES THE PHONE, and only after the driver's yes: {id, app, kommun, erbj, kommuner, varn} to app-enhet. id is random and
+// WHAT LEAVES THE PHONE, and only after the driver's yes: {id, app, kommun, erbj, kommuner, varn, token} to app-enhet. id is random and
 // made here in the app, kommun is the code of the kommun the phone was last in, worked out on the phone with Kommunkarta, kommuner
 // is the codes of the kommuner the phone has stood in during the last 90 days, at most ten, and varn is the toggle Varningar inom
 // kommunen: false = the kommun is shared but the server sends no kommun warning (Kommunvarning.kt rule 5; the field is the
-// server's since DECISIONS #1032). Only codes: no day, no time and no order. Never coordinates, never a trip. Android sends no
-// notification address: the app has no Firebase yet, so the server cannot send a notification to an Android phone at all.
+// server's since DECISIONS #1032). Only codes: no day, no time and no order. Never coordinates, never a trip.
+// token is the notification address Google gives the app on this phone (Firebase Cloud Messaging, Kommunnotis.kt), and it follows
+// only when the driver has also allowed notifications. Without it the server cannot send a notification here.
 // The server keeps one row per id and one per kommun in the list; Radera min data, or turning Dela min kommun off, removes them.
 //
 // THE GATE. Only where BuildConfig.PLATSDELNING_TILLATEN is true does the app ask, and it is false in a release build unless
@@ -41,7 +42,7 @@ object Platsdelning {
     /** svar: null = the driver has not been asked. reglage = the toggle Varningar inom kommunen (C in Kommunvarning.kt). */
     data class Lage(val svar: Boolean? = null, val id: String? = null, val kommun: String? = null, val kommunNamn: String? = null,
                     val kommuner: List<Besok> = emptyList(), val skickad: Long = 0L, val andrad: Boolean = false,
-                    val reglage: Boolean = false, val fel: Boolean = false) {
+                    val reglage: Boolean = false, val fel: Boolean = false, val token: String? = null) {
         val delar: Boolean get() = svar == true
     }
 
@@ -67,7 +68,11 @@ object Platsdelning {
 
     /** The only thing the app sends. The server rejects any other field (app-enhet/regler.ts). */
     fun kropp(l: Lage): String =
-        """{"id":"${l.id}","app":"android","kommun":"${l.kommun}","erbj":false,"kommuner":[${l.kommuner.joinToString(",") { "\"${it.k}\"" }}],"varn":${l.reglage}}"""
+        """{"id":"${l.id}","app":"android","kommun":"${l.kommun}","erbj":false,"kommuner":[${l.kommuner.joinToString(",") { "\"${it.k}\"" }}],"varn":${l.reglage}""" +
+            (l.token?.let { ""","token":"$it"}""" } ?: "}")
+
+    /** A new address from Google is sent with the row; the same one again changes nothing. Only after the driver's yes. */
+    fun nyAdress(l: Lage, token: String?): Lage = if (!l.delar || token == null || token == l.token) l else l.copy(token = token, andrad = true)
 
     /* ---------- State and sending ---------- */
 
@@ -91,7 +96,11 @@ object Platsdelning {
             if (!l.delar) return
             val nu = System.currentTimeMillis()
             plats?.let { (lon, lat) -> Sverigedata.kommuner(ctx).kommun(lon, lat) }?.let { k -> l = Prefs.platsAndra(ctx) { notera(it, k.k, k.n, nu) } }
-            if (!skickar || !skaSkickas(l, nu)) return
+            if (!skickar) return
+            // The address from Google, asked for only when the driver has allowed notifications (as iPhone asks Apple).
+            if (ctx.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled())
+                Kommunnotis.adress(ctx)?.let { t -> l = Prefs.platsAndra(ctx) { nyAdress(it, t) } }
+            if (!skaSkickas(l, nu)) return
             val ok = anropa("POST", kropp(l)) == 204
             Prefs.platsAndra(ctx) { if (ok) it.copy(skickad = nu, andrad = it.andrad && kropp(it) != kropp(l), fel = false) else it.copy(fel = true) }
         }
@@ -104,8 +113,12 @@ object Platsdelning {
         raderaRaden(ctx, Prefs.platsAndra(ctx) { svara(it, ja = false, nyttId = "") })
     }
 
+    /** Google has given the app a new address (Kommunnotistjanst). It is sent at the next opportunity. */
+    suspend fun nyAdress(ctx: Context, token: String) { if (skickar) Prefs.platsAndra(ctx) { nyAdress(it, token) } }
+
     private suspend fun raderaRaden(ctx: Context, l: Lage): Boolean {
         if (skickar && l.id != null && anropa("DELETE", """{"id":"${l.id}"}""") != 204) return false
+        if (skickar) Kommunnotis.taBortAdress(ctx)
         Prefs.platsAndra(ctx) { Lage(svar = false) }
         return true
     }

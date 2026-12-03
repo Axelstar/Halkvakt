@@ -217,13 +217,14 @@ object Prefs {
     private val KEY_PLATS_ANDRAD = booleanPreferencesKey("plats_andrad")
     private val KEY_PLATS_REGLAGE = booleanPreferencesKey("plats_reglage")
     private val KEY_PLATS_FEL = booleanPreferencesKey("plats_fel")
+    private val KEY_PLATS_TOKEN = stringPreferencesKey("plats_token")   // the notification address from Google
     private fun plats(p: Preferences): Platsdelning.Lage {
         val kommuner = (p[KEY_PLATS_KOMMUNER] ?: "").lines().mapNotNull { rad ->
             val d = rad.split("\t", limit = 3)
             if (d.size == 3) Platsdelning.Besok(d[0], d[2], d[1].toLongOrNull() ?: 0L) else null
         }
         return Platsdelning.Lage(p[KEY_PLATS_SVAR], p[KEY_PLATS_ID], kommuner.firstOrNull()?.k, kommuner.firstOrNull()?.n, kommuner,
-            p[KEY_PLATS_SKICKAD] ?: 0L, p[KEY_PLATS_ANDRAD] ?: false, p[KEY_PLATS_REGLAGE] ?: false, p[KEY_PLATS_FEL] ?: false)
+            p[KEY_PLATS_SKICKAD] ?: 0L, p[KEY_PLATS_ANDRAD] ?: false, p[KEY_PLATS_REGLAGE] ?: false, p[KEY_PLATS_FEL] ?: false, p[KEY_PLATS_TOKEN])
     }
     fun plats(ctx: Context): Flow<Platsdelning.Lage> = ctx.dataStore.data.map { plats(it) }
     /** One read-change-write, and the state after it. */
@@ -233,6 +234,7 @@ object Prefs {
             ny = f(plats(p))
             if (ny.svar == null) p.remove(KEY_PLATS_SVAR) else p[KEY_PLATS_SVAR] = ny.svar!!
             if (ny.id == null) p.remove(KEY_PLATS_ID) else p[KEY_PLATS_ID] = ny.id!!
+            if (ny.token == null) p.remove(KEY_PLATS_TOKEN) else p[KEY_PLATS_TOKEN] = ny.token!!
             p[KEY_PLATS_KOMMUNER] = ny.kommuner.joinToString("\n") { "${it.k}\t${it.sedd}\t${it.n}" }
             p[KEY_PLATS_SKICKAD] = ny.skickad; p[KEY_PLATS_ANDRAD] = ny.andrad; p[KEY_PLATS_REGLAGE] = ny.reglage; p[KEY_PLATS_FEL] = ny.fel
         }

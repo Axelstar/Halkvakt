@@ -56,5 +56,26 @@ class PlatsdelningTest {
         assertEquals(false, JSONObject(Platsdelning.kropp(l.copy(reglage = false))).get("varn"), "reglaget av: kommunen delas, men servern skickar ingen kommunvarning")
         assertEquals(id, o.get("id")); assertEquals("android", o.get("app")); assertEquals("1480", o.get("kommun")); assertEquals(false, o.get("erbj"))
         assertEquals("""["1480","1280"]""", o.getJSONArray("kommuner").toString(), "bara koder: inget namn, ingen tid")
+        val medAdress = JSONObject(Platsdelning.kropp(l.copy(token = "f".repeat(152))))
+        assertEquals("f".repeat(152), medAdress.get("token"), "notisadressen från Google följer med när den finns")
+        assertEquals(setOf("id", "app", "kommun", "erbj", "kommuner", "varn", "token"), medAdress.keySet())
+    }
+
+    @Test fun notisadressenSparasBaraEfterJaOchSkickasNarDenArNy() {
+        val ja = Lage(svar = true, id = id, kommun = "1480")
+        assertEquals(null, Platsdelning.nyAdress(Lage(), "adress").token, "ingen adress före förarens ja")
+        assertEquals(null, Platsdelning.nyAdress(Lage(svar = false, id = id), "adress").token, "ingen adress efter ett nej")
+        val ny = Platsdelning.nyAdress(ja, "adress")
+        assertEquals("adress", ny.token); assertTrue(ny.andrad, "en ny adress skickas")
+        assertFalse(Platsdelning.nyAdress(ny.copy(andrad = false), "adress").andrad, "samma adress igen ändrar ingenting")
+    }
+
+    @Test fun enNotisVisasAldrigMedanVaktenGarOchBaraNarAllaTreLagenArPa() {
+        val m = mapOf("slag" to "varning", "rubrik" to "Gul varning för blixthalka i Göteborg", "text" to "Kör försiktigt.")
+        assertEquals("Gul varning för blixthalka i Göteborg" to "Kör försiktigt.", Kommunnotis.notis(m, vaktenGar = false, skickas = true))
+        assertEquals(null, Kommunnotis.notis(m, vaktenGar = true, skickas = true), "aldrig när du kör (DECISIONS #923)")
+        assertEquals(null, Kommunnotis.notis(m, vaktenGar = false, skickas = false), "reglaget stängt sedan servern senast hörde")
+        assertEquals("Prov" to "Hej", Kommunnotis.notis(mapOf("slag" to "prov", "rubrik" to "Prov", "text" to "Hej"), vaktenGar = false, skickas = false), "provnotisen går till en telefon, inte efter kommunen")
+        assertEquals(null, Kommunnotis.notis(mapOf("slag" to "varning", "rubrik" to "Bara rubrik"), vaktenGar = false, skickas = true), "ett ofullständigt meddelande visas inte")
     }
 }

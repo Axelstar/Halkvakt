@@ -1,4 +1,7 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
+// Firebase's configuration (DECISIONS #941): google-services.json is written from the secret GOOGLE_SERVICES_JSON when the app is
+// built (android.yml) and is never in the repo. Without the file the app is built without it, and gets no notifications from the server.
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
 android {
     namespace = "se.halkvakt.app"
     compileSdk = 36
@@ -61,6 +64,9 @@ dependencies {
     implementation(project(":engine"))
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("com.google.android.play:app-update:2.1.0")   // Google Plays uppdateringsfråga (DECISIONS #998), gratis
+    // Kommunvarningen från servern (Kommunnotis.kt; DECISIONS #941, #978). Bara meddelandetjänsten: inget Analytics. Gratis.
+    implementation(platform("com.google.firebase:firebase-bom:33.5.1"))
+    implementation("com.google.firebase:firebase-messaging")
     implementation("com.google.android.gms:play-services-maps:19.0.0")   // kartan på Planerad resa (kort #659, DECISIONS #941)
     implementation(platform("androidx.compose:compose-bom:2024.06.00"))
     implementation("androidx.compose.ui:ui")

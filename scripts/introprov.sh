@@ -92,7 +92,7 @@ ser "Notiser om större varningar inom kommunen."; ser "För alla aktiva varning
 # Reglaget stängs utan att delningen stängs
 tap "Varningar inom kommunen"; ser "Av. Din kommun delas fortfarande, ändra under Integritet."; shot K9-reglaget-av; tap "Varningar inom kommunen"; ser "Notiser om större varningar inom kommunen."
 adb shell input swipe 540 1700 540 900 400; sleep 2; ser "Kommundata på"; tap "Integritet"; sleep 2; shot K10-integritet
-adb shell input swipe 540 1800 540 500 400; sleep 1; adb shell input swipe 540 1800 540 500 400; sleep 2; ser "Dela min kommun"; ser "Radera min data"; shot K11-din-data
+adb shell input swipe 540 1700 540 600 400; sleep 2; ser "Dela min kommun"; shot K11-din-data; adb shell input swipe 540 1700 540 600 400; sleep 2; ser "Radera min data"; shot K11b-radera
 # Dela min kommun av: varningarna slocknar och kräver nytt godkännande
 tap "Radera min data"; sleep 3; ser "Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss."; shot K12-delar-inte
 adb shell input keyevent 4; sleep 2; ser "Kräver att du delar din kommun. Tryck för att läsa mer och godkänna."

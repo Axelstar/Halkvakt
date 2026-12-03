@@ -21825,17 +21825,25 @@ skillnad från betatestets, så att ett bygge som någon glömmer att märka int
 skärmarna men skickar ingenting, som iPhones utvecklarbygge och som räknaren: emulatorn i CI kör debug-bygget med platsen
 beviljad (skill §5). APK:n som Axel och Malin tittar på är ett debug-bygge, och raden *Skickad* säger att det inte skickar.
 
-**2. Vad ett testbygge skickar.** `{id, app, kommun, erbj, kommuner, varn}` till `app-enhet`, efter förarens ja och bara när
-bilen står (appen öppnas, vakten stannar, föraren svarar), högst en gång per dygn om inget ändrats. Ingen notisadress: appen
-har ingen Firebase. `varn` är serverns fält för reglaget (DECISIONS #1032); ett anrop med fältet avvisas av en server som inte
-har #1032 driftsatt, så ett Android-testbygge byggs först efter den driftsättningen.
+**2. Vad ett testbygge skickar.** `{id, app, kommun, erbj, kommuner, varn, token}` till `app-enhet`, efter förarens ja och bara
+när bilen står (appen öppnas, vakten stannar, föraren svarar), högst en gång per dygn om inget ändrats. `varn` är serverns fält
+för reglaget (DECISIONS #1032); ett anrop med fältet avvisas av en server som inte har #1032 driftsatt, så ett Android-testbygge
+byggs först efter den driftsättningen. `token` är notisadressen från Google och följer bara med när föraren har tillåtit notiser.
 
-**3. Notiser från servern byggs inte nu.** Firebase i appen kräver filen `google-services.json`, som enligt DECISIONS #941
-ligger som hemligheten `GOOGLE_SERVICES_JSON`. Sessionen kan inte läsa hemligheternas namn (GitHubs sökväg är spärrad i
-proxyn), `app-push` skickar bara över Apple, och kraven i DECISIONS #978 (ingen adress före förarens ja, inget Analytics,
-adressen bort hos Google vid Radera min data) går inte att bevisa utan en telefon. Reglaget *Varningar inom kommunen* går
-att slå på, men ingen varning kommer till en Android-telefon. Frågan *Få en varning innan du kör* säger *Testbygge: notiserna
-är inte påslagna än.*
+**3. Notiser från servern: appens del är byggd, serverns är en egen PR.** Axel 3/12 kväll: *"Detta har vi satt upp i firebase och
+alla nycklar är inne"*. Appen bär `firebase-messaging` (inget Analytics) och tjänsten `Kommunnotistjanst`. Kraven i DECISIONS
+#978 hålls så här: Firebases automatiska start är avstängd i manifestet, så ingen adress hämtas förrän föraren har sagt ja
+och tillåtit notiser; *Radera min data* tar bort adressen hos Google och raden hos oss. Servern skickar bara data (`slag`,
+`rubrik`, `text`), och appen visar notisen själv: aldrig medan vakten går (DECISIONS #923), och inte om reglaget har stängts
+sedan servern senast hörde. Firebases inställningsfil skrivs av `android.yml` ur hemligheten `GOOGLE_SERVICES_JSON`
+(DECISIONS #941) och står aldrig i repot; `scripts/firebasefil.py` skriver bara ut ja eller nej. Utan filen byggs appen utan
+Firebase. Sessionen kan inte lista hemligheternas namn (GitHubs sökväg är spärrad i proxyn), så att hemligheten finns under
+just det namnet bevisas av byggets logg, inte av en läsning. `app-push` skickar bara över Apple i dag: vägen över Google
+(nyckeln `FCM_SERVICE_ACCOUNT` hos Supabase, DECISIONS #941) läggs i en egen PR och driftsätts på Axels ord. Tills dess säger
+frågan *Testbygge: notiserna är inte påslagna än.*
+
+**Testbygget som APK.** `android.yml` med valet `platsdelning: true` bygger också release-bygget som en signerad APK
+(`halkvakt-test-apk`), att lägga på en telefon för hand. Det är det bygget som skickar kommunen och tar emot notiser.
 
 **4. Reglerna för kommunvarningarna** är Malins (tre lägen: notiser i telefonen, kommunen delas, reglaget), i `Kommunvarning.kt`
 med ett prov per rad i tabellen. *Dela min kommun* av är detsamma som *Radera min data*: svaret blir nej, raden tas bort på
@@ -21855,15 +21863,16 @@ samtycket när det slås på, så att det finns en enda väg till ett ja.
 - *Platsen:* sidan *Bra. En sida till: Alltid* med stycket Google Play kräver, *Exakt plats behövs* för ungefärlig plats, och
   stegen *Välj Behörigheter, sedan Plats* i rutan *Låt vakten starta själv*. Sidan *Platsen är klar* är borta.
 - *Din data* visar alla sparade kommuner på raden *Kommun*, inte bara den senaste: det som visas ska vara det som är sparat.
-- *Startsidan utan plats* är dagens (DECISIONS #981): tavlans kort *Platsen är avstängd för Halkvakt*, bladet *Därför behövs
-  platsen* och *Halkan i landet just nu* är inte byggda. Ikonerna i rutans rader likaså.
+- *Startsidan utan plats* har tavlans kort *Platsen är avstängd för Halkvakt* och bladet *Därför behövs platsen*; kartan utan
+  prick och *Halkan i landet just nu* är inte byggda, och ikonerna i rutans rader inte heller.
 
 **6. Orden bor i `Ord.kt`.** Appen har ingen `strings.xml` (regeln i CLAUDE.md har aldrig byggts på Android); texterna i
 variant 2 är samlade i en fil så att Axel, Malin och Harald kan rätta dem utan att skärmarna byggs om.
 
 **Alternativ.** En egen byggtyp för internt test (förkastad: mer i Gradle för samma verkan som en flagga). Låta debug-bygget
 skicka, så att APK:n visar hela kedjan (förkastad: emulatorn i CI hade skrivit rader i `app_enhet`). Skicka reglaget genom att
-utelämna notisadressen (förkastad när iPhone-PR:en gav servern fältet `varn`). Firebase i samma varv (förkastad, punkt 3).
+utelämna notisadressen (förkastad när iPhone-PR:en gav servern fältet `varn`). Låta servern skicka en färdig notis som Android
+visar själv (förkastad: då hade den visats också medan vakten går).
 
 **Bevis.** `IntroTest`, `KommunvarningTest` och `PlatsdelningTest` (android.yml på grenen, byggjobbet); debug-APK:n som artefakt
 i samma körning; introprovet går vägarna på en svensk emulator med Android 14. Inte provat på en telefon.

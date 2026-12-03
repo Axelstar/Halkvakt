@@ -583,8 +583,10 @@ de förs in här när en körning är läst.
 **Vad som frågas och skickas.** Bara ett testbygge frågar om kommunen (byggflaggan `halkvakt.platsdelning`); produktionens
 bygge har varken frågan, raderna om kommunen eller avsnittet Kommundata. Efter förarens ja skickar ett testbygge ett slumpat
 nummer och koderna för kommunerna telefonen stått i (högst tio, 90 dagar) till Halkvakt, när bilen står. Aldrig positionen.
-Ett utvecklarbygge (debug) visar allt men skickar inget, och raden *Skickad* säger det. Android får inga notiser från servern
-än: appen har ingen Firebase, så *Varningar inom kommunen* kan slås på men ingen varning kommer.
+Ett utvecklarbygge (debug) visar allt men skickar inget, och raden *Skickad* säger det. Har föraren också tillåtit notiser
+hämtar testbygget en notisadress från Google (Firebase Cloud Messaging) och skickar den med raden; varningen kommer då som en
+notis från servern, aldrig medan vakten går. Servern skickar inte till Android förrän `app-push` har fått sin väg över Google
+(en egen PR), så frågan säger tills dess *Testbygge: notiserna är inte påslagna än.*
 
 **Introduktionen, steg för steg.**
 1. *Välkommen*: tre bilder som byts efter 5,5 sekunder eller ett tryck, och knappen *Kom igång* på alla tre. *Hör om halkan
