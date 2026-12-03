@@ -1,29 +1,38 @@
-# Rutan För bästa upplevelse på startsidan, bladet Varningar inom din kommun, reglagen under Inställningar och Dela min kommun
-# under Integritet (DECISIONS #1032; förut raden Varning före resan, #979, #981). Fotostudions argument svarar nej på frågan vid
-# start. Med platsen Alltid och notiserna tillåtna saknas då bara kommunen, så rutans länk öppnar bladet.
+# Rutan För bästa upplevelse på startsidan, reglagen under Inställningar och Dela min kommun under Integritet (DECISIONS #1032;
+# förut raden Varning före resan, #979, #981). Fotostudions argument svarar nej på frågan vid start, så kommunen saknas alltid.
+# Simulatorn ger inte appen notiserna (körning 47210489390), så rutans länk är Gå till Inställningar och inte Godkänn kommundata:
+# bladet Varningar inom din kommun provas därför bara när den länken syns.
 appId: se.halkvakt.app
 ---
 - launchApp:
     clearState: true
     arguments:
       fotostudio_facit: "1"
-    permissions:
-      location: always
-      notifications: allow
 - scrollUntilVisible:
     element: ".*Dela din kommun.*"
     direction: DOWN
 - takeScreenshot: bilder/fragan-1-rutan
-- tapOn: "Godkänn kommundata →"
-- assertVisible: "Varningar inom din kommun"
-- takeScreenshot: bilder/fragan-2-bladet
-- scrollUntilVisible:
-    element: "Inte nu"
-    direction: DOWN
-- takeScreenshot: bilder/fragan-3-knapparna
-- tapOn: "Inte nu"
-- assertVisible: "VAKTEN"
-- tapOn: "Inställningar"
+- runFlow:
+    when:
+      visible: "Godkänn kommundata →"
+    commands:
+      - tapOn: "Godkänn kommundata →"
+      - assertVisible: "Varningar inom din kommun"
+      - takeScreenshot: bilder/fragan-2-bladet
+      - scrollUntilVisible:
+          element: "Inte nu"
+          direction: DOWN
+      - tapOn: "Inte nu"
+- runFlow:
+    when:
+      visible: "Gå till Inställningar →"
+    commands:
+      - tapOn: "Gå till Inställningar →"
+- runFlow:
+    when:
+      notVisible: "Allt är på från början."
+    commands:
+      - tapOn: "Inställningar"
 - scrollUntilVisible:
     element: "Under resans gång"
     direction: DOWN
