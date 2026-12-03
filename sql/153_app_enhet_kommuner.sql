@@ -4,6 +4,16 @@
 -- Appen räknar kommunen i telefonen och skickar bara koderna, och bara när bilen står och efter förarens ja till just listan.
 -- En rad från ett äldre bygge, där föraren sa ja till den senaste kommunen och inget mer, får ingen lista: funktionen
 -- app-enhet skriver bara hit när appen skickar fältet kommuner.
+-- sql/130 gav indexet på app_enhet (kommun) namnet app_enhet_kommun. Tabeller och index delar namn i Postgres, så
+-- CREATE TABLE IF NOT EXISTS såg indexet och skapade ingen tabell, och nästa sats föll (dbknapp 47197561732, 3/12; allt rullades
+-- tillbaka). Indexet byter namn först. Bara när namnet bär ett index: efter den här filen bär det tabellen.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = 'public' AND c.relname = 'app_enhet_kommun' AND c.relkind = 'i') THEN
+    ALTER INDEX public.app_enhet_kommun RENAME TO app_enhet_kommun_idx;
+  END IF;
+END $$;
 CREATE TABLE IF NOT EXISTS app_enhet_kommun (
   id uuid NOT NULL REFERENCES app_enhet (id) ON DELETE CASCADE,
   kommun text NOT NULL CHECK (kommun ~ '^[0-9]{4}$'),

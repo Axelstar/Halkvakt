@@ -437,6 +437,11 @@ i samma commit när de överlappar.
   migration som skapar en tabell i `public` ger `service_role` sina rättigheter i SAMMA fil (`GRANT ALL ON TABLE x TO service_role`,
   och `GRANT USAGE, SELECT, UPDATE ON SEQUENCE x_id_seq TO service_role` för en serial-kolumn), vaktat på `pg_roles` som ovan.
   `anon` och `authenticated` får fortfarande ingenting utan ett beslut. `test/rattigheter.test.ts` fäller en fil från 064 som saknar det.
+- Tabeller och index delar namn i Postgres, och `CREATE TABLE IF NOT EXISTS` hoppar tyst över en tabell vars namn bärs av ett index.
+  sql/130 döpte indexet på `app_enhet (kommun)` till `app_enhet_kommun`, och sql/153 skulle skapa tabellen med samma namn: tabellen
+  skapades aldrig, och nästa sats föll med *cannot open relation* (dbknapp 47197561732, 3/12; transaktionen rullades tillbaka). CI
+  såg det inte, eftersom filerna körs med knappen och inte i sviten. Regel: ett index heter `<tabell>_<kolumn>_idx`, och en
+  migration som skapar en tabell prövas mot en databas där de tidigare filerna är körda, innan den körs i driften.
 - `CREATE OR REPLACE FUNCTION` utan `SET search_path` nollställer den fasta sökvägen som sql/081 satte (3/11, DECISIONS #784). En ny
   eller omskriven plpgsql-funktion i public skriver `SET search_path = public, extensions` i definitionen, annars körs 081 om efteråt.
   sql-funktioner får ingen SET-klausul: då inlinas de inte, och reglerna körs per rad.
