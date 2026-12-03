@@ -1,7 +1,9 @@
-// APP-ENHET — platsdelningen (DECISIONS #917; Axel och Bengt 20/11). Tabellen och gallringen: sql/130.
+// APP-ENHET — platsdelningen (DECISIONS #917; Axel och Bengt 20/11). Tabellerna och gallringen: sql/130 och sql/153.
 //
-// POST   {id, app, kommun, token?, erbj?}  skriver eller skriver över installationens enda rad (senaste läget, ingen historik).
-// DELETE {id}                              raderar raden (Radera min data i appen). Finns den inte är svaret detsamma.
+// POST   {id, app, kommun, token?, erbj?, kommuner?}  skriver eller skriver över installationens rad (senaste läget). Med
+//        kommuner (DECISIONS #1031) förs också listan över kommuner telefonen varit i: de som inte står i listan tas bort, den
+//        senaste får dagens datum, och övriga behåller sitt. Utan fältet rörs ingen lista.
+// DELETE {id}                              raderar raden och listan (Radera min data i appen). Finns den inte är svaret detsamma.
 // Appen anropar först när föraren godkänt platsdelningen. Ingen exakt position, ingen resa, inget namn tas emot, och ingen IP
 // sparas eller loggas. id är slumpat i appen och är det enda som knyter en rad till en telefon.
 //
@@ -33,9 +35,21 @@ Deno.serve(async (req) => {
     if (!e) return svar(400, { fel: "id, app (android|ios) och kommun (fyra siffror) krävs; token och erbj är valfria" });
     const [n] = await sql`SELECT count(*)::int AS n FROM app_enhet`;
     if (n.n >= TAK_RADER) return svar(429, { fel: "taket nått" });
-    await sql`INSERT INTO app_enhet (id, app, pushtoken, kommun, erbjudanden) VALUES (${e.id}, ${e.app}, ${e.token}, ${e.kommun}, ${e.erbj})
-      ON CONFLICT (id) DO UPDATE SET app = excluded.app, pushtoken = excluded.pushtoken, kommun = excluded.kommun,
-        erbjudanden = excluded.erbjudanden, uppdaterad = now()`;
+    await sql.begin(async (t) => {
+      await t`INSERT INTO app_enhet (id, app, pushtoken, kommun, erbjudanden) VALUES (${e.id}, ${e.app}, ${e.token}, ${e.kommun}, ${e.erbj})
+        ON CONFLICT (id) DO UPDATE SET app = excluded.app, pushtoken = excluded.pushtoken, kommun = excluded.kommun,
+          erbjudanden = excluded.erbjudanden, uppdaterad = now()`;
+      if (!e.kommuner) return;
+      // Dagen räknas här i UTC, aldrig av appen. dagar ökar högst en gång per dag.
+      await t`DELETE FROM app_enhet_kommun WHERE id = ${e.id} AND kommun NOT IN ${t(e.kommuner)}`;
+      await t`INSERT INTO app_enhet_kommun (id, kommun) VALUES (${e.id}, ${e.kommun})
+        ON CONFLICT (id, kommun) DO UPDATE SET
+          dagar = app_enhet_kommun.dagar + (app_enhet_kommun.sedd < (now() AT TIME ZONE 'UTC')::date)::int,
+          sedd = (now() AT TIME ZONE 'UTC')::date`;
+      for (const k of e.kommuner) {
+        if (k !== e.kommun) await t`INSERT INTO app_enhet_kommun (id, kommun) VALUES (${e.id}, ${k}) ON CONFLICT DO NOTHING`;
+      }
+    });
     return new Response(null, { status: 204 });
   } catch (e) {
     return svar(500, { fel: String(e).slice(0, 120) });

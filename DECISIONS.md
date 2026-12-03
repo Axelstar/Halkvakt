@@ -21765,3 +21765,48 @@ räknat i startsidans skript ur `data/vaglag.geojson`: en andra kopia av urvalet
 efter nästa :00 eller :30: korten och stadssidornas svar säger samma tal, och Göteborgs svar räknar gatorna.
 
 **Stomdokument:** APP §9 — storstadssidorna och startsidans kort
+
+## #1031 (2/12 2026) Platsdelningen sparar en lista över kommuner och gallrar efter 90 dagar; introduktionen efter Axels och Malins genomgång
+
+**Beslut** (Axel 2/12, efter genomgången med Malin: *"Det ska vara 90 dagar"* och *"Kör! Vi bygger allt nu"*). Ändrar #917 (en rad,
+senaste kommunen, 30 dygn) och #979 (introduktionens ord). Fortfarande bara i TestFlight (#918).
+
+**1. Vad som sparas.** Till raden per telefon kommer en lista: de kommuner telefonen har stått i de senaste 90 dagarna, högst tio, med
+dagen den senast sågs där och antalet olika dagar. Appen skickar bara koderna (`kommuner` i anropet till `app-enhet`), räknade i
+telefonen och bara när bilen står. Dagen sätts av servern. Ingen tid på dygnet, ingen ordning, ingen rutt och ingen position.
+Kommunen läses där resan slutar och där appen öppnas, inte längs vägen: en kommun som bara passeras kommer inte med.
+
+**2. Gallringen.** En telefon som inte hört av sig på 90 dygn tas bort med sin lista (förut 30), och en kommun faller ur listan 90 dygn
+efter det senaste besöket. *Radera min data* tar bort allt direkt.
+
+**3. Vad det används till.** Varningen före resan går till telefonerna som senast var i kommunen och till dem som varit där minst
+två olika dagar (`app-push`). Statistiken får en väg till: antal telefoner per par av kommuner, avrundat till tiotal och aldrig under
+tjugo (`app_enhet_kommunpar_stat`, samma gräns som #977). Raden per telefon lämnar aldrig tabellen.
+
+**4. Samtycket.** Frågan säger vad som sparas: *"Vi sparar vilka kommuner du varit i de senaste 90 dagarna, ett slumpat nummer och en
+kod som gör att notisen hittar den här telefonen"*. Den som sa ja i ett äldre testbygge sa ja till den senaste kommunen och inget mer:
+appen ställer frågan igen en gång och skickar ingenting innan dess, och servern för ingen lista för ett anrop utan fältet. Ett nej från
+den som har en rad tar bort raden. Raden om vem som ansvarar och vad uppgifterna används till står kvar på skärmen. Meningen *"Vill vi
+spara något mer frågar vi först"* är struken. Orden är utkast tills Harald har läst dem.
+
+**5. Introduktionen på iPhone.** Välkomstens tre bilder är nya: *Hör om halkan innan du är där*, *Planera resan, eller bara kör* och
+*Så får du ut mest av Halkvakt*. Rutan *Ett stöd, inte en garanti* står under bilderna och inte i den första, eftersom bilderna byts
+av sig själva. Raden om kommunen i den tredje bilden visas bara där frågan ställs. *Du startar vakten själv* och slutskärmarna är
+omskrivna, och raden om sparade resor på platssteget är borta (ändrar kort #357 i introduktionen; raden står kvar där resan sparas).
+Slutskärmen säger *Varnar för allt på vägen* bara när alla fem varningarna är på.
+
+**Avvikelser från tavlan i Malins canvas, med skälen.** *"Vilka kommuner du kör mellan"* blev en lista utan ordning och tid, för att
+en logg över resor pekar ut en person även med ett slumpat nummer. *"Där du bor"* blev *"där du brukar köra"*, för att kommunen inte
+är hemkommunen. Notiskoden nämns, eftersom den sparas.
+
+**Alternativ.** En logg med från, till och klockslag (förkastad, skälet ovan). Listan räknad av servern ur anropen, utan fält från appen
+(förkastad: då hade äldre byggen fått en lista utan att föraren sagt ja till den, och föraren hade inte kunnat se samma lista under
+*Din data*). Att läsa kommunen under körning (inte nu: mer batteri och mer kod i vakten för liten nytta).
+
+**Bevis.** `test/app-enhet.test.ts` (listan tar bara koder, högst tio; en dag eller ett par avvisas). Migrationen `sql/153` är inte
+körd och funktionerna inte driftsatta förrän Axel säger till; mätningen efter driftsättningen förs in i STATUS.
+
+**Numret.** Beslutet skrevs 2/12 som #1019 i PR #2029. Samma dag togs #1019 på main av ett annat beslut (byvinden), så det
+fick nästa lediga nummer när grenen slogs ihop med main 3/12. Innehållet är oförändrat.
+
+**Stomdokument:** APP introduktionen och Din data; SYS platsdelningens tabeller med gallringen och utskicket; BED §4.2

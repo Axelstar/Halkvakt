@@ -36,10 +36,13 @@ Deno.serve(async (req) => {
     const ut: unknown[] = [];
     for (const u of oppna) {
       // Erbjudanden går bara till den som valt dem. En telefon utan notisadress får ingenting.
+      // Ett utskick till en kommun går till telefonerna som senast var där och till dem som varit där minst två olika dagar
+      // de senaste 90 dygnen (sql/153, DECISIONS #1031): där föraren brukar köra, inte där hen var en enda gång.
       const mal = await sql`SELECT id, pushtoken FROM app_enhet
         WHERE app = 'ios' AND pushtoken IS NOT NULL
           AND (${u.enhet}::uuid IS NULL OR id = ${u.enhet}::uuid)
-          AND (${u.kommun}::text IS NULL OR kommun = ${u.kommun})
+          AND (${u.kommun}::text IS NULL OR kommun = ${u.kommun}
+            OR EXISTS (SELECT 1 FROM app_enhet_kommun k WHERE k.id = app_enhet.id AND k.kommun = ${u.kommun} AND k.dagar >= 2))
           AND (${u.lan}::text IS NULL OR left(kommun, 2) = ${u.lan})
           AND (${u.slag} <> 'erbjudande' OR erbjudanden)
         LIMIT ${TAK}`;

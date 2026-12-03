@@ -1,5 +1,5 @@
-// Introduktionen (DECISIONS #36), ombyggd 13/11 (kort #651, DECISIONS #851) och 28/11 (DECISIONS #979): välkomstens tre bilder
-// (Valkomstbilder), platsen, notiserna och en slutskärm. I TestFlight efter platsen: frågan om varningen före resan, en skärm
+// Introduktionen (DECISIONS #36), ombyggd 13/11 (kort #651, DECISIONS #851), 28/11 (DECISIONS #979) och 2/12 (DECISIONS #1031,
+// Axels och Malins genomgång): välkomstens tre bilder (Valkomstbilder), platsen, notiserna och en slutskärm. I TestFlight efter platsen: frågan om varningen före resan, en skärm
 // (ForeResanFraga). Före varje ruta från iOS om platsen står vilken knapp som ska väljas, och
 // varje svar har ett eget läge. Introduktionen kan visas igen från Inställningar, och allt går att ändra där.
 import SwiftUI
@@ -113,8 +113,17 @@ struct OnboardingView: View {
         Sida(knapp: "Kom igång", action: { ga(till: .platsen) }) {
             Valkomstbilder()
             // Ansvaret (kort #648, DECISIONS #899), en gång, innan vakten används: var Halkvakt varnar och att tyst inte är fri väg.
-            Text("Halkvakt är ett stöd, inte en garanti. Den varnar för halka främst på de större vägarna där Trafikverket rapporterar väglaget, och är ofta tyst på mindre vägar och gator. Att den är tyst betyder inte att vägen är fri från halka. Kör alltid efter väglaget.")
-                .font(Typo.sans(13)).lineSpacing(3).foregroundStyle(Brand.dim).padding(.top, 18)
+            // Under bilderna och inte i den första (#1031): bilderna byts av sig själva, och rutan ska stå kvar när de har stannat.
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Ett stöd, inte en garanti").font(Typo.sans(17, .semibold)).foregroundStyle(Brand.text)
+                Text("Varningarna bygger på Trafikverkets rapporter om väglag, olyckor och vilt, och på vägväderstationer som mäter hur kall vägbanan är. På mindre vägar och mellan stationerna kan Halkvakt vara tyst. Tyst betyder inte att vägen är fri från halka, så kör alltid efter väglaget.")
+                    .font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
+            }
+            .padding(.horizontal, 20).padding(.vertical, 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Brand.line, lineWidth: 1))
+            .padding(.top, 18)
         }
     }
 
@@ -129,12 +138,8 @@ struct OnboardingView: View {
                 Rubrik(titel: "Nu slår vi på vakten",
                        text: "Telefonen ställer två frågor. Den första gäller platsen: vakten behöver veta var du är för att kunna varna.")
                 Etikett(text: "Din plats")
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(Self.platsText).font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text)
-                    // Kort #357 (DECISIONS #616): introduktionen säger att resor kan sparas, och var.
-                    Text("Sparar du resor som favoriter stannar de också i telefonen.").font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
-                }
-                .padding(.horizontal, 4)
+                // Raden om sparade resor (kort #357) står inte längre här (#1031): den står där resan sparas, i Resor.
+                Text(Self.platsText).font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text).padding(.horizontal, 4)
                 Etikett(text: "I nästa ruta från iOS")
                 IosVal(rader: ["Tillåt en gång", "Tillåt när appen används", "Tillåt inte"], vald: 1)
                 Fot(text: "Sedan frågar iOS en gång till. Vi visar vad du väljer då också.")
@@ -158,11 +163,15 @@ struct OnboardingView: View {
         case .authorizedWhenInUse:
             Sida(knapp: "Fortsätt", action: efterPlatsen, lank: "Ändra till Alltid", lankAction: oppnaInstallningar) {
                 Rubrik(titel: "Du startar vakten själv",
-                       text: "Halkvakt varnar precis som vanligt. Du öppnar bara appen och trycker Starta vakten före varje resa.")
-                Etikett(text: "Så blir det")
+                       text: "Halkvakt varnar precis som vanligt, men kan inte starta av sig själv. Du måste komma ihåg att starta vakten före varje körning.")
+                Etikett(text: "Före varje körning")
                 RowPanel {
-                    StegRad(bock: true, titel: "Alla varningar, när vakten är på", text: "Öppna Halkvakt och tryck Starta vakten före resan.")
-                    StegRad(bock: false, titel: "Självstart när du kör", text: "Vill du slippa trycka? Ändra platsen till Alltid.", marke: "Av", divider: false)
+                    StegRad(nummer: 1, titel: "Öppna Halkvakt")
+                    StegRad(nummer: 2, titel: "Tryck Starta vakten", divider: false)
+                }
+                Etikett(text: "Vill du slippa komma ihåg?")
+                RowPanel {
+                    StegRad(bock: false, titel: "Ändra platsen till Alltid", text: "Då startar vakten av sig själv när du kör.", divider: false)
                 }
             }
         case .authorizedAlways:
@@ -245,6 +254,16 @@ struct OnboardingView: View {
         }
     }
 
+    /// Varningen före resan är på först när föraren sagt ja och notiserna är tillåtna.
+    private var foreResanPa: Bool { medKommun && plats.svar == .ja && notiserPa }
+    /// Det som är av på slutskärmen, i en rad. nil när allt är på.
+    private var avslaget: String? {
+        var delar: [String] = []
+        if medKommun && !foreResanPa { delar.append("Varning före resan") }
+        if !notiserPa { delar.append(delar.isEmpty ? "Banner på skärmen" : "banner") }
+        return delar.isEmpty ? nil : delar.joined(separator: " och ")
+    }
+
     @ViewBuilder private var klar: some View {
         if always || narAppenAnvands {
             let sjalv = always && prefs.autoWake
@@ -252,30 +271,41 @@ struct OnboardingView: View {
                  lank: always ? nil : "Ändra till Alltid", lankAction: oppnaInstallningar,
                  fot: always ? "Allt går att ändra i Inställningar" : nil) {
                 Rubrik(titel: sjalv ? "Vakten är redo" : "Redo när du startar",
-                       text: sjalv ? "Nästa gång du kör säger rösten till om något ligger framför dig."
-                                   : "Vakten varnar så fort du tryckt Starta vakten. Den vaknar inte av sig själv.")
+                       text: sjalv ? "Du behöver inte göra något mer. Kör som vanligt, så säger Halkvakt till."
+                                   : "Vakten startar inte av sig själv.")
                 Etikett(text: "Det här har du nu")
                 RowPanel {
-                    ValRad(titel: "Varningar", varde: "\(antalPa) av 5")
-                    ValRad(titel: "Start", varde: sjalv ? "Själv när du kör" : "Du trycker själv")
-                    if medKommun {
-                        if plats.svar == .ja && notiserPa {
-                            ValRad(titel: "Varning före resan", varde: "På")
-                        } else {
-                            StegRad(bock: false, titel: "Varning före resan", marke: "Av")
-                        }
-                    }
-                    bannerRad
-                }
-                Etikett(text: "Så fungerar det")
-                RowPanel {
                     if sjalv {
-                        StegRad(nummer: 1, titel: "Du kör iväg", text: "Vakten startar själv.")
-                    } else {
-                        StegRad(nummer: 1, titel: "Öppna Halkvakt före resan", text: "Tryck Starta vakten.")
+                        StegRad(bock: true, titel: "Vakten startar själv", text: "När du kör iväg. Du behöver inte öppna appen.")
                     }
-                    StegRad(nummer: 2, titel: "Rösten säger till", text: "Innan du är framme vid faran.")
-                    StegRad(nummer: 3, titel: "Du parkerar", text: "Vakten stänger av sig efter 15 minuter.", divider: false)
+                    // Säger bara "allt" när alla fem varningarna är på: introduktionen kan visas igen efter att föraren valt bort någon.
+                    VStack(alignment: .leading, spacing: 0) {
+                        StegRad(bock: true, titel: antalPa == 5 ? "Varnar för allt på vägen" : "Varnar för \(antalPa) av 5 slags faror",
+                                text: antalPa == 5 ? "Rösten säger till om halka, olyckor, fartkameror, vilt och frysrisk."
+                                                   : "Du väljer vilka under Inställningar.",
+                                divider: false)
+                        if antalPa == 5 { FemIkoner(storlek: 26).padding(.leading, 36).padding(.bottom, 14) }
+                        if foreResanPa || notiserPa { DashedDivider() }
+                    }
+                    if foreResanPa {
+                        StegRad(bock: true, titel: "Säger till före resan", text: "När det är halt där du brukar köra.", divider: notiserPa)
+                    }
+                    if notiserPa {
+                        StegRad(bock: true, titel: "Syns och hörs", text: "Rösten i bilen och en banner på skärmen.", divider: false)
+                    }
+                }
+                if !sjalv {
+                    Etikett(text: "Det här gör du själv")
+                    RowPanel {
+                        StegRad(bock: false, titel: "Starta vakten före varje körning", text: "Öppna Halkvakt och tryck Starta vakten.", divider: false)
+                    }
+                }
+                if let avslaget {
+                    Etikett(text: "Det här är av")
+                    RowPanel {
+                        StegRad(bock: false, titel: avslaget, text: notiserPa ? "Slå på under Inställningar." : "Rösten varnar ändå. Slå på under Inställningar.",
+                                marke: "Av", divider: false)
+                    }
                 }
             }
         } else {

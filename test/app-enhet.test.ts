@@ -7,7 +7,7 @@ const ID = "3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90";
 const bas = { id: ID, app: "ios", kommun: "1280" };
 
 test("app-enhet: en riktig rad går igenom, och valet om erbjudanden är av om det inte sägs", () => {
-  assert.deepEqual(lasEnhet(bas), { id: ID, app: "ios", kommun: "1280", token: null, erbj: false });
+  assert.deepEqual(lasEnhet(bas), { id: ID, app: "ios", kommun: "1280", token: null, erbj: false, kommuner: null });
   assert.equal(lasEnhet({ ...bas, erbj: true, token: "a".repeat(64) })?.erbj, true);
   assert.equal(lasEnhet({ ...bas, id: ID.toUpperCase() })?.id, ID);
 });
@@ -26,4 +26,19 @@ test("app-enhet: raderingen kräver ett riktigt id", () => {
   assert.equal(lasId({ id: ID }), ID);
   assert.equal(lasId({ id: "1" }), null);
   assert.equal(lasId({}), null);
+});
+
+// DECISIONS #1031: listan över kommuner telefonen varit i. Bara koder, högst tio, och den senaste kommunen står alltid med.
+test("app-enhet: kommunlistan tar bara koder, högst tio, och bär alltid den senaste kommunen", () => {
+  assert.equal(lasEnhet(bas)?.kommuner, null);   // ett äldre bygge skickar inget fält, och får ingen lista
+  assert.deepEqual(lasEnhet({ ...bas, kommuner: [] })?.kommuner, ["1280"]);
+  assert.deepEqual(lasEnhet({ ...bas, kommuner: ["1281", "1280", "1281"] })?.kommuner, ["1280", "1281"]);
+  const tio = ["0114", "0115", "0117", "0120", "0123", "0125", "0126", "0127", "0128", "0136"];
+  assert.equal(lasEnhet({ ...bas, kommuner: tio })?.kommuner?.length, 10);
+  for (const kommuner of [
+    [...tio, "0138"],                                   // elva
+    ["1681"], ["128"], [1280], "1280",                  // län 16 finns inte; tre siffror; ett tal; inte en lista
+    [{ k: "1280", d: "2026-12-02" }],                   // en dag får aldrig följa med
+    [["1280", "1281"]],                                 // ett par, alltså en resa
+  ]) assert.equal(lasEnhet({ ...bas, kommuner }), null, JSON.stringify(kommuner));
 });

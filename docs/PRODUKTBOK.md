@@ -475,16 +475,39 @@ från iOS om platsen står vilken knapp du ska välja, och varje svar har sitt e
 Inställningar, och introduktionen kan visas igen därifrån.
 
 **I TestFlight ett steg efter platsen (DECISIONS #921, #979):** frågan om varningen före resan, en skärm. *"Vill du ha en varning
-innan du kör?"*, *"När det är halt i din kommun säger Halkvakt till före resan."*, under *EXEMPEL PÅ NOTIS* en notis som den ser
-ut på låsskärmen (*"Risk för halka i din kommun i morse. Kör försiktigt."*) och tre rader med bock: *Vi sparar din kommun och en
-kod som gör att notisen hittar den här telefonen*, *Kopplat till ett slumpat nummer som appen hittar på. Vi vet inte vem du är* och
-*Tas bort när du vill under Integritet, eller när du inte har använt appen på 30 dagar*. Under dem *Testbygge: notiserna är inte
+innan du kör?"*, *"När det är halt där du brukar köra säger Halkvakt till före resan."*, under *EXEMPEL PÅ NOTIS* en notis som den ser
+ut på låsskärmen (*"Risk för halka i din kommun i morse. Kör försiktigt."*) och tre rader med bock (från 0.4.3 (87), DECISIONS
+#1031): *Vi sparar vilka kommuner du varit i de senaste 90 dagarna, ett slumpat nummer och en kod som gör att notisen hittar den här
+telefonen*, *Din exakta position skickas aldrig till Halkvakt av sig själv. Vi vet inte vem du är* och
+*Tas bort när du vill under Integritet, eller när du inte har använt appen på 90 dagar*. Under dem *Testbygge: notiserna är inte
 påslagna än.* och *"Lagerlöf Labs HB ansvarar för uppgifterna. De används till varningen före resan och till statistik per kommun.
-Säger du nej fungerar Halkvakt som i dag. Vill vi spara något mer frågar vi först."* med länken *Läs integritetspolicyn*. Knappen
+Säger du nej fungerar Halkvakt som i dag."* med länken *Läs mer i vår integritetspolicy*. Den som sa ja i ett äldre testbygge får
+frågan igen en gång, som ett blad över startsidan, eftersom den nu gäller en lista över kommuner. Under *Din data* står listan,
+en rad per kommun med *Senast* och dagen. Knappen
 *Ja, varna mig* sparar svaret och öppnar iOS ruta om notiser; länken *INTE NU* går till steget Notiserna. Steget om erbjudanden
 finns inte längre i introduktionen. Orden är utkast tills Harald har läst dem. På slutskärmen står raden *Varning
 före resan* med *PÅ* eller *AV*. Den som inte har platsen på får inte steget. Skärmen för den som redan har appen (under
 *Platsdelningen* ovan) är inte ändrad än.
+
+**Från 0.4.3 (87) på iPhone (DECISIONS #1031, Axels och Malins genomgång 2/12).** Stegen nedan gäller med de här ändringarna:
+- *Välkommen* har tre nya bilder. *"Hör om halkan innan du är där"*: det gula kortet (*HALKVAKT VARNAR*, *OM 30 S*, *"Risk för halka
+  på väg 40 framför dig."*) och tre numrerade rader, *Rösten och en notis*, *Du väljer vad vi varnar för* med de fem ikonerna, och
+  *Ungefär 30 sekunder innan*. *"Planera resan, eller bara kör"*: *FÖRE RESAN, Planera resan* med ett kort *Till Umeå, 3 VARNINGAR*,
+  och *NÄR DU KÖR, Vakten startar själv* med tre rutor, *Du sätter dig i bilen*, *Kör i bilfart en stund*, *Vakten är igång*.
+  *"Så får du ut mest av Halkvakt"*: *Platsen: Alltid*, *Notiser*, *Din kommun* (bara där frågan om varningen före resan ställs)
+  och *Ljudet på*.
+- Under bilderna står rutan *Ett stöd, inte en garanti*: *"Varningarna bygger på Trafikverkets rapporter om väglag, olyckor och vilt,
+  och på vägväderstationer som mäter hur kall vägbanan är. På mindre vägar och mellan stationerna kan Halkvakt vara tyst. Tyst
+  betyder inte att vägen är fri från halka, så kör alltid efter väglaget."*
+- *Platsen, inte frågad:* raden om sparade resor står inte längre här.
+- *Platsen, När appen används:* *"Halkvakt varnar precis som vanligt, men kan inte starta av sig själv. Du måste komma ihåg att
+  starta vakten före varje körning."* Under *FÖRE VARJE KÖRNING*: *Öppna Halkvakt* och *Tryck Starta vakten*. Under *VILL DU SLIPPA
+  KOMMA IHÅG?*: *Ändra platsen till Alltid*.
+- *Slutskärmen:* *Vakten är redo* (*"Du behöver inte göra något mer. Kör som vanligt, så säger Halkvakt till."*) eller *Redo när du
+  startar* (*"Vakten startar inte av sig själv."*). Under *DET HÄR HAR DU NU* står det som är på: *Vakten startar själv*, *Varnar
+  för allt på vägen* (bara med alla fem varningarna på, annars *Varnar för N av 5 slags faror*), *Säger till före resan* och *Syns
+  och hörs*. Under *DET HÄR GÖR DU SJÄLV*: *Starta vakten före varje körning*. Under *DET HÄR ÄR AV* står det som är avslaget i en rad.
+- Skärmbilderna nedan är från (86) tills fotostudion har kört på (87).
 
 1. **Välkommen** — tre bilder som byts av sig själva efter 5,5 sekunder och stannar på den sista; ett tryck byter bild, och tre
    streck överst visar vilken som syns. Med VoiceOver byts bilden bara av ett tryck, och med Minska rörelse står bilderna stilla.

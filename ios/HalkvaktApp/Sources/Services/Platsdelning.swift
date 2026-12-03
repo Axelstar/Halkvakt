@@ -1,10 +1,13 @@
 // Platsdelningen (DECISIONS #917, #918). Spegel av servern: supabase/functions/app-enhet och sql/130_app_enhet.sql.
 //
-// VAD SOM LÄMNAR TELEFONEN, och bara efter förarens ja: {id, app, kommun, erbj, token} till app-enhet. id är slumpat här i appen,
-// kommun är koden för kommunen telefonen senast var i, räknad i telefonen ur Kommunkarta. Aldrig koordinater, aldrig en resa.
+// VAD SOM LÄMNAR TELEFONEN, och bara efter förarens ja: {id, app, kommun, erbj, token, kommuner} till app-enhet. id är slumpat
+// här i appen, kommun är koden för kommunen telefonen senast var i, räknad i telefonen ur Kommunkarta, och kommuner (DECISIONS
+// #1031) är koderna för de kommuner telefonen stått i de senaste 90 dagarna, högst tio. Bara koder: ingen dag, ingen tid och
+// ingen ordning skickas. Aldrig koordinater, aldrig en resa.
 // token är notisadressen Apple ger appen på den här telefonen (DECISIONS #924), och den följer bara med när föraren också har
 // tillåtit notiser. Utan den går det inte att skicka en notis hit.
-// Servern sparar en rad per id och skriver över den; Radera min data tar bort den.
+// Servern sparar en rad per id och en rad per kommun i listan; Radera min data tar bort dem. Den som sa ja i ett äldre bygge sa
+// ja till den senaste kommunen och inget mer, och får frågan igen (version) innan något mer skickas.
 // Bara i TestFlight och i utvecklarbyggen tills orden är bytta överallt (#918): ett App Store-bygge frågar inte och skickar inget.
 // Skickas när bilen står: appen öppnas, vakten stannar eller föraren svarar. Aldrig under körning, inga timers (som Raknare).
 import Foundation
@@ -39,6 +42,17 @@ final class Platsdelning {
     static let tillaten = Platsord.testbygge
 
     enum Svar: String { case ja, nej }
+    /// Frågans version. 2 = kommunlistan och 90 dagar (#1031). Ett ja till en äldre version gäller inte listan.
+    static let version = 2
+    static let dagar = 90.0
+    static let maxKommuner = 10
+
+    /// En kommun telefonen har stått i, och när den senast gjorde det. Listan visas under Din data.
+    struct Besok: Codable, Equatable {
+        let k: String
+        let n: String
+        var sedd: Date
+    }
 
     @ObservationIgnored private let d = UserDefaults.standard
     /// nil = föraren har inte fått frågan.
@@ -52,6 +66,8 @@ final class Platsdelning {
     private(set) var id: String? { didSet { d.set(id, forKey: "k.plats.id") } }
     private(set) var kommun: String? { didSet { d.set(kommun, forKey: "k.plats.kommun") } }
     private(set) var kommunNamn: String? { didSet { d.set(kommunNamn, forKey: "k.plats.kommunNamn") } }
+    /// Senast sedda först.
+    private(set) var kommuner: [Besok] { didSet { d.set(try? JSONEncoder().encode(kommuner), forKey: "k.plats.kommuner") } }
     private(set) var skickad: Date? { didSet { d.set(skickad, forKey: "k.plats.skickad") } }
     /// Notisadressen från Apple, som hex. nil tills föraren tillåtit notiser och Apple svarat.
     private(set) var notisadress: String? { didSet { d.set(notisadress, forKey: "k.plats.notisadress") } }
@@ -79,7 +95,16 @@ final class Platsdelning {
     static let fragenotis = "halkvakt.foreresan.fragan"
 
     private init() {
-        svar = d.string(forKey: "k.plats.svar").flatMap(Svar.init(rawValue:))
+        var sparat = d.string(forKey: "k.plats.svar").flatMap(Svar.init(rawValue:))
+        // Ett ja till en äldre version av frågan (#1031): frågan ställs igen, en gång, och inget skickas förrän den är besvarad.
+        if sparat == .ja, d.integer(forKey: "k.plats.version") < Self.version {
+            sparat = nil
+            d.removeObject(forKey: "k.plats.svar")
+            d.set(false, forKey: "k.plats.bladVisat")
+            d.set(false, forKey: "k.plats.fragenotis")
+        }
+        svar = sparat
+        kommuner = (d.data(forKey: "k.plats.kommuner")).flatMap { try? JSONDecoder().decode([Besok].self, from: $0) } ?? []
         // Valet om erbjudanden är borta ur appen (DECISIONS #979 punkt 3). Den som sa ja i ett tidigare testbygge har ingen
         // växlare att stänga av med längre, så värdet nollas och raden skickas om.
         erbjudanden = false
@@ -94,6 +119,7 @@ final class Platsdelning {
     func svara(ja: Bool, erbjudanden: Bool = false) {
         if ja, id == nil { id = UUID().uuidString.lowercased() }
         svar = ja ? .ja : .nej
+        d.set(Self.version, forKey: "k.plats.version")
         self.erbjudanden = ja && erbjudanden
         andrad = true
         uppdatera()
@@ -122,20 +148,38 @@ final class Platsdelning {
     }
 
     /// Räknar kommunen ur senast kända position och skickar raden om den är ny, ändrad eller äldre än ett dygn.
-    /// Ett dygn: servern gallrar en rad som inte hört av sig på 30 dygn.
+    /// Ett dygn: servern gallrar en rad som inte hört av sig på 90 dygn (sql/153).
     func uppdatera() {
+        // Ett nej från den som har en rad sedan förut (ett ja i ett äldre bygge): raden tas bort, och försöket görs om tills det går.
+        if Self.tillaten, svar == .nej, id != nil, !GuardManager.shared.running {
+            Task { _ = await radera() }
+            return
+        }
         guard Self.tillaten, svar == .ja, !GuardManager.shared.running else { return }
         begarAdress()
         let plats = GuardManager.shared.lastLoc
             ?? CLLocationManager().location.map { (lon: $0.coordinate.longitude, lat: $0.coordinate.latitude) }
-        if let plats, let k = karta?.kommun(lon: plats.lon, lat: plats.lat), k.k != kommun {
-            kommun = k.k
-            kommunNamn = k.n
-            andrad = true
+        if let plats, let k = karta?.kommun(lon: plats.lon, lat: plats.lat) {
+            if k.k != kommun {
+                kommun = k.k
+                kommunNamn = k.n
+                andrad = true
+            }
+            if notera(k.k, k.n) { andrad = true }
         }
         guard kommun != nil else { return }
         let gammal = skickad.map { Date.now.timeIntervalSince($0) > 86_400 } ?? true
         if andrad || gammal { Task { await skicka() } }
+    }
+
+    /// För in kommunen i listan med tiden nu, tar bort dem som är äldre än 90 dagar och behåller de tio senaste.
+    /// Sant när listans koder har ändrats, så att raden skickas om.
+    private func notera(_ kod: String, _ namn: String, nu: Date = .now) -> Bool {
+        let forut = Set(kommuner.map(\.k))
+        var ny = kommuner.filter { $0.k != kod && nu.timeIntervalSince($0.sedd) < Self.dagar * 86_400 }
+        ny.insert(Besok(k: kod, n: namn, sedd: nu), at: 0)
+        kommuner = Array(ny.prefix(Self.maxKommuner))
+        return Set(kommuner.map(\.k)) != forut
     }
 
     /// Ber Apple om notisadressen när föraren har tillåtit notiser. Svaret kommer till Appdelegat, som anropar nyAdress.
@@ -158,7 +202,7 @@ final class Platsdelning {
         guard Raknare.aktiv, !pagar, let id, let kommun else { return }
         pagar = true
         defer { pagar = false }
-        var kropp: [String: Any] = ["id": id, "app": "ios", "kommun": kommun, "erbj": erbjudanden]
+        var kropp: [String: Any] = ["id": id, "app": "ios", "kommun": kommun, "erbj": erbjudanden, "kommuner": kommuner.map(\.k)]
         if let notisadress { kropp["token"] = notisadress }
         if await anropa("POST", kropp) == 204 {
             skickad = .now
@@ -176,6 +220,7 @@ final class Platsdelning {
         id = nil
         kommun = nil
         kommunNamn = nil
+        kommuner = []
         skickad = nil
         notisadress = nil
         UIApplication.shared.unregisterForRemoteNotifications()
