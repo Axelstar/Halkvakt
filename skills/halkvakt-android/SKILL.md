@@ -98,6 +98,14 @@ Allt nedan är destillat av projektets beslut (DECISIONS.md) och Play-dossiern.
   en halkvarning (v87, 25/11). Appen lämnar bara färska lägen med noggrannhet och egen fart till motorn; självstoppet får de
   dåliga som tid, aldrig som förflyttning.
 
+- android.yml har fem jobb som hämtar från Maven Central samtidigt, och Maven Central svarar ibland *429 Too Many Requests*
+  (3/12: introprov föll så i körning 47200997953, butiksbilder i 47208429338). Ett rött jobb läses i loggen innan koden
+  misstänks: står det 429 är det hämtningen, och jobbet körs om. Samma sak lokalt: bygget görs om tills det går.
+- uiautomator ser bara det som ligger på skärmen. En rad under vecket i en Compose-sida (Inställningar blev längre än skärmen
+  3/12) finns inte i dumpen förrän sidan har svepts dit, och texten i en yta med `clearAndSetSemantics` finns bara i ytans
+  beskrivning. Introprovet sveper före `ser`, och fotostudion trycker på radens text (`scripts/fototryck.sh`) i stället för på
+  en procent av skärmen. En knapp med fast bredd (`YellowPill`, 220 dp) rymmer inte en lång text: läs bilden, inte bara loggen.
+
 ## 6 · Innan du kodar
 1. Läs bedömningen (`docs/BEDOMNING-*.md`) + relevant kort på tavlan (BACKLOG avvecklad 26/9).
 2. UI-arbete → läs `skills/compose-state-and-effects/SKILL.md`.

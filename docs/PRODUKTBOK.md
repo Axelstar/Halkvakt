@@ -577,8 +577,18 @@ Inga konton, ingen e-post, inga fler frågor.
 Byggd 3/12 på grenen `claude/android-variant-2` (PR, inte sammanslagen: Androids släpp är inte godkänt). Facit är Malins tavla
 *Variant 2 · varje val från början till slut* för iPhone; Android följer den med sina egna steg. **Det här avsnittet gäller
 före avsnittet nedan där de säger olika.** Orden bor i `Ord.kt`, reglerna i `Intro.kt` och `Kommunvarning.kt`.
-Skärmbilder: fotostudion tar dem (`shot-20`–`shot-24`, `shot-51`, `shot-54`, `shot-40`–`shot-42`) och introprovet går vägarna;
-de förs in här när en körning är läst.
+Skärmbilderna är ur fotostudion och introprovet i android-flödet på grenen (körning 47205149564, commit 44edad3; emulator,
+inte en telefon). Bladets knapp är bredare i senare commits än i bilden *Varningar inom din kommun*. Introprovet gick alla
+vägar utan saknade steg i körning 47208429338 (commit 4d652e3), där också testbyggets signerade APK byggdes med Firebases
+inställningsfil ur hemligheten.
+
+![Välkomstens första bild](produktbok/android-v2-valkommen.png) ![Sidan före Tillåt alltid](produktbok/android-v2-alltid.png) ![Du startar vakten](produktbok/android-v2-du-startar-vakten.png) ![Frågan om kommunen](produktbok/android-v2-fragan.png)
+
+![Notissteget](produktbok/android-v2-notiserna.png) ![Vakten är redo](produktbok/android-v2-vakten-ar-redo.png) ![Redo när du startar](produktbok/android-v2-slutet.png) ![Slutskärmens nedre del](produktbok/android-v2-slutet-nedre.png) ![Nästan redo](produktbok/android-v2-nastan-redo.png)
+
+![Startsidan med rutan För bästa upplevelse](produktbok/android-v2-startsidan-rutan.png) ![Bladet Självstart och notiser](produktbok/android-v2-bladet-sjalvstart-notiser.png) ![Bladet Varningar inom din kommun](produktbok/android-v2-bladet-kommun.png) ![Startsidan utan plats](produktbok/android-v2-startsidan-utan-plats.png)
+
+![Inställningar med gruppen Notiser](produktbok/android-v2-installningar-notiser.png) ![Inställningar efter godkännandet](produktbok/android-v2-installningar-efterat.png) ![Integritet](produktbok/android-v2-integritet.png)
 
 **Vad som frågas och skickas.** Bara ett testbygge frågar om kommunen (byggflaggan `halkvakt.platsdelning`); produktionens
 bygge har varken frågan, raderna om kommunen eller avsnittet Kommundata. Efter förarens ja skickar ett testbygge ett slumpat
