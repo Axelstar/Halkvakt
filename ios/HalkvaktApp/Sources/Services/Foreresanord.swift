@@ -1,4 +1,4 @@
-// Orden på frågan om varningen före resan (DECISIONS #979, #980; kommunlistan och 90 dagar i DECISIONS #1019). Samlade här, eftersom de läses av en jurist och ska kunna
+// Orden på frågan om varningen före resan (DECISIONS #979, #980; kommunlistan och 90 dagar i DECISIONS #1031). Samlade här, eftersom de läses av en jurist och ska kunna
 // bytas utan att skärmarna byggs om. Frågan visas bara där Platsdelning.tillaten är sann.
 import Foundation
 

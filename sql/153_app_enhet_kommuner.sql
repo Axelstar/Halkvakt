@@ -1,4 +1,4 @@
--- 153: platsdelningens kommunlista och gallringen efter 90 dygn (DECISIONS #1019; Axel 2/12). Idempotent.
+-- 153: platsdelningens kommunlista och gallringen efter 90 dygn (DECISIONS #1031; Axel 2/12). Idempotent.
 -- Till raden per installation (sql/130) kommer en kort lista: de kommuner telefonen har varit i de senaste 90 dygnen, med
 -- dagen den senast sågs där och hur många olika dagar. Ingen tid på dygnet, ingen ordning, ingen resa och ingen position.
 -- Appen räknar kommunen i telefonen och skickar bara koderna, och bara när bilen står och efter förarens ja till just listan.

@@ -1,4 +1,4 @@
-// Välkomstens tre bilder (DECISIONS #979, nya 2/12 i DECISIONS #1019): vad Halkvakt gör, Planera resa och självstarten, och vad
+// Välkomstens tre bilder (DECISIONS #979, nya 2/12 i DECISIONS #1031): vad Halkvakt gör, Planera resa och självstarten, och vad
 // som ska vara påslaget. De går vidare av sig själva efter 5,5 sekunder och stannar på den sista; ett tryck byter bild. Med
 // VoiceOver byts bilden bara av ett tryck. Repliken är motorns riktiga (DECISIONS #444), och 30 sekunder är motorns förvarning
 // (warnLeadS).

@@ -477,7 +477,7 @@ Inställningar, och introduktionen kan visas igen därifrån.
 **I TestFlight ett steg efter platsen (DECISIONS #921, #979):** frågan om varningen före resan, en skärm. *"Vill du ha en varning
 innan du kör?"*, *"När det är halt där du brukar köra säger Halkvakt till före resan."*, under *EXEMPEL PÅ NOTIS* en notis som den ser
 ut på låsskärmen (*"Risk för halka i din kommun i morse. Kör försiktigt."*) och tre rader med bock (från 0.4.3 (87), DECISIONS
-#1019): *Vi sparar vilka kommuner du varit i de senaste 90 dagarna, ett slumpat nummer och en kod som gör att notisen hittar den här
+#1031): *Vi sparar vilka kommuner du varit i de senaste 90 dagarna, ett slumpat nummer och en kod som gör att notisen hittar den här
 telefonen*, *Din exakta position skickas aldrig till Halkvakt av sig själv. Vi vet inte vem du är* och
 *Tas bort när du vill under Integritet, eller när du inte har använt appen på 90 dagar*. Under dem *Testbygge: notiserna är inte
 påslagna än.* och *"Lagerlöf Labs HB ansvarar för uppgifterna. De används till varningen före resan och till statistik per kommun.
@@ -489,7 +489,7 @@ finns inte längre i introduktionen. Orden är utkast tills Harald har läst dem
 före resan* med *PÅ* eller *AV*. Den som inte har platsen på får inte steget. Skärmen för den som redan har appen (under
 *Platsdelningen* ovan) är inte ändrad än.
 
-**Från 0.4.3 (87) på iPhone (DECISIONS #1019, Axels och Malins genomgång 2/12).** Stegen nedan gäller med de här ändringarna:
+**Från 0.4.3 (87) på iPhone (DECISIONS #1031, Axels och Malins genomgång 2/12).** Stegen nedan gäller med de här ändringarna:
 - *Välkommen* har tre nya bilder. *"Hör om halkan innan du är där"*: det gula kortet (*HALKVAKT VARNAR*, *OM 30 S*, *"Risk för halka
   på väg 40 framför dig."*) och tre numrerade rader, *Rösten och en notis*, *Du väljer vad vi varnar för* med de fem ikonerna, och
   *Ungefär 30 sekunder innan*. *"Planera resan, eller bara kör"*: *FÖRE RESAN, Planera resan* med ett kort *Till Umeå, 3 VARNINGAR*,

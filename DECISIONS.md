@@ -21217,7 +21217,556 @@ räkna med `ST_DWithin` på geography (förkastat: utan sållningen används ing
 
 **Stomdokument:** MAT W-A och räckvidden, BED §4.2
 
-## #1019 (2/12 2026) Platsdelningen sparar en lista över kommuner och gallrar efter 90 dagar; introduktionen efter Axels och Malins genomgång
+## #1019 (2/12 2026) Byvinden läses en gång till 31/1 på nya dygn, vakthunden slutar starta W-A och spridningsgrinden läser den tillfälliga databasen
+
+**Beslut** (Bengt 2/12: *"1,4-8"*, svaret på bedömningens §4.2-fråga från 2/12 och Claudes förslag 4–8).
+
+1. **Byvindens dom (B1).** W-A med 60 dygn ur hinken 2/12 (körning 46887327724) nådde underlaget, med 655 stationstimmar i högsta
+   bandet, men utfallet blev OAVGJORT: kvoten 1,75 går inte att skilja från 1,5 (marginalvakten, #128). Läsningen bokförs som
+   *underlaget räckte, ingen dom*: när utfallet är OAVGJORT går #128 före #662:s *den första körning där W-A4 släpper är domen*.
+   Byvinden läses en gång till 31/1 (fristen `w-a-byvind-2`) med 60 dygn, tidigast 13.00 UTC, så att fönstret bara har dygn efter
+   läsningen 2/12. Den läsningen är domen: KLARAR eller FALLER bokförs som byvindens dom, och blir den OAVGJORT igen står byvinden
+   oavgjord i vinter och läses inte igen utan ett nytt beslut. Ingen annan körning av W-A före 31/1 räknas. Sikten (B2) föll igen 2/12
+   (kvot 0,64) och står kvar som fälld (#491).
+2. **Vakthunden** startar inte längre W-A vid frostlarmet (PR #2025, 52d375af; deploy 46913664205). Frostutlösaren skickade 14 dygn,
+   som inte når underlaget (65 stationstimmar 2/12, issue #2021), och enligt #662 ändrar senare körningar på samma dygn inte domen.
+   Det avviker från #662:s *körs vid frostlarmet*. Utlösarprovet trycker fortfarande `vindsikt-steg0` med ett dygn.
+3. **Spridningsgrinden** (`grind-s-b`) läser sitt fönster ur grindarnas tillfälliga databas (PR #2026, d1174e28), som de fem
+   mätningarna 1/12 (#1015) och W-A (#1018). 2/12 saknade 3 259 av 7 059 facithändelser en station för orsaksklassningen och räknades
+   som utstrålning, eftersom driften raderar väderdygnen efter 14 dygn. Underlagsläget omkört ur den tillfälliga databasen (körning
+   46914261187): 3 av 7 075 facithändelser utan station; 70 dygn ur hinken och 9 ur driften, inga saknade, 11 minuter; täckningen 69,4 %, C1 1 av 3 perioder och C2 uppfyllt, som med driften. Orsaken används bara när domläget delar missarna på utstrålning och nederbörd; att
+   luckan också rörde C1 och C2, som Claude skrev 2/12, stämde inte.
+4. **Ärendena.** #2021 (W-A spärrad med 14 dygn) och #2022 (kodgrinden C spärrad; fristen `kodgrinden-c-2027-01-15` finns sedan
+   #1015) stängda 2/12; #2023 (W-A oavgjord) stängs med den här bokföringen. Åtgärdslistans B4-93 klar i en egen PR (#2027, f014069f).
+
+**Alternativ.** (1) Att läsa dagens OAVGJORT som domen enligt #662, så att byvinden står oavgjord i vinter utan fler läsningar (Bengt
+valde en läsning till). (2) Att låta vakthunden skicka 60 dygn, som #662 skrev: varannan dag på samma dygn blir upprepade läsningar av
+samma data. (3) Att låta spridningsgrinden läsa driften och redovisa luckan vid marsdomen.
+
+**Stomdokument:** MAT W-A och spridningsgrinden, SYS vakthundens frostutlösare och grindarnas tillfälliga databas, BED §4.2
+
+## #1020 (2/12 2026) Fristen `norr-62` flyttas tills uppspelningen av november är gjord (kort #317 b och #669, körlistan B16)
+
+**Beslut.** Bengt 2/12: *"flytta fristen tills uppspelningen är gjord"*, efter underlaget för norr om 62° i bedömningens §4.2 (PR #2030 och #2031). Fristen `norr-62` (3/12)
+avgörs inte på underlaget utan efter steg V2 i DECISIONS #897, som punkt 5 där säger. Där spelas november upp längs vägen med rösten
+som skiljer ny halkrisk från vinterväglag, och halkolyckorna i norr prövas mot nytt och stående. Rösten (kort #669, körlistan B16)
+vilar sedan 18/11 på Bengts ord. V2 är alltså inte gjord och har inget datum.
+
+**Gränsen.** Ett läge som väntar får en gräns och ett larm (Bengt 1/12, körlistan B21). Fristen får därför kontrolldagen 7/1 2027,
+med förvarning sju dygn (Claudes förslag; Bengt: *"ja, 7/1 är bra"*). Är V2 inte gjord då, larmar fristvakten, och Bengt väljer mellan att väcka B16 och att flytta fristen igen.
+Kravet i #317 b på kuvösens mätning före beslutet står kvar.
+
+**Underlaget som finns** (DB-knappen 46919891211 och 46920849201, läsläge, 6/11–30/11, kontrollen mot #1007 stämmer exakt).
+- I norr var halka äldre än 3 dygn 79 % av den hala vägen och 79 % av singelolyckorna på hal sträcka (57 av 72). I söder var
+  det 17 % och 2 av 87.
+- Halka äldre än 3 dygn stod för 73 % av skuggans A1-varningar i norr.
+- Räknat från när sträckan blev hal kom 68 av de 72 olyckorna i norr på stående halka och 4 på ny.
+- Om den glesare takten för vinterväglag hade tystat rösten före en olycka är inte mätt. Det är V2.
+
+**Alternativ.** (1) Att besluta 3/12 på underlaget. Claudes förslag var då ingen egen regel för norr. (2) Å3 bara i norr (eget
+beslut och förregistrering, #502 punkt 2). (3) Att vänta till slutläsningen efter vintern (#968 punkt 7). (4) Att flytta fristen
+utan datum, vilket ger ett väntande läge utan gräns.
+
+**Stomdokument:** BED §4.2
+
+## #1021 (2/12 2026) Viltsträckan: körschemat på kortet, filerna hämtade och Beslut A får en frist (kort #657)
+
+**Beslut.** Bengt 2/12: *"jag är riktigt sugen på att testa viltolyckor. Ge mej ett körschema för ett varningssystem för
+viltolyckor"* och, efter förslaget, *"bokför ett körschema på kortet och hämta filerna från lastkajen på D"*. Körschemat står på
+kort #657. Det beslutar inget bygge: bara steg 0 är beslutat (DECISIONS #860), och varje steg efter Beslut A kräver sitt eget ord.
+
+**Körschemat.**
+- **0 a, filerna:** klart 2/12, se nedan.
+- **0 b, `falt` och `rakna`** (Claude): fälten binds efter `falt`, sedan de fyra läsningarna i #860. Utskriften bokförs i
+  DECISIONS med Bengts ord om fortsättningen.
+- **1, stabiliteten** (Claude): samma räkning på 2015–2019, som inte delar något år med 2020–2024. Är samma sträckor heta, och hur
+  stor del av olyckorna 2020–2024 föll på sträckor som var heta 2015–2019? Förregistreras före körningen.
+- **2, tiden ur egna data** (Claude, på Bengts ord): när på dygnet, räknat mot solen, kom Trafikverkets rapporter om djur på vägen
+  sedan 22/9, och hur många låg på en het sträcka? En läsning i databasen.
+- **Beslut A** (Bengt, 18/12): fortsätta mot en varning, bara hemsidan, eller lägga ner.
+- **3, hemsidan först** (mål januari): sträckorna som ett lager på kartan, en sida per län och en rad i rutan.
+- **4, Viltolycksrådets rådata** (mål januari): fråga eller inte, bara om steg 0–2 visar en smal och stabil regel (KONTAKTREGELN).
+- **5, tröskeldokumentet `TROSKLAR-VILT`** (mål 31/1): sträckans definition, tidsfönstret per art, taket, tystnaden, rösttexten
+  och grinden. Bengt och Axel signerar, och rösttexten är Axels.
+- **6, skuggan** (mål 1/3): regeln körs tyst på skuggrutterna och takten mäts.
+- **Beslut B** (Bengt och Axel, mål 1/4): taket sätts ur den mätta takten (DECISIONS #200), och rösten får ja eller nej.
+- **7, rösten i beta** (tidigast maj 2027, annars september) och **8, viltfacit och dom** (mål 15/12 2027).
+
+Datumen efter Beslut A är mål. De får frister först när steget är beslutat.
+
+**Filerna (steg 0 a).** Hämtade 2/12 av Claude i Bengts inloggade webbläsare, på Bengts ord, och lagda utanför repot.
+- Paket 10094, *Viltolyckskartor* 2020–2024: sju zip-filer, en per art (älg, rådjur, vildsvin, dovhjort, kronhjort och ren) och
+  en för allt klövvilt, tillsammans 0,36 GB. Varje fil är ett GeoPackage med ett lager per väglänk, ett lager med Trafikverkets
+  hotspots och täthetskartor som raster.
+- Paket 10175, *Tidigare årsserier*: serien 2015–2019, sju zip-filer, tillsammans 1,7 GB. Den delar inget år med 2020–2024 och är
+  den steg 1 behöver. Den är shapefiler (`F_KLV_iLINK1519` med flera) och inte GeoPackage, så steg 1 behöver en egen läsare.
+  Paketet bär fyra serier till (2013–2017, 2014–2018, 2016–2020 och 2018–2022), omkring 6 GB, som inte är hämtade.
+- Lastkajens knapp för nedladdning svarade inte 2/12: sidan anropar `lastkajen2-p.trafikverket.se`, som inte finns i DNS. Samma
+  tjänst svarar på `lastkajen.trafikverket.se`, och därifrån hämtades filerna.
+
+**Vad `falt` visade** (2/12, klövviltsfilen 2020–2024). Fältnamnen i 2019:179 gäller inte den här serien. Lagret
+`Olycksfrekvens_per_väglänk_klövvilt` har 61 071 rader med `Olyckor_km_ar`, `Olyckor_inom_vaglank`, `Langd` (meter), `Vagnummer`,
+`Lansnamn`, `Vagtyp` och `Vaglank_ID`. Lagret med hotspots har 9 594 rader för 7 715 hotspots. Tre saker är inte som skriptet antog:
+1. Arterna står inte i länklagret. Varje art har en egen fil med samma lager, och artkolumner finns bara i lagret med hotspots.
+2. 448 länkar korsar en länsgräns och står en gång per län, med samma antal, frekvens och längd på varje rad (897 rader). Räknas
+   raderna rakt av blir det 300 217 olyckor mot 293 153 med en rad per länk, och 107 125 km mot 104 612.
+3. 20 512 rader är länkar på 250 m eller kortare, och 13 länkar är längre än 50 km (den längsta 110 km). `Vagnummer` saknas på
+   15 859 rader.
+
+Skriptet får därför två val i en egen PR, före `rakna`: ett artfält får bindas till `-` (fältet står inte i lagret), och
+`id=<kolumn>` gör att en länk läses en gång. Inga trösklar och ingen läsning ändras.
+
+**Villkoren för Beslut A (Claudes förslag, bokfört före `rakna`).** Steg 0 har ingen dom och inga egna trösklar (#860). För att
+läsningen inte ska formas av talen står förslaget här innan `rakna` har körts. Det skrevs i körschemat innan någon fil var hämtad.
+När det bokförs är `falt` och lagrets form ovan lästa, men inte koncentrationen, trappan eller takten.
+- **Fortsätt mot en varning** om alla tre håller: (a) länkarna över Trafikverkets gräns (över 1 olycka per km och år, längre än
+  250 m) bär minst tre gånger så stor andel av olyckorna som av väglängden; (b) sträckorna står sig mellan 2015–2019 och 2020–2024
+  (steg 1, som förregistrerar sitt mått); (c) medianen av de skuggrutter som har kopplade länkar får högst ett rop per 40 km, en
+  halvtimme i 80 km/h, på trappans steg över 1 och före tidsvillkoret.
+- **Bara hemsidan** om (a) och (b) håller men inte (c).
+- **Lägg ner** om (b) inte håller: då visar kartan slump.
+
+Talen är Claudes, och Bengt har inte sagt dem. Bengt väljer vid Beslut A och får ändra dem. En ändring efter att utskriften är
+läst bokförs då som en ändring i efterhand.
+
+**Gränsen.** Kortet väntade från 13/11 utan gräns (Bengt 1/12, körlistan B21: ett läge som väntar får en gräns och ett larm).
+Fristen `vilt-beslut-a` (18/12, förvarning tre dygn) larmar Bengt och Claude; steg 1 och 2 ska vara lästa före.
+
+**Inte beslutat.** Hemsidan, frågan till Viltolycksrådet, tröskeldokumentet, skuggan, rösten och viltfacit. Körlistan får ingen
+rad nu: Bengt sa *på kortet*, och frågan om en rad väcks vid Beslut A.
+
+**Alternativ.** (1) Att köra `rakna` utan villkor, som #860 lät steg 0 stå: då formas läsningen av talen. (2) Att vänta med
+körschemat tills steg 0 är läst. (3) Att hämta alla fem äldre serier, omkring 8 GB: steg 1 behöver bara en serie utan gemensamma år.
+
+**Stomdokument:** BED §4.2
+
+## #1022 (2/12 2026) Viltsträckan steg 0: `rakna` läst mot villkoren i #1021 — koncentrationen håller, takten håller inte på Trafikverkets gräns (kort #657)
+
+**Läsningen.** `rakna` kördes 2/12 18.33 UTC mot Trafikverkets viltolyckskarta för klövvilt 2020–2024 (Lastkajen, paket 10094, CC0),
+lagret `Olycksfrekvens_per_väglänk_klövvilt`, med skriptet i commit 5eaf6227 (PR #2032, väntar på Bengts ord) och bindningen i
+skriptets huvud. Villkoren i DECISIONS #1021 låg på origin 18.30 UTC (cfbe7e1d), före körningen. Nivån är **bakåträknat** ur
+statistiken 2020–2024: ingen tid på dygnet, ingen skugga och ingen drift. Det är ingen dom. Steg 0 har inga egna trösklar (#860),
+och Bengts ord om fortsättningen väntar (Beslut A, frist `vilt-beslut-a` 18/12).
+
+**Utskriften.**
+1. *Nätet:* 60 622 länkar, 104 612 km och 293 153 olyckor. 449 rader med ett id som redan var läst räknades inte. Frekvensfältet
+   stämmer mot antal per km och fem år (median 1,00, p10 1,00, p90 1,00), och längdfältet mot geometrin (1,00). 20 493 länkar är
+   250 m eller kortare och räknas inte som heta.
+2. *Koncentrationen:* 10 % av olyckorna ligger på 1 % av väglängden, 17 % på 2 %, 31 % på 5 %, 48 % på 10 % och 70 % på 20 %.
+3. *Trappan* (länkar längre än 250 m) och *takten* längs de 20 svenska skuggrutterna (omkring 3 100 km; korridor 5 km, zon 500 m,
+   tak ett rop per 13,3 km). Alla 20 rutter fick kopplade länkar.
+
+| Gräns, olyckor per km och år | Länkar | km | Andel av nätet | Andel av olyckorna | Länkar med färre än tre olyckor | Sträckor på rutterna | Andel av rutterna inom en sträcka | Rop på ett varv | Rop per 40 km, medianrutten | Rutter över 1 rop per 40 km |
+|---|---|---|---|---|---|---|---|---|---|---|
+| över 0,5 | 14 734 | 33 027 | 31,6 % | 83,1 % | 2 516 | 150 | 42,4 % | 105 | 1,48 | 17 av 20 |
+| över 1 (Trafikverkets gräns) | 8 603 | 18 924 | 18,1 % | 65,8 % | 511 | 137 | 23,3 % | 90 | 1,25 | 16 av 20 |
+| över 2 | 3 402 | 6 855 | 6,6 % | 36,8 % | 0 | 90 | 8,7 % | 56 | 0,73 | 6 av 20 |
+| över 3 | 1 432 | 2 586 | 2,5 % | 19,1 % | 0 | 43 | 3,7 % | 30 | 0,32 | 3 av 20 |
+
+Heta länkar över 1 är 1,4 km långa i median (p10 0,4 km, p90 5,1 km). Mest het väg över 1 har Västra Götaland (3 272 km), Skåne
+(1 782), Stockholm (1 481), Värmland (1 275), Kalmar (1 269) och Östergötland (1 121). Raden om vanligaste art säger att arterna
+inte står i lagret. Rop per 40 km och rutt är räknat ur utskriften med `scripts/matningar/vilt-takt-per-rutt-2026-12-02.ts` (PR #2032).
+
+**Mot villkoren i #1021.**
+- **(a) håller.** Länkarna över Trafikverkets gräns bär 65,8 % av olyckorna på 18,1 % av väglängden, 3,6 gånger.
+- **(c) håller inte.** Medianrutten får 1,25 rop per 40 km, mot högst 1, och 16 av 20 rutter ligger över. Nästan en fjärdedel av
+  rutternas längd ligger inom en het sträcka.
+- **(b) är inte läst.** Det är steg 1.
+
+Som villkoren skrevs pekar läsningen på *bara hemsidan* om (b) håller, och på *lägg ner* om (b) inte håller.
+
+**Vad trappan visar därutöver.** På steget över 2 bär 6,6 % av nätet 36,8 % av olyckorna (5,6 gånger), och medianrutten får 0,73
+rop per 40 km. På steget över 3 bär 2,5 % av nätet 19,1 % (7,6 gånger), och medianen är 0,32. Att flytta villkor (c) till en högre
+gräns nu vore en ändring i efterhand, eftersom talen är lästa. Claudes förslag, inte beslutat: steg 1 förregistrerar en regel som
+väljer gränsen på 2015–2019 och prövar den på 2020–2024.
+
+**Reservationer.**
+- Tidsvillkoret är inte med. Filen bär ingen tid, och artens veckor och timmar minskar takten (steg 2).
+- Ruttlinjerna är grova, och en länk kopplas på vägnummer och 5 km korridor. De 20 rutterna är stora vägar, och takten på mindre
+  vägar är inte mätt.
+- En het sträcka kan vara lång, eftersom heta länkar slås ihop när luckan är högst 500 m.
+- Arterna är inte lästa. De sex artfilerna ligger bredvid klövviltsfilen. Om ren ingår i klövviltsfilens antal är inte prövat;
+  E10 Luleå–Kiruna har ingen het sträcka över 1.
+- Skriptändringen i PR #2032 är inte sammanslagen.
+
+**Stomdokument:** BED §4.2
+
+## #1023 (2/12 2026) Viltsträckan: målet är både appen och hemsidan, med kommunsidor, och provet görs som backtest — Viltolycksrådets rådata går att hämta öppet (kort #657)
+
+**Bengts ord 2/12**, efter läsningen i #1022:
+- *"jag vill inte att du är alldeles för hård när du sätter gränserna här. är de för hårda?"*
+- *"vår ambition här är att varningen ska komma in både i appen och på hemsidan; jag tänker att man ska kunna ha speciella
+  kommunsidor som kan laddas ned och sidor för allmänheten"*
+- *"Jag vill också att vi kan backtesta det här mot tidigare år så att vi inte i onödan behöver köra långa testperioder på
+  innevarande år"*
+
+**Vad det ändrar.**
+1. *Målet.* Varningen ska in både i appen och på hemsidan. Hemsidan får två slags sidor: för allmänheten, och en per kommun som
+   går att ladda ned. Utfallet *bara hemsidan* i förslaget i #1021 är då inget mål. Claudes läsning: det är det som blir kvar om
+   rösten inte går att göra sann.
+2. *Provet.* Det som går att pröva mot tidigare år prövas så, i stället för i en lång skuggperiod.
+3. *Villkoren.* Claudes bedömning 2/12, inte beslutad: (a) och (b) i #1021 är inte för hårda, men (c) är det. Talet ett rop per
+   40 km var Claudes och inte mätt, och DECISIONS #200 säger att ett tak ska komma ur mätning och att tystnad betyder inga fel ord,
+   inte färre ord. Förslaget är att (b) blir grinden och att takten blir ett reglage: trappsteget väljs i backtestet, och taket
+   väljs av Bengt och Axel. Bengt har inte sagt villkoren. En ändring bokförs som en ändring i efterhand (#1021).
+
+**Fyndet: rådata går att hämta öppet.** Nationella viltolycksrådet har på statistik.viltolycka.se sidan *Hämta rådata från vår
+databas* (läst 2/12). Uttaget bär varje djur i en viltolycka från 2015, med koordinater, väg eller järnväg, art, datum och tid och
+utfall. Det hämtas per år som Excel eller csv; allt är omkring 100 MB. Sidans villkor är att det vid återgivning ska anges att
+uppgifterna har hämtats från Nationella viltolycksrådet, www.viltolycka.se. Någon licens står inte. De senaste två månaderna är
+inte kompletta, och statistiken före 2015 redovisas inte.
+- Körschemats steg 4 (*frågan till Viltolycksrådet*) faller: ingen behöver frågas (KONTAKTREGELN, egna vägar först).
+- Filen är inte hämtad. Den hämtas på Bengts ord och läggs utanför repot, eftersom ingen licens är bekräftad. Om ett aggregat per
+  sträcka eller kommun får publiceras med källan angiven avgörs före en publicering.
+
+**Backtestet (Claudes plan, förregistreras innan filen öppnas).** Det ersätter körschemats steg 1 och 2.
+- *Var:* sträckor väljs på fem år och prövas på året efter, år för år 2020–2025: andelen av årets olyckor på sträckorna mot
+  sträckornas andel av väglängden.
+- *När:* olyckornas tid mot solens upp- och nedgång, per art, månad och landsdel. Det ersätter tiden ur de egna rapporterna om
+  djur på vägen, som bara bär en höst.
+- *Var och när ihop:* hela regeln, sträcka och tidsfönster: andelen av olyckorna inom varningen mot andelen av vägens
+  kilometertimmar under varning.
+- *Takten:* regeln är kartan gånger klockan och beror inte på vädret. Takten per rutt och datum går därför att räkna ut, och
+  skuggperioden (steg 6) krymper till en teknisk kontroll.
+- *Vägnätet:* Trafikverkets länklager 2020–2024, som redan är hämtat. Serien 2015–2019 och de fyra äldre serierna behövs inte om
+  rådata hämtas.
+- *Det backtestet inte visar:* om förare saktar in, om olyckorna blir färre och hur rösten upplevs. Claudes bedömning är att ett
+  år i drift inte heller visar de två första, med appens antal förare, och att det tredje kräver en kort beta i säsong. Risken
+  per förare kräver trafikflödet per länk, som inte är hämtat.
+
+**Kommunsidorna.** Viltolycksrådet visar redan olyckorna per kommun, med karta och antal (*Här händer viltolyckorna i din kommun*),
+och när de sker (*När händer olyckorna*). En kommunsida hos Halkvakt ska bära det deras sidor inte bär: vilka sträckor som har stått
+sig över åren, när på dygnet och året, och ett blad som går att ladda ned. En sträcka visas bara om den bär tillräckligt många
+olyckor och står sig, så en liten kommun får färre sträckor: sidan får aldrig säga mer än data bär. Kommungränserna i
+`data/kommuner/kommuner.json` har en obekräftad licens (`data/KALLOR.json`) och ska bekräftas eller bytas före en publicering.
+
+**Inte beslutat.** Villkoren för Beslut A, hämtningen av rådata, sidornas form och antal, och rösten. Fristen `vilt-beslut-a`
+(18/12) står kvar.
+
+**Alternativ.** (1) Stabiliteten ur Trafikverkets färdiga femårsserier (2013–2017 mot 2018–2022 och 2015–2019 mot 2020–2024): går
+utan rådata, men bär ingen tid och bara två par. (2) Skugga och beta genom 2027, som körschemat skrev: Bengt vill inte ha långa
+provperioder i onödan. (3) Att fråga Viltolycksrådet om en leverans: behövs inte.
+
+**Stomdokument:** BED §4.2
+
+## #1024 (2/12 2026) Viltsträckan: de mildare villkoren gäller, rådata är hämtade och backtestet förregistreras innan filen öppnas (kort #657)
+
+**Bengts ord 2/12**, på tre frågor: *"1.ja 2 kör om 3. jag vill att villkoren ska vara de mildare"*. (1) Ja till att hämta
+Viltolycksrådets rådata. (2) Kontrollen på PR #2032 körs om. (3) Villkoren för Beslut A är de mildare i #1023.
+
+**Villkoren för Beslut A (Bengt 2/12; de ersätter förslaget i #1021).** För (c) är det en ändring i efterhand: talen för (a) och
+(c) var lästa (#1022). Måttet för (b) sätts här, innan rådata har öppnats.
+- **(a) Koncentrationen** står kvar: länkarna över Trafikverkets gräns bär minst tre gånger så stor andel av olyckorna som av
+  väglängden. Läst i #1022: 3,6 gånger.
+- **(b) Stabiliteten** är grinden. Måttet och gränsen står under *Backtestet* nedan.
+- **(c) Takten är ingen grind.** Den är ett reglage: trappsteget och tidsfönstret väljs av Bengt ur backtestets tabell, och ett
+  tak för rösten väljs av Bengt och Axel ur mätning (DECISIONS #200).
+- **Fortsätt mot en varning i appen och på hemsidan** om (a) och (b) håller.
+- **Stryk sträckorna**, kartan och rösten, om (b) inte håller. Allmänna sidor om vilt beror inte på sträckorna.
+
+**Filen.** Hämtad 2/12 från statistik.viltolycka.se (*Hämta rådata från vår databas*), ett år per fil, 2015–2026: tolv csv-filer,
+106 MB, lagda utanför repot. Innehållet är inte läst när detta bokförs. Hämtskriptet skrev bara storlek, typ och kontrollsumma.
+
+**Backtestet, förregistrerat.**
+1. *Underlaget.* En olycka är ett `OlycksID` (en rad där det saknas). Bara olyckor på väg, med älg, rådjur, vildsvin, dovhjort
+   eller kronhjort, och med koordinater. Åren 2015–2025. År 2026 läses inte som provår: året är inte slut, och de senaste två
+   månaderna är ofullständiga.
+2. *Nätet.* Trafikverkets länklager för klövvilt 2020–2024 (#1022), en rad per `Vaglank_ID`. En olycka knyts till närmaste länk
+   inom 100 m. Andelen som inte knyts redovisas, och hur den ändras med 50 och 250 m.
+3. *Avstämningen.* Olyckorna 2020–2024 per länk jämförs med Trafikverkets antal i samma lager innan något annat läses. Ligger
+   medianen av kvoten per län utanför 0,8–1,25 stannar läsningen, och skillnaden reds ut först.
+4. *Var, måttet för (b).* För varje provår 2020–2025 väljs heta länkar på de fem åren före: länkar längre än 250 m med över
+   1 olycka per km och år (Trafikverkets gräns). Lyftet är andelen av provårets olyckor på de heta länkarna, delad med de heta
+   länkarnas andel av nätets längd. **(b) håller om lyftet är minst 2 i minst fem av de sex provåren.** Trappans övriga steg (över
+   0,5, 2 och 3) redovisas bredvid, med andelen av olyckorna och av nätet.
+5. *När.* Varje olyckas tid räknas mot solens upp- och nedgång på platsen den dagen, i halvtimmar, och knyts till den närmaste av
+   de två. Fönstret väljs på 2015–2019: de halvtimmar, tätast först, som tillsammans bär minst hälften av olyckorna. Det prövas på
+   2020–2025: andelen av olyckorna inom fönstret mot fönstrets andel av årets timmar, räknad per län och dag och vägd med länets
+   andel av olyckorna. Art, månad och landsdel redovisas bredvid. Ingen grind.
+6. *Var och när ihop.* Andelen av provårets olyckor som ligger på en het länk och inom fönstret, mot de heta länkarnas andel av
+   nätets längd gånger fönstrets andel av tiden.
+7. *Takten.* Rop per 40 km längs de 20 skuggrutterna per trappsteg, som i #1022, med sträckorna valda på 2021–2025, och hur stor
+   del av dygnet fönstret är öppet per månad. Ingen grind.
+
+Nivån är **bakåträknat**: ingen skugga och ingen drift. Det backtestet inte visar står i #1023.
+
+**Alternativ.** (1) Att behålla (c) som grind med ett högre tal: talet vore fortfarande inte mätt. (2) Att mäta (b) länk för
+länk, som andelen heta länkar som förblir heta: en länk på 300 m blir het av två olyckor på fem år, så korta länkar byter sida av
+slump och måttet skulle fälla sträckor som står sig. (3) Lyft minst 3, som i (a): lyftet på åren efter urvalet blir lägre än på
+urvalsåren även för sträckor som står sig, eftersom en del av urvalet är slump.
+
+**Stomdokument:** BED §4.2
+
+## #1025 (2/12 2026) Viltsträckan: backtestet läst mot villkoren i #1024 — stabiliteten håller i sex av sex provår (kort #657)
+
+**Läsningen.** Backtestet kördes 2/12 med `scripts/matningar/vilt-backtest-2026-12-02.ts` (commit 91311a23, PR #2032, väntar på
+Bengts ord) mot Nationella viltolycksrådets rådata 2015–2025 och Trafikverkets länklager för klövvilt 2020–2024. Måtten låg på
+origin 19.16 UTC (947339f4, DECISIONS #1024), innan rådata öppnades. Nivån är **bakåträknat**: ingen skugga och ingen drift.
+Uppgifterna om olyckorna har hämtats från Nationella viltolycksrådet, www.viltolycka.se. Beslut A är Bengts (frist `vilt-beslut-a`
+18/12).
+
+**Utskriften.**
+1. *Underlaget:* 714 687 rader, 669 972 på väg med de fem arterna, och 658 675 olyckor när fler djur i samma olycka och 1 655
+   olyckor utan koordinater är borträknade. År 2015 bär 43 457 olyckor och 2025 bär 69 356.
+2. *Knytningen:* 86,4 % av olyckorna ligger inom 100 m från en länk i nätet (79,0 % inom 50 m och 92,6 % inom 250 m).
+3. *Avstämningen:* rådata ger 274 769 olyckor på nätet 2020–2024, mot 293 153 i Trafikverkets lager (kvot 0,94). Kvoten per län
+   har medianen 0,93 (lägst 0,91, högst 0,97), och sambandet per länk är r = 0,997. Läsningen gick vidare.
+4. *Var:* heta länkar valda på de fem åren före provåret, prövade på provårets olyckor, 2020–2025.
+
+| Gräns, olyckor per km och år | Andel av nätet | Andel av provårets olyckor på nätet | Andel av alla provårets olyckor | Lyft, lägst–högst |
+|---|---|---|---|---|
+| över 0,5 | 26,0–30,0 % | 74,8–78,5 % | 64,4–71,1 % | 2,62–2,88 |
+| över 1 (Trafikverkets gräns) | 13,5–16,9 % | 54,2–60,4 % | 46,7–54,6 % | 3,57–4,00 |
+| över 2 | 4,2–5,9 % | 26,2–32,6 % | 22,6–29,5 % | 5,51–6,26 |
+| över 3 | 1,5–2,2 % | 12,7–16,2 % | 10,9–14,7 % | 7,45–8,69 |
+
+   Lyftet på Trafikverkets gräns per provår 2020–2025: 4,00, 3,78, 3,76, 3,68, 3,67 och 3,57.
+   **(b) håller:** lyftet är minst 2 i sex av sex provår; kravet var fem. `DOMRAD: vilt-b · KLARAR`.
+5. *När:* fönstret valdes på 2015–2019. Det går från en timme före soluppgången till en halvtimme efter, och från solnedgången
+   till fyra timmar efter. Därtill bär det en halvtimme 5,5–6 timmar efter solnedgången och några fack 9–11 timmar från upp-
+   och nedgången, som bara finns under långa nätter. Prövat på 2020–2025 (385 492 olyckor) ligger 49,5 % av olyckorna inom fönstret, som är öppet 23,1 % av årets tid
+   (5,6 timmar per dygn i medel): lyft 2,14. Per art: älg 55,1 %, dovhjort 54,8 %, kronhjort 51,5 %, vildsvin 49,1 % och rådjur
+   48,3 %. Per landsdel: Götaland 50,6 %, Svealand 49,1 % och Norrland 44,6 %. Per månad är andelen lägst i juni (36,4 %) och
+   högst i september (58,0 %). Oktober, november och december bär 36,2 % av årets olyckor.
+6. *Var och när ihop:* på Trafikverkets gräns ligger 27,3–31,1 % av olyckorna på nätet på en het länk inom fönstret. Lyftet är i
+   median 8,2 (5,9 över 0,5, 12,6 över 2 och 17,3 över 3).
+7. *Takten* före tidsfönstret, med sträckorna valda på 2021–2025, längs 20 skuggrutter: medianen är 1,56 rop per 40 km över 0,5,
+   1,28 över 1, 0,70 över 2 och 0,32 över 3. Rutter över ett rop per 40 km: 17, 15, 6 och 3.
+
+**Mot villkoren i #1024.** (a) håller (#1022) och (b) håller. Villkoren pekar på att *fortsätta mot en varning i appen och på
+hemsidan*. Trappsteget, tidsfönstret och taket är reglage: Bengt väljer, och taket för rösten väljs av Bengt och Axel.
+
+**Avvikelser från förregistreringen.**
+- Året tas ur radens datum, eftersom årsfilen också bär nästa års första minut (1 491 rader).
+- Klockslaget 00.00 prövades som kod för okänd tid. Det var det inte: 3 896 olyckor, mot 6 323 kl. 23.00 och 2 643 kl. 01.00.
+
+**Reservationer.**
+- Måttet är olyckor per km väg, inte risken per förare. En väg med mycket trafik har många olyckor varje år, så en del av
+  stabiliteten är att trafikmängden står sig. Risken per förare kräver trafikflödet per länk, som inte är hämtat.
+- Fönstrets lyft räknas mot klockans tid, inte mot trafiken. Timmarna efter solnedgången sammanfaller vintertid med
+  eftermiddagens trafik.
+- 16,9 % av klockslagen står på hel timme: tiden är ofta avrundad.
+- 13,6 % av olyckorna ligger längre än 100 m från nätet och är inte med i lyftet. De heta länkarna på Trafikverkets gräns bär
+  46,7–54,6 % av alla provårets olyckor.
+- Antalet olyckor växer, så en fast gräns gör fler länkar heta år för år: 13,5 % av nätet för provåret 2020 och 16,9 % för 2025.
+- År 2015 bär färre olyckor än åren efter. Viltolycksrådet redovisar statistik från 2015, då arbetssättet blev enhetligt.
+- Ren står inte i Viltolycksrådets uttag. E10 Luleå–Kiruna har ingen het sträcka.
+- Takten är mätt på stora vägar, som i #1022.
+- Skriptet är inte sammanslaget (PR #2032). Självtestet är grönt, och sju motprov fälldes av rätt rad.
+
+**Stomdokument:** BED §4.2
+
+## #1026 (2/12 2026) Viltsträckan: Beslut A — fortsätta mot en varning i appen och på hemsidan, med hemsidan först och trafikflödet inräknat före rösten (kort #657 stängt, nya kort #687–#689)
+
+**Beslutet.** Bengt 2/12, på frågan *"Säger du ja till det: fortsätta, med hemsidan först och trafikflödet inräknat före rösten?"*:
+*"Ja"*. Villkoren (a) och (b) i #1024 håller (#1022, #1025). Frågan följde Claudes rekommendation, som Bengt hade bett om
+(*"Vad är din rekommendation"*):
+
+| Val | Rekommendationen |
+|---|---|
+| Beslut A | Fortsätta mot en varning i appen och på hemsidan. |
+| Hemsidan | Börja nu, med sidor för allmänheten och en kommun som prov. |
+| Rösten | Väntar tills trafikflödet är inräknat. |
+| Trappsteg för rösten | Preliminärt över 2 olyckor per km och år. |
+| Tidsfönster | En timme före soluppgången till en halvtimme efter, och solnedgången till fyra timmar efter. |
+| PR #2032 (mätskripten) | Slå ihop. |
+
+**Vad som är beslutat och inte.**
+- *Beslutat:* arbetet fortsätter, hemsidan byggs först, och rösten väljs inte förrän backtestet är läst om med trafikflödet.
+- *Preliminärt:* trappsteget och tidsfönstret för rösten. De är reglage (#1024) och väljs av Bengt när backtestet är läst om.
+  Taket väljs av Bengt och Axel ur skuggans mätning (#200).
+- *Inte beslutat:* en publicering på hemsidan (Bengts ord för varje deploy), tröskeldokumentet, skuggan och rösten (körschemat
+  i #1021, steg 5–8).
+- PR #2032 är inte sammanslagen när detta skrivs.
+
+**En ändring i efterhand.** Fönstret som valdes på 2015–2019 bar också en halvtimme 5,5–6 timmar efter solnedgången och några
+fack 9–11 timmar från upp- och nedgången (#1025). Rekommendationen stryker dem, efter att utfallet var läst. Det förenklade
+fönstret mäts om på 2020–2025 när trafikflödet räknas in. Talen i #1025 gäller fönstret som det valdes.
+
+**Varför trafikflödet före rösten.** Måttet i #1022 och #1025 är olyckor per km väg, inte risken per förare. En väg med mycket
+trafik har många olyckor varje år, så rösten skulle tala mest där trafiken är störst. Kartan på hemsidan säger var olyckorna
+har skett, och det är sant som det står.
+
+**Trafikflödet, läst i Trafikverkets specifikation** (*Dataproduktspecifikation – Trafik*, version 4.0, 2022-11-02). NVDB:s
+dataprodukt *Trafik* bär *ÅDT samtliga fordon* och *ÅDT tunga fordon* per mätavsnitt på hela det statliga bilvägnätet, med
+mätmetod, mätår och osäkerhet. Det är samma nät som viltolyckskartornas. Uppgiften gäller båda riktningarna ihop. Vägar med
+nummer 1–499 mäts vart fjärde år och övriga länsvägar vart tolfte, och avsnitt som inte mäts får ett bedömt flöde. Öppna data,
+CC0. Produkten hämtas ur Lastkajen, som kräver inloggning: färdiga filer per län eller ett eget uttag. Paketets namn och storlek
+är inte lästa, och ingenting är hämtat.
+
+**Bokföringen.**
+- Kort #657 stängs. Dess Verify är uppfylld: utskriften av `falt` och `rakna` (#1021, #1022) och Bengts ord här.
+- Tre nya kort bär fortsättningen: #687 viltsidorna på hemsidan, #688 backtestet med trafikflödet och #689 rösten.
+- Fristen `vilt-beslut-a` tas bort, eftersom beslutet är fattat. Två nya frister ger väntelägena en gräns (körlistan B21):
+  `vilt-trafikflodet` 18/12 och `vilt-pilotsidan` 15/1 2027. Datumen är Claudes och flyttas på Bengts ord.
+- Körlistan: #1021 sköt frågan om en egen rad till Beslut A. Den står som en fråga till Bengt i bedömningens §4.2, med Claudes
+  rekommendation, och körlistan är orörd.
+
+**Alternativ.** (1) Rösten först, på Trafikverkets gräns: den skulle tala där trafiken är störst, och medianrutten får 1,28 rop
+per 40 km före tidsfönstret (#1025). (2) Bara hemsidan: villkoren håller, och Bengts mål är både appen och hemsidan (#1023).
+(3) Att vänta med hemsidan tills trafikflödet är inräknat: kartan över var olyckorna har skett beror inte på det.
+
+**Reservationer.**
+- Talen i #1022 och #1025 är bakåträknade. Ett backtest visar var och när olyckorna sker, inte att en varning förhindrar dem.
+- Nationella viltolycksrådet anger krav på källhänvisning men ingen licens. Om aggregat per sträcka och kommun får publiceras
+  avgörs före en publicering (kort #687). Uppgifterna om olyckorna har hämtats från Nationella viltolycksrådet, www.viltolycka.se.
+- Trafikflödet är mätt i en punkt per mätavsnitt och kan vara upp till fjorton år gammalt på de mindre vägarna (mätcykeln
+  tolv år och högst två år till). Omläsningen redovisar mätmetoden och mätåret bredvid lyftet.
+
+**Stomdokument:** BED §4.2
+
+## #1027 (2/12 2026) Viltsidorna: pilotkommunen är Norrtälje, och ett utkast till pilotsidan är visat för Bengt som lokal fil (kort #687)
+
+**Beslutet.** Bengt 2/12, på frågan *"Ska Norrtälje bli pilotkommun?"*: *"Ok"*. Pilotkommunen för viltsidorna (#1026, kort #687)
+är Norrtälje.
+
+**Regeln bakom förslaget.** Kommunen med flest viltolyckor på väg 2021–2025 i Nationella viltolycksrådets uppgifter, med de fem
+arterna (älg, rådjur, vildsvin, dovhjort, kronhjort) och en olycka per år och OlycksID. Det är samma urval som i backtestet
+(#1025). Talen per kommun skrivs inte här: rådata ligger utanför repot, och om aggregat per kommun får publiceras är inte avgjort.
+
+**Utkastet.** Byggt 2/12 som en lokal html-fil hos Bengt. Det är inte publicerat och ligger inte i repot. Sidan lånar
+halkvakt.se:s stil och länssidornas skal, och bär:
+- ett svar överst: antalet olyckor 2021–2025, hur ofta det är, det vanligaste djuret och andelen i oktober–december
+- en karta över det statliga vägnätet i kommunen, färgat efter olyckor med klövvilt per km och år 2020–2024 (Trafikverkets
+  viltolyckskartor, CC0), med de tio sträckor där flest olyckor har skett
+- en tabell över de tio sträckorna: väg, ungefär var, längd, olyckor, olyckor per km och år och de vanligaste djuren
+- olyckorna per månad och timme på dygnet, djuren, och år för år från 2015
+- nedladdning: utskrift eller pdf, och talen bakom diagrammen som csv
+- *Så har vi räknat* och källraderna
+Sidan säger var och när olyckor har skett. Den säger uttryckligen att den inte visar risken för den som kör, eftersom
+trafikmängden inte är inräknad (#1026).
+
+**Val i utkastet.** De är Claudes och inte beslutade:
+- Kommunen är den som står i Viltolycksrådets kolumn *Kommun*. Kolumnen bär 291 namn och inte de 290 kommunerna: *Råneå*,
+  *Mölndal, Askim* och *Dals Ed* avviker. Pilotkommunen berörs inte. Sidor för hela landet lägger olyckan i sin kommun efter
+  koordinaterna.
+- Sträckorna är Trafikverkets egna, ur viltolyckskartornas lager över sträckor med många olyckor. Kartan visar de väglänkar
+  vars mittpunkt ligger innanför kommunens förenklade gräns.
+- Kartans trappa är högst 0,5, 0,5–1, 1–2, 2–3 och över 3 olyckor per km och år. Länkar kortare än 250 m färgas inte, som i
+  Trafikverkets gräns (#1022).
+- Ortsnamnen på kartan och kolumnen *Ungefär var* kommer ur OpenStreetMap (ODbL), med källraden *© OpenStreetMaps
+  bidragsgivare*. En sträcka sägs aldrig nå en ort som dess ände ligger långt ifrån: den beskrivs då från en ort åt ett
+  väderstreck, förbi en ort eller med avståndet till närmaste större ort.
+- På en smal skärm rullas kartan och diagrammen i sidled i läsbar storlek, och utskriften har en egen ljus färgskala.
+
+**Inte beslutat.** Publiceringen (Bengts ord för varje deploy, och frågan om aggregat ur Viltolycksrådets uppgifter får läggas
+ut), sidan för allmänheten, hur sidorna byggs in i sajten (`publish/` och halkvakt-karta) och om fler kommuner får sidor.
+
+**Alternativ.** (1) Uppsala, som har näst flest olyckor med samma regel. (2) En kommun vald efter olyckor per invånare eller
+per km väg: nämnaren är inte vald, och trafikflödet är inte hämtat (kort #688). (3) Att vänta med piloten tills sidan för
+allmänheten är byggd: kommunsidan visar vad sidorna kan bära, och Bengt kan läsa den nu.
+
+**Reservationer.**
+- Utkastet är läst av Claude i webbläsaren, på bred och smal skärm och i utskriftens färger. Det är inte läst av någon som
+  känner kommunen, och kolumnen *Ungefär var* är räknad ur orternas lägen.
+- Kommunens gräns på kartan är förenklad. Den kommer ur `data/kommuner/kommuner.json`, vars licens står öppen på kort #674.
+- Skripten som räknar aggregaten och bygger sidan ligger hos rådata utanför repot. De är engångsskript i Python och är inte
+  sajtens bygge.
+- Uppgifterna om olyckorna har hämtats från Nationella viltolycksrådet, www.viltolycka.se.
+
+**Stomdokument:** BED §4.2
+
+## #1028 (2/12 2026) Viltsidorna publiceras tidigast om en månad och kommer som ett nytt släpp (kort #687)
+
+**Beslutet.** Bengt 2/12, efter att ha fått utkastet till pilotsidan (#1027): *"Vi ska inte publicera det här på någon månad ännu. Det ska bli ett nytt släpp. Hur kan vi förbättra det ännu mer"*.
+
+**Vad det betyder.**
+- Ingen publicering av viltsidorna före januari 2027. Utkastet ligger kvar som lokal fil.
+- Sidorna släpps samlat, som en egen nyhet, och inte en sida i taget.
+- Tiden fram till släppet används till att göra sidorna bättre.
+
+**Inte beslutat.**
+- Vad släppet omfattar: bara hemsidan, eller hemsidan och rösten i appen samtidigt. Bengt har inte sagt det, och frågan står i
+  bedömningens §4.2. Claudes bedömning är att rösten inte hinner till ett släpp om en månad: den väntar på trafikflödet
+  (kort #688), ett signerat tröskeldokument, en mätt skugga och Beslut B (kort #689), och skuggan mäts innan ett tak sätts (#200).
+- Dagen för släppet.
+- Vilka förbättringar som byggs. Claudes förslag står på kort #687 och väljs av Bengt.
+- Om tal per kommun ur Nationella viltolycksrådets uppgifter får publiceras. Det avgörs före släppet (#1026, #1027).
+
+**Fristen.** `vilt-pilotsidan` 15/1 2027 står kvar: sidan för allmänheten och pilotkommunens sida visade för Bengt, med frågan om
+publiceringen avgjord. Den är gränsen för väntan fram till släppet (körlistan B21) och flyttas på Bengts ord.
+
+**Alternativ.** (1) Att publicera pilotsidan nu som den är: Bengt valde att vänta. (2) Att publicera kommunsidorna en i taget
+när de blir klara: då blir det inget släpp.
+
+**Reservationer.**
+- Januari är Claudes läsning av *någon månad*. Bengt har inte sagt ett datum.
+- Nationella viltolycksrådets egen sajt visar redan olyckor per kommun med karta och när de sker (#1023). Ett eget släpp bör
+  därför bära något mer än utkastet gör i dag.
+
+**Stomdokument:** BED §4.2
+
+## #1029 (3/12 2026) Förslag utbyggnad: ett eget menyval i admin för utredningar, med bilderna inbakade (kort #687)
+
+**Beställning** (Bengt 3/12: *"jag vill att du skriver ned allt vi talat om när det gäller viltolyckor här i chatten i en utredning som du sparar och lägger i admin under en ny flik som heter Förslag utbyggnad"* och *"jag vill också att bilderna läggs in i dokumentet"*). Det som sagts om viltolyckor 2–3/12 (DECISIONS #1021–#1028, korten #687–#689) skrivs ihop
+till en utredning, och den ska ligga i admin.halkvakt.se med sex bilder ur utkastet till pilotsidan.
+
+**Beslut.** Adminsidan får menyvalet *Förslag utbyggnad* (`utbyggnad`), för utredningar och förslag om hur Halkvakt kan byggas ut.
+Utredningen om viltolyckor är det första dokumentet.
+- Dokumenten ligger i `admin_dokument` bredvid *Mallar och rutiner*, med `utb-` först i namnet. Funktionen `admin` håller isär
+  dem: Mallar listar, öppnar och ändrar aldrig ett `utb-`-dokument, och delen `utbyggnad` bara sådana. Ingen ny tabell och ingen
+  migration.
+- Bilderna står i texten som `data:image/jpeg;base64`. `md.js` i halkvakt-admin visar bara sådana inbakade bilder (jpeg, png,
+  webp), aldrig en adress, så ett dokument kan inte få sidan att hämta något utifrån. Därför tar delen texter upp till 3 000 000
+  tecken och avvisar större (413); Mallar behåller sina 60 000. Utredningen är 845 238 tecken.
+- Sidan `utbyggnad.html` lägger in ett dokument från en Markdown-fil. Rubriken är filens första rad med `# `, och en fil med samma
+  rubrik ersätter dokumentet. Ingen redigering i rutan, eftersom texten med bilderna är för stor för det.
+- Menyvalet ges inte till något konto av sig självt. Bengt kryssar i det på sidan Användare för dem som ska se utredningarna.
+- Provet `test/admin-utbyggnad.test.ts` kör funktionen med Deno och fetch utbytta och prövar menyvalet, att listorna och
+  läsningarna hålls isär, att ett dokument med bilder sparas helt och att Mallar sparar som förut. Tre motprov fäller det: main,
+  prefixspärren borttagen och den gamla gränsen för kroppen.
+
+**Varför bakom inloggningen och inte i repot.** Utredningen bär tal per kommun ur Nationella viltolycksrådets uppgifter, som inte
+läggs ut förrän rådet har svarat (#1026–#1028), och utkastet till mejlet. Båda repona är publika, så filen ligger bara på Bengts
+dator och, när den är inlagd, i databasen.
+
+**Alternativ.** (1) Dokumentet under Mallar och rutiner med gruppen *Förslag utbyggnad*: ingen egen flik, och Mallars gräns på
+60 000 tecken rymmer inte bilderna. (2) Bilderna i en privat hink med signerade adresser: md.js skulle behöva hämta från en adress
+och funktionen dela ut länkar, mer kod för samma sak. (3) Utredningen i `docs/`: publikt.
+
+**Kvar:** sammanslagningen av den här PR:en och halkvakt-admin PR #14, deploy av `admin` med deploy-knappen (Bengts ord),
+menyvalet ikryssat på Bengts konto och filen `utredning_med_bilder.md` inlagd. Klart när utredningen syns under fliken med sina
+sex bilder.
+
+**Stomdokument:** SYS edge-funktionerna — admin och menyvalet utbyggnad
+
+## #1030 (3/12 2026) Storstäderna på hemsidan: stadssidan räknar alla vägavsnitt inom 10 km, och kortet visar stadens tal (kort #690)
+
+**Beslut.** Bengt 3/12: *"Ja, bygg 2 och 1"*, efter läsningen av startsidans kort och stadssidorna (Bengt: *"jag tycker att
+översiktsbilden säger en sak när det gäller halka på avsnitt och när man sen klickar på respektive storstad så säger den något annat"*).
+
+**Fallet 3/12 kl. 08.30.** Korten under *Storstäderna* på startsidan bar länets tal (Stockholms län: halka på 7 av 44 vägavsnitt,
+Västra Götaland 101 av 133, Skåne 14 av 88) under texten *Väglaget på vägarna till och från …*. Stadssidans svar räknade bara de
+vägavsnitt som bär stadens namn i Trafikverkets benämning, regeln från 28/10: Stockholm 1 av 3, Göteborg 4 av 14, Malmö 0 av 10.
+Båda var rätt räknade, men på olika områden. I Göteborg låg dessutom tio hala vägavsnitt inom 5 km från centrum som bär gatans namn
+(Götaälvbron väg 570, Lillhagsvägen, Litteraturgatan, Per Dubbsgatan, Dag Hammarskjöldsleden, Tuvevägen, Högsboleden med flera):
+kartan på sidan ritade dem, svaret räknade dem inte. Inom 10 km rapporterade Trafikverket halka på 14 av 24 vägavsnitt.
+
+1. **Storstäderna väljer på avståndet** (`LS_STORSTADER` i `publish/lanssidor.ts`). Stockholm, Göteborg och Malmö tar alla
+   vägavsnitt vars linje går inom 10 km (`LS_NARA_AVSNITT_KM`) från stadens punkt, och de som bär namnet, utan taket på åtta som
+   gäller andra orter (regeln från 9/11). Svaret säger *inom 10 km från Göteborg*, rubriken *Vägarna runt Göteborg*, och varje rad
+   bär avståndet. De övriga 288 ortssidorna är oförändrade: sidorna byggda med main och med grenen ur samma väglagsfil skilde sig i
+   fyra filer av 477, de tre stadssidorna och `data/lan.json`.
+2. **Kortet visar stadens tal med länets bredvid.** `data/lan.json` får `stader`, en rad per storstad med samma urval och samma ord
+   som stadssidans svar, till exempel *Inom 10 km från Göteborg: ny halkrisk på 14 av 24 vägavsnitt · Västra Götaland: ny halkrisk
+   på 104 av 133 vägavsnitt*. `publicera` skriver raden i startsidans HTML (`lsStartsida`), och startsidans skript i kartrepot läser
+   samma rad ur filen i stället för att räkna länets. Kortens text säger *i och runt* i stället för *till och från*. Raden står som
+   färdig text i filen, ett undantag från att `lan.json` bär tal utan text, så att publicera och skriptet inte kan säga olika saker.
+
+Provet *storstäderna (3/12, DECISIONS #1030)* i `test/lanssidor.test.ts` prövar att gatorna räknas, att storstäderna inte har något
+tak, kortets rad med och utan tiden, startsidan ur filen och att andra orter har kvar taket på åtta. Det fällde koden före ändringen.
+Torrkörningen på halkvakt.se:s väglagsfil 3/12 09.10 gav Stockholm 4 av 12, Göteborg 14 av 24 och Malmö 0 av 11.
+
+**Alternativ.** (1) Bara orden på kortet, så att det syns att talet gäller länet: Göteborgs svar hade fortfarande missat gatorna.
+(2) Kortet med stadens tal enligt namnregeln: kortet och sidan hade stämt med varandra, men båda hade missat gatorna. (3) Kortets tal
+räknat i startsidans skript ur `data/vaglag.geojson`: en andra kopia av urvalet och avståndsräkningen, i kartrepot.
+
+**Kvar:** sammanslagningen av den här PR:en och kartrepots, deploy av `publicera` med deploy-knappen (Bengts ord), och läsning live
+efter nästa :00 eller :30: korten och stadssidornas svar säger samma tal, och Göteborgs svar räknar gatorna.
+
+**Stomdokument:** APP §9 — storstadssidorna och startsidans kort
+
+## #1031 (2/12 2026) Platsdelningen sparar en lista över kommuner och gallrar efter 90 dagar; introduktionen efter Axels och Malins genomgång
 
 **Beslut** (Axel 2/12, efter genomgången med Malin: *"Det ska vara 90 dagar"* och *"Kör! Vi bygger allt nu"*). Ändrar #917 (en rad,
 senaste kommunen, 30 dygn) och #979 (introduktionens ord). Fortfarande bara i TestFlight (#918).
@@ -21256,5 +21805,8 @@ en logg över resor pekar ut en person även med ett slumpat nummer. *"Där du b
 
 **Bevis.** `test/app-enhet.test.ts` (listan tar bara koder, högst tio; en dag eller ett par avvisas). Migrationen `sql/153` är inte
 körd och funktionerna inte driftsatta förrän Axel säger till; mätningen efter driftsättningen förs in i STATUS.
+
+**Numret.** Beslutet skrevs 2/12 som #1019 i PR #2029. Samma dag togs #1019 på main av ett annat beslut (byvinden), så det
+fick nästa lediga nummer när grenen slogs ihop med main 3/12. Innehållet är oförändrat.
 
 **Stomdokument:** APP introduktionen och Din data; SYS platsdelningens tabeller med gallringen och utskicket; BED §4.2

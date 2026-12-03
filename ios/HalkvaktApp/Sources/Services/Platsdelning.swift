@@ -2,7 +2,7 @@
 //
 // VAD SOM LÄMNAR TELEFONEN, och bara efter förarens ja: {id, app, kommun, erbj, token, kommuner} till app-enhet. id är slumpat
 // här i appen, kommun är koden för kommunen telefonen senast var i, räknad i telefonen ur Kommunkarta, och kommuner (DECISIONS
-// #1019) är koderna för de kommuner telefonen stått i de senaste 90 dagarna, högst tio. Bara koder: ingen dag, ingen tid och
+// #1031) är koderna för de kommuner telefonen stått i de senaste 90 dagarna, högst tio. Bara koder: ingen dag, ingen tid och
 // ingen ordning skickas. Aldrig koordinater, aldrig en resa.
 // token är notisadressen Apple ger appen på den här telefonen (DECISIONS #924), och den följer bara med när föraren också har
 // tillåtit notiser. Utan den går det inte att skicka en notis hit.
@@ -42,7 +42,7 @@ final class Platsdelning {
     static let tillaten = Platsord.testbygge
 
     enum Svar: String { case ja, nej }
-    /// Frågans version. 2 = kommunlistan och 90 dagar (#1019). Ett ja till en äldre version gäller inte listan.
+    /// Frågans version. 2 = kommunlistan och 90 dagar (#1031). Ett ja till en äldre version gäller inte listan.
     static let version = 2
     static let dagar = 90.0
     static let maxKommuner = 10
@@ -96,7 +96,7 @@ final class Platsdelning {
 
     private init() {
         var sparat = d.string(forKey: "k.plats.svar").flatMap(Svar.init(rawValue:))
-        // Ett ja till en äldre version av frågan (#1019): frågan ställs igen, en gång, och inget skickas förrän den är besvarad.
+        // Ett ja till en äldre version av frågan (#1031): frågan ställs igen, en gång, och inget skickas förrän den är besvarad.
         if sparat == .ja, d.integer(forKey: "k.plats.version") < Self.version {
             sparat = nil
             d.removeObject(forKey: "k.plats.svar")

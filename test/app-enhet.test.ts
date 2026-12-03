@@ -28,7 +28,7 @@ test("app-enhet: raderingen kräver ett riktigt id", () => {
   assert.equal(lasId({}), null);
 });
 
-// DECISIONS #1019: listan över kommuner telefonen varit i. Bara koder, högst tio, och den senaste kommunen står alltid med.
+// DECISIONS #1031: listan över kommuner telefonen varit i. Bara koder, högst tio, och den senaste kommunen står alltid med.
 test("app-enhet: kommunlistan tar bara koder, högst tio, och bär alltid den senaste kommunen", () => {
   assert.equal(lasEnhet(bas)?.kommuner, null);   // ett äldre bygge skickar inget fält, och får ingen lista
   assert.deepEqual(lasEnhet({ ...bas, kommuner: [] })?.kommuner, ["1280"]);

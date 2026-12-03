@@ -1,6 +1,6 @@
-// APP-ENHET, reglerna (DECISIONS #917, #1019). Ren kod utan import, så att samma regler prövas i test/app-enhet.test.ts.
+// APP-ENHET, reglerna (DECISIONS #917, #1031). Ren kod utan import, så att samma regler prövas i test/app-enhet.test.ts.
 // Det enda appen får skicka: {id, app, kommun, token?, erbj?, kommuner?}. Allt annat avvisas, så att formen är skyddet (som app-raknare).
-// kommuner (#1019): koderna för de kommuner telefonen varit i de senaste 90 dygnen, högst tio. Bara koder: ingen dag, ingen tid
+// kommuner (#1031): koderna för de kommuner telefonen varit i de senaste 90 dygnen, högst tio. Bara koder: ingen dag, ingen tid
 // och ingen ordning tas emot. null när appen inte skickar fältet (ett äldre bygge, där föraren inte sagt ja till listan).
 export const MAX_BYTES = 1024;
 export const MAX_KOMMUNER = 10;

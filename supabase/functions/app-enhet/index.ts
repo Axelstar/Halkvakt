@@ -1,7 +1,7 @@
 // APP-ENHET — platsdelningen (DECISIONS #917; Axel och Bengt 20/11). Tabellerna och gallringen: sql/130 och sql/153.
 //
 // POST   {id, app, kommun, token?, erbj?, kommuner?}  skriver eller skriver över installationens rad (senaste läget). Med
-//        kommuner (DECISIONS #1019) förs också listan över kommuner telefonen varit i: de som inte står i listan tas bort, den
+//        kommuner (DECISIONS #1031) förs också listan över kommuner telefonen varit i: de som inte står i listan tas bort, den
 //        senaste får dagens datum, och övriga behåller sitt. Utan fältet rörs ingen lista.
 // DELETE {id}                              raderar raden och listan (Radera min data i appen). Finns den inte är svaret detsamma.
 // Appen anropar först när föraren godkänt platsdelningen. Ingen exakt position, ingen resa, inget namn tas emot, och ingen IP

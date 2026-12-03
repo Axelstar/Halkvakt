@@ -59,7 +59,7 @@ Define success criteria. Loop until verified.
   One more exception since 20/11 (Axel and Bengt, DECISIONS #917, #918), on iPhone and ONLY in TestFlight builds until the words are
   changed everywhere: after the driver's yes on its own screen, `{id, app, kommun, erbj, token, kommuner}` goes to `app-enhet` — a random id made in the
   app, the code of the municipality the phone was last in (worked out on the phone, `Kommunkarta`), the choice about offers, and, once the driver has allowed notifications,
-  the address Apple gives the app for sending a notification to that phone (DECISIONS #924). Since 2/12 (Axel, DECISIONS #1019) also
+  the address Apple gives the app for sending a notification to that phone (DECISIONS #924). Since 2/12 (Axel, DECISIONS #1031) also
   `kommuner`: the codes of the municipalities the phone has stood in during the last 90 days, at most ten, codes only (no day, no time,
   no order; the server sets the day), and only after a yes to the question that says so. Never
   coordinates, never a trip; sent only while the car stands still; one row per id plus one row per municipality in the list, deleted by

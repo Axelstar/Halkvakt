@@ -1,4 +1,4 @@
-// Introduktionen (DECISIONS #36), ombyggd 13/11 (kort #651, DECISIONS #851), 28/11 (DECISIONS #979) och 2/12 (DECISIONS #1019,
+// Introduktionen (DECISIONS #36), ombyggd 13/11 (kort #651, DECISIONS #851), 28/11 (DECISIONS #979) och 2/12 (DECISIONS #1031,
 // Axels och Malins genomgång): välkomstens tre bilder (Valkomstbilder), platsen, notiserna och en slutskärm. I TestFlight efter platsen: frågan om varningen före resan, en skärm
 // (ForeResanFraga). Före varje ruta från iOS om platsen står vilken knapp som ska väljas, och
 // varje svar har ett eget läge. Introduktionen kan visas igen från Inställningar, och allt går att ändra där.
@@ -113,7 +113,7 @@ struct OnboardingView: View {
         Sida(knapp: "Kom igång", action: { ga(till: .platsen) }) {
             Valkomstbilder()
             // Ansvaret (kort #648, DECISIONS #899), en gång, innan vakten används: var Halkvakt varnar och att tyst inte är fri väg.
-            // Under bilderna och inte i den första (#1019): bilderna byts av sig själva, och rutan ska stå kvar när de har stannat.
+            // Under bilderna och inte i den första (#1031): bilderna byts av sig själva, och rutan ska stå kvar när de har stannat.
             VStack(alignment: .leading, spacing: 8) {
                 Text("Ett stöd, inte en garanti").font(Typo.sans(17, .semibold)).foregroundStyle(Brand.text)
                 Text("Varningarna bygger på Trafikverkets rapporter om väglag, olyckor och vilt, och på vägväderstationer som mäter hur kall vägbanan är. På mindre vägar och mellan stationerna kan Halkvakt vara tyst. Tyst betyder inte att vägen är fri från halka, så kör alltid efter väglaget.")
@@ -138,7 +138,7 @@ struct OnboardingView: View {
                 Rubrik(titel: "Nu slår vi på vakten",
                        text: "Telefonen ställer två frågor. Den första gäller platsen: vakten behöver veta var du är för att kunna varna.")
                 Etikett(text: "Din plats")
-                // Raden om sparade resor (kort #357) står inte längre här (#1019): den står där resan sparas, i Resor.
+                // Raden om sparade resor (kort #357) står inte längre här (#1031): den står där resan sparas, i Resor.
                 Text(Self.platsText).font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text).padding(.horizontal, 4)
                 Etikett(text: "I nästa ruta från iOS")
                 IosVal(rader: ["Tillåt en gång", "Tillåt när appen används", "Tillåt inte"], vald: 1)

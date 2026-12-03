@@ -2023,6 +2023,63 @@
       "facebook": "1312515671952967_122117339799516187",
       "instagram": "18003420864021033",
       "x": "2128137938303136192"
+    },
+    {
+      "pass": "kvall",
+      "namn": "2026-12-02-kvall",
+      "typ": "svep",
+      "nyckel": "svep:kvall",
+      "tid": "2026-12-02T15:50:21.174Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-02-kvall-01.jpg",
+      "facebook": "1312515671952967_122117349591516187",
+      "instagram": "18081320288750799",
+      "x": "2128155041420742839"
+    }
+  ],
+  "2026-12-03": [
+    {
+      "pass": "morgon",
+      "namn": "2026-12-03-morgon",
+      "typ": "forandring",
+      "nyckel": "forandring",
+      "tid": "2026-12-03T04:50:25.020Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-03-morgon.jpg",
+      "facebook": "1312515671952967_122117455119516187",
+      "instagram": "17947307262379740",
+      "x": "2128351172805251418"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-03-live-0738",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Delar av Jämtlands och Västernorrlands län:YELLOW",
+      "tid": "2026-12-03T06:38:15.162Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-03-live-0738.jpg",
+      "facebook": "1312515671952967_122117469147516187",
+      "instagram": "17906420883612056",
+      "x": "2128378329577164915"
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-12-03-lunch",
+      "typ": "svep",
+      "nyckel": "svep:lunch",
+      "tid": "2026-12-03T10:50:28.639Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-03-lunch-01.jpg",
+      "facebook": "1312515671952967_122117509845516187",
+      "instagram": "18144435580527592",
+      "x": "2128442110000935154"
+    },
+    {
+      "pass": "kvall",
+      "namn": "2026-12-03-kvall",
+      "typ": "svep",
+      "nyckel": "svep:kvall",
+      "tid": "2026-12-03T15:50:29.311Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-03-kvall-01.jpg",
+      "facebook": "1312515671952967_122117558433516187",
+      "instagram": "18117158684154818",
+      "x": "2128517614578315413"
     }
   ]
 }
