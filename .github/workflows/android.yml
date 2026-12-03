@@ -147,35 +147,50 @@ jobs:
           retention-days: 14
   # Introduktionens sidovägar (kort #652, 13/11): inte nu, inte "hela tiden", ungefärlig plats och tillåt inte, på en
   # svensk emulator. Skriver ut texten i varje ruta från Android. Bara vid workflow_dispatch.
+  # 4/12: sex delar sida vid sida. `sidor` är vägarna ovan; `a`–`d` går varje rad på Android-brädan från en nollställd app
+  # med en bild av varje skärm, och `aldre` går raderna för Android 12 och äldre på en emulator med API 32. Delarna hämtar
+  # APK:n som jobbet build har byggt, så att sex jobb till inte hämtar från Maven Central samtidigt.
   introprov:
     if: github.event_name == 'workflow_dispatch'
+    needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { del: sidor, api: 34 }
+          - { del: a, api: 34 }
+          - { del: b, api: 34 }
+          - { del: c, api: 34 }
+          - { del: d, api: 34 }
+          - { del: aldre, api: 32 }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Build debug APK
-        run: cd android && ./gradlew --no-daemon :app:assembleDebug
-      - name: Walk the side paths
+      - name: Fetch the debug APK from the build job
+        uses: actions/download-artifact@v4
+        with:
+          name: halkvakt-debug-apk
+          path: android/app/build/outputs/apk/debug
+      - name: Walk the paths
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: bash scripts/introprov.sh
+          script: bash scripts/introprov.sh ${{ matrix.del }}
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: introprov
+          name: introprov-${{ matrix.del }}
           path: /tmp/introprov/*
           retention-days: 14
   # Råbilderna till Play-butikens skärmbilder (14/11), i full upplösning. Bara vid workflow_dispatch.
