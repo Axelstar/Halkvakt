@@ -1,0 +1,27 @@
+# VÄG 1 · Ja till allt: Alltid, varning före resan och notiser på. Här fotas välkomstens tre bilder en och en.
+appId: se.halkvakt.app
+tags: [del1]
+env: { VAG: vag1 }
+---
+- runFlow: delar/ny.yaml
+- runFlow: delar/valkomsten.yaml
+- tapOn: "Kom igång"
+- runFlow: { file: delar/1a.yaml, env: { NR: "04" } }
+- tapOn: "Fortsätt"
+- runFlow: { file: delar/ios-plats.yaml, env: { NR: "05" } }
+- tapOn: "Tillåt när appen används|Allow While Using App"
+- runFlow: { file: delar/1b.yaml, env: { NR: "06" } }
+- tapOn: "Fortsätt"
+- runFlow: { file: delar/ios-alltid.yaml, env: { NR: "07" } }
+- tapOn: "Ändra till Tillåt alltid|Change to Always Allow"
+- runFlow: { file: delar/platsen-klar.yaml, env: { NR: "08" } }
+- runFlow: { file: delar/fragan.yaml, env: { NR: "09" } }
+- tapOn: "Ja, varna mig"
+- runFlow: { file: delar/ios-notiser.yaml, env: { NR: "10" } }
+- tapOn: "Tillåt|Allow"
+- runFlow: { file: delar/slut.yaml, env: { NR: "11", KOD: 4a, RUBRIK: "Vakten är redo", START: pa, KOMMUN: pa, NOTIS: pa } }
+- tapOn: "Klar"
+- runFlow: { file: delar/startsidan.yaml, env: { NR: "12", START: sjalv, SAKNAS: "" } }
+- tapOn: "Inställningar"
+- runFlow: { file: delar/installningar.yaml, env: { NR: "13", START: Automatisk, KOMMUN: pa, RESAN: pa, INT: pa } }
+- runFlow: { file: delar/integritet.yaml, env: { NR: "14", DELAR: ja } }

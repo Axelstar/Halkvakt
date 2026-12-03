@@ -1,0 +1,8 @@
+appId: se.halkvakt.app
+---
+# Ren installation: clearState installerar om appen, och iOS har då inte frågat om vare sig platsen eller notiserna.
+# unset: Maestro trycker inte själv i någon ruta från iOS. Platsen är Göteborg, som på tavlan.
+- launchApp:
+    clearState: true
+    permissions: { location: unset, notifications: unset }
+- setLocation: { latitude: 57.7089, longitude: 11.9746 }

@@ -1,0 +1,29 @@
+# GREN · Från 1e: Öppna Inställningar. iOS frågar inte igen, så iPhonens Inställningar öppnas. Valet där görs inte för hand: sidan fotas, och Maestro ger appen Alltid när den hämtas fram igen.
+appId: se.halkvakt.app
+tags: [del4]
+env: { VAG: gren-1e-installningar }
+---
+- runFlow: delar/ny.yaml
+- runFlow: delar/valkomsten-kort.yaml
+- tapOn: "Kom igång"
+- runFlow: { file: delar/1a.yaml, env: { NR: "04" } }
+- tapOn: "Fortsätt"
+- runFlow: { file: delar/ios-plats.yaml, env: { NR: "05" } }
+- tapOn: "Tillåt inte|Don.t Allow"
+- runFlow: { file: delar/1e.yaml, env: { NR: "06" } }
+- tapOn: "Öppna Inställningar"
+# iPhonens egna Inställningar ligger nu överst.
+- extendedWaitUntil: { notVisible: "Vakten kan inte varna", timeout: 20000 }
+- waitForAnimationToEnd
+- takeScreenshot: bilder/${VAG}-07-ios-installningar
+- launchApp: { stopApp: false, permissions: { location: always } }
+- runFlow: { file: delar/fragan.yaml, env: { NR: "08" } }
+- tapOn: "Ja, varna mig"
+- runFlow: { file: delar/ios-notiser.yaml, env: { NR: "09" } }
+- tapOn: "Tillåt|Allow"
+- runFlow: { file: delar/slut.yaml, env: { NR: "10", KOD: 4a, RUBRIK: "Vakten är redo", START: pa, KOMMUN: pa, NOTIS: pa } }
+- tapOn: "Klar"
+- runFlow: { file: delar/startsidan.yaml, env: { NR: "11", START: sjalv, SAKNAS: "" } }
+- tapOn: "Inställningar"
+- runFlow: { file: delar/installningar.yaml, env: { NR: "12", START: Automatisk, KOMMUN: pa, RESAN: pa, INT: pa } }
+- runFlow: { file: delar/integritet.yaml, env: { NR: "13", DELAR: ja } }

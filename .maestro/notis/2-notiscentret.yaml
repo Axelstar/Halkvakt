@@ -1,0 +1,10 @@
+# Notisprovet, del 2: appen ligger i bakgrunden och provnotisen har kommit. Notiscentret öppnas, notisen fotas och trycks på.
+appId: se.halkvakt.app
+---
+- swipe: { start: "20%,0%", end: "20%,85%", duration: 500 }
+- extendedWaitUntil: { visible: ".*PROV 1.*", timeout: 15000 }
+- takeScreenshot: bilder/notis-03-notiscentret
+- tapOn: ".*PROV 1.*"
+# Ett tryck på en varning öppnar startsidan (Servernotis, DECISIONS #926).
+- extendedWaitUntil: { visible: "Planera resa", timeout: 20000 }
+- takeScreenshot: bilder/notis-04-efter-tryck-startsidan

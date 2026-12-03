@@ -1,0 +1,5 @@
+appId: se.halkvakt.app
+---
+- extendedWaitUntil: { visible: "Tillåt|Allow", timeout: 20000 }
+- assertVisible: "Tillåt inte|Don.t Allow"
+- takeScreenshot: bilder/${VAG}-${NR}-ios-notiser

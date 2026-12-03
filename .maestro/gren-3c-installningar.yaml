@@ -1,0 +1,28 @@
+# GREN · Sedan: Slå på i Inställningar. Knappen på 3c; iOS frågar inte igen, så iPhonens Inställningar öppnas. Här slås notiserna på i simulatorns egna Inställningar.
+appId: se.halkvakt.app
+tags: [del2]
+env: { VAG: gren-3c-installningar }
+---
+- runFlow: delar/till-3c.yaml
+- runFlow: { file: delar/3a.yaml, env: { NR: "02", KOD: 3c, KNAPP: "Slå på i Inställningar" } }
+- tapOn: "Slå på i Inställningar"
+# iPhonens egna Inställningar ligger nu överst.
+- extendedWaitUntil: { notVisible: "Få varningar under körningen", timeout: 20000 }
+- waitForAnimationToEnd
+- takeScreenshot: bilder/${VAG}-03-ios-installningar
+- tapOn: "(Notiser|Notifications).*"
+- extendedWaitUntil: { visible: ".*(Tillåt notiser|Allow Notifications).*", timeout: 20000 }
+- tapOn: { text: ".*(Tillåt notiser|Allow Notifications).*", point: "92%,50%" }
+- takeScreenshot: bilder/${VAG}-04-ios-notiser-pa
+- launchApp: { stopApp: false, permissions: { notifications: unset } }
+- runFlow: { file: delar/3b.yaml, env: { NR: "05" } }
+- tapOn: "Fortsätt"
+- runFlow: { file: delar/slut.yaml, env: { NR: "06", KOD: 4b, RUBRIK: "Redo när du startar", START: av, KOMMUN: pa, NOTIS: pa } }
+- tapOn: "Klar"
+- runFlow: { file: delar/startsidan.yaml, env: { NR: "07", START: manuell, SAKNAS: "plats" } }
+- scrollUntilVisible: { element: "Läs mer", direction: UP }
+- tapOn: "Läs mer"
+- runFlow: { file: delar/infoblad.yaml, env: { NR: "08", BLAD: sjalvstart, RUBRIK: "Vakten startar själv" } }
+- tapOn: "Gå till Inställningar"
+- runFlow: { file: delar/installningar.yaml, env: { NR: "09", START: Manuell, KOMMUN: pa, RESAN: pa, INT: pa } }
+- runFlow: { file: delar/integritet.yaml, env: { NR: "10", DELAR: ja } }

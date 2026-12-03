@@ -1,0 +1,8 @@
+appId: se.halkvakt.app
+---
+# iOS egen ruta om platsen. Knapparna heter som telefonens språk säger; texten i rutan är Halkvakts.
+- extendedWaitUntil: { visible: "Tillåt när appen används|Allow While Using App", timeout: 20000 }
+- assertVisible: "Tillåt en gång|Allow Once"
+- assertVisible: "Tillåt inte|Don.t Allow"
+- assertVisible: ".*Halkvakt jämför din position med vägfaror i telefonen.*"
+- takeScreenshot: bilder/${VAG}-${NR}-ios-plats

@@ -1,0 +1,12 @@
+# Från 4b: Godkänn och slå på notiser, Ja på frågan och Tillåt inte i iOS ruta. Grenarna om 3c börjar här.
+appId: se.halkvakt.app
+---
+- runFlow: till-4b.yaml
+- scrollUntilVisible: { element: "Godkänn och slå på notiser →", direction: DOWN }
+- tapOn: "Godkänn och slå på notiser →"
+- extendedWaitUntil: { visible: "Få en varning innan du kör", timeout: 20000 }
+- scrollUntilVisible: { element: "Ja, varna mig", direction: DOWN }
+- tapOn: "Ja, varna mig"
+- extendedWaitUntil: { visible: "Tillåt|Allow", timeout: 20000 }
+- takeScreenshot: bilder/${VAG}-01-ios-notiser
+- tapOn: "Tillåt inte|Don.t Allow"

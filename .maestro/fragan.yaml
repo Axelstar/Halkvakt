@@ -3,6 +3,7 @@
 # Simulatorn ger inte appen notiserna (körning 47210489390), så rutans länk är Gå till Inställningar och inte Godkänn kommundata:
 # bladet Varningar inom din kommun provas därför bara när den länken syns.
 appId: se.halkvakt.app
+tags: [grund]
 ---
 - launchApp:
     clearState: true

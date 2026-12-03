@@ -2,13 +2,27 @@ name: maestro
 # Maestro (DECISIONS #984): kör appens flöden i en iPhone-simulator ur .maestro/ och sparar skärmbilderna. Körs med knappen
 # före ett bygge, inte vid varje ändring. Inga hemligheter: appen byggs för simulatorn utan signering, som ett utvecklarbygge
 # (DEBUG), så räknaren och platsdelningens sändning är avstängda eller går mot ingenting som räknas (CLAUDE.md, #772).
+# Flödena går i fem delar bredvid varandra (kort #693): fyra delar med tavlans vägar och grenar (taggarna del1–del4 i flödena;
+# del4 tar också de tre äldre flödena, taggen grund) och notisprovet (.maestro/notis/kor.sh). Simulatorn ställs på svenska,
+# som förarnas telefoner, så att iOS egna rutor och Inställningar visas som föraren ser dem.
 on:
   workflow_dispatch:
-concurrency: { group: maestro, cancel-in-progress: true }
+    inputs:
+      mjuk:
+        description: "Mjuk körning: en text som inte stämmer blir en varning i loggen i stället för ett stopp, så att alla bilder tas"
+        type: boolean
+        default: false
+concurrency:
+  group: maestro-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   ios:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        del: [del1, del2, del3, del4, notis]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -39,6 +53,11 @@ jobs:
           set -euo pipefail
           UDID=$(xcrun simctl list devices available | grep -E 'iPhone' | head -n 1 | grep -oE '[0-9A-F-]{36}')
           echo "simulator $UDID"; xcrun simctl list devices available | grep -E 'iPhone' | head -n 3
+          # Svenska, satt före start: simulatorn läser språket när den startar.
+          INST="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences"
+          mkdir -p "$INST"
+          defaults write "$INST/.GlobalPreferences" AppleLanguages -array sv-SE
+          defaults write "$INST/.GlobalPreferences" AppleLocale -string sv_SE
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
           echo "UDID=$UDID" >> "$GITHUB_ENV"
@@ -49,16 +68,25 @@ jobs:
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           export PATH="$HOME/.maestro/bin:$PATH"
           maestro --version
-          mkdir -p ut && cd ut
-          # Maestros drivare i simulatorn hann inte starta på två minuter i körning 46096130854. Ge den fem, och ett försök till.
+          mkdir -p ut/bilder && cd ut
+          if [ "${{ inputs.mjuk }}" = "true" ]; then
+            sed -i '' -E 's/^( *)- (assertVisible|assertNotVisible): (".*")$/\1- \2: { text: \3, optional: true }/' ../.maestro/*.yaml ../.maestro/delar/*.yaml
+          fi
+          # Maestros drivare i simulatorn hann inte starta på två minuter i körning 46096130854. Ge den fem.
           export MAESTRO_DRIVER_STARTUP_TIMEOUT=300000
-          maestro --device "$UDID" test ../.maestro --format junit --output rapport.xml \
-            || { echo "andra försöket"; maestro --device "$UDID" test ../.maestro --format junit --output rapport.xml; }
+          if [ "${{ matrix.del }}" = "notis" ]; then
+            bash ../.maestro/notis/kor.sh "$UDID" 2>&1 | tee maestro.log
+            exit "${PIPESTATUS[0]}"
+          fi
+          TAGGAR="${{ matrix.del }}"; [ "$TAGGAR" = "del4" ] && TAGGAR="del4,grund"
+          kor() { maestro --device "$UDID" test ../.maestro --include-tags "$TAGGAR" --format junit --output rapport.xml 2>&1 | tee maestro.log; return "${PIPESTATUS[0]}"; }
+          # Ett försök till bara när drivaren aldrig kom igång (ingen rapport): ett flöde som faller ska inte köras om.
+          kor || { test -s rapport.xml && exit 1; echo "andra försöket"; kor; }
       - name: Skärmbilderna och rapporten
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: maestro
+          name: maestro-${{ matrix.del }}
           path: |
             ut
             ~/.maestro/tests

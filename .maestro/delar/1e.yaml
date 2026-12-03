@@ -1,0 +1,12 @@
+appId: se.halkvakt.app
+---
+- extendedWaitUntil: { visible: "Vakten kan inte varna", timeout: 20000 }
+- assertVisible: "Steg 1 av 2"
+- assertVisible: "Platsen är av"
+- assertVisible: ".*Utan platsen vet Halkvakt inte vad som ligger framför dig. iOS frågar inte igen.*"
+- assertVisible: "Så gör du"
+- assertVisible: ".*Välj Alltid eller När appen används.*"
+- assertVisible: ".*Kom tillbaka hit.*"
+- scrollUntilVisible: { element: "Fortsätt utan plats", direction: DOWN }
+- assertVisible: "Öppna Inställningar"
+- takeScreenshot: bilder/${VAG}-${NR}-1e

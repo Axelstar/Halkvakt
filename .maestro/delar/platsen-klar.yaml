@@ -1,0 +1,10 @@
+appId: se.halkvakt.app
+---
+# AVVIKELSE MOT TAVLAN: efter Ändra till Tillåt alltid visar appen sidan Platsen är klar med knappen Fortsätt. På tavlan
+# kommer frågan (steg 2) direkt. Sidan fotas och flödet går vidare; när appen är rättad hoppas blocket över.
+- extendedWaitUntil: { visible: "Platsen är klar|Få en varning innan du kör", timeout: 20000 }
+- runFlow:
+    when: { visible: "Platsen är klar" }
+    commands:
+      - takeScreenshot: bilder/${VAG}-${NR}-x-platsen-klar
+      - tapOn: "Fortsätt"

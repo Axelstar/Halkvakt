@@ -1,0 +1,6 @@
+appId: se.halkvakt.app
+---
+- extendedWaitUntil: { visible: "Ändra till Tillåt alltid|Change to Always Allow", timeout: 20000 }
+- assertVisible: "Behåll Endast när appen används|Keep Only While Using"
+- assertVisible: ".*startar vakten av sig själv när du börjar köra.*"
+- takeScreenshot: bilder/${VAG}-${NR}-ios-alltid

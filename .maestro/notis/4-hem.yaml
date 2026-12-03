@@ -1,0 +1,5 @@
+# Notisprovet, del 4: vakten går och appen läggs i bakgrunden.
+appId: se.halkvakt.app
+---
+- takeScreenshot: bilder/notis-07-vakten-gar-efter-notisen
+- pressKey: home

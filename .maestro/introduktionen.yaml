@@ -2,6 +2,7 @@
 # Bilderna byts av sig själva, så flödet väntar på knappen och inte på en viss bild. Det stannar före iOS ruta om
 # platsen: den hör till telefonen, inte till appen.
 appId: se.halkvakt.app
+tags: [grund]
 ---
 - launchApp:
     clearState: true
