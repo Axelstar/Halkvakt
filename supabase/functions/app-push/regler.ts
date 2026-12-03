@@ -16,6 +16,30 @@ export function apnsKropp(u: Utskick): string {
   return JSON.stringify({ aps: { alert: { title: u.rubrik, body: u.text }, "thread-id": `halkvakt.${u.slag}` }, slag: u.slag, ...erbj });
 }
 
+// Det Google tar emot för en Android-telefon (Firebase Cloud Messaging, HTTP v1; DECISIONS #941, #1033). Ingenting om föraren.
+// Bara data och ingen färdig notis: då visar Android den inte själv, utan appen får meddelandet och avgör (Kommunnotis.kt):
+// aldrig en notis medan vakten går (DECISIONS #923). Hög prioritet, så att meddelandet kommer fram också när telefonen vilar.
+// Fälten är text, som FCM kräver. Ett erbjudande bär partnerns namn och länk, som hos Apple.
+export function fcmKropp(u: Utskick, adress: string): string {
+  const data: Record<string, string> = { slag: u.slag, rubrik: u.rubrik, text: u.text };
+  if (u.slag === "erbjudande") {
+    if (u.partner) data.partner = u.partner;
+    if (u.lank) data.lank = u.lank;
+  }
+  return JSON.stringify({ message: { token: adress, data, android: { priority: "high" } } });
+}
+
+// En adress som Google säger inte finns längre (appen avinstallerad, eller adressen bytt) tas bort ur app_enhet. Ett fel i
+// vårt eget anrop (INVALID_ARGUMENT), en nekad nyckel eller ett fel hos Google rör inte adressen.
+export function dodFcmAdress(status: number, kod: string | undefined): boolean {
+  return status === 404 || kod === "UNREGISTERED";
+}
+
+// Anspråken i den signerade begäran om en åtkomstnyckel hos Google, ur tjänstekontots e-postadress. En timme, som Google tillåter.
+export function fcmAnsprak(epost: string, nu: number): Record<string, string | number> {
+  return { iss: epost, scope: "https://www.googleapis.com/auth/firebase.messaging", aud: "https://oauth2.googleapis.com/token", iat: nu, exp: nu + 3600 };
+}
+
 // En notisadress som Apple säger är död tas bort ur app_enhet. Allt annat är ett fel hos oss eller hos Apple, och adressen står kvar.
 export function dodAdress(status: number, reason: string | undefined): boolean {
   return status === 410 || (status === 400 && (reason === "BadDeviceToken" || reason === "DeviceTokenNotForTopic"));

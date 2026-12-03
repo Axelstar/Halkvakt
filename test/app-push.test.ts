@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { apnsKropp, b64urlText, dodAdress, kraverKommunval, pemTillDer } from "../supabase/functions/app-push/regler.ts";
+import { apnsKropp, b64urlText, dodAdress, dodFcmAdress, fcmAnsprak, fcmKropp, kraverKommunval, pemTillDer } from "../supabase/functions/app-push/regler.ts";
 
 // DECISIONS #924: Apple får rubriken och texten, ingenting om föraren.
 test("app-push: kroppen bär rubrik, text, tråd och slag, och bara erbjudandet bär partner och länk", () => {
@@ -35,4 +35,29 @@ test("app-push: ett utskick till en kommun eller ett län kräver reglaget, ett 
   // Urvalet i funktionen bär villkoret: utan det går utskicket också till den som stängt reglaget.
   const kod = readFileSync(new URL("../supabase/functions/app-push/index.ts", import.meta.url), "utf8");
   assert.match(kod, /AND \(NOT \$\{kraverKommunval\(u as unknown as Utskick\)\}::boolean OR kommunvarning\)/);
+});
+
+// DECISIONS #1033: Android får utskicket genom Google. Bara data, så att appen själv avgör om notisen visas (aldrig under körning).
+test("app-push: Google får adressen, slaget, rubriken och texten som data, och ingen färdig notis", () => {
+  const k = JSON.parse(fcmKropp({ slag: "varning", rubrik: "Gul varning för blixthalka i Göteborg", text: "Kör försiktigt.", kommun: "1480", partner: "X", lank: "https://example.com" }, "adress-1"));
+  assert.deepEqual(k, { message: { token: "adress-1", data: { slag: "varning", rubrik: "Gul varning för blixthalka i Göteborg", text: "Kör försiktigt." }, android: { priority: "high" } } });
+  assert.equal("notification" in k.message, false, "en färdig notis hade Android visat själv, också medan vakten går");
+  assert.equal(JSON.stringify(k).includes("1480"), false, "kommunen lämnar inte servern");
+  const e = JSON.parse(fcmKropp({ slag: "erbjudande", rubrik: "R", text: "T", partner: "Däckverkstaden", lank: "https://example.com/a" }, "a"));
+  assert.deepEqual(e.message.data, { slag: "erbjudande", rubrik: "R", text: "T", partner: "Däckverkstaden", lank: "https://example.com/a" });
+  for (const v of Object.values(e.message.data)) assert.equal(typeof v, "string", "FCM tar bara text i data");
+});
+
+test("app-push: bara en adress som Google säger inte finns tas bort", () => {
+  assert.equal(dodFcmAdress(404, "UNREGISTERED"), true);
+  assert.equal(dodFcmAdress(404, undefined), true);
+  assert.equal(dodFcmAdress(400, "UNREGISTERED"), true);
+  for (const [s, k] of [[400, "INVALID_ARGUMENT"], [401, "UNAUTHENTICATED"], [403, "SENDER_ID_MISMATCH"], [429, "QUOTA_EXCEEDED"], [500, "INTERNAL"], [503, "UNAVAILABLE"], [0, undefined]] as const) {
+    assert.equal(dodFcmAdress(s, k), false, `${s} ${k}`);
+  }
+});
+
+test("app-push: begäran om Googles åtkomstnyckel gäller bara meddelanden och en timme", () => {
+  assert.deepEqual(fcmAnsprak("konto@halkvakt.iam.gserviceaccount.com", 1000), { iss: "konto@halkvakt.iam.gserviceaccount.com",
+    scope: "https://www.googleapis.com/auth/firebase.messaging", aud: "https://oauth2.googleapis.com/token", iat: 1000, exp: 4600 });
 });
