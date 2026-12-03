@@ -2,6 +2,7 @@
 // där kontraktet kräver det (kategoribeskrivningarna, integritetslöftet).
 import SwiftUI
 import UIKit
+import UserNotifications
 import HalkvaktEngine
 
 struct InstallningarView: View {
@@ -9,6 +10,12 @@ struct InstallningarView: View {
     @State private var guardM = GuardManager.shared
     @State private var matningen = Matningen.shared
     @State private var provkorning = Provkorning.shared
+    // Notiserna (DECISIONS #1032): tre lägen var för sig. Notiser tillåtna i telefonen, kommunen delas (plats.svar) och
+    // reglaget Varningar inom kommunen (plats.kommunvarningar). En varning om kommunen kräver alla tre.
+    @State private var plats = Platsdelning.shared
+    @State private var notiser: UNAuthorizationStatus = .notDetermined
+    @State private var raderingFel = false
+    @Environment(\.scenePhase) private var fas
 
     enum Sida: Hashable { case varnaFor, forvarning, start, rosten, betatest, integritet, om }
 
@@ -22,16 +29,45 @@ struct InstallningarView: View {
                     RowPanel {
                         NavigationLink(value: Sida.varnaFor) { NavRowLabel(title: "Varna för", value: "\(antalPa) av 5") }
                         NavigationLink(value: Sida.forvarning) { NavRowLabel(title: "Förvarning", value: Self.avstand(prefs.leadMaxM)) }
-                        NavigationLink(value: Sida.start) { NavRowLabel(title: "Start", value: prefs.autoWake ? "Själv" : "Med Siri") }
+                        NavigationLink(value: Sida.start) {
+                            NavRowLabel(title: "Start", value: platsAv ? "Av" : sjalvstart ? "Automatisk" : "Manuell",
+                                        sub: platsAv ? "Platsen är avstängd för Halkvakt. Vakten kan inte varna."
+                                            : sjalvstart ? "Vakten känner av när du kör och startar själv."
+                                            : "Starta vakten i appen före varje körning. Välj Alltid för platsen så startar den själv.",
+                                        subColor: sjalvstart && !platsAv ? Brand.dim : Brand.yellow)
+                        }
                         NavigationLink(value: Sida.rosten) { NavRowLabel(title: "Rösten", value: "iOS", divider: false) }
                     }
                     .padding(.top, 28)
+
+                    MonoLabel(text: "Notiser").padding(.top, 24).padding(.horizontal, 4)
+                    RowPanel {
+                        // Reglaget om kommunen står bara där frågan om kommunen ställs (#918).
+                        if Platsdelning.tillaten {
+                            GreenToggleRow(title: Foreresanord.reglage, sub: kommunText, subColor: kommunPa ? Brand.dim : Brand.yellow,
+                                           isOn: Binding(get: { kommunPa }, set: { _ in kommunTryck() }))
+                            DashedDivider()
+                        }
+                        GreenToggleRow(title: "Under resans gång",
+                                       sub: !notiserPa ? (notiser == .denied ? Foreresanord.reglageAvITelefonen : "Av. Reglaget frågar om notiser.")
+                                           : platsAv ? "Aktiveras när du delar platsen." : "För alla aktiva varningar.",
+                                       subColor: notiserPa && !platsAv ? Brand.dim : Brand.yellow,
+                                       isOn: Binding(get: { notiserPa }, set: { _ in notisTryck() }))
+                    }
+                    .padding(.top, 10)
 
                     RowPanel {
                         if Prefs.betatestTillaten {   // bara i TestFlight (#681)
                             NavigationLink(value: Sida.betatest) { NavRowLabel(title: "Betatest", value: prefs.facitOn ? "På" : "Av") }
                         }
-                        NavigationLink(value: Sida.integritet) { NavRowLabel(title: "Integritet") }
+                        NavigationLink(value: Sida.integritet) {
+                            if Platsdelning.tillaten {
+                                NavRowLabel(title: "Integritet", value: plats.svar == .ja ? "Kommundata på" : nil,
+                                            sub: "Kommundata, vad som sparas och Radera min data.")
+                            } else {
+                                NavRowLabel(title: "Integritet")
+                            }
+                        }
                         Button { prefs.onboardingDone = false } label: { NavRowLabel(title: "Visa introduktionen igen") }
                         NavigationLink(value: Sida.om) { NavRowLabel(title: "Om Halkvakt", divider: false) }
                     }
@@ -62,6 +98,50 @@ struct InstallningarView: View {
                 Undersida { innehall(sida) }
             }
             .sheet(isPresented: $ingenMejl) { IngenMejlVy() }
+        }
+        // Notisernas läge: om igen när appen kommer fram (tillbaka från iPhonens Inställningar) och när bladet stängs.
+        .task(id: "\(fas)\(plats.visaBladet)") { notiser = await HeadsUpService.shared.status() }
+    }
+
+    /// Start är automatisk först med platsen Alltid och självstarten på.
+    private var sjalvstart: Bool { prefs.autoWake && guardM.authStatus == .authorizedAlways }
+    private var notiserPa: Bool { [.authorized, .provisional, .ephemeral].contains(notiser) }
+    /// Platsen är nekad: vakten kan inte varna, och kommunen kan inte räknas ut.
+    private var platsAv: Bool { guardM.authStatus == .denied || guardM.authStatus == .restricted }
+    private var kommunPa: Bool { !platsAv && notiserPa && plats.svar == .ja && plats.kommunvarningar }
+    private var kommunText: String {
+        if platsAv { return "Kräver att platsen är på." }
+        if plats.svar != .ja { return Foreresanord.reglageKraver }
+        if notiser == .denied { return Foreresanord.reglageAvITelefonen }
+        return kommunPa ? Foreresanord.reglagePa : notiserPa ? Foreresanord.reglageAv : "Av. Reglaget frågar om notiser."
+    }
+
+    /// Ett tryck på Varningar inom kommunen. Reglaget slås aldrig på utan att kommunen delas: då öppnas bladet, där ett ja
+    /// sätter båda. Av stänger bara reglaget; kommunen delas tills föraren stänger Dela min kommun under Integritet.
+    private func kommunTryck() {
+        if platsAv {
+            // Platsen slås på i iPhonens Inställningar; appen kan inte fråga igen.
+            if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) }
+        } else if plats.svar != .ja {
+            plats.visaBladet = true
+        } else if kommunPa {
+            plats.kommunvarningar = false
+        } else {
+            plats.kommunvarningar = true
+            if !notiserPa { notisTryck() }
+        }
+    }
+
+    /// iOS låter inte appen slå på eller av notiser: reglaget öppnar iPhonens Inställningar. Har iOS aldrig frågat visas iOS ruta.
+    private func notisTryck() {
+        guard notiser == .notDetermined else {
+            if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) }
+            return
+        }
+        Task {
+            await HeadsUpService.shared.requestAuthorizationIfNeeded()
+            notiser = await HeadsUpService.shared.status()
+            plats.uppdatera()
         }
     }
 
@@ -268,7 +348,22 @@ struct InstallningarView: View {
             .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
             .padding(.top, 24)
             // Platsdelningen (DECISIONS #917, #918): bara i TestFlight tills orden är bytta överallt.
-            if Platsdelning.tillaten { DinDataView().padding(.top, 28).padding(.bottom, 18) }
+            if Platsdelning.tillaten {
+                // Dela min kommun (DECISIONS #1032). På: bladet, där föraren säger ja. Av: raden på servern raderas, som
+                // Radera min data, och med den slocknar Varningar inom kommunen.
+                MonoLabel(text: "Kommundata").padding(.top, 28).padding(.bottom, 10).padding(.horizontal, 4)
+                RowPanel {
+                    GreenToggleRow(title: Foreresanord.dela, sub: Foreresanord.delaText,
+                                   isOn: Binding(get: { plats.svar == .ja }, set: { pa in
+                                       if pa { plats.visaBladet = true } else { Task { raderingFel = !(await plats.radera()) } }
+                                   }))
+                }
+                if raderingFel {
+                    Text("Det gick inte att nå servern. Inget är raderat. Försök igen när du har nät.")
+                        .font(Typo.sans(13)).foregroundStyle(Brand.yellow).padding(.top, 10).padding(.horizontal, 4)
+                }
+                DinDataView().padding(.top, 28).padding(.bottom, 18)
+            }
             RowPanel {
                 if Prefs.betatestTillaten {
                     NavigationLink(value: Sida.betatest) { NavRowLabel(title: "Betatest", value: prefs.facitOn ? "På" : "Av") }
@@ -465,7 +560,7 @@ struct RootView: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             // Flikarna lever hela tiden, som i TabView: ingen omladdning och ingen tappad undersida vid flikbyte.
-            VaktenView().opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0).accessibilityHidden(tab != 0)
+            VaktenView(installningar: { tab = 2 }).opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0).accessibilityHidden(tab != 0)
             FavoriterView(synlig: tab == 1, hem: resorHem).opacity(tab == 1 ? 1 : 0).allowsHitTesting(tab == 1).accessibilityHidden(tab != 1)
             InstallningarView().opacity(tab == 2 ? 1 : 0).allowsHitTesting(tab == 2).accessibilityHidden(tab != 2)
             LinearGradient(colors: [Brand.bg.opacity(0), Brand.bg], startPoint: .top, endPoint: .init(x: 0.5, y: 0.6))

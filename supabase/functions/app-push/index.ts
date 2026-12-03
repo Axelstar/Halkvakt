@@ -6,7 +6,7 @@
 // Apple får notisadressen, rubriken och texten, aldrig id, kommun eller val. Ingen rad per telefon sparas.
 // Android (FCM) är inte byggt: de raderna hoppas över.
 import postgres from "https://deno.land/x/postgresjs@v3.4.4/mod.js";
-import { apnsKropp, b64urlBytes, b64urlText, dodAdress, pemTillDer, type Utskick } from "./regler.ts";
+import { apnsKropp, b64urlBytes, b64urlText, dodAdress, kraverKommunval, pemTillDer, type Utskick } from "./regler.ts";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 1, prepare: false });
 // Nyckelns id och lagets id är inga hemligheter (de står i varje anrop till Apple); nyckelfilen är det och bor i APNS_KEY_P8.
@@ -38,6 +38,7 @@ Deno.serve(async (req) => {
       // Erbjudanden går bara till den som valt dem. En telefon utan notisadress får ingenting.
       // Ett utskick till en kommun går till telefonerna som senast var där och till dem som varit där minst två olika dagar
       // de senaste 90 dygnen (sql/153, DECISIONS #1031): där föraren brukar köra, inte där hen var en enda gång.
+      // Aldrig till den som stängt reglaget Varningar inom kommunen (sql/154, DECISIONS #1032).
       const mal = await sql`SELECT id, pushtoken FROM app_enhet
         WHERE app = 'ios' AND pushtoken IS NOT NULL
           AND (${u.enhet}::uuid IS NULL OR id = ${u.enhet}::uuid)
@@ -45,6 +46,7 @@ Deno.serve(async (req) => {
             OR EXISTS (SELECT 1 FROM app_enhet_kommun k WHERE k.id = app_enhet.id AND k.kommun = ${u.kommun} AND k.dagar >= 2))
           AND (${u.lan}::text IS NULL OR left(kommun, 2) = ${u.lan})
           AND (${u.slag} <> 'erbjudande' OR erbjudanden)
+          AND (NOT ${kraverKommunval(u as unknown as Utskick)}::boolean OR kommunvarning)
         LIMIT ${TAK}`;
       const kropp = apnsKropp(u as unknown as Utskick);
       let skickade = 0, fallna = 0, fel: string | null = null;

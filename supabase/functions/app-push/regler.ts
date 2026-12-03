@@ -1,5 +1,13 @@
 // APP-PUSH, reglerna (DECISIONS #924). Ren kod utan import, så att den prövas i test/app-push.test.ts.
-export type Utskick = { slag: "prov" | "varning" | "erbjudande"; rubrik: string; text: string; partner?: string | null; lank?: string | null };
+export type Utskick = { slag: "prov" | "varning" | "erbjudande"; rubrik: string; text: string; partner?: string | null; lank?: string | null;
+  enhet?: string | null; kommun?: string | null; lan?: string | null };
+
+// Ett utskick som riktas efter var telefonen har varit (en kommun eller ett län) går bara till den som har reglaget Varningar
+// inom kommunen på (DECISIONS #1032; kolumnen kommunvarning, sql/154). Ett utskick till en enda telefon (provet) och ett till
+// alla riktas inte efter kommunen och berörs inte.
+export function kraverKommunval(u: Pick<Utskick, "kommun" | "lan">): boolean {
+  return u.kommun != null || u.lan != null;
+}
 
 // Det Apple tar emot. Ingenting om föraren: rubriken, texten och slaget, som är desamma för alla i utskicket. Slaget säger
 // appen vad ett tryck öppnar (DECISIONS #926), och ett erbjudande bär också partnerns namn och länk till bladet i appen.

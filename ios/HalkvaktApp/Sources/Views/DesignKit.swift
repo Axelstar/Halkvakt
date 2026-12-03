@@ -47,6 +47,25 @@ struct MonoLabel: View {
     }
 }
 
+/// Ett stycke med fet inledning, som i bladen bakom ⓘ.
+struct Stycke: View {
+    var fet: String? = nil
+    let text: String
+
+    var body: some View {
+        let lop = Text(text).font(Typo.sans(15)).foregroundStyle(Brand.text2)
+        Group {
+            if let fet {
+                Text("\(Text(fet).font(Typo.sans(15, .semibold)).foregroundStyle(Brand.text)) \(lop)")
+            } else {
+                lop
+            }
+        }
+        .lineSpacing(4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// Gul kapsel 220 × 56 — bara för knappar som GÖR något (Starta vakten, Tillåt plats, Testa rösten).
 struct YellowPill: View {
     let title: String
@@ -57,9 +76,10 @@ struct YellowPill: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 if playIcon { Image(systemName: "play.fill").font(.system(size: 13)) }
-                Text(title).font(Typo.sans(17, .semibold))
+                Text(title).font(Typo.sans(17, .semibold)).lineLimit(1).minimumScaleFactor(0.75)
             }
             .foregroundStyle(Brand.bg)
+            .padding(.horizontal, 10)
             .frame(width: 220, height: 56)
             .background(color, in: Capsule())
         }
@@ -136,16 +156,23 @@ struct RowPanel<Content: View>: View {
 struct NavRowLabel: View {
     let title: String
     var value: String? = nil
+    /// En rad text under rubriken. Raden blir då så hög som texten kräver.
+    var sub: String? = nil
+    var subColor: Color = Brand.dim
     var divider = true
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                Text(title).font(Typo.sans(16, .medium)).foregroundStyle(Brand.text)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(Typo.sans(16, .medium)).foregroundStyle(Brand.text)
+                    if let sub { Text(sub).font(Typo.sans(13)).foregroundStyle(subColor).multilineTextAlignment(.leading) }
+                }
                 Spacer()
                 if let value { Text(value.uppercased()).font(Typo.mono(11, .medium)).tracking(1.3).foregroundStyle(Brand.dim) }
                 Text("→").font(Typo.mono(13)).foregroundStyle(Brand.dim)
             }
-            .frame(height: 56)
+            .padding(.vertical, sub == nil ? 0 : 12)
+            .frame(minHeight: 56)
             .contentShape(Rectangle())
             if divider { DashedDivider() }
         }
@@ -176,12 +203,13 @@ struct ReceiptRow: View {
 struct GreenToggleRow: View {
     let title: String
     var sub: String? = nil
+    var subColor: Color = Brand.dim
     @Binding var isOn: Bool
     var body: some View {
         Toggle(isOn: $isOn) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(Typo.sans(16, .medium)).foregroundStyle(Brand.text)
-                if let sub { Text(sub).font(Typo.sans(13)).foregroundStyle(Brand.dim) }
+                if let sub { Text(sub).font(Typo.sans(13)).foregroundStyle(subColor) }
             }
         }
         .tint(Brand.green)

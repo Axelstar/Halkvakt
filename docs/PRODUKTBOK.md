@@ -458,6 +458,49 @@ tryck öppnar bladet. Raden visas inte utan plats. Steget *Vill du ha erbjudande
 data är borta, och ett ja till erbjudanden från ett tidigare testbygge nollas. Meningen under Din data är *Din exakta position
 skickas inte till Halkvakt.* Allt detta gäller bara TestFlight; ett bygge från App Store frågar inte. Ingen skärmbild än.
 
+**Från 0.4.3 (89) på iPhone (DECISIONS #1032, Malins tavla Variant 2; Axel 3/12: *"Detta är så vi vill att iOS ska se ut"*): varningarna
+inom kommunen efter introduktionen.** Bara i TestFlight, som resten av platsdelningen. Tre saker hålls isär: om notiser är tillåtna
+i telefonen, om kommunen delas, och reglaget *Varningar inom kommunen*. En varning om kommunen skickas bara när alla tre är på.
+- **Startsidan** har rutan *FÖR BÄSTA UPPLEVELSE* mellan knapparna och kartan, med gul ram och ett ⓘ, i stället för raden *Varning
+  före resan*. Den har en rad per sak som saknas: *Plats: Alltid. Vakten startar själv.*, *Notiser på. Varningar på skärmen.* och
+  *Dela din kommun. Varningar inom kommunen.* Saknas bara kommunen heter länken *Godkänn kommundata →* och öppnar bladet nedan;
+  annars heter den *Gå till Inställningar →* och byter till fliken Inställningar. Saknas inget visas ingen ruta. Raden om kommunen
+  finns bara i TestFlight; rutan med platsen och notiserna finns i alla byggen. Under rubriken står *Vakten startar själv när du
+  kör.* (förut *vaknar själv*).
+- **Bladet *Varningar inom din kommun*** (bakom ⓘ och länken när bara kommunen saknas, bakom reglagen nedan, och en gång av sig
+  självt för den som redan har appen): *Därför är det bra. Du får veta om större varningar där du bor och kör, till exempel gul
+  varning för blixthalka i Göteborg, även när vakten inte är på.* · *Det här sparar vi.
+  Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Aldrig din exakta position.* ·
+  *Så skyddas det. Inget konto och inget namn. Uppgifterna raderas om du
+  inte använder appen på 90 dagar, och du kan radera dem själv under Integritet.* Under dem, i liten text och inte på tavlan:
+  *Vi sparar kommunerna du varit i de senaste 90 dagarna och en kod som gör att notisen hittar den här telefonen. Lagerlöf Labs
+  HB ansvarar för uppgifterna.* Knappen *Godkänn kommundata* och länken *INTE NU*. Är notiserna inte tillåtna heter knappen *Godkänn och slå på notiser*: har iOS aldrig frågat visas iOS egen ruta, och
+  är notiserna avstängda står *Nästa steg öppnar iPhonens Inställningar. Där slår du på notiser.* under knappen. Efter ett ja står
+  kvittot *Klart. Varningar inom kommunen är på.* en kort stund där rutan stod. *Inte nu* ändrar ingenting för den som redan svarat.
+- **Utan plats** har startsidans ruta om den avstängda platsen ett ⓘ, som öppnar bladet *Därför behövs platsen*: *"Halkvakt jämför
+  var du är med varningarna på vägen framför dig. Utan platsen vet appen inte vad som ligger framför dig och kan inte varna."* och
+  *"Välj Alltid, så startar vakten dessutom själv när du kör. Din exakta position skickas aldrig till Halkvakt."* Under
+  Inställningar står då *Start · AV* med *Platsen är avstängd för Halkvakt. Vakten kan inte varna.*, *Varningar inom kommunen* med
+  *Kräver att platsen är på.* och *Under resans gång* med *Aktiveras när du delar platsen.*
+- **Bladen bakom ⓘ när mer saknas:** *Vakten startar själv* (bara platsen Alltid saknas), *Självstart och notiser* (platsen och
+  notiserna, med ett tredje stycke *Notiser inom kommunen* när kommunen också saknas), *Självstart och kommundata* (platsen och
+  kommunen) och *Två sorters notiser* (självstarten är på och notiserna saknas: *1. Under resans gång* och *2. Inom din kommun*). Knappen *Gå till Inställningar* byter
+  till fliken Inställningar, och länken *STÄNG* stänger.
+- **Inställningar:** raden *Start* visar *AUTOMATISK* med texten *Vakten känner av när du kör och startar själv.*, eller *MANUELL*
+  med gul text *Starta vakten i appen före varje körning. Välj Alltid för platsen så startar den själv.* Under etiketten *NOTISER*
+  står två reglage. *Varningar inom kommunen*: på med *Notiser om större varningar inom kommunen.*; stängt av föraren med *Av. Din
+  kommun delas fortfarande, ändra under Integritet.* (ett tryck slår på direkt); utan delad kommun med *Kräver att du delar din
+  kommun. Tryck för att läsa mer och godkänna.* (ett tryck öppnar bladet, aldrig Integritet); med notiserna avstängda i telefonen
+  med gul text *Av i iPhonens inställningar. Reglaget öppnar inställningar.* *Under resans gång*: *För alla aktiva varningar.*, eller
+  samma gula text. iOS låter inte appen slå på eller av notiser, så det reglaget öppnar iPhonens Inställningar åt båda hållen; har
+  iOS aldrig frågat visas iOS egen ruta. Raden *Integritet* har texten *Kommundata, vad som sparas och Radera min data.* och värdet
+  *KOMMUNDATA PÅ* när kommunen delas.
+- **Integritet:** under *KOMMUNDATA* står
+  reglaget *Dela min kommun* med texten *Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till
+  ett slumpat nummer. Ger notiser om större varningar i din kommun.* På öppnar bladet; av raderar raden hos oss direkt, som *Radera
+  min data*, och då släcks också *Varningar inom kommunen*. Länken *Visa frågan igen* under *Din data* är borta.
+- Ingen skärmbild än: fotostudion tar inte iPhones skärmar, och Maestros flöde `fragan` tar bilder av rutan, bladet och reglagen.
+
 **Din data** står under Inställningar → Integritet. För den som sagt ja: kommunen, när raden skickades, växlaren *Erbjudanden*, det
 slumpade numret och knappen *Radera min data*. Går servern inte att nå står det *Det gick inte att nå servern. Inget är raderat.*
 För den som sagt nej: *Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss.* och länken *Visa frågan igen*.
@@ -508,6 +551,48 @@ före resan* med *PÅ* eller *AV*. Den som inte har platsen på får inte steget
   för allt på vägen* (bara med alla fem varningarna på, annars *Varnar för N av 5 slags faror*), *Säger till före resan* och *Syns
   och hörs*. Under *DET HÄR GÖR DU SJÄLV*: *Starta vakten före varje körning*. Under *DET HÄR ÄR AV* står det som är avslaget i en rad.
 - Skärmbilderna nedan är från (86) tills fotostudion har kört på (87).
+
+**Från 0.4.3 (89) på iPhone (DECISIONS #1032, Malins tavla Variant 2).** Stegen gäller med de här ändringarna:
+- *Välkommen:* rutan *Ett stöd, inte en garanti* står i den första bilden och inte under alla tre. Tredje raden där slutar
+  *"…innan du är framme vid varningen."* I den andra bilden: *"Slipp tänka på att starta appen. Vakten startar av sig själv om du
+  har platsdelning Alltid."* och rutorna *Du kör från parkeringen*, *Bilen når 30 km/h*, *Vakten startar själv*. I den tredje:
+  *Din kommun*, *"Få veta när det är halt där du bor, innan du åker."*
+- *Platsen, När appen används:* rubriken *Du startar vakten*, *"Halkvakt varnar precis som vanligt, men kan inte starta av sig
+  själv. Du måste komma ihåg att öppna appen och starta vakten själv innan du börjar köra."*, och en ruta med gul kant: *Låt vakten
+  starta själv*, *Ändra platsen till Alltid i iPhonens Inställningar:*, *Tryck Öppna Inställningar*, *Välj Plats*, *Välj Alltid
+  och gå tillbaka*. Knappen *Öppna Inställningar* och länken *FORTSÄTT UTAN ALLTID*. Den som kommer tillbaka med Alltid går
+  vidare till frågan.
+- *Frågan:* rubriken *Få en varning innan du kör*, *"När det är halt i din kommun säger Halkvakt till före resan."*, notisen
+  *"Gul varning för blixthalka i Göteborg"* och två rader: *Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat
+  till ett slumpat nummer. Aldrig din exakta position, och vi vet inte vem du är.* och *Tas bort när du vill under Integritet,
+  eller när du inte har använt appen på 90 dagar*. Under dem *Testbygge: notiserna är inte påslagna än.*, en rad som inte står på
+  tavlan (*Vi sparar kommunerna du varit i de senaste 90 dagarna och en kod som gör att notisen hittar den här telefonen. Lagerlöf
+  Labs HB ansvarar för uppgifterna.*) och länken *Läs mer i vår integritetspolicy.* Efter *Ja, varna mig* frågar iOS om notiser,
+  om iOS inte redan har frågat. Med notiserna på kommer slutskärmen; efter *Tillåt inte* kommer notissteget.
+- *Notiserna* har tre lägen. iOS har inte frågat: *Få varningar under körningen*, ett exempel på notisen (*Halkvakt · nu ·
+  Fartkamera om 500 meter. Gränsen är 80.*), rutan *REKOMMENDERAS* (*Halkvakt fungerar bäst med notiser.* · *Många har telefonen
+  på ljudlös eller låg volym. Då är det bannern som visar varningen.*), knappen *Slå på notiser* och länken *INTE NU, BARA RÖSTEN*.
+  Föraren har nekat: samma skärm med knappen *Slå på i Inställningar*. Notiserna är på: *Se varningen på skärmen*, bannern, raden
+  *Notiser · PÅ* och knappen *Fortsätt*. *Slå på notiser* följt av *Tillåt* går direkt till slutskärmen.
+- *Utan plats:* *Vakten kan inte varna* som förut; den som trycker *Öppna Inställningar* och kommer tillbaka med Alltid går vidare
+  till frågan. *Fortsätt utan plats* hoppar över frågan men visar notissteget. Slutskärmen *Nästan redo*: *"En sak saknas. Utan
+  platsen vet Halkvakt inte vad som ligger framför dig och kan inte varna."*, raden *Platsen* (*Slå på den så kan vakten varna dig
+  på vägen.*, *AV*), och under *DET HÄR FÅR DU NÄR PLATSEN ÄR PÅ* raderna *Varnar för allt på vägen* och *Varningar inom kommunen*.
+- Knappen och länken står sist i det som rullar, inte fast i skärmens nederkant, och ljuset överst är grönt på frågan, på
+  notissteget när notiserna är på och på slutskärmen när allt är på.
+- *Slutskärmen* har fyra rader under *DET HÄR HAR DU NU*, med grön bock för det som är på och grå ring för det som är av, och en
+  länk på varje rad som är av. Ljuset överst är grönt när allt är på, annars gult. Rubriken är *Vakten är redo* (platsen Alltid)
+  eller *Redo när du startar* (utan text under). Med allt på: *"Du behöver inte göra något mer. Kör som vanligt, så säger Halkvakt till."* Med något
+  av under *Vakten är redo*: *"Kör som vanligt, så säger Halkvakt till. En del är avstängt, tryck för att ändra."*
+  1. *Vakten startar själv* (*När du kör iväg. Du behöver inte öppna appen.*), eller *Startar inte av sig själv* (*Starta vakten i
+     appen före varje körning.*) med länken *Ändra till Alltid →*, som öppnar iPhonens Inställningar.
+  2. *Varnar för allt på vägen* (*Halka, olyckor, fartkameror, vilt och frysrisk.*) med de fem ikonerna.
+  3. Bara i TestFlight: *Varningar inom kommunen* (*Notiser om större varningar inom kommunen, inte bara när du kör.*), eller *Inga
+     varningar inom kommunen* med en av länkarna *Slå på notiser →*, *Godkänn kommundata →* och *Godkänn och slå på notiser →*. De
+     två sista öppnar frågan igen.
+  4. *Pushnotiser under resans gång* (*För alla aktiva varningar.*), eller *Notiserna är av* (*Inga pushnotiser alls, varken under
+     resans gång eller om varningar inom kommunen.*) med länken *Slå på notiser →*.
+  Knappen *Klar*, och under den *ALLT GÅR ATT ÄNDRA I INSTÄLLNINGAR*. Rubrikerna *DET HÄR GÖR DU SJÄLV* och *DET HÄR ÄR AV* är borta.
 
 1. **Välkommen** — tre bilder som byts av sig själva efter 5,5 sekunder och stannar på den sista; ett tryck byter bild, och tre
    streck överst visar vilken som syns. Med VoiceOver byts bilden bara av ett tryck, och med Minska rörelse står bilderna stilla.
