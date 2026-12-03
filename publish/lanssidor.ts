@@ -899,12 +899,17 @@ export function lsAvsnittKm(p: { lon: number; lat: number }, s: LanSegment): num
  *  i landet, med avståndet, så att sidan ändå säger något sant om vägen närmast orten. Uppmätt 9/11 på kartans 818 avsnitt: 239 av de
  *  244 nya kommunerna har ett avsnitt inom 5 km och 242 inom 10. */
 export const LS_NARA_AVSNITT_KM = 10, LS_NARA_AVSNITT_MAX = 8;
+/** Storstäderna (3/12, DECISIONS #1030) väljer alltid på avståndet, och utan taket: gatorna inne i staden bär gatans namn och inte
+ *  stadens, så namnregeln tappade dem (Göteborg 3/12: tio hala gator inom 5 km, bland dem Götaälvbron och Lillhagsvägen). Startsidans
+ *  kort visar deras tal (lsStadRad). */
+export const LS_STORSTADER = ["Stockholm", "Göteborg", "Malmö"];
 export function lsOrtVagar(ort: { namn: string; lan: number; lon: number; lat: number; tatort?: string }, vaglag: LanSegment[]):
   { avsnitt: LanSegment[]; km: Map<LanSegment, number>; nara: boolean; narmast: { s: LanSegment; km: number } | null } {
   const namngivna = lsOrtAvsnitt(ort, vaglag);
   const km = new Map<LanSegment, number>();
+  const stor = LS_STORSTADER.includes(ort.namn);
   // Utan geometri (Node-vägen, proven) gäller namnregeln som förut.
-  if (namngivna.length >= 2 || !vaglag.some((s) => s.linje?.length)) return { avsnitt: namngivna, km, nara: false, narmast: null };
+  if ((namngivna.length >= 2 && !stor) || !vaglag.some((s) => s.linje?.length)) return { avsnitt: namngivna, km, nara: false, narmast: null };
   // Sträckans ruta först: en sträcka vars ruta ligger längre bort än radien räknas inte i detalj (291 orter gånger alla sträckor).
   const kx = 111.32 * Math.cos((ort.lat * Math.PI) / 180), ky = 110.57;
   for (const s of vaglag) {
@@ -912,7 +917,8 @@ export function lsOrtVagar(ort: { namn: string; lan: number; lon: number; lat: n
     const dx = Math.max(r[0] - ort.lon, 0, ort.lon - r[2]) * kx, dy = Math.max(r[1] - ort.lat, 0, ort.lat - r[3]) * ky;
     if (Math.hypot(dx, dy) <= LS_NARA_AVSNITT_KM) km.set(s, lsAvsnittKm(ort, s));
   }
-  const nara = [...km.keys()].filter((s) => km.get(s)! <= LS_NARA_AVSNITT_KM).sort((a, b) => km.get(a)! - km.get(b)!).slice(0, LS_NARA_AVSNITT_MAX);
+  const nara = [...km.keys()].filter((s) => km.get(s)! <= LS_NARA_AVSNITT_KM).sort((a, b) => km.get(a)! - km.get(b)!)
+    .slice(0, stor ? undefined : LS_NARA_AVSNITT_MAX);
   const avsnitt = [...nara, ...namngivna.filter((s) => !nara.includes(s))];
   if (avsnitt.length) return { avsnitt, km, nara: true, narmast: null };
   for (const s of vaglag) km.set(s, lsAvsnittKm(ort, s));
@@ -1030,6 +1036,22 @@ function lsOrtKarta(ort: (typeof ORTER)[number], lan: { slug: string; kort: stri
 <p class="dim kartforklaring">${LS_KARTFORKLARING_RAD} · <a href="../../karta.html?${q}">Öppna i helskärm →</a></p>`;
 }
 
+/** "ny halkrisk på 3 av 12 vägavsnitt", eller utan tiden "halka eller vinterväglag på 3 av 12 vägavsnitt", med `av` efter talet.
+ *  Ortssidans beskrivning och storstadskortet (#1030). */
+const lsHaltDel = (halt: number, n: number, dl: { ny: number; vinter: number } | null, av: string) => dl ? lsDeladKort(dl, `${n} ${av}`)
+  : `${halt ? `halka eller vinterväglag på ${halt} av ${n}` : `ingen halka på ${n}`} ${av}`;
+
+/** Storstadskortets rad på startsidan och i data/lan.json (3/12, DECISIONS #1030): stadens avsnitt med samma urval och ord som
+ *  stadssidans svar, och länets bredvid. Kortet bar förut bara länets tal under stadens namn. */
+function lsStadRad(ort: (typeof ORTER)[number], lan: (typeof LAN)[number], l: LanLage, vaglag: LanSegment[]) {
+  const { avsnitt, nara } = lsOrtVagar(ort, vaglag);
+  const halt = avsnitt.filter((s) => arHalt(s.code, s.info));
+  const var_ = nara ? `Inom ${LS_NARA_AVSNITT_KM} km från ${ort.namn}` : `Till och från ${ort.namn}`;
+  const stad = avsnitt.length ? lsHaltDel(halt.length, avsnitt.length, lsDelning(halt, l.tid), "vägavsnitt") : "inget väglag rapporterat";
+  return { slug: ortAdress(ort), namn: ort.namn, halt: halt.length, vagavsnitt: avsnitt.length,
+    text: `${var_}: ${stad} · ${lan.kort}: ${lsHaltDel(l.halt.length, l.vagavsnitt, lsDelning(l.halt, l.tid), "vägavsnitt")}` };
+}
+
 function lsOrtsida(ort: (typeof ORTER)[number], lan: (typeof LAN)[number], lanLage: LanLage, now: Date,
   d: { vaglag: LanSegment[]; olyckor: LanOlycka[]; stationer: LanStation[] }, varn: Vagvarning[] = []): string {
   const { avsnitt, km, nara: avNara, narmast } = lsOrtVagar(ort, d.vaglag);
@@ -1115,8 +1137,7 @@ ${lsFragorHtml(lsFragor(ort.namn))}
 <nav>${grannar ? `<h2>Fler orter i ${lk}</h2><p>${grannar}</p>` : ""}<h2>Stora vägar</h2><p>${lsVagLankar("../../")}</p></nav>`;
   // Sökträffens beskrivning: halkan, och vägbanan vid den kallaste stationen inom LS_NARA_KM när någon ligger under noll (6/11).
   const avDel = avsnitt.length
-    ? dl ? lsDeladKort(dl, `${avsnitt.length} vägavsnitt ${varAv}`)
-      : `${halt.length ? `halka eller vinterväglag på ${halt.length} av ${avsnitt.length}` : `ingen halka på ${avsnitt.length}`} vägavsnitt ${varAv}`
+    ? lsHaltDel(halt.length, avsnitt.length, dl, `vägavsnitt ${varAv}`)
     : `inget väglag rapporterat inom ${LS_NARA_AVSNITT_KM} km från ${ort.namn}`;
   const beskrivning = `Kl. ${lsTid(now, false)}: ${avDel}${naraKalla.length ? `, vägbanan ${lsGrad(naraKalla[0].yta)} vid ${naraKalla[0].name}` : ""}. ${LS_SLUT}`;
   return lsSkal({
@@ -1260,7 +1281,7 @@ export function medId(html: string, id: string, innehall: string): string | null
  *  Ändras en regel i sidan ändras den här, och provet i test/lanssidor.test.ts läser sidans skript. */
 export type StartTal = { vader: { land: string; name: string; yta: number | null; luft: number | null }[];
   vaglag: { code: number | null; info: string[] }[]; lan: { kort: string; slug: string; halt: number; vagavsnitt: number }[];
-  vag?: { slug: string; halt: number; vagavsnitt: number }[]; now: Date };
+  vag?: { slug: string; halt: number; vagavsnitt: number }[]; stader?: { slug: string; text: string }[]; now: Date };
 export function lsStartsida(d: StartTal): Record<string, string> {
   const rimlig = (p: { yta: number | null; luft: number | null }) => p.yta != null && p.yta > -40 && p.yta < 60 && (p.luft == null || Math.abs(p.yta - p.luft) < 15);
   const ren = (n: string) => n.replace(/^\d+\s*/, "").replace(/\s+(Fjärryta|Yta|Vägyta)$/i, "").trim();
@@ -1292,12 +1313,8 @@ export function lsStartsida(d: StartTal): Record<string, string> {
     ? `<p class="lugnt">Ingen halka rapporterad i ${lugna.map((l, i) => `<a href="lan/${l.slug}/">${lsEsc(l.kort)}</a>${i < lugna.length - 2 ? ", " : i === lugna.length - 2 ? " och " : "."}`).join("")}</p>`
     : '<p class="lugnt">Ingen halka rapporterad just nu i något län. </p>';
   const lista = hala.map(rad).join("") + lugnText + '<a class="lank-mono" href="lan/">Alla 21 län →</a>';
-  const avsnitt = (h: number, n: number) => (h ? `halka på ${h} av ${n} vägavsnitt` : `ingen halka på ${n} vägavsnitt`);
-  const stader: Record<string, string> = {};
-  for (const [stad, slug] of [["stockholm", "stockholm"], ["goteborg", "vastra-gotaland"], ["malmo", "skane"]]) {
-    const l = d.lan.find((x) => x.slug === slug);
-    if (l) stader[`s-${stad}`] = lsEsc(`${l.kort}: ${avsnitt(l.halt, l.vagavsnitt)}`);
-  }
+  // Storstadskorten (3/12, DECISIONS #1030): stadens rad ur lan.json, samma som stadssidans svar och sidans skript.
+  const stader = Object.fromEntries((d.stader ?? []).map((s) => [`s-${s.slug}`, lsEsc(s.text)]));
   const vagar = Object.fromEntries((d.vag ?? []).map((v) => [`v-${v.slug}`, v.vagavsnitt ? `${v.halt} av ${v.vagavsnitt} hala` : "–"]));
   return {
     "h-tid": `Just nu · ${p.weekday} ${p.day} ${MAN[Number(p.month) - 1]} · ${tid}`,
@@ -1325,7 +1342,11 @@ export function byggLanssidor(d: { vaglag: LanSegment[]; stationer: LanStation[]
   const lagen = new Map(LAN.map((lan) => [lan.kod, lsLage(lan.kod, d)] as const));
   const varn = vagvarningar(d.smhi ?? []);
   const vagar = new Map(VAGAR.map((v) => [v.slug, lsVagLage(v.nyckel, d)] as const));
-  const ut: Record<string, string> = { "lan/index.html": lsOversikt(lagen, vagar, d.now), "data/lan.json": lsLanJson(lagen, vagar, d.now, d.tid === true),
+  const stader = LS_STORSTADER.map((namn) => {
+    const o = ORTER.find((x) => x.namn === namn)!;
+    return lsStadRad(o, LAN.find((l) => l.kod === o.lan)!, lagen.get(o.lan)!, d.vaglag);
+  });
+  const ut: Record<string, string> = { "lan/index.html": lsOversikt(lagen, vagar, d.now), "data/lan.json": lsLanJson(lagen, vagar, d.now, d.tid === true, stader),
     "data/strackor.json": lsStrackorJson(d) };
   for (const lan of LAN) {
     ut[`lan/${lan.slug}/index.html`] = lsLanssida(lan, lagen.get(lan.kod)!, d.now, d, varn);
@@ -1358,14 +1379,17 @@ export function lsNyTal(halt: LanSegment[], now: Date, tid: boolean): { ny?: num
   };
 }
 
-/** Widgetens och startsidans datafil (kort #281, widgeten): samma tal som sidorna, utan text. Kallast = kallaste stationen under noll. */
-function lsLanJson(lagen: Map<number, LanLage>, vagar: Map<string, LanLage>, now: Date, tid = false): string {
+/** Widgetens och startsidans datafil (kort #281, widgeten): samma tal som sidorna, utan text. Kallast = kallaste stationen under noll.
+ *  Undantaget är `stader`, storstadskortens färdiga rad (#1030), så att publicera och startsidans skript skriver samma ord. */
+function lsLanJson(lagen: Map<number, LanLage>, vagar: Map<string, LanLage>, now: Date, tid = false,
+  stader: ReturnType<typeof lsStadRad>[] = []): string {
   const tal = (l: LanLage) => ({ halt: l.halt.length, ...lsNyTal(l.halt, now, tid), vagavsnitt: l.vagavsnitt, kalla: l.kalla.length,
     kallast: l.kalla.length ? { namn: l.kalla[0].name, yta: l.kalla[0].yta } : null, olyckor: l.olyckor.length });
   return JSON.stringify({
     generated_at: now.toISOString(),
     lan: LAN.map((lan) => ({ kod: lan.kod, namn: lan.namn, kort: lan.kort, slug: lan.slug, ...tal(lagen.get(lan.kod)!) })),
     vag: VAGAR.map((v) => ({ namn: v.namn, slug: v.slug, ...tal(vagar.get(v.slug)!) })),
+    stader,
   });
 }
 
