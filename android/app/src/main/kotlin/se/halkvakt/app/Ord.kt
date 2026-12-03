@@ -177,6 +177,15 @@ object Ord {
     const val BLAD_SJALVSTART_OCH_KOMMUN = "Självstart och kommundata"
     val BLAD_SK_KOMMUN = "Kommundata." to "Godkänn att vi använder din kommun, så får du notiser om större varningar inom kommunen, även när du inte kör. Till exempel gul varning för blixthalka i Göteborg. Appen vet inte var du är när du inte kör, så kommunen behövs för att rätt varning ska nå dig."
 
+    // Without the location (S10 on the board).
+    const val PLATSEN_AV = "Platsen är avstängd för Halkvakt"
+    fun platsenAvText(alltid: String) = "Vakten behöver din position i telefonen för att kunna varna. Slå på Plats: Tillåt bara när appen används eller $alltid."
+    const val BLAD_PLATSEN = "Därför behövs platsen"
+    val BLAD_PLATSEN_STYCKEN = listOf(
+        "Halkvakt jämför var du är med varningarna på vägen framför dig. Utan platsen vet appen inte vad som ligger framför dig och kan inte varna.",
+        "Välj Alltid, så startar vakten dessutom själv när du kör. Din exakta position skickas aldrig till Halkvakt.",
+    )
+
     // ── Inställningar ──
     const val START_AUTOMATISK = "Automatisk"
     const val START_AUTOMATISK_TEXT = "Vakten känner av när du kör och startar själv."

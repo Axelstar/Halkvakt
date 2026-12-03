@@ -81,7 +81,8 @@ private fun Bladet(rubrik: String, knapp: String, onKnapp: () -> Unit, lank: Str
             Text(rubrik, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 29.sp)
             content()
             Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                YellowPill(knapp) { onStang(); onKnapp() }
+                // As wide as the sheet: "Godkänn och slå på notiser" does not fit the 220 dp of the other buttons.
+                YellowPill(knapp, modifier = Modifier.fillMaxWidth().height(56.dp)) { onStang(); onKnapp() }
                 fot?.let { Text(it, color = Brand.dim, fontFamily = Typo.sans, fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 10.dp)) }
                 MonoLink(lank, onStang)
@@ -117,6 +118,28 @@ fun KommunBlad(blad: Blad, activity: MainActivity, onStang: () -> Unit, installn
         Blad.SJALVSTART_OCH_KOMMUN -> info(Ord.BLAD_SJALVSTART_OCH_KOMMUN) {
             Ord.BLAD_SJALVSTART_STYCKEN.forEach { Stycke(null, it) }
             par(Ord.BLAD_SK_KOMMUN)
+        }
+        Blad.PLATSEN -> info(Ord.BLAD_PLATSEN) { Ord.BLAD_PLATSEN_STYCKEN.forEach { Stycke(null, it) } }
+    }
+}
+
+/** The start page of a phone where the location is off for Halkvakt: what is missing, the way into the phone's settings and
+ *  the ⓘ with the reason. It stands where the buttons otherwise are. */
+@Composable
+fun PlatsenAv(activity: MainActivity, installningar: () -> Unit) {
+    var blad by rememberSaveable { mutableStateOf(false) }
+    if (blad) KommunBlad(Blad.PLATSEN, activity, { blad = false }, installningar)
+    Column(Modifier.fillMaxWidth().background(Brand.yellow.copy(alpha = .06f), RoundedCornerShape(18.dp))
+        .border(1.dp, Brand.yellow.copy(alpha = .6f), RoundedCornerShape(18.dp)).padding(start = 20.dp, end = 8.dp, bottom = 18.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(Ord.PLATSEN_AV, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Box(Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = "Läs mer") { blad = true }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Info, contentDescription = "Läs mer", tint = Brand.yellow, modifier = Modifier.size(22.dp))
+            }
+        }
+        Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Stycke(null, Ord.platsenAvText(activity.alltidEtikett()))
+            YellowPill(Ord.OPPNA_INSTALLNINGAR) { activity.openAppSettings() }
         }
     }
 }

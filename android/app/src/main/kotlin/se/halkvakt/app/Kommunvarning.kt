@@ -46,7 +46,8 @@ object Kommunvarning {
         KOMMUN("Dela din kommun.", "Varningar inom kommunen."),
     }
 
-    enum class Blad { KOMMUN, NOTISER, SJALVSTART, SJALVSTART_OCH_NOTISER, SJALVSTART_NOTISER_OCH_KOMMUN, SJALVSTART_OCH_KOMMUN }
+    /** PLATSEN is the sheet on the start page of a phone without the location; the others follow what is missing (blad). */
+    enum class Blad { KOMMUN, NOTISER, SJALVSTART, SJALVSTART_OCH_NOTISER, SJALVSTART_NOTISER_OCH_KOMMUN, SJALVSTART_OCH_KOMMUN, PLATSEN }
 
     /** One row per thing that is missing. delar = null where the build does not ask about the kommun. A driver who shares the
      *  kommun and has turned the toggle off has chosen that: nothing is missing. */

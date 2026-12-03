@@ -58,9 +58,10 @@ alltid() { tap_any "Tillåt alltid" "Tillåt hela tiden" "Allow all the time"; }
 
 # V: välkomstens tre bilder (DECISIONS #979, nya som på iPhone 3/12). De byts av sig själva efter 5,5 sekunder och stannar på
 # den sista; ett tryck byter bild.
-ny V; har "Hör om halkan innan du är där"; shot V1-halkan; sleep 6; har "Planera resan, eller bara kör"; shot V2-resan
-sleep 6; har "Så får du ut mest av Halkvakt"; shot V3-mest; sleep 7; har "Så får du ut mest av Halkvakt"
-adb shell input tap 540 1000; har "Hör om halkan innan du är där"; adb shell input swipe 540 1600 540 600 400; sleep 2; shot V4-ansvaret; har "Ett stöd, inte en garanti"
+# Provet väntar in den sista, trycker sig till den första och ser den andra komma av sig själv. Ansvaret står i den första.
+ny V; sleep 12; har "Så får du ut mest av Halkvakt"; shot V3-mest; sleep 7; har "Så får du ut mest av Halkvakt"
+adb shell input tap 540 1000; har "Hör om halkan innan du är där"; har "Ett stöd, inte en garanti"; shot V1-halkan
+har "Planera resan, eller bara kör"; shot V2-resan
 
 # A: ja till allt. Platsen, "Tillåt alltid" på Androids sida, rutorna om fysisk aktivitet och enheter i närheten, och sedan
 # direkt frågan om kommunen (sidan Platsen är klar är borta), Androids notisruta och slutskärmen med fyra bockar
@@ -87,10 +88,11 @@ tap "Läs mer"; ser "Självstart och notiser"; shot K5-bladet; tap "Gå till Ins
 # Reglaget öppnar bladet, aldrig Integritet. Ett tryck godkänner och Android frågar om notiser, som inte har frågats förut
 tap "Varningar inom kommunen"; ser "Varningar inom din kommun"; ser "I nästa steg frågar Android om notiser. Välj Tillåt."; shot K7-bladet-kommun
 tap "Godkänn och slå på notiser"; sleep 2; systemtext notiser-fran-bladet; tap_any "Tillåt" "Allow"
-ser "Notiser om större varningar inom kommunen."; ser "För alla aktiva varningar."; ser "Kommundata på"; shot K8-installningar-efterat
+ser "Notiser om större varningar inom kommunen."; ser "För alla aktiva varningar."; shot K8-installningar-efterat
 # Reglaget stängs utan att delningen stängs
 tap "Varningar inom kommunen"; ser "Av. Din kommun delas fortfarande, ändra under Integritet."; shot K9-reglaget-av; tap "Varningar inom kommunen"; ser "Notiser om större varningar inom kommunen."
-tap "Integritet"; ser "Dela min kommun"; shot K10-integritet; adb shell input swipe 540 1700 540 600 400; sleep 2; ser "Radera min data"; shot K11-din-data
+adb shell input swipe 540 1700 540 900 400; sleep 2; ser "Kommundata på"; tap "Integritet"; sleep 2; shot K10-integritet
+adb shell input swipe 540 1800 540 500 400; sleep 1; adb shell input swipe 540 1800 540 500 400; sleep 2; ser "Dela min kommun"; ser "Radera min data"; shot K11-din-data
 # Dela min kommun av: varningarna slocknar och kräver nytt godkännande
 tap "Radera min data"; sleep 3; ser "Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss."; shot K12-delar-inte
 adb shell input keyevent 4; sleep 2; ser "Kräver att du delar din kommun. Tryck för att läsa mer och godkänna."

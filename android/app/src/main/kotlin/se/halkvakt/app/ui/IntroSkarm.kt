@@ -448,7 +448,7 @@ private fun Valkomstbilder() {
     }
     // For TalkBack a picture is one element with what it shows, and a tap moves on.
     val syns = when (bild) {
-        0 -> "Exempel: $REPLIK " + HALKRADER.joinToString(" ") { "${it.first}. ${it.second}" }
+        0 -> "Exempel: $REPLIK " + HALKRADER.joinToString(" ") { "${it.first}. ${it.second}" } + " ${Ord.STOD_RUBRIK}. ${Ord.STOD_TEXT}"
         1 -> RESRADER.joinToString(" ") { "${it.first}: ${it.second}. ${it.third}" }
         else -> MESTRADER.joinToString(" ") { "${it.first}. ${it.second}" }
     }

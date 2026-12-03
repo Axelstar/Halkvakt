@@ -156,8 +156,8 @@ fun MonoLabel(text: String, color: Color = Brand.dim, size: TextUnit = 10.sp, mo
 
 /** Gul kapsel 220 × 56 — bara för knappar som GÖR något. */
 @Composable
-fun YellowPill(title: String, color: Color = Brand.yellow, play: Boolean = false, onClick: () -> Unit) {
-    Row(Modifier.size(220.dp, 56.dp).background(color, RoundedCornerShape(28.dp)).clickable(role = Role.Button, onClick = onClick),
+fun YellowPill(title: String, color: Color = Brand.yellow, play: Boolean = false, modifier: Modifier = Modifier.size(220.dp, 56.dp), onClick: () -> Unit) {
+    Row(modifier.background(color, RoundedCornerShape(28.dp)).clickable(role = Role.Button, onClick = onClick),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         if (play) { Text("▶", color = Brand.bg, fontSize = 13.sp); Spacer(Modifier.width(10.dp)) }
         Text(title, color = Brand.bg, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
@@ -388,7 +388,7 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: 
         Spacer(Modifier.height(32.dp))
         // Knapparna följer vad föraren har valt för platsen (DECISIONS #981). Ingen plats: vägen in i inställningarna, utan
         // knappar som inte kan göra något. Självstart: bara Planera resa. Annars båda, med länken till självstarten.
-        if (nekad) YellowPill("Öppna inställningar") { activity.openAppSettings() }
+        if (nekad) PlatsenAv(activity, installningar)
         else if (vaknar) {
             YellowPill("Planera resa", onClick = planera)
             // Självstarten vilar fem minuter efter ett stopp för hand. Den som kör vidare ska kunna starta själv (DECISIONS #991).
