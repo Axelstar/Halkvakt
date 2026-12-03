@@ -458,7 +458,7 @@ tryck öppnar bladet. Raden visas inte utan plats. Steget *Vill du ha erbjudande
 data är borta, och ett ja till erbjudanden från ett tidigare testbygge nollas. Meningen under Din data är *Din exakta position
 skickas inte till Halkvakt.* Allt detta gäller bara TestFlight; ett bygge från App Store frågar inte. Ingen skärmbild än.
 
-**Från 0.4.3 (88) på iPhone (DECISIONS #1032, Malins tavla Variant 2; Axel 3/12: *"Detta är så vi vill att iOS ska se ut"*): varningarna
+**Från 0.4.3 (89) på iPhone (DECISIONS #1032, Malins tavla Variant 2; Axel 3/12: *"Detta är så vi vill att iOS ska se ut"*): varningarna
 inom kommunen efter introduktionen.** Bara i TestFlight, som resten av platsdelningen. Tre saker hålls isär: om notiser är tillåtna
 i telefonen, om kommunen delas, och reglaget *Varningar inom kommunen*. En varning om kommunen skickas bara när alla tre är på.
 - **Startsidan** har rutan *FÖR BÄSTA UPPLEVELSE* mellan knapparna och kartan, med gul ram och ett ⓘ, i stället för raden *Varning
@@ -552,7 +552,7 @@ före resan* med *PÅ* eller *AV*. Den som inte har platsen på får inte steget
   och hörs*. Under *DET HÄR GÖR DU SJÄLV*: *Starta vakten före varje körning*. Under *DET HÄR ÄR AV* står det som är avslaget i en rad.
 - Skärmbilderna nedan är från (86) tills fotostudion har kört på (87).
 
-**Från 0.4.3 (88) på iPhone (DECISIONS #1032, Malins tavla Variant 2).** Stegen gäller med de här ändringarna:
+**Från 0.4.3 (89) på iPhone (DECISIONS #1032, Malins tavla Variant 2).** Stegen gäller med de här ändringarna:
 - *Välkommen:* rutan *Ett stöd, inte en garanti* står i den första bilden och inte under alla tre. Tredje raden där slutar
   *"…innan du är framme vid varningen."* I den andra bilden: *"Slipp tänka på att starta appen. Vakten startar av sig själv om du
   har platsdelning Alltid."* och rutorna *Du kör från parkeringen*, *Bilen når 30 km/h*, *Vakten startar själv*. I den tredje:

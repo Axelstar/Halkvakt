@@ -128,6 +128,8 @@ struct VaktenView: View {
                     }
                     .accessibilityLabel("Läs mer")
                 }
+                .padding(.leading, 20).padding(.trailing, 12).padding(.bottom, 14)
+                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Brand.yellow.opacity(0.6), lineWidth: 1))
                 .padding(.top, 14)
             } else if wakes {
                 YellowPill(title: "Planera resa") { plan.begarSok() }.padding(.top, 24)
