@@ -1,17 +1,21 @@
-# Raden Varning före resan på startsidan och bladet med frågan (DECISIONS #979, #981). Fotostudions argument svarar nej
-# på frågan vid start, så raden visar Av och bladet visar frågan igen.
+# Rutan För bästa upplevelse på startsidan, bladet Varningar inom din kommun, reglagen under Inställningar och Dela min kommun
+# under Integritet (DECISIONS #1032; förut raden Varning före resan, #979, #981). Fotostudions argument svarar nej på frågan vid
+# start. Med platsen Alltid och notiserna tillåtna saknas då bara kommunen, så rutans länk öppnar bladet.
 appId: se.halkvakt.app
 ---
 - launchApp:
     clearState: true
     arguments:
       fotostudio_facit: "1"
+    permissions:
+      location: always
+      notifications: allow
 - scrollUntilVisible:
-    element: ".*Varning före resan.*"
+    element: ".*Dela din kommun.*"
     direction: DOWN
-- takeScreenshot: bilder/fragan-1-raden
-- tapOn: ".*Varning före resan.*"
-- assertVisible: "Vill du ha en varning innan du kör\\?"
+- takeScreenshot: bilder/fragan-1-rutan
+- tapOn: "Godkänn kommundata →"
+- assertVisible: "Varningar inom din kommun"
 - takeScreenshot: bilder/fragan-2-bladet
 - scrollUntilVisible:
     element: "Inte nu"
@@ -19,3 +23,17 @@ appId: se.halkvakt.app
 - takeScreenshot: bilder/fragan-3-knapparna
 - tapOn: "Inte nu"
 - assertVisible: "VAKTEN"
+- tapOn: "Inställningar"
+- scrollUntilVisible:
+    element: "Under resans gång"
+    direction: DOWN
+- assertVisible: "Varningar inom kommunen"
+- takeScreenshot: bilder/fragan-4-notiser
+- scrollUntilVisible:
+    element: "Integritet"
+    direction: DOWN
+- tapOn: "Integritet"
+- scrollUntilVisible:
+    element: "Dela min kommun"
+    direction: DOWN
+- takeScreenshot: bilder/fragan-5-integritet

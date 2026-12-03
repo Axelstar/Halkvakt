@@ -7,7 +7,7 @@ const ID = "3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90";
 const bas = { id: ID, app: "ios", kommun: "1280" };
 
 test("app-enhet: en riktig rad går igenom, och valet om erbjudanden är av om det inte sägs", () => {
-  assert.deepEqual(lasEnhet(bas), { id: ID, app: "ios", kommun: "1280", token: null, erbj: false, kommuner: null });
+  assert.deepEqual(lasEnhet(bas), { id: ID, app: "ios", kommun: "1280", token: null, erbj: false, kommuner: null, varn: true });
   assert.equal(lasEnhet({ ...bas, erbj: true, token: "a".repeat(64) })?.erbj, true);
   assert.equal(lasEnhet({ ...bas, id: ID.toUpperCase() })?.id, ID);
 });
@@ -41,4 +41,12 @@ test("app-enhet: kommunlistan tar bara koder, högst tio, och bär alltid den se
     [{ k: "1280", d: "2026-12-02" }],                   // en dag får aldrig följa med
     [["1280", "1281"]],                                 // ett par, alltså en resa
   ]) assert.equal(lasEnhet({ ...bas, kommuner }), null, JSON.stringify(kommuner));
+});
+
+// DECISIONS #1032: reglaget Varningar inom kommunen. Av bara när appen säger falskt; ett bygge utan reglaget skickar inte fältet.
+test("app-enhet: reglaget för kommunvarningar är på om inget sägs, av när appen säger falskt, och tar bara sant eller falskt", () => {
+  assert.equal(lasEnhet(bas)?.varn, true);
+  assert.equal(lasEnhet({ ...bas, varn: true })?.varn, true);
+  assert.equal(lasEnhet({ ...bas, varn: false })?.varn, false);
+  for (const varn of ["nej", 0, null, []]) assert.equal(lasEnhet({ ...bas, varn }), null, JSON.stringify(varn));
 });

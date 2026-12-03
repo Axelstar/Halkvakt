@@ -12,6 +12,8 @@ import UserNotifications
 import HalkvaktEngine
 
 struct VaktenView: View {
+    /// Byter till fliken Inställningar (rutan För bästa upplevelse).
+    var installningar: () -> Void = {}
     @State private var guardM = GuardManager.shared
     @State private var prefs = Prefs.shared
     @State private var fav = Favoriter.shared
@@ -20,9 +22,11 @@ struct VaktenView: View {
     // Kort #659: kartan Nära dig, Planera en resa och den planerade resan med avresetid.
     @State private var plan = Resplan.shared
     @State private var delning = Platsdelning.shared
-    @State private var notiser: UNAuthorizationStatus = .notDetermined
+    /// nil tills läget är läst, så att rutan inte blinkar till med Notiser på vid start.
+    @State private var notiser: UNAuthorizationStatus?
     @State private var plats: (lon: Double, lat: Double)?
     @State private var valdFara: String?   // DECISIONS #922: faran föraren tryckt på
+    @State private var info: Infoblad.Slag?   // bladet bakom ⓘ i rutan För bästa upplevelse
     @Environment(\.scenePhase) private var fas
 
     var body: some View {
@@ -50,8 +54,15 @@ struct VaktenView: View {
         .onChange(of: fas) { _, ny in
             if ny == .active { Task { await guardM.refreshSnapshot(); await hamtaPlats() } }
         }
-        // Notisernas läge för raden Varning före resan: om igen när appen kommer fram och när bladet stängs.
+        // Notisernas läge för rutan För bästa upplevelse: om igen när appen kommer fram och när bladet stängs.
         .task(id: "\(fas)\(delning.visaBladet)") { notiser = await HeadsUpService.shared.status() }
+        .sheet(item: $info) { Infoblad(slag: $0, installningar: installningar) }
+        // Kvittot efter ett ja i bladet står en kort stund.
+        .task(id: delning.kvitto) {
+            guard delning.kvitto else { return }
+            try? await Task.sleep(for: .seconds(5))
+            delning.kvitto = false
+        }
         .onDisappear { if tipsatt { prefs.tipsaDold = true }; facitNu = nil }
         .onChange(of: fas) { _, ny in if ny != .active, tipsatt { prefs.tipsaDold = true } }
     }
@@ -108,7 +119,18 @@ struct VaktenView: View {
             // inställningarna, utan knappar som inte kan göra något. Självstart: bara Planera resa. Annars båda, bredvid
             // varandra och lika breda (Axel 14/11, DECISIONS #874), med länken till självstarten.
             if nekad {
-                LocationDeniedRow().padding(.top, 14)
+                HStack(alignment: .top) {
+                    LocationDeniedRow()
+                    Spacer(minLength: 0)
+                    Button { info = .platsen } label: {
+                        Image(systemName: "info.circle").font(.system(size: 17)).foregroundStyle(Brand.yellow)
+                            .frame(width: 44, height: 44, alignment: .topTrailing)
+                    }
+                    .accessibilityLabel("Läs mer")
+                }
+                .padding(.leading, 20).padding(.trailing, 12).padding(.bottom, 14)
+                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Brand.yellow.opacity(0.6), lineWidth: 1))
+                .padding(.top, 14)
             } else if wakes {
                 YellowPill(title: "Planera resa") { plan.begarSok() }.padding(.top, 24)
                 // Självstarten vilar tio minuter efter ett stopp för hand. Den som kör vidare ska kunna starta själv (DECISIONS #991).
@@ -137,22 +159,21 @@ struct VaktenView: View {
                 .padding(.top, 24)
                 MonoLink(title: "Låt vakten starta själv", action: latStartaSjalv).padding(.top, 4)
             }
-            // Raden Varning före resan (DECISIONS #979 punkt 5, #981 punkt 5): läget, och ett tryck öppnar bladet. Inte utan plats.
-            if Platsdelning.tillaten && !nekad {
-                Button { delning.visaBladet = true } label: {
-                    // Egen rad och inte NavRowLabel: det längsta läget (Av · notiser avstängda) får krympa i stället för att klippas.
-                    HStack(spacing: 12) {
-                        Text(Foreresanord.rad).font(Typo.sans(16, .medium)).foregroundStyle(Brand.text).lineLimit(1).layoutPriority(1)
-                        Spacer(minLength: 8)
-                        Text(foreResanLage.uppercased()).font(Typo.mono(11, .medium)).tracking(1.3)
-                            .foregroundStyle(delning.svar == nil ? Brand.yellow : Brand.dim).lineLimit(1).minimumScaleFactor(0.6)
-                        Text("→").font(Typo.mono(13)).foregroundStyle(Brand.dim)
-                    }
-                    .frame(height: 56).padding(.horizontal, 20)
-                    .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
+            // Rutan För bästa upplevelse (DECISIONS #1032; förut raden Varning före resan, #979 punkt 5): det som saknas för
+            // självstart, notiser och varningar inom kommunen. Inte utan plats: då står vägen till inställningarna ovanför.
+            if !nekad {
+                if delning.kvitto {
+                    Label(Foreresanord.kvitto, systemImage: "checkmark.circle.fill")
+                        .font(Typo.sans(15, .medium)).foregroundStyle(Brand.greenText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 20).padding(.vertical, 16)
+                        .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
+                        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Brand.green, lineWidth: 1))
+                        .padding(.top, 20)
+                } else if notiser != nil, !saknas.inget {
+                    BastaUpplevelse(saknas: saknas, kommunblad: { delning.visaBladet = true }, info: { info = $0 }, installningar: installningar)
+                        .padding(.top, 20)
                 }
-                .buttonStyle(PressScale())
-                .padding(.top, 20)
             }
 
             if let tur { kvitto(tur).padding(.top, 24) }
@@ -256,7 +277,7 @@ struct VaktenView: View {
         if nekad { return "Utan platsen vet Halkvakt inte vad som ligger framför dig." }
         if guardM.snapshotInfo != nil, !farsktLage { return "Läget kunde inte hämtas just nu. Halkvakt försöker igen." }
         guard harPlats != nil, guardM.snapshotInfo != nil else { return subtitle }
-        let start = wakes ? "Vakten vaknar själv när du kör." : "Tryck Starta vakten innan du kör."
+        let start = wakes ? "Vakten startar själv när du kör." : "Tryck Starta vakten innan du kör."
         return nara.isEmpty ? "Inget inom sex mil just nu. \(start)" : start
     }
 
@@ -443,18 +464,17 @@ struct VaktenView: View {
     }
 
     private var wakes: Bool { prefs.autoWake && guardM.authStatus == .authorizedAlways }
-    private var foreResanLage: String {
-        switch delning.svar {
-        case nil: Foreresanord.radNytt
-        case .nej: Foreresanord.radAv
-        case .ja: notiser == .denied ? Foreresanord.radAvNotiser : Foreresanord.radPa
-        }
+    /// Det som saknas i rutan För bästa upplevelse. Kommunen räknas bara där frågan om den ställs.
+    private var saknas: Saknas {
+        Saknas(alltid: guardM.authStatus != .authorizedAlways,
+               notiser: notiser.map { ![.authorized, .provisional, .ephemeral].contains($0) } ?? false,
+               kommun: Platsdelning.tillaten && delning.svar != .ja)
     }
 
     private var subtitle: String {
         // "skickas aldrig till Halkvakt av sig själv" — samma ord som Android, introduktionen och produktboken (DECISIONS #900, fråga 9):
         // "lämnar inte telefonen" (#320) blev osant med kartan från Apple (0.4.1), och "av sig själv" står kvar för betatestets facitsvar.
-        (wakes ? "Vakten vaknar själv när du kör. " : "") + Platsord.lofte
+        (wakes ? "Vakten startar själv när du kör. " : "") + Platsord.lofte
     }
 }
 

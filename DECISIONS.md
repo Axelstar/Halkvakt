@@ -21811,6 +21811,86 @@ fick nästa lediga nummer när grenen slogs ihop med main 3/12. Innehållet är 
 
 **Stomdokument:** APP introduktionen och Din data; SYS platsdelningens tabeller med gallringen och utskicket; BED §4.2
 
+## #1032 (3/12 2026) Variant 2 på iPhone: slutskärmens fyra rader, rutan För bästa upplevelse, Notiser under Inställningar och kommunvarningarna med ett tryck
+
+**Beslut** (Axel 3/12 21.19 om brädan *Variant 2 · varje val från början till slut* i Malins canvas: *"Detta är så vi vill att iOS
+ska se ut."* Malin 3/12 om kommunvarningarna med ett tryck: *"Jättebra, vi kör på detta"*. Axel 3/12 21.21: *"Ja kör"* på att PR #2029
+slås ihop och migrationen körs, att iPhone går före Android, och att bygget får gå till TestFlight innan Harald har läst orden).
+Bygger vidare på #1031 och ändrar #979 punkt 4 och 5 (bladet och raden *Varning före resan*). Fortfarande bara i TestFlight (#918):
+ett App Store-bygge frågar inte om kommunen och skickar ingenting.
+
+**1. Tre lägen, lagrade var för sig.** (A) notiser tillåtna i telefonen, (B) kommunen delas (samtycket, `Platsdelning.svar`) och
+(C) reglaget *Varningar inom kommunen* (`Platsdelning.kommunvarningar`). En varning om kommunen skickas bara när alla tre är sanna.
+- Ett ja i bladet *Varningar inom din kommun*, eller på frågan i introduktionen, sätter B och C.
+- C slås aldrig på utan B. Ett tryck på reglaget när kommunen inte delas öppnar bladet, aldrig Integritet.
+- C kan stängas utan att B stängs. Kommunen delas tills föraren stänger *Dela min kommun*.
+- Stängs B släcks C, och reglaget kräver ett nytt ja.
+- *Inte nu* ändrar ingenting för den som redan har svarat.
+
+**2. Servern.** Appen skickar reglagets läge som `varn` i anropet till `app-enhet`, som sparar det i kolumnen `kommunvarning`
+(`sql/154`, sant från början). `app-push` skickar inget utskick som riktas efter kommun eller län till en rad där det är falskt
+(`kraverKommunval`). Ett prov till en enda telefon berörs inte. Ett bygge utan reglaget skickar inte fältet, och då gäller förarens
+ja till varningen: sant.
+
+**3. Introduktionen, som på tavlan.** Där tavlan och byggunderlaget skiljer sig gäller tavlan (del 1 läst i sin helhet 3/12).
+- *Du startar vakten* har knappen *Öppna Inställningar* och länken *Fortsätt utan Alltid*. Den som kommer tillbaka med Alltid går
+  vidare till frågan.
+- Frågan heter *Få en varning innan du kör* och bär tavlans två rader om vad som sparas.
+- Notissteget har tre lägen: *Få varningar under körningen* med *Slå på notiser* (iOS har inte frågat) eller *Slå på i
+  Inställningar* (föraren har nekat), och *Se varningen på skärmen* med *Fortsätt* (notiserna är på). Efter *Ja, varna mig* och
+  *Tillåt inte* kommer notissteget, inte slutskärmen.
+- Slutskärmen har fyra rader (starten, varningarna, kommunen och notiserna), med en länk på varje rad som är av, och ljuset överst
+  är grönt först när allt är på.
+- Rutan *Ett stöd, inte en garanti* står i välkomstens första bild (ändrar #1031 punkt 5, som hade den under alla tre).
+- Knappen och länken står sist i det som rullar.
+- Utan plats (tavlans del 2): frågan om kommunen hoppas över men notissteget visas, slutskärmen *Nästan redo* har tavlans ord,
+  startsidans ruta har ett ⓘ med bladet *Därför behövs platsen*, och Inställningar visar *Start · Av* och två nya undertexter.
+  Den som öppnar iPhonens Inställningar från *Vakten kan inte varna* och kommer tillbaka med Alltid går vidare till frågan.
+
+**4. Efter introduktionen.** Startsidans ruta *För bästa upplevelse* ersätter raden *Varning före resan* och visar det som saknas:
+platsen Alltid, notiserna och kommunen. Bakom ⓘ ligger sex blad, valda efter vad som saknas. Under Inställningar står *Start* med
+*Automatisk* eller *Manuell*, gruppen *Notiser* med två reglage, och *Integritet* med reglaget *Dela min kommun*. Orden står i
+produktboken och i koden på ett ställe per skärm (`Foreresanord`, `Infoblad`).
+
+**Avvikelser från tavlan, med skälen.**
+1. *En rad till där föraren säger ja*, på frågan och i bladet: *"Vi sparar kommunerna du varit i de senaste 90 dagarna och en kod
+   som gör att notisen hittar den här telefonen. Lagerlöf Labs HB ansvarar för uppgifterna."* Tavlans ord nämner inte listan,
+   notiskoden eller vem som ansvarar, och orden ska säga vad som skickas (CLAUDE.md, #1031 punkt 4).
+2. *iOS egen ruta om notiser* visas när iOS aldrig har frågat, också där tavlan visar iPhonens Inställningar: där finns inget
+   reglage för notiser för en app som aldrig har frågat. Då står *Av. Reglaget frågar om notiser.* under reglagen, och bladets rad
+   *Nästa steg öppnar iPhonens Inställningar…* visas bara när notiserna är nekade.
+3. *Din data* visar som förut listan över kommuner, raden *Notiser* och meningen *Det här är allt vi har sparat om den här
+   telefonen*, som tavlan inte har: sidan ska visa allt som är sparat. Kortet med Betatest och Integritetspolicy står kvar under
+   knappen *Radera min data*, och löftet står kvar sist under Inställningar.
+
+**Val som underlaget och tavlan lämnade öppna (Claude, i natt; ändras på Axels eller Malins ord).**
+1. *Dela min kommun* slås på genom bladet, så att ett ja alltid ges på samma ställe och med samma ord. Av raderar raden hos oss
+   direkt, som *Radera min data* gör i dag (#917): den sparade kommunen ligger alltså inte kvar när delningen stängs.
+2. *Inte nu* i bladet sparar ett nej för den som aldrig har svarat, som förut, så att en rad från ett äldre testbygge raderas (#1031
+   punkt 4). För den som redan har svarat ändrar det ingenting.
+3. Ett tryck på reglaget när notiserna är avstängda i telefonen och kommunen delas slår på C och öppnar iPhonens Inställningar.
+4. Saknas bara kommunen heter rutans länk *Godkänn kommundata →* och öppnar bladet (ur byggunderlaget; tavlans del 1 visar inte
+   det läget). Efter ett ja står kvittot *Klart. Varningar inom kommunen är på.* i fem sekunder, när notiserna är tillåtna.
+5. I ett App Store-bygge visar rutan bara platsen och notiserna, och bladet om notiser heter *Notiser under körningen*.
+6. Den som har platsen Alltid men har stängt självstarten får länken *Slå på självstarten* på slutskärmen.
+7. Ett tryck på *Varningar inom kommunen* när platsen är nekad öppnar iPhonens Inställningar (inte ritat på tavlan).
+8. *Två sorters notiser* bär del 1:s text, utan meningen *Detta aktiveras när notiser slås på.* som står i del 2.
+
+**Öppet för Axel och Malin:** kvittots text, texten *Kräver att du delar din kommun…*, om kommunen ska raderas när *Dela min
+kommun* stängs, och iOS ruta eller iPhonens Inställningar när iOS aldrig har frågat om notiser (avvikelse 2). **Öppet för Harald:**
+tavlans ord säger *"Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer"*. Bygget sparar
+kommunerna telefonen har stått i de senaste 90 dagarna, lästa när bilen står och inte längs vägen, och notiskoden (#1031).
+Tilläggsraden säger det tills orden är lästa. Välkomsten säger *"där du bor"* om kommunen, som #1031 bytte till *"där du brukar
+köra"* eftersom kommunen inte är hemkommunen; tavlans ord gäller nu.
+
+**Alternativ.** Att låta reglaget *Varningar inom kommunen* också vara samtycket (förkastat av Malin: då går det inte att stänga
+varningarna och ändå dela kommunen). Att bara spara reglaget i telefonen (förkastat: notisen skickas av servern, som då inte vet att
+den är avstängd). Att öppna iPhonens Inställningar från *Gå till Inställningar* (inte valt: där finns inget om kommunen).
+
+**Bevis.** `test/app-enhet.test.ts` (fältet `varn`) och `test/app-push.test.ts` (villkoret i utskicket). `sql/154` körd två gånger mot
+en lokal Postgres 16 efter 130 och 153. TestFlight-flödets prov på grenen. Driftsättningen och bygget står i STATUS.
+
+**Stomdokument:** APP introduktionen och startsidan med inställningarna och integritetssidan; SYS platsdelningens tabeller och utskicket; BED §4.2
 ## #1033 (3/12 2026) Variant 2 på Android: introduktionen, kommunvarningarna och platsdelningen bakom en byggflagga (kort #691)
 
 **Beslut** (Axel 3/12 21:19 om Malins tavla *Variant 2 · varje val från början till slut*: *"Detta är så vi vill att iOS ska se ut."*,

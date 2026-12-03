@@ -23,6 +23,7 @@ struct Valkomstbilder: View {
         var syns: String {
             switch self {
             case .halkan: return "Exempel: \(HalkBild.replik) " + HalkBild.rader.map { "\($0.titel). \($0.text)" }.joined(separator: " ")
+                + " \(HalkBild.stodRubrik). \(HalkBild.stodText)"
             case .resan: return ResBild.rader.map { "\($0.etikett): \($0.titel). \($0.text)" }.joined(separator: " ")
             case .mest: return MestBild.rader.map { "\($0.titel). \($0.text)" }.joined(separator: " ")
             }
@@ -88,11 +89,13 @@ struct FemIkoner: View {
 /// Bild 1: kortet med repliken, och tre rader om hur varningen kommer.
 private struct HalkBild: View {
     static let replik = "Risk för halka på väg 40 framför dig."
+    static let stodRubrik = "Ett stöd, inte en garanti"
+    static let stodText = "Varningarna bygger på Trafikverkets rapporter om väglag, olyckor och vilt, och på vägväderstationer som mäter hur kall vägbanan är. På mindre vägar och mellan stationerna kan Halkvakt vara tyst. Tyst betyder inte att vägen är fri från halka, så kör alltid efter väglaget."
     struct Rad { let titel: String; let text: String }
     static let rader = [
         Rad(titel: "Rösten och en notis", text: "I telefonen eller i bilens högtalare, så att du kan fokusera på körningen."),
         Rad(titel: "Du väljer vad vi varnar för", text: "Halka, olyckor, fartkameror, vilt och frysrisk."),
-        Rad(titel: "Ungefär 30 sekunder innan", text: "När vakten är igång säger Halkvakt till ungefär 30 sekunder innan du är framme vid halkan eller hindret."),
+        Rad(titel: "Ungefär 30 sekunder innan", text: "När vakten är igång säger Halkvakt till ungefär 30 sekunder innan du är framme vid varningen."),
     ]
 
     var body: some View {
@@ -129,6 +132,16 @@ private struct HalkBild: View {
             }
             .padding(.horizontal, 18)
             .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
+            // Ansvaret (kort #648, DECISIONS #899): var Halkvakt varnar och att tyst inte är fri väg. I den första bilden, som
+            // på Malins tavla (DECISIONS #1032); #1031 hade den under alla tre.
+            VStack(alignment: .leading, spacing: 8) {
+                Text(Self.stodRubrik).font(Typo.sans(17, .semibold)).foregroundStyle(Brand.text)
+                Text(Self.stodText).font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
+            }
+            .padding(.horizontal, 20).padding(.vertical, 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Brand.line, lineWidth: 1))
         }
     }
 }
@@ -138,9 +151,9 @@ private struct ResBild: View {
     struct Rad { let etikett: String; let titel: String; let text: String }
     static let rader = [
         Rad(etikett: "Före resan", titel: "Planera resan", text: "Se varningarna längs vägen innan du åker."),
-        Rad(etikett: "När du kör", titel: "Vakten startar själv", text: "Du behöver inte ens öppna appen."),
+        Rad(etikett: "När du kör", titel: "Vakten startar själv", text: "Slipp tänka på att starta appen. Vakten startar av sig själv om du har platsdelning Alltid."),
     ]
-    private static let steg = ["Du sätter dig i bilen", "Kör i bilfart en stund", "Vakten är igång"]
+    private static let steg = ["Du kör från parkeringen", "Bilen når 30 km/h", "Vakten startar själv"]
     private static let vag: Path = {
         var p = Path()
         p.move(to: CGPoint(x: 14, y: 66))
@@ -221,7 +234,7 @@ private struct MestBild: View {
                 text: Platsord.testbygge ? "Se varningen på skärmen, även före resan." : "Se varningen på skärmen medan du kör."),
         ]
         if Platsord.testbygge {
-            r.append(Rad(symbol: "house.fill", titel: "Din kommun", text: "Få veta när det är halt där du brukar köra, innan du åker."))
+            r.append(Rad(symbol: "house.fill", titel: "Din kommun", text: "Få veta när det är halt där du bor, innan du åker."))
         }
         r.append(Rad(symbol: "speaker.wave.2.fill", titel: "Ljudet på", text: "Så att du hör varningen medan du kör."))
         return r

@@ -57,11 +57,12 @@ Define success criteria. Loop until verified.
   #1000), as the iPhone start page shows Apple's: the map fetches map tiles from Google for the area shown without the driver
   pressing anything, when the app is open, location is allowed and the guard is not running. Never to Halkvakt.
   One more exception since 20/11 (Axel and Bengt, DECISIONS #917, #918), on iPhone and ONLY in TestFlight builds until the words are
-  changed everywhere: after the driver's yes on its own screen, `{id, app, kommun, erbj, token, kommuner}` goes to `app-enhet` — a random id made in the
+  changed everywhere: after the driver's yes on its own screen, `{id, app, kommun, erbj, token, kommuner, varn}` goes to `app-enhet` — a random id made in the
   app, the code of the municipality the phone was last in (worked out on the phone, `Kommunkarta`), the choice about offers, and, once the driver has allowed notifications,
   the address Apple gives the app for sending a notification to that phone (DECISIONS #924). Since 2/12 (Axel, DECISIONS #1031) also
   `kommuner`: the codes of the municipalities the phone has stood in during the last 90 days, at most ten, codes only (no day, no time,
-  no order; the server sets the day), and only after a yes to the question that says so. Never
+  no order; the server sets the day), and only after a yes to the question that says so. Since 3/12 (Axel and Malin, DECISIONS #1032) also
+  `varn`: whether the driver's switch *Varningar inom kommunen* is on, true or false, so that the server sends no municipality notice when it is off. Never
   coordinates, never a trip; sent only while the car stands still; one row per id plus one row per municipality in the list, deleted by
   *Radera min data* or after 90 days. An App Store build neither asks nor sends (`Platsord.testbygge`). The same on Android from the build after
   0.4.3 (87) (Axel 3/12, variant 2, DECISIONS #1033), and ONLY in a test build: after the driver's yes, `{id, app, kommun, erbj, kommuner, varn, token}`
