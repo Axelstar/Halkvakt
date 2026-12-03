@@ -21891,3 +21891,33 @@ den är avstängd). Att öppna iPhonens Inställningar från *Gå till Inställn
 en lokal Postgres 16 efter 130 och 153. TestFlight-flödets prov på grenen. Driftsättningen och bygget står i STATUS.
 
 **Stomdokument:** APP introduktionen och startsidan med inställningarna och integritetssidan; SYS platsdelningens tabeller och utskicket; BED §4.2
+
+## #1034 (3/12 2026) app-push skickar också till Android genom Firebase Cloud Messaging: driftsatt, men anropet till Google är inte bevisat
+
+**Beslut** (Axel 3/12 22.54, på frågan om PR #2055 skulle driftsättas samma natt: *"Ja gärna"*). `app-push` skickar utskicken i
+`push_utskick` också till Android-telefonerna, genom Firebase Cloud Messaging (HTTP v1), så att Axel och Malin kan prova en
+kommunvarning på Android. Appens del (notisadressen från Google, tjänsten som visar notisen) ligger i PR #2054, som inte är
+sammanslagen; dess beslut bär numret #1033 där, och därför har det här beslutet #1034.
+
+**Vad som ändrades.** Åtkomstnyckeln hos Google hämtas med tjänstekontots nyckel i hemligheten `FCM_SERVICE_ACCOUNT` hos Supabase
+(DECISIONS #941). Saknas hemligheten hoppas Android-raderna över som förut. Går nyckeln inte att hämta hoppas Android över i
+det anropet, svaret bär felet (`googleFel`), och utskicket till iPhone går som vanligt. Google får notisadressen, slaget,
+rubriken och texten som data, och ingen färdig notis: appen visar den själv, aldrig medan vakten går (DECISIONS #923). Urvalet
+är detsamma som för iPhone, så den som stängt *Varningar inom kommunen* (DECISIONS #1032) får ingen kommunvarning. En adress
+som Google säger inte finns tas bort ur `app_enhet`. Googles tre värdar står i beroendekartan (`publish/beroenden.ts`).
+
+**Bevis.** PR #2055 sammanslagen på huvudet 60a1329 med ci grön, som 97e43fc6 på main. `deploy-supabase` 47216072662
+(funktion `app-push`) grön ur 97e43fc6, och Supabase visar `app-push` som ACTIVE, version 7. Efter driftsättningen svarade ett
+anrop med tom kö HTTP 200 och `{"utskick":0}`. `push_utskick` hade då inga öppna rader och `app_enhet` inga Android-rader, så
+ingenting skickades till någon. Reglerna prövas i `test/app-push.test.ts`.
+
+**Inte bevisat.** Det riktiga anropet till Google har aldrig gjorts, och att `FCM_SERVICE_ACCOUNT` finns hos Supabase under det
+namnet är inte läst. Båda bevisas först av det första provet: en rad med `slag = 'prov'` till en Android-telefon med
+testbygget ur PR #2054 (kort #674). Att utskicket till iPhone är oförändrat är läst i koden och i provet med tom kö, inte i
+ett utskick.
+
+**Alternativ.** Vänta med driftsättningen tills appen i PR #2054 är sammanslagen (förkastat: provet på en telefon behöver
+servern, och utan Android-rader med adress ändrar koden ingenting för någon). Skicka en färdig notis som Android visar själv
+(förkastat: den hade visats också medan vakten går).
+
+**Stomdokument:** SYS utskicket av notiser till Android genom Google; BED §4.2
