@@ -1,9 +1,10 @@
 // Platsdelningen (DECISIONS #917, #918). Spegel av servern: supabase/functions/app-enhet och sql/130_app_enhet.sql.
 //
-// VAD SOM LÄMNAR TELEFONEN, och bara efter förarens ja: {id, app, kommun, erbj, token, kommuner} till app-enhet. id är slumpat
+// VAD SOM LÄMNAR TELEFONEN, och bara efter förarens ja: {id, app, kommun, erbj, token, kommuner, varn} till app-enhet. id är slumpat
 // här i appen, kommun är koden för kommunen telefonen senast var i, räknad i telefonen ur Kommunkarta, och kommuner (DECISIONS
 // #1031) är koderna för de kommuner telefonen stått i de senaste 90 dagarna, högst tio. Bara koder: ingen dag, ingen tid och
-// ingen ordning skickas. Aldrig koordinater, aldrig en resa.
+// ingen ordning skickas. Aldrig koordinater, aldrig en resa. varn (DECISIONS #1032) är reglaget Varningar inom kommunen: är det
+// av skickar servern ingen notis om kommunen hit, fast kommunen fortfarande delas.
 // token är notisadressen Apple ger appen på den här telefonen (DECISIONS #924), och den följer bara med när föraren också har
 // tillåtit notiser. Utan den går det inte att skicka en notis hit.
 // Servern sparar en rad per id och en rad per kommun i listan; Radera min data tar bort dem. Den som sa ja i ett äldre bygge sa
@@ -63,6 +64,16 @@ final class Platsdelning {
             if oldValue != erbjudanden { andrad = true; uppdatera() }
         }
     }
+    /// Reglaget Varningar inom kommunen (DECISIONS #1032). Skilt från svaret: föraren kan stänga varningarna och ändå dela
+    /// kommunen. Sant bara efter ett ja; ett ja slår på det, och utan ett ja är det av.
+    var kommunvarningar: Bool {
+        didSet {
+            d.set(kommunvarningar, forKey: "k.plats.varningar")
+            if oldValue != kommunvarningar { andrad = true; uppdatera() }
+        }
+    }
+    /// Kvittot på startsidan efter ett ja i bladet, en kort stund (VaktenView).
+    var kvitto = false
     private(set) var id: String? { didSet { d.set(id, forKey: "k.plats.id") } }
     private(set) var kommun: String? { didSet { d.set(kommun, forKey: "k.plats.kommun") } }
     private(set) var kommunNamn: String? { didSet { d.set(kommunNamn, forKey: "k.plats.kommunNamn") } }
@@ -104,6 +115,8 @@ final class Platsdelning {
             d.set(false, forKey: "k.plats.fragenotis")
         }
         svar = sparat
+        // Den som sa ja innan reglaget fanns sa ja till varningen: på tills föraren stänger det.
+        kommunvarningar = sparat == .ja && (d.object(forKey: "k.plats.varningar") as? Bool ?? true)
         kommuner = (d.data(forKey: "k.plats.kommuner")).flatMap { try? JSONDecoder().decode([Besok].self, from: $0) } ?? []
         // Valet om erbjudanden är borta ur appen (DECISIONS #979 punkt 3). Den som sa ja i ett tidigare testbygge har ingen
         // växlare att stänga av med längre, så värdet nollas och raden skickas om.
@@ -121,6 +134,7 @@ final class Platsdelning {
         svar = ja ? .ja : .nej
         d.set(Self.version, forKey: "k.plats.version")
         self.erbjudanden = ja && erbjudanden
+        kommunvarningar = ja
         andrad = true
         uppdatera()
     }
@@ -202,7 +216,8 @@ final class Platsdelning {
         guard Raknare.aktiv, !pagar, let id, let kommun else { return }
         pagar = true
         defer { pagar = false }
-        var kropp: [String: Any] = ["id": id, "app": "ios", "kommun": kommun, "erbj": erbjudanden, "kommuner": kommuner.map(\.k)]
+        var kropp: [String: Any] = ["id": id, "app": "ios", "kommun": kommun, "erbj": erbjudanden, "kommuner": kommuner.map(\.k),
+                                    "varn": kommunvarningar]
         if let notisadress { kropp["token"] = notisadress }
         if await anropa("POST", kropp) == 204 {
             skickad = .now
@@ -227,6 +242,7 @@ final class Platsdelning {
         sandningFel = false
         svar = .nej
         erbjudanden = false
+        kommunvarningar = false
         andrad = false
         return true
     }

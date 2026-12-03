@@ -1,5 +1,5 @@
-// Introduktionen (DECISIONS #36), ombyggd 13/11 (kort #651, DECISIONS #851), 28/11 (DECISIONS #979) och 2/12 (DECISIONS #1031,
-// Axels och Malins genomgång): välkomstens tre bilder (Valkomstbilder), platsen, notiserna och en slutskärm. I TestFlight efter platsen: frågan om varningen före resan, en skärm
+// Introduktionen (DECISIONS #36), ombyggd 13/11 (kort #651, DECISIONS #851), 28/11 (DECISIONS #979), 2/12 (DECISIONS #1031,
+// Axels och Malins genomgång) och 3/12 (DECISIONS #1032, Malins tavla Variant 2: slutskärmens fyra rader med länkar): välkomstens tre bilder (Valkomstbilder), platsen, notiserna och en slutskärm. I TestFlight efter platsen: frågan om varningen före resan, en skärm
 // (ForeResanFraga). Före varje ruta från iOS om platsen står vilken knapp som ska väljas, och
 // varje svar har ett eget läge. Introduktionen kan visas igen från Inställningar, och allt går att ändra där.
 import SwiftUI
@@ -75,7 +75,7 @@ struct OnboardingView: View {
             Lockup()
             Spacer()
             MonoLabel(text: stegText)
-            StatusLight(color: always ? Brand.green : Brand.yellow)
+            StatusLight(color: (steg == .klar ? alltPa : always) ? Brand.green : Brand.yellow)
         }
         .frame(height: 48)
         .padding(.horizontal, 28)
@@ -86,15 +86,27 @@ struct OnboardingView: View {
     /// Efter platsen kommer frågan om varningen före resan, för den som har platsen på och inte redan svarat; annars notiserna.
     private func efterPlatsen() { ga(till: medKommun && plats.svar == nil ? .fragan : .notiserna) }
 
-    /// Ja på frågan: svaret sparas och iOS frågar om notiser direkt, eftersom varningen före resan är en notis. Den som redan
-    /// har nekat notiser får steget som pekar till Inställningar.
+    /// Ja på frågan: svaret sparas och iOS frågar om notiser direkt, eftersom varningen före resan är en notis. Sedan
+    /// slutskärmen, vad föraren än svarar i rutan. Den som hade nekat notiser redan förut får ingen ruta från iOS, och får
+    /// steget som pekar till Inställningar.
     private func svaraJa() {
         plats.svara(ja: true)
+        let nekadeForut = notifStatus == .denied
         Task {
             await HeadsUpService.shared.requestAuthorizationIfNeeded()
             notifStatus = await HeadsUpService.shared.status()
             plats.uppdatera()
-            ga(till: notifStatus == .denied ? .notiserna : .klar)
+            ga(till: nekadeForut ? .notiserna : .klar)
+        }
+    }
+
+    /// Slå på notiser från slutskärmen: iOS egen ruta om den aldrig har visats, annars iPhonens Inställningar.
+    private func slaPaNotiser() {
+        guard notifStatus == .notDetermined else { return oppnaInstallningar() }
+        Task {
+            await HeadsUpService.shared.requestAuthorizationIfNeeded()
+            notifStatus = await HeadsUpService.shared.status()
+            plats.uppdatera()
         }
     }
 
@@ -161,7 +173,7 @@ struct OnboardingView: View {
                 Fot(text: Platsord.testbygge ? "Din exakta position skickas aldrig till Halkvakt, även med Alltid." : "Din position skickas aldrig till Halkvakt, även med Alltid.")
             }
         case .authorizedWhenInUse:
-            Sida(knapp: "Fortsätt", action: efterPlatsen, lank: "Ändra till Alltid", lankAction: oppnaInstallningar) {
+            Sida(knapp: "Fortsätt utan Alltid", action: efterPlatsen, lank: "Ändra till Alltid", lankAction: oppnaInstallningar) {
                 Rubrik(titel: "Du startar vakten själv",
                        text: "Halkvakt varnar precis som vanligt, men kan inte starta av sig själv. Du måste komma ihåg att starta vakten före varje körning.")
                 Etikett(text: "Före varje körning")
@@ -240,7 +252,7 @@ struct OnboardingView: View {
                     notifStatus = await HeadsUpService.shared.status()
                     ga(till: .klar)
                 }
-            }, lank: "Inte nu", lankAction: { ga(till: .klar) }) { innehall }
+            }, lank: "Inte nu, bara rösten", lankAction: { ga(till: .klar) }) { innehall }
         }
     }
 
@@ -254,57 +266,68 @@ struct OnboardingView: View {
         }
     }
 
-    /// Varningen före resan är på först när föraren sagt ja och notiserna är tillåtna.
-    private var foreResanPa: Bool { medKommun && plats.svar == .ja && notiserPa }
-    /// Det som är av på slutskärmen, i en rad. nil när allt är på.
-    private var avslaget: String? {
-        var delar: [String] = []
-        if medKommun && !foreResanPa { delar.append("Varning före resan") }
-        if !notiserPa { delar.append(delar.isEmpty ? "Banner på skärmen" : "banner") }
-        return delar.isEmpty ? nil : delar.joined(separator: " och ")
+    /// Varningarna inom kommunen kommer först när kommunen delas, reglaget är på och notiserna är tillåtna (DECISIONS #1032).
+    private var kommunPa: Bool { plats.svar == .ja && plats.kommunvarningar && notiserPa }
+    private var sjalv: Bool { always && prefs.autoWake }
+    /// Allt på slutskärmen är på: lampan är grön och ingressen säger att inget mer behövs.
+    private var alltPa: Bool { sjalv && notiserPa && (kommunPa || !Platsdelning.tillaten) }
+
+    /// Slutskärmens rad om kommunen, i fyra lägen (och ett femte för den som visar introduktionen igen med reglaget av).
+    @ViewBuilder private var kommunRad: some View {
+        let ingen = "Inga varningar inom kommunen"
+        if kommunPa {
+            StegRad(bock: true, titel: "Varningar inom kommunen", text: "Notiser om större varningar inom kommunen, inte bara när du kör.")
+        } else if plats.svar == .ja && !notiserPa {
+            StegRad(bock: false, titel: ingen, text: "Du har godkänt kommundata, men notiserna är av. Slå på dem så får du varningarna.",
+                    lank: "Slå på notiser", lankAction: slaPaNotiser)
+        } else if plats.svar == .ja {
+            StegRad(bock: false, titel: ingen, text: Foreresanord.reglageAv, lank: "Slå på varningarna", lankAction: { plats.kommunvarningar = true })
+        } else if notiserPa {
+            StegRad(bock: false, titel: ingen, text: "Godkänn att vi använder din kommun, så får du notiser om större varningar där.",
+                    lank: Foreresanord.godkann, lankAction: { ga(till: .fragan) })
+        } else {
+            StegRad(bock: false, titel: ingen, text: "Godkänn att vi använder din kommun och slå på notiser, för varningar inom kommunen och under körningen.",
+                    lank: Foreresanord.godkannOchNotiser, lankAction: { ga(till: .fragan) })
+        }
     }
 
     @ViewBuilder private var klar: some View {
         if always || narAppenAnvands {
-            let sjalv = always && prefs.autoWake
-            Sida(knapp: "Klar", action: { dismiss() },
-                 lank: always ? nil : "Ändra till Alltid", lankAction: oppnaInstallningar,
-                 fot: always ? "Allt går att ändra i Inställningar" : nil) {
-                Rubrik(titel: sjalv ? "Vakten är redo" : "Redo när du startar",
-                       text: sjalv ? "Du behöver inte göra något mer. Kör som vanligt, så säger Halkvakt till."
-                                   : "Vakten startar inte av sig själv.")
+            Sida(knapp: "Klar", action: { dismiss() }, fot: "Allt går att ändra i Inställningar") {
+                Rubrik(titel: always ? "Vakten är redo" : "Redo när du startar",
+                       text: alltPa ? "Du behöver inte göra något mer. Kör som vanligt, så säger Halkvakt till."
+                           : always ? "Kör som vanligt, så säger Halkvakt till. En del är avstängt, tryck för att ändra."
+                           : "Vakten startar inte av sig själv.")
                 Etikett(text: "Det här har du nu")
                 RowPanel {
                     if sjalv {
                         StegRad(bock: true, titel: "Vakten startar själv", text: "När du kör iväg. Du behöver inte öppna appen.")
+                    } else if always {
+                        // Platsen är Alltid, men självstarten är avstängd under Inställningar.
+                        StegRad(bock: false, titel: "Startar inte av sig själv", text: "Starta vakten i appen före varje körning.",
+                                lank: "Slå på självstarten", lankAction: { prefs.autoWake = true })
+                    } else {
+                        StegRad(bock: false, titel: "Startar inte av sig själv", text: "Starta vakten i appen före varje körning.",
+                                lank: "Ändra till Alltid", lankAction: oppnaInstallningar)
                     }
                     // Säger bara "allt" när alla fem varningarna är på: introduktionen kan visas igen efter att föraren valt bort någon.
                     VStack(alignment: .leading, spacing: 0) {
                         StegRad(bock: true, titel: antalPa == 5 ? "Varnar för allt på vägen" : "Varnar för \(antalPa) av 5 slags faror",
-                                text: antalPa == 5 ? "Rösten säger till om halka, olyckor, fartkameror, vilt och frysrisk."
+                                text: antalPa == 5 ? "Halka, olyckor, fartkameror, vilt och frysrisk."
                                                    : "Du väljer vilka under Inställningar.",
                                 divider: false)
                         if antalPa == 5 { FemIkoner(storlek: 26).padding(.leading, 36).padding(.bottom, 14) }
-                        if foreResanPa || notiserPa { DashedDivider() }
+                        DashedDivider()
                     }
-                    if foreResanPa {
-                        StegRad(bock: true, titel: "Säger till före resan", text: "När det är halt där du brukar köra.", divider: notiserPa)
-                    }
+                    // Raden om kommunen står bara där frågan om kommunen ställs (Platsdelning.tillaten).
+                    if Platsdelning.tillaten { kommunRad }
                     if notiserPa {
-                        StegRad(bock: true, titel: "Syns och hörs", text: "Rösten i bilen och en banner på skärmen.", divider: false)
-                    }
-                }
-                if !sjalv {
-                    Etikett(text: "Det här gör du själv")
-                    RowPanel {
-                        StegRad(bock: false, titel: "Starta vakten före varje körning", text: "Öppna Halkvakt och tryck Starta vakten.", divider: false)
-                    }
-                }
-                if let avslaget {
-                    Etikett(text: "Det här är av")
-                    RowPanel {
-                        StegRad(bock: false, titel: avslaget, text: notiserPa ? "Slå på under Inställningar." : "Rösten varnar ändå. Slå på under Inställningar.",
-                                marke: "Av", divider: false)
+                        StegRad(bock: true, titel: "Pushnotiser under resans gång", text: "För alla aktiva varningar.", divider: false)
+                    } else {
+                        StegRad(bock: false, titel: "Notiserna är av",
+                                text: Platsdelning.tillaten ? "Inga pushnotiser alls, varken under resans gång eller om varningar inom kommunen."
+                                                            : "Inga pushnotiser under resans gång. Rösten varnar ändå.",
+                                lank: "Slå på notiser", lankAction: slaPaNotiser, divider: false)
                     }
                 }
             }
@@ -418,10 +441,13 @@ private struct StegRad: View {
     var text: String? = nil
     var marke: String? = nil
     var markeFarg: Color = Brand.dim
+    /// En länk under raden, för det som är av och går att slå på.
+    var lank: String? = nil
+    var lankAction: () -> Void = {}
     var divider = true
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 14) {
                 if let nummer {
                     Text("\(nummer)").font(Typo.mono(11, .semibold)).foregroundStyle(Brand.text)
@@ -438,6 +464,13 @@ private struct StegRad: View {
             }
             .padding(.vertical, 15)
             .accessibilityElement(children: .combine)
+            if let lank {
+                Button(action: lankAction) {
+                    Text(lank + " →").font(Typo.sans(14, .semibold)).foregroundStyle(Brand.yellow)
+                        .frame(minHeight: 44, alignment: .top)
+                }
+                .padding(.leading, 36).padding(.top, -6)
+            }
             if divider { DashedDivider() }
         }
     }

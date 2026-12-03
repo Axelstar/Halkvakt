@@ -1,8 +1,9 @@
-// APP-ENHET — platsdelningen (DECISIONS #917; Axel och Bengt 20/11). Tabellerna och gallringen: sql/130 och sql/153.
+// APP-ENHET — platsdelningen (DECISIONS #917; Axel och Bengt 20/11). Tabellerna och gallringen: sql/130, sql/153 och sql/154.
 //
-// POST   {id, app, kommun, token?, erbj?, kommuner?}  skriver eller skriver över installationens rad (senaste läget). Med
+// POST   {id, app, kommun, token?, erbj?, kommuner?, varn?}  skriver eller skriver över installationens rad (senaste läget). Med
 //        kommuner (DECISIONS #1031) förs också listan över kommuner telefonen varit i: de som inte står i listan tas bort, den
-//        senaste får dagens datum, och övriga behåller sitt. Utan fältet rörs ingen lista.
+//        senaste får dagens datum, och övriga behåller sitt. Utan fältet rörs ingen lista. varn (DECISIONS #1032) är reglaget
+//        Varningar inom kommunen: falskt stänger notiserna om kommunen (app-push), och utan fältet är det sant.
 // DELETE {id}                              raderar raden och listan (Radera min data i appen). Finns den inte är svaret detsamma.
 // Appen anropar först när föraren godkänt platsdelningen. Ingen exakt position, ingen resa, inget namn tas emot, och ingen IP
 // sparas eller loggas. id är slumpat i appen och är det enda som knyter en rad till en telefon.
@@ -32,13 +33,13 @@ Deno.serve(async (req) => {
       return new Response(null, { status: 204 });
     }
     const e = lasEnhet(d);
-    if (!e) return svar(400, { fel: "id, app (android|ios) och kommun (fyra siffror) krävs; token och erbj är valfria" });
+    if (!e) return svar(400, { fel: "id, app (android|ios) och kommun (fyra siffror) krävs; token, erbj, kommuner och varn är valfria" });
     const [n] = await sql`SELECT count(*)::int AS n FROM app_enhet`;
     if (n.n >= TAK_RADER) return svar(429, { fel: "taket nått" });
     await sql.begin(async (t) => {
-      await t`INSERT INTO app_enhet (id, app, pushtoken, kommun, erbjudanden) VALUES (${e.id}, ${e.app}, ${e.token}, ${e.kommun}, ${e.erbj})
+      await t`INSERT INTO app_enhet (id, app, pushtoken, kommun, erbjudanden, kommunvarning) VALUES (${e.id}, ${e.app}, ${e.token}, ${e.kommun}, ${e.erbj}, ${e.varn})
         ON CONFLICT (id) DO UPDATE SET app = excluded.app, pushtoken = excluded.pushtoken, kommun = excluded.kommun,
-          erbjudanden = excluded.erbjudanden, uppdaterad = now()`;
+          erbjudanden = excluded.erbjudanden, kommunvarning = excluded.kommunvarning, uppdaterad = now()`;
       if (!e.kommuner) return;
       // Dagen räknas här i UTC, aldrig av appen. dagar ökar högst en gång per dag.
       await t`DELETE FROM app_enhet_kommun WHERE id = ${e.id} AND kommun NOT IN ${t(e.kommuner)}`;

@@ -1,5 +1,5 @@
 // Din data under Integritet (DECISIONS #917, #918). Frågan är ett blad sedan 28/11 (ForeResanBlad, DECISIONS #979), och steget
-// och reglaget om erbjudanden är borta.
+// och reglaget om erbjudanden är borta. Bladet öppnas av reglaget Dela min kommun ovanför (DECISIONS #1032).
 import SwiftUI
 
 /// Din data under Integritet: allt som sparats om telefonen och Radera min data.
@@ -51,9 +51,8 @@ struct DinDataView: View {
                         .font(Typo.sans(13)).foregroundStyle(Brand.yellow).padding(.top, 10).padding(.horizontal, 4)
                 }
             } else {
-                Text("Du delar inte dina kommuner. Inget om den här telefonens plats är sparat hos oss.")
+                Text(Foreresanord.delarInte)
                     .font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2).padding(.horizontal, 4)
-                MonoLink(title: "Visa frågan igen") { plats.visaBladet = true }.padding(.top, 8)
             }
         }
     }
