@@ -13,9 +13,13 @@ struct Saknas: Equatable {
     var inget: Bool { !alltid && !notiser && !kommun }
     var baraKommun: Bool { kommun && !alltid && !notiser }
 
-    /// Bladet bakom ⓘ. nil när bara kommunen saknas: då öppnas bladet Varningar inom din kommun.
+    /// Bladet bakom ⓘ, som på Malins tavla. Saknas platsen Alltid handlar bladet alltid om självstarten.
+    /// nil när bara kommunen saknas: då öppnas bladet Varningar inom din kommun.
     var info: Infoblad.Slag? {
-        if alltid { return notiser ? .sjalvstartOchNotiser : .sjalvstart }
+        if alltid {
+            if notiser { return kommun ? .sjalvstartNotiserOchKommun : .sjalvstartOchNotiser }
+            return kommun ? .sjalvstartOchKommun : .sjalvstart
+        }
         return notiser ? .notiser : nil
     }
 }

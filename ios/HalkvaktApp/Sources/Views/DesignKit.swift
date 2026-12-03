@@ -204,16 +204,11 @@ struct GreenToggleRow: View {
     let title: String
     var sub: String? = nil
     var subColor: Color = Brand.dim
-    /// Märket efter rubriken, "Ny".
-    var marke: String? = nil
     @Binding var isOn: Bool
     var body: some View {
         Toggle(isOn: $isOn) {
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 8) {
-                    Text(title).font(Typo.sans(16, .medium)).foregroundStyle(Brand.text)
-                    if let marke { MonoLabel(text: marke, color: Brand.yellow) }
-                }
+                Text(title).font(Typo.sans(16, .medium)).foregroundStyle(Brand.text)
                 if let sub { Text(sub).font(Typo.sans(13)).foregroundStyle(subColor) }
             }
         }

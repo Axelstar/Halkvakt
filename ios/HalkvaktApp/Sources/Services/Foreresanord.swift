@@ -4,18 +4,19 @@
 import Foundation
 
 enum Foreresanord {
-    static let rubrik = "Vill du ha en varning innan du kör?"
-    static let text = "När det är halt där du brukar köra säger Halkvakt till före resan."
+    static let rubrik = "Få en varning innan du kör"
+    static let text = "När det är halt i din kommun säger Halkvakt till före resan."
     static let exempelRubrik = "Exempel på notis"
-    static let exempel = "Risk för halka i din kommun i morse. Kör försiktigt."
-    /// Vad som sparas, i tre rader.
+    static let exempel = "Gul varning för blixthalka i Göteborg"
+    /// Vad som sparas, i två rader, ordagrant ur Malins tavla (DECISIONS #1032).
     static let sparas = [
-        "Vi sparar vilka kommuner du varit i de senaste 90 dagarna, ett slumpat nummer och en kod som gör att notisen hittar den här telefonen",
-        "\(Platsord.lofte) Vi vet inte vem du är",
+        "Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Aldrig din exakta position, och vi vet inte vem du är.",
         "Tas bort när du vill under Integritet, eller när du inte har använt appen på 90 dagar",
     ]
-    static let fot = "Lagerlöf Labs HB ansvarar för uppgifterna. De används till varningen före resan och till statistik per kommun. Säger du nej fungerar Halkvakt som i dag."
-    static let policyLank = "Läs mer i vår integritetspolicy"
+    /// Det tavlans ord inte säger men som sparas (DECISIONS #1031): listan över 90 dagar och notiskoden, och vem som ansvarar.
+    /// Står där föraren säger ja, tills Harald har läst orden.
+    static let tillagg = "Vi sparar kommunerna du varit i de senaste 90 dagarna och en kod som gör att notisen hittar den här telefonen. Lagerlöf Labs HB ansvarar för uppgifterna."
+    static let policyLank = "Läs mer i vår integritetspolicy."
     static let policy = URL(string: "https://halkvakt.se/integritet.html")!
     static let ja = "Ja, varna mig"
     static let nej = "Inte nu"
@@ -27,11 +28,10 @@ enum Foreresanord {
     static let bladRubrik = "Varningar inom din kommun"
     /// Fet inledning och löptext, i tre stycken.
     static let bladStycken: [(fet: String, text: String)] = [
-        ("Därför är det bra.", "Du får veta om större varningar där du bor och kör, till exempel gul varning för blixthalka i Göteborg, även när vakten inte är på. Då vet du innan du sätter dig i bilen."),
+        ("Därför är det bra.", "Du får veta om större varningar där du bor och kör, till exempel gul varning för blixthalka i Göteborg, även när vakten inte är på."),
         ("Det här sparar vi.", "Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Aldrig din exakta position."),
-        ("Så skyddas det.", "Inget konto och inget namn. Numret skapas i telefonen och säger inget om vem du är. Uppgifterna raderas om du inte använder appen på 90 dagar, och du kan radera dem själv under Integritet."),
+        ("Så skyddas det.", "Inget konto och inget namn. Uppgifterna raderas om du inte använder appen på 90 dagar, och du kan radera dem själv under Integritet."),
     ]
-    static let bladSlarPa = "När du godkänner slås Varningar inom kommunen på."
     static let godkann = "Godkänn kommundata"
     static let godkannOchNotiser = "Godkänn och slå på notiser"
     /// Under knappen när notiserna är avstängda i telefonen: appen kan inte slå på dem själv.

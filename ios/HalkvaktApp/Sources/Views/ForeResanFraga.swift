@@ -9,7 +9,7 @@ struct ForeResanFraga: View {
                 .accessibilityAddTraits(.isHeader)
             Text(Foreresanord.text).font(Typo.sans(15)).lineSpacing(4).foregroundStyle(Brand.text2).padding(.top, 12)
             MonoLabel(text: Foreresanord.exempelRubrik, size: 11).padding(.top, 20).padding(.bottom, 8)
-            NotisExempel()
+            NotisExempel(tid: "06.40", text: Foreresanord.exempel)
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(Foreresanord.sparas, id: \.self) { rad in
                     HStack(alignment: .top, spacing: 10) {
@@ -27,7 +27,7 @@ struct ForeResanFraga: View {
             if let intePaAn = Foreresanord.intePaAn {
                 Text(intePaAn).font(Typo.sans(13)).foregroundStyle(Brand.dim).padding(.top, 12)
             }
-            Text(Foreresanord.fot).font(Typo.sans(12)).lineSpacing(3).foregroundStyle(Brand.dim).padding(.top, 14)
+            Text(Foreresanord.tillagg).font(Typo.sans(12)).lineSpacing(3).foregroundStyle(Brand.dim).padding(.top, 14)
             Link(destination: Foreresanord.policy) {
                 Text(Foreresanord.policyLank).font(Typo.sans(12)).underline().foregroundStyle(Brand.text2)
                     .frame(minHeight: 44, alignment: .leading)
@@ -38,7 +38,9 @@ struct ForeResanFraga: View {
 }
 
 /// Notisen som den ser ut på låsskärmen: märket, appens namn, ett klockslag och texten.
-private struct NotisExempel: View {
+struct NotisExempel: View {
+    let tid: String
+    let text: String
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image("ikon-mark").renderingMode(.template).resizable().scaledToFit().frame(width: 18, height: 16)
@@ -48,14 +50,14 @@ private struct NotisExempel: View {
                 HStack {
                     Text("Halkvakt").font(Typo.sans(14, .semibold)).foregroundStyle(Brand.text)
                     Spacer()
-                    Text("06.40").font(Typo.sans(14)).foregroundStyle(Brand.dim)
+                    Text(tid).font(Typo.sans(14)).foregroundStyle(Brand.dim)
                 }
-                Text(Foreresanord.exempel).font(Typo.sans(14)).lineSpacing(2).foregroundStyle(Brand.text2)
+                Text(text).font(Typo.sans(14)).lineSpacing(2).foregroundStyle(Brand.text2)
             }
         }
         .padding(14)
         .background(Brand.raisedSolid, in: RoundedRectangle(cornerRadius: 18))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(Foreresanord.exempelRubrik): \(Foreresanord.exempel)")
+        .accessibilityLabel("\(Foreresanord.exempelRubrik): \(text)")
     }
 }

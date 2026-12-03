@@ -22,13 +22,8 @@ struct ForeResanBlad: View {
                 if plats.svar == .ja {
                     knappar(Foreresanord.stang) { dismiss() }
                 } else {
-                    // Vem som ansvarar och vad uppgifterna används till står kvar där föraren säger ja (DECISIONS #1031 punkt 4).
-                    Text(Foreresanord.fot).font(Typo.sans(12)).lineSpacing(3).foregroundStyle(Brand.dim).padding(.top, 16)
-                    Link(destination: Foreresanord.policy) {
-                        Text(Foreresanord.policyLank).font(Typo.sans(12)).underline().foregroundStyle(Brand.text2)
-                            .frame(minHeight: 44, alignment: .leading)
-                    }
-                    Text(Foreresanord.bladSlarPa).font(Typo.sans(14, .medium)).foregroundStyle(Brand.text).padding(.top, 8)
+                    // Inte på tavlan: det som sparas utöver tavlans ord, och vem som ansvarar (DECISIONS #1031 punkt 4).
+                    Text(Foreresanord.tillagg).font(Typo.sans(12)).lineSpacing(3).foregroundStyle(Brand.dim).padding(.top, 16)
                     knappar(notiserPa ? Foreresanord.godkann : Foreresanord.godkannOchNotiser, godkann,
                             under: notiser == .denied ? Foreresanord.nastaSteg : nil, lank: Foreresanord.nej) {
                         // Det första svaret på frågan sparas som förut, så att den som har en rad från ett äldre bygge får den raderad.

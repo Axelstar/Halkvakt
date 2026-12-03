@@ -328,7 +328,7 @@ struct InstallningarView: View {
                 // Kort #357 (DECISIONS #616, #625): "ingen spårning" blev osant när resor kan sparas — en sparad resa är ett spår,
                 // även om det bara finns hos föraren. Texten säger var de ligger och hur de tas bort.
                 Text(Prefs.betatestTillaten
-                     ? "All matchning mot vägdata sker lokalt i appen. Inget konto. Två undantag, bara om du själv säger ja: betatestet, och kommundatan."
+                     ? "All matchning mot vägdata sker lokalt i appen. Inget konto. Två undantag, bara om du själv säger ja: betatestet, och platsdelningen, som sparar vilken kommun du är i."
                      : "All matchning mot vägdata sker lokalt i appen. Inget konto.")
                     .font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
                 // #772: räknaren är alltid på och står här — texten "inget skickas" var sann till 0.3.15. #787: de sex områdena.
@@ -347,7 +347,7 @@ struct InstallningarView: View {
                 // Radera min data, och med den slocknar Varningar inom kommunen.
                 MonoLabel(text: "Kommundata").padding(.top, 28).padding(.bottom, 10).padding(.horizontal, 4)
                 RowPanel {
-                    GreenToggleRow(title: Foreresanord.dela, sub: Foreresanord.delaText, marke: "Ny",
+                    GreenToggleRow(title: Foreresanord.dela, sub: Foreresanord.delaText,
                                    isOn: Binding(get: { plats.svar == .ja }, set: { pa in
                                        if pa { plats.visaBladet = true } else { Task { raderingFel = !(await plats.radera()) } }
                                    }))
