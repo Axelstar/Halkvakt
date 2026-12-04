@@ -54,7 +54,7 @@
 import postgres from "https://deno.land/x/postgresjs@v3.4.4/mod.js";
 import { skaTrycka, senasteTryck, FROSTTRYCK_MARK, GALLRING_DYGN, TRYCK_INTERVALL_D } from "./frosttryck.ts";
 import { I_RAD, INGEST_I_RAD, datavakter, ingestLarm, ingestRad, ingestSvar, noter, rad as datavaktRad } from "./datavakter.ts";
-import { STRAK_I_RAD, STRAK_NOT, strakLarm, strakNoter, strakRad } from "./strakvakt.ts";
+import { STRAK_I_RAD, STRAK_KVITTO, STRAK_NOT, strakHel, strakLarm, strakNoter, strakOprovad, strakRad } from "./strakvakt.ts";
 import { medOmprov, shaOrd, OMPROV_S } from "./omprov.ts";
 import { byggeLarm, byggeRad, type ByggeLage } from "./bygge.ts";
 import { cronLage, kadensTimmar, type CronJobb } from "./cronjobb.ts";
@@ -600,16 +600,24 @@ Deno.serve(async (req) => {
     } catch (e) { rad.push(`datavakterna: publiceringens svar kunde inte läsas (${String(e).slice(0, 80)})`); }
     // STRÅKVAKTEN (DECISIONS #1036, kort #695, ./strakvakt.ts): larmar när en stråkdel saknats i STRAK_I_RAD kartrundor i rad, med
     // förslag på sträckor som kan ha ersatt den, och stänger när den senaste kartrundan hittar alla delar. Larmar vid förändring,
-    // inte vid tillstånd (DECISIONS #384), som mätvakten. Aldrig problem.push(): ett namnbyte hos Trafikverket är inget driftfel.
+    // inte vid tillstånd (DECISIONS #384), som mätvakten. Aldrig problem.push() för en saknad del: ett namnbyte hos Trafikverket är
+    // inget driftfel. Ett kvitto som saknas i STRAK_I_RAD kartrundor i rad är det (4/12): då kördes kontrollen inte, och tystnaden
+    // betyder ingenting. ?strakprov=kvitto tar bort kvittot ur rundorna och prövar den vägen.
     try {
       const STRAKVAKT = "<!-- strakvakt -->";
       const svar = await sql`SELECT content FROM net._http_response WHERE created > now() - interval '2 hours'
         AND content LIKE '%"karta"%' AND content LIKE '%"segments"%' ORDER BY created DESC LIMIT 80`;
       const rundor = svar.map((r: any) => strakNoter(r.content)).filter((n: string[] | null): n is string[] => n !== null);
-      if (new URL(req.url).searchParams.get("strakprov") === "1")
+      const sprov = new URL(req.url).searchParams.get("strakprov");
+      if (sprov === "1")
         for (let i = 0; i < STRAK_I_RAD; i++) rundor[i] = [...(rundor[i] ?? []), `${STRAK_NOT}E 45 'Prov - Prov' (jamtland; strakprov) — förslag: inga`];
+      if (sprov === "kvitto")
+        for (let i = 0; i < STRAK_I_RAD; i++) rundor[i] = (rundor[i] ?? []).filter((n) => !n.startsWith(STRAK_KVITTO));
       const larm = strakLarm(rundor);
       rad.push(strakRad(larm, rundor));
+      if (strakOprovad(rundor)) problem.push(`**Stråkvakten är blind**: de ${STRAK_I_RAD} senaste kartrundorna bär inget kvitto från ` +
+        "stråkkontrollen (`lsStrakSaknas` i `publish/lanssidor.ts`). Kontrollen kördes alltså inte, och en stråkdel som saknas larmar inte " +
+        "förrän kvittot är tillbaka.");
       const sKropp = `${STRAKVAKT}` + "\n" + `**Stråkvakten ${new Date().toISOString()}**` + "\n" + "\n" +
         larm.map((n) => `- ❌ ${n.slice(STRAK_NOT.length)}`).join("\n") + "\n" + "\n" +
         "Trafikverket har bytt namn eller gräns på en sträcka, och stråket räknas utan delen: en resa som bara går på den försvinner ur " +
@@ -626,7 +634,7 @@ Deno.serve(async (req) => {
           if (fyndrader(String(forra ?? "")) !== fyndrader(sKropp)) await gh(`/issues/${minS.number}/comments`, "POST", { body: sKropp });
         }
         else await gh(`/issues`, "POST", { title: "🛣️ Stråkvakten: en stråkdel saknas i dagens väglag", body: sKropp, labels: ["strakvakt"], assignees: ["895845"] });
-      } else if (minS && rundor.length && !rundor[0].length) {
+      } else if (minS && rundor.length && strakHel(rundor[0])) {
         await gh(`/issues/${minS.number}/comments`, "POST", { body: `${STRAKVAKT}` + "\n" + "Stänger — den senaste kartrundan hittade varje stråkdel." });
         await gh(`/issues/${minS.number}`, "PATCH", { state: "closed" });
       }

@@ -347,6 +347,7 @@ export async function buildMapData(q: Q, opts: {
       // Linjen (9/11): ortssidorna väljer avsnitten nära en kommun vars namn inget avsnitt bär.
       linje: r.g?.type === "LineString" ? [r.g.coordinates] : r.g?.type === "MultiLineString" ? r.g.coordinates : undefined }));
     // Stråkvakten (DECISIONS #1036): en not per stråkdel som saknas i dagens väglag; vakthunden larmar när den står två kartrundor.
+    // Sist kvittot att kontrollen kördes (4/12); vakthunden larmar när kvittot saknas två kartrundor i rad.
     notes.push(...lsStrakSaknas(lsVaglag));
     sidor = byggLanssidor({
       smhi: smhi as unknown as SmhiRad[], tid,
