@@ -1,0 +1,65 @@
+appId: se.halkvakt.app
+---
+# Slutskärmen 4a (Vakten är redo) och 4b (Redo när du startar). START: pa | av. KOMMUN: pa | nejAv | jaAv | nejPa
+# (kommunen godkänd eller inte, notiserna på eller av). NOTIS: pa | av. Sidan står kvar när en länk på den har använts,
+# så flödet rullar först upp till rubriken.
+- scrollUntilVisible: { element: "${RUBRIK}", direction: UP, timeout: 25000 }
+- assertVisible: "Klart"
+- assertVisible: "Det här har du nu"
+- runFlow:
+    when: { true: "${START == 'pa' && KOMMUN == 'pa' && NOTIS == 'pa'}" }
+    commands:
+      - assertVisible: "Du behöver inte göra något mer. Kör som vanligt, så säger Halkvakt till."
+- runFlow:
+    when: { true: "${START == 'pa' && !(KOMMUN == 'pa' && NOTIS == 'pa')}" }
+    commands:
+      - assertVisible: "Kör som vanligt, så säger Halkvakt till. En del är avstängt, tryck för att ändra."
+- runFlow:
+    when: { true: "${START == 'pa'}" }
+    commands:
+      - assertVisible: ".*Vakten startar själv.*"
+      - assertVisible: ".*När du kör iväg. Du behöver inte öppna appen.*"
+- runFlow:
+    when: { true: "${START == 'av'}" }
+    commands:
+      - assertVisible: ".*Startar inte av sig själv.*"
+      - assertVisible: ".*Starta vakten i appen före varje körning.*"
+      - assertVisible: "Ändra till Alltid →"
+- assertVisible: ".*Varnar för allt på vägen.*"
+- takeScreenshot: bilder/${VAG}-${NR}-${KOD}
+- scrollUntilVisible: { element: "Klar", direction: DOWN }
+- runFlow:
+    when: { true: "${KOMMUN == 'pa'}" }
+    commands:
+      - assertVisible: ".*Notiser om större varningar inom kommunen, inte bara när du kör.*"
+      - assertNotVisible: ".*Inga varningar inom kommunen.*"
+- runFlow:
+    when: { true: "${KOMMUN == 'nejAv'}" }
+    commands:
+      - assertVisible: ".*Inga varningar inom kommunen.*"
+      - assertVisible: ".*Godkänn att vi använder din kommun och slå på notiser, för varningar inom kommunen och under körningen.*"
+      - assertVisible: "Godkänn och slå på notiser →"
+- runFlow:
+    when: { true: "${KOMMUN == 'jaAv'}" }
+    commands:
+      - assertVisible: ".*Inga varningar inom kommunen.*"
+      - assertVisible: ".*Du har godkänt kommundata, men notiserna är av. Slå på dem så får du varningarna.*"
+- runFlow:
+    when: { true: "${KOMMUN == 'nejPa'}" }
+    commands:
+      - assertVisible: ".*Inga varningar inom kommunen.*"
+      - assertVisible: ".*Godkänn att vi använder din kommun, så får du notiser om större varningar där.*"
+      - assertVisible: "Godkänn kommundata →"
+- runFlow:
+    when: { true: "${NOTIS == 'pa'}" }
+    commands:
+      - assertVisible: ".*Pushnotiser under resans gång.*"
+      - assertVisible: ".*För alla aktiva varningar.*"
+- runFlow:
+    when: { true: "${NOTIS == 'av'}" }
+    commands:
+      - assertVisible: ".*Notiserna är av.*"
+      - assertVisible: ".*Inga pushnotiser alls, varken under resans gång eller om varningar inom kommunen.*"
+      - assertVisible: "Slå på notiser →"
+- assertVisible: ".*Allt går att ändra i Inställningar.*"
+- takeScreenshot: bilder/${VAG}-${NR}-${KOD}-b

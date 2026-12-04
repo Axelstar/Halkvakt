@@ -1,0 +1,31 @@
+# Notisprovet, del 1: introduktionen med ja till allt, utan bilder (VÄG 1 fotar den), och sedan hem till hemskärmen.
+appId: se.halkvakt.app
+---
+- runFlow: ../delar/ny.yaml
+- extendedWaitUntil: { visible: "Kom igång", timeout: 40000 }
+- tapOn: "Kom igång"
+- scrollUntilVisible: { element: "Fortsätt", direction: DOWN }
+- tapOn: "Fortsätt"
+- extendedWaitUntil: { visible: ".*Halkvakt jämför din position med vägfaror i telefonen.*", timeout: 20000 }
+- tapOn: "Tillåt (medan|när) appen används|Allow While Using App"
+- extendedWaitUntil: { visible: "Bra. En ruta till: Alltid", timeout: 20000 }
+- scrollUntilVisible: { element: "Fortsätt", direction: DOWN }
+- tapOn: "Fortsätt"
+- extendedWaitUntil: { visible: ".*startar vakten av sig själv när du börjar köra.*", timeout: 20000 }
+- tapOn: "Ändra till.*|Byt till.*|.*Tillåt alltid|Change to Always Allow"
+- extendedWaitUntil: { visible: "Platsen är klar|Få en varning innan du kör", timeout: 20000 }
+- runFlow:
+    when: { visible: "Platsen är klar" }
+    commands:
+      - tapOn: "Fortsätt"
+- extendedWaitUntil: { visible: "Få en varning innan du kör", timeout: 20000 }
+- scrollUntilVisible: { element: "Ja, varna mig", direction: DOWN }
+- tapOn: "Ja, varna mig"
+- extendedWaitUntil: { visible: "Tillåt|Allow", timeout: 20000 }
+- tapOn: "Tillåt|Allow"
+- extendedWaitUntil: { visible: "Vakten är redo", timeout: 20000 }
+- scrollUntilVisible: { element: "Klar", direction: DOWN }
+- tapOn: "Klar"
+- extendedWaitUntil: { visible: "Planera resa", timeout: 30000 }
+- takeScreenshot: bilder/notis-01-startsidan
+- pressKey: home

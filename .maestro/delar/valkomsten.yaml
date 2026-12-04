@@ -1,0 +1,19 @@
+appId: se.halkvakt.app
+---
+# Välkomstens tre bilder (0a, 0b, 0c). De byts av sig själva efter 5,5 s och stannar på den sista; ett tryck på den sista
+# börjar om på den första. Flödet väntar därför på den sista och trycker sig runt, så att varje bild fotas i lugn och ro.
+# Den första bildens nedre del (Ett stöd, inte en garanti) fotas inte för sig: rundan dit föll i två körningar.
+- extendedWaitUntil: { visible: ".*Så får du ut mest av Halkvakt.*", timeout: 40000 }
+- assertVisible: "Välkommen"
+- assertVisible: ".*Din kommun. Få veta när det är halt där du bor, innan du åker.*"
+- assertVisible: "Kom igång"
+- takeScreenshot: bilder/${VAG}-03-0c
+- tapOn: { point: "50%,22%", waitToSettleTimeoutMs: 600 }
+- takeScreenshot: bilder/${VAG}-01-0a
+- assertVisible: ".*Hör om halkan innan du är där.*Risk för halka på väg 40 framför dig.*Ett stöd, inte en garanti.*"
+- tapOn: { point: "50%,22%", waitToSettleTimeoutMs: 600 }
+- takeScreenshot: bilder/${VAG}-02-0b
+# Den andra bildens text prövas inte: bilden byts av sig själv efter 5,5 s, och i körning 47243657839 hann den bytas mellan
+# bilden och provet. Bilden visar den.
+- extendedWaitUntil: { visible: ".*Så får du ut mest av Halkvakt.*", timeout: 40000 }
+- scrollUntilVisible: { element: "Kom igång", direction: DOWN }

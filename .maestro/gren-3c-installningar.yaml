@@ -1,0 +1,17 @@
+# GREN · Sedan: Slå på i Inställningar. Knappen på 3c; iOS frågar inte igen, så iPhonens Inställningar öppnas. Här slås notiserna på i simulatorns egna Inställningar.
+appId: se.halkvakt.app
+tags: [del2]
+env: { VAG: gren-3c-installningar }
+---
+- runFlow: delar/till-3c.yaml
+- runFlow: { file: delar/3a.yaml, env: { NR: "02", KOD: 3c, KNAPP: "Slå på i Inställningar" } }
+- tapOn: "Slå på i Inställningar"
+# iPhonens egna Inställningar öppnas. I simulatorn visas deras första sida, inte Halkvakts.
+- waitForAnimationToEnd
+- takeScreenshot: bilder/${VAG}-03-ios-installningar
+# HÄR TAR SIMULATORN SLUT: iPhonens Inställningar visar sin första sida och har ingen sida för Halkvakt, så notiserna går
+# inte att slå på där, och Maestro kan inte tillåta notiser utan iOS ruta. Appen hämtas fram igen och står kvar på 3c.
+# 3b (Se varningen på skärmen) fotas i flödet skarm-3b; resten av grenen (4b, startsidan, bladet, Inställningar och
+# Integritet) är skärm för skärm densamma som i grenen Från 4b: Godkänn och slå på notiser.
+- launchApp: { stopApp: false, permissions: { notifications: unset } }
+- runFlow: { file: delar/3a.yaml, env: { NR: "04", KOD: 3c, KNAPP: "Slå på i Inställningar" } }

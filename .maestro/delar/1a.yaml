@@ -1,0 +1,11 @@
+appId: se.halkvakt.app
+---
+- extendedWaitUntil: { visible: "Nu slår vi på vakten", timeout: 20000 }
+- assertVisible: "Steg 1 av 2"
+- assertVisible: ".*Telefonen ställer två frågor. Den första gäller platsen.*"
+- assertVisible: ".*Din exakta position skickas aldrig till Halkvakt av sig själv. Appen hämtar samma vägdata till alla.*"
+- takeScreenshot: bilder/${VAG}-${NR}-1a
+- scrollUntilVisible: { element: "Fortsätt", direction: DOWN }
+- assertVisible: ".*Tillåt när appen används.*Välj den.*"
+- assertVisible: ".*Sedan frågar iOS en gång till.*"
+- takeScreenshot: bilder/${VAG}-${NR}-1a-b

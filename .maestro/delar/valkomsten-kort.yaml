@@ -1,0 +1,6 @@
+appId: se.halkvakt.app
+---
+# Välkomsten utan rundan: bilderna är desamma i varje väg och fotas en och en i VÄG 1. Här fotas bara den sista.
+- extendedWaitUntil: { visible: ".*Så får du ut mest av Halkvakt.*", timeout: 40000 }
+- assertVisible: "Kom igång"
+- takeScreenshot: bilder/${VAG}-03-0c

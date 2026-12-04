@@ -1,0 +1,10 @@
+appId: se.halkvakt.app
+---
+- extendedWaitUntil: { visible: "Du startar vakten", timeout: 20000 }
+- assertVisible: "Steg 1 av 2"
+- assertVisible: ".*Halkvakt varnar precis som vanligt, men kan inte starta av sig själv.*"
+- assertVisible: "Låt vakten starta själv"
+- assertVisible: ".*Välj Alltid och gå tillbaka.*"
+- scrollUntilVisible: { element: "Fortsätt utan Alltid", direction: DOWN }
+- assertVisible: "Öppna Inställningar"
+- takeScreenshot: bilder/${VAG}-${NR}-1d
