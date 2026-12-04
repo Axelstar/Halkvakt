@@ -11,7 +11,7 @@ tags: [grund]
       fotostudio_facit: "1"
 # Som delar/startsidan.yaml: appen väntas in, och rutan hittas på sin rubrik. Sökningen på radens text föll i körning
 # 47326509083 fast raden syntes på skärmen.
-- extendedWaitUntil: { visible: "Planera resa", timeout: 30000 }
+- extendedWaitUntil: { visible: { text: "Vakten", selected: true }, timeout: 30000 }   # Planera resa kan ligga under kortet Efter resan (47333781740)
 - scrollUntilVisible: { element: "För bästa upplevelse", direction: DOWN }
 - assertVisible: "Dela din kommun. Varningar inom kommunen."
 - takeScreenshot: bilder/fragan-1-rutan
