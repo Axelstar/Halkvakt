@@ -6296,3 +6296,159 @@ test("#1041 platsdelningen: gallringen efter 365 dygn (sql/155 efter 130, 153 oc
     await pool.end();
   }
 });
+
+// KOMMUNVARNINGARNA (sql/156, sql/157, DECISIONS #1054). På en databas där 001, 015, 024, 130–133 och 153–155 är körda före, som i
+// driften. Varningsytorna är kommunernas egna ytor (Göteborg 1480, Stockholm 0180), så att andelen är hel och grannarna inte tas med.
+// Telefonerna: G1 i Göteborg; G2 i Göteborg med reglaget av; S1 i Stockholm med Göteborg två dagar i listan; S2 i Stockholm med
+// Göteborg en dag; G3 i Göteborg utan notisadress. Göteborgs mottagare är alltså G1 och S1, Stockholms S1 och S2.
+//   KV1  de rena reglerna: nivå, ord (snöfall är inte halka), tysta timmar 22–06 svensk tid, rubrik och text
+//   KV2  en ny varning ger en rad med två telefoner; samma steg igen ger ingenting (idempotent); grannkommunerna är inte med
+//   KV3  höjd nivå ger en ny rad och går till samma telefoner; sänkt eller samma nivå ger ingenting
+//   KV4  dygnstaket: en annan varning samma dygn och nivå ger noll telefoner; nästa dygn går en ny varning till båda
+//   KV5  tysta timmar: ett beslut 23.00 väntar och går 06.00 om varningen gäller; en vars giltighet gått ut går aldrig
+//   KV6  skarpt: utskicket läggs i push_utskick, app-push urval är mottagarna; brytaren av stänger det som inte gått
+//   KV7  torrkörningen ur arkivet ger samma rader i läget torr, och rör inte skuggan
+test("#1054 kommunvarningarna: nya och höjda varningar per kommun, tysta timmar, dygnstaket, skugga, skarpt och brytaren", { skip: !url }, async () => {
+  const pg = (await import("pg")).default;
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const q = (s: string, p: unknown[] = []) => pool.query(s, p);
+  const id = (n: number) => `00000000-0000-4000-8000-00000001054${n}`;
+  const stad = async () => {
+    await q("DELETE FROM kommunvarning").catch(() => {});
+    await q("DELETE FROM push_utskick WHERE slag = 'varning' AND kommun IN ('1480', '0180')").catch(() => {});
+    await q("DELETE FROM app_enhet WHERE id::text LIKE '00000000-0000-4000-8000-00000001054%'").catch(() => {});
+    await q("DELETE FROM smhi_warnings WHERE area_id >= 990540").catch(() => {});
+    await q("DELETE FROM smhi_warnings_history WHERE area_id >= 990540").catch(() => {});
+    await q("UPDATE kommunvarning_brytare SET lage = 'skugga'").catch(() => {});
+  };
+  // En varningsyta i flödet: kommunens egen yta.
+  const varning = async (area: number, warning: number, kommun: string, level: string, start: string | null, slut: string | null, event = "BLACK_ICE") =>
+    q(`INSERT INTO smhi_warnings (area_id, warning_id, event_code, event_sv, level_code, level_sv, geom, approx_start, approx_end, published)
+       SELECT $1, $2, $3, 'prov', $4, 'prov', ST_Buffer(geom, 0.0001), $5, $6, now() FROM kommun_yta WHERE kommun = $7
+       ON CONFLICT (area_id) DO UPDATE SET level_code = EXCLUDED.level_code, approx_start = EXCLUDED.approx_start, approx_end = EXCLUDED.approx_end`,
+      [area, warning, event, level, start, slut, kommun]);
+  const steg = async (t: string, lage = "skugga") => (await q("SELECT kommunvarningar_steg($1::timestamptz, $2, false) AS n", [t, lage])).rows[0].n;
+  const rader = async (lage = "skugga") => (await q(`SELECT warning_id::int AS w, kommun, niva, status, telefoner, rubrik, text FROM kommunvarning
+    WHERE lage = $1 ORDER BY nr, warning_id`, [lage])).rows;
+  try {
+    for (const f of ["001_init.sql", "015_smhi_giltighet.sql", "024_smhi_senast_sedd.sql", "130_app_enhet.sql", "131_push_utskick.sql",
+                     "132_push_erbjudande.sql", "133_push_lank.sql", "153_app_enhet_kommuner.sql", "154_app_enhet_kommunvarning.sql",
+                     "155_app_enhet_12_manader.sql", "156_kommun_yta.sql", "157_kommunvarningar.sql", "157_kommunvarningar.sql"])
+      await q(readFileSync(new URL(`../sql/${f}`, import.meta.url), "utf8"));
+    await stad();
+    assert.equal((await q("SELECT count(*)::int AS n FROM kommun_yta")).rows[0].n, 290, "sql/156: alla 290 kommuner");
+    assert.equal((await q("SELECT lage FROM kommunvarning_brytare")).rows[0].lage, "skugga", "brytaren börjar i skugga");
+
+    // KV1: de rena reglerna.
+    const r1 = (await q(`SELECT kommunvarning_niva('YELLOW') a, kommunvarning_niva('ORANGE') b, kommunvarning_niva('RED') c, kommunvarning_niva('MESSAGE') d,
+      kommunvarning_ord('BLACK_ICE') e, kommunvarning_ord('SNOW') f,
+      kommunvarning_tyst_till('2026-12-04 20:59Z') = '2026-12-04 20:59Z' g,            -- 21.59 svensk tid: går nu
+      kommunvarning_tyst_till('2026-12-04 21:00Z') = '2026-12-05 05:00Z' h,            -- 22.00: väntar till 06.00
+      kommunvarning_tyst_till('2026-12-05 04:59Z') = '2026-12-05 05:00Z' i,            -- 05.59: väntar till 06.00
+      kommunvarning_tyst_till('2026-12-05 05:00Z') = '2026-12-05 05:00Z' j,            -- 06.00: går
+      kommunvarning_tyst_till('2026-07-04 20:30Z') = '2026-07-05 04:00Z' k,            -- 22.30 sommartid: 06.00 sommartid
+      kommunvarning_rubrik(2::smallint, 'blixthalka', 'Göteborg') l,
+      kommunvarning_text('2026-12-05 02:00Z', '2026-12-05 09:00Z', 1, '2026-12-04 17:00Z') m,
+      kommunvarning_text('2026-12-04 02:00Z', '2026-12-05 09:00Z', 0.5, '2026-12-04 17:00Z') n,
+      kommunvarning_text('2026-12-05 21:00Z', '2026-12-06 09:00Z', 1, '2026-12-04 17:00Z') o,
+      kommunvarning_text(NULL, NULL, 1, '2026-12-04 17:00Z') p`)).rows[0];
+    assert.deepEqual(r1, { a: 1, b: 2, c: 3, d: null, e: "blixthalka", f: null, g: true, h: true, i: true, j: true, k: true,
+      l: "Orange varning för blixthalka i Göteborg",
+      m: "Från omkring lör 5/12 kl. 03 till omkring kl. 10, enligt SMHI.",
+      n: "Delar av kommunen. Gäller nu och till omkring lör 5/12 kl. 10, enligt SMHI.",
+      o: "Från omkring lör 5/12 kl. 22 till omkring sön 6/12 kl. 10, enligt SMHI.",
+      p: "Gäller nu, enligt SMHI." }, "KV1");
+    assert.ok((await q(`SELECT max(length(kommunvarning_rubrik(3::smallint, 'blixthalka', namn))) AS n FROM kommun_yta`)).rows[0].n <= 60,
+      "KV1: rubriken ryms i push_utskick för varje kommun");
+
+    await q(`INSERT INTO app_enhet (id, app, pushtoken, kommun, kommunvarning) VALUES ($1, 'ios', 'a', '1480', true), ($2, 'ios', 'b', '1480', false),
+      ($3, 'ios', 'c', '0180', true), ($4, 'android', 'd', '0180', true), ($5, 'ios', NULL, '1480', true)`, [id(1), id(2), id(3), id(4), id(5)]);
+    await q(`INSERT INTO app_enhet_kommun (id, kommun, dagar) VALUES ($1, '1480', 2), ($2, '1480', 1)`, [id(3), id(4)]);
+
+    // KV2: dag 1 kl. 12 svensk tid, gul i Göteborg. Snöfall i Stockholm samtidigt tas inte med.
+    await varning(990541, 99001, "1480", "YELLOW", "2026-12-07 10:00Z", "2026-12-07 20:00Z");
+    await varning(990542, 99002, "0180", "ORANGE", "2026-12-07 10:00Z", "2026-12-07 20:00Z", "SNOW");
+    assert.equal(await steg("2026-12-07 11:00Z"), 1, "KV2: en rad går");
+    assert.deepEqual(await rader(), [{ w: 99001, kommun: "1480", niva: 1, status: "skugga", telefoner: 2,
+      rubrik: "Gul varning för blixthalka i Göteborg", text: "Gäller nu och till omkring mån 7/12 kl. 21, enligt SMHI." }], "KV2");
+    assert.equal(await steg("2026-12-07 11:00Z"), 0, "KV2: samma steg igen ger ingenting");
+    assert.equal(await steg("2026-12-07 11:10Z"), 0, "KV2: nästa steg med samma varning ger ingenting");
+
+    // KV3: höjd till orange ger en rad till samma två; tillbaka till gul ger ingenting.
+    await varning(990541, 99001, "1480", "ORANGE", "2026-12-07 10:00Z", "2026-12-07 20:00Z");
+    assert.equal(await steg("2026-12-07 12:00Z"), 1, "KV3: den höjda går");
+    await varning(990541, 99001, "1480", "YELLOW", "2026-12-07 10:00Z", "2026-12-07 20:00Z");
+    assert.equal(await steg("2026-12-07 13:00Z"), 0, "KV3: den sänkta går inte");
+    assert.deepEqual((await rader()).map((r) => [r.niva, r.status, r.telefoner]), [[1, "skugga", 2], [2, "skugga", 2]], "KV3");
+
+    // KV4: en annan varning samma dygn, gul i Göteborg: noll telefoner. Nästa dygn: en ny varning når båda igen.
+    await varning(990543, 99003, "1480", "YELLOW", "2026-12-07 13:00Z", "2026-12-07 20:00Z");
+    assert.equal(await steg("2026-12-07 14:00Z"), 1, "KV4: raden skrivs");
+    assert.equal((await rader()).at(-1)!.telefoner, 0, "KV4: dygnstaket, ingen telefon får en andra samma dygn");
+    await q("DELETE FROM smhi_warnings WHERE area_id IN (990541, 990543)");
+    await varning(990544, 99004, "1480", "YELLOW", "2026-12-08 08:00Z", "2026-12-08 20:00Z");
+    assert.equal(await steg("2026-12-08 09:00Z"), 1, "KV4: nästa dygn");
+    assert.equal((await rader()).at(-1)!.telefoner, 2, "KV4: nästa dygn når båda");
+    await varning(990550, 99010, "1480", "YELLOW", "2026-12-08 08:00Z", "2026-12-08 20:00Z");
+    assert.equal(await steg("2026-12-08 09:10Z"), 1, "KV4: en andra gul samma dygn skrivs");
+    assert.equal((await rader()).at(-1)!.telefoner, 0, "KV4: men når ingen, fast bara en gul gått förut");
+    // KV3 b: en varning som börjar orange och sänks till gul ger ingen gul rad.
+    await varning(990551, 99011, "1480", "ORANGE", "2026-12-08 08:00Z", "2026-12-08 20:00Z");
+    assert.equal(await steg("2026-12-08 09:20Z"), 1, "KV3 b: den orange");
+    await varning(990551, 99011, "1480", "YELLOW", "2026-12-08 08:00Z", "2026-12-08 20:00Z");
+    assert.equal(await steg("2026-12-08 09:30Z"), 0, "KV3 b: den sänkta går inte");
+    assert.deepEqual((await rader()).filter((r) => r.w === 99011).map((r) => r.niva), [2], "KV3 b: och ger ingen rad");
+    await q("DELETE FROM smhi_warnings WHERE area_id IN (990550, 990551)");
+
+    // KV5: tysta timmar. Kl. 23.00 svensk tid kommer en gul för Stockholm som gäller till 12.00, och en för Göteborg som slutar 04.00.
+    await q("DELETE FROM smhi_warnings WHERE area_id >= 990540");
+    await varning(990545, 99005, "0180", "YELLOW", "2026-12-08 23:00Z", "2026-12-09 11:00Z");
+    await varning(990546, 99006, "1480", "YELLOW", "2026-12-08 23:00Z", "2026-12-09 03:00Z");
+    assert.equal(await steg("2026-12-08 22:00Z"), 0, "KV5: inget går kl. 23");
+    assert.equal(await steg("2026-12-09 02:00Z"), 0, "KV5: inget går kl. 03");
+    assert.equal(await steg("2026-12-09 05:00Z"), 1, "KV5: Stockholm går kl. 06");
+    const kv5 = (await rader()).filter((r) => r.w === 99005 || r.w === 99006).map((r) => [r.w, r.status, r.telefoner]);
+    assert.deepEqual(kv5, [[99005, "skugga", 2], [99006, "förföll", null]], "KV5: den vars giltighet gått ut går aldrig");
+    assert.equal((await q("SELECT count(*)::int AS n FROM push_utskick WHERE slag = 'varning' AND kommun IN ('1480', '0180')")).rows[0].n, 0,
+      "skuggan lägger inget utskick");
+
+    // KV6: skarpt. En orange i Stockholm samma dygn: höjd nivå, alltså S1 och S2. Utskicket köas; app-push urval är de två. Den gula
+    // som fortfarande gäller är ny i det skarpa läget, men går efter den orange samma dygn och når därför ingen: ingen, inget utskick.
+    await q("SELECT kommunvarningar_lage('skarp')");
+    await varning(990547, 99007, "0180", "ORANGE", "2026-12-09 06:00Z", "2026-12-09 11:00Z");
+    assert.equal(await steg("2026-12-09 07:00Z", "skarp"), 2, "KV6: båda prövas");
+    assert.deepEqual((await rader("skarp")).map((r) => [r.w, r.status, r.telefoner]).sort(), [[99005, "ingen", 0], [99007, "skickad", 2]], "KV6: rader");
+    const s = (await q("SELECT utskick, telefoner, status FROM kommunvarning WHERE lage = 'skarp' AND warning_id = 99007")).rows[0];
+    assert.deepEqual([s.telefoner, s.status], [2, "skickad"], "KV6");
+    const p = (await q("SELECT slag, kommun, rubrik, klar FROM push_utskick WHERE id = $1", [s.utskick])).rows[0];
+    assert.deepEqual(p, { slag: "varning", kommun: "0180", rubrik: "Orange varning för blixthalka i Stockholm", klar: null }, "KV6: utskicket");
+    assert.deepEqual((await q("SELECT id::text FROM kommunvarning_mottagare_utskick($1) ORDER BY 1", [s.utskick])).rows.map((r) => r.id),
+      [id(3), id(4)], "KV6: app-push urval");
+    assert.equal((await q("SELECT count(*)::int AS n FROM kommunvarning_mottagare_utskick(-1)")).rows[0].n, 0, "KV6: ett annat utskick berörs inte");
+    await q("SELECT kommunvarningar_lage('av')");
+    assert.ok((await q("SELECT klar, fel FROM push_utskick WHERE id = $1", [s.utskick])).rows[0].fel.includes("brytare"), "KV6: brytaren stänger kön");
+    await varning(990548, 99008, "1480", "RED", "2026-12-09 06:00Z", "2026-12-09 11:00Z");
+    assert.equal((await q("SELECT kommunvarningar_korning() AS n")).rows[0].n, 0, "KV6: av gör ingenting");
+    await q("SELECT kommunvarningar_lage('skugga')");
+
+    // KV7: torrkörningen ur arkivet. Arkivets rad för Göteborg: publicerad 10.00, sedd till 12.00, synk varje timme.
+    await q(`INSERT INTO smhi_warnings_history (area_id, published, warning_id, event_code, level_code, geom, approx_start, approx_end, senast_sedd)
+      SELECT 990549, '2026-12-10 09:00Z', 99009, 'BLACK_ICE', 'YELLOW', ST_Buffer(geom, 0.0001), '2026-12-10 10:00Z', '2026-12-10 18:00Z', '2026-12-10 11:00Z'
+      FROM kommun_yta WHERE kommun = '1480'`);
+    await q(`INSERT INTO smhi_synk (synkad_at, varningar) SELECT t, 1 FROM generate_series('2026-12-10 08:00Z'::timestamptz, '2026-12-10 14:00Z', '1 hour') t
+      ON CONFLICT DO NOTHING`);
+    const skugga = (await rader()).length;
+    assert.equal((await q("SELECT kommunvarningar_torrkorning('2026-12-10 08:00Z', '2026-12-10 14:00Z') AS n")).rows[0].n, 1, "KV7");
+    assert.deepEqual((await rader("torr")).map((r) => [r.w, r.kommun, r.status, r.telefoner]), [[99009, "1480", "skugga", 2]], "KV7: raden");
+    assert.equal((await rader()).length, skugga, "KV7: skuggan orörd");
+
+    // Sökvägen (CLAUDE.md, #784) i varje plpgsql-funktion.
+    const utan = (await q(`SELECT proname FROM pg_proc WHERE proname LIKE 'kommunvarning%' AND prolang = (SELECT oid FROM pg_language WHERE lanname = 'plpgsql')
+      AND NOT coalesce(array_to_string(proconfig, ','), '') LIKE '%search_path%'`)).rows;
+    assert.deepEqual(utan, [], "varje plpgsql-funktion har sin fasta sökväg");
+  } finally {
+    await stad();
+    await q("DELETE FROM smhi_synk WHERE synkad_at BETWEEN '2026-12-10 08:00Z' AND '2026-12-10 14:00Z'").catch(() => {});
+    await pool.end();
+  }
+});
