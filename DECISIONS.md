@@ -21958,3 +21958,39 @@ visar själv (förkastad: då hade den visats också medan vakten går).
 i samma körning; introprovet går vägarna på en svensk emulator med Android 14. Inte provat på en telefon.
 
 **Stomdokument:** APP Android: introduktionen och startsidan med Inställningar och Integritet; BED §4.2
+
+## #1039 (4/12 2026) Android variant 2 efter introprovet: startsidan utan exakt plats, telefonens översta rad och numret (kort #691)
+
+**Beslut (Axel 4/12 om felen i introprovets rapport: *"Okej det är en del fel, bör vi inte fixa till alla dem?"*).** Fem
+saker ändras i Android-appen på grenen `claude/android-variant-2` (PR #2054, utkast):
+1. **Startsidan utan plats** får brädans avsnitt under rutan: *Halkan i landet just nu*, *Slå på platsen för att se vad som
+   finns nära dig.* och länken *Slå på platsen*, som öppnar appens sida i telefonens inställningar. Samma ord som på iPhone.
+   **Brädans karta utan position byggs inte:** Androids karta är Googles, och den hämtas bara där platsen är tillåten
+   (CLAUDE.md, DECISIONS #1000). En karta utan plats vore en ny hämtning från Google och kräver löftets rad,
+   Play Data Safety och integritet.html i samma commit. Det väntar på Axels ord.
+2. **Startsidan med ungefärlig plats** sa *Redo.* med *Starta vakten*, fast vakten inte kan varna. Den säger nu *Exakt plats
+   behövs* med rutan *Platsen är ungefärlig* (*Slå på Plats → Använd exakt plats.*), knappen *Öppna Inställningar* och samma
+   avsnitt under. Brädan ritar ingen startsida för ungefärlig plats; orden är tagna ur 1f.
+3. **Telefonens översta rad** har alltid ljusa tecken i appen, och mörka medan det gula varningskortet visas. Förut följde
+   raden telefonens tema, så klockan och batteriet ritades mörka på appens mörka bakgrund på en telefon med ljust tema.
+   Felet finns på main också och rättas där när grenen slås ihop.
+4. **3b:s exempelbanner** har brädans *6 s* och strecket.
+5. **Ditt nummer** under Integritet visas som på brädan (*7F3A-92C1-0B4E*): de tolv första tecknen av id:t, versaler, i tre
+   grupper. Raden på servern bär hela id:t, så den som får ett mejl med numret söker på id:ts början. iPhone visar hela id:t.
+
+Inte ändrat, väntar på Axels svar: knapparna under varandra med länken *Låt vakten starta själv* på startsidan med manuell
+start (DECISIONS #981 mot brädan), och blocket *Löftet* sist under Inställningar.
+
+**Brädan rättad där den hade fel** (introprovet på Android 14): Androids egna rutor och sidor har telefonens riktiga ord
+(*Behörighet till Plats*, *Appinformation*, *Vill du ge Halkvakt behörighet att skicka aviseringar?* med flera), sidan
+*Appbehörigheter* står i varje gren in i telefonens inställningar, och Väg 7 visar Androids sida efter *Bara den här gången*.
+
+**Alternativ.** Googles karta över landet utan plats (väntar, se 1). Behandla ungefärlig plats som exakt på startsidan och
+låta *Starta vakten* be om exakt plats (förkastat: sidan sa *Redo.* fast vakten inte kan varna). Visa hela id:t som på iPhone
+(förkastat här: brädan ritar den korta formen; frågan om iPhone ska följa står i bedömningen).
+
+**Bevis.** Körning 47301425788 på 9d36c2b: introprovets sex delar gröna med de nya skärmarna prövade (startsidan utan plats,
+med ungefärlig plats, 3b), `IntroTest.numretVisasSomPaBradan`, och fotostudions bild av betakortet med mörka tecken på gult.
+Inte provat på en telefon.
+
+**Stomdokument:** APP Android: introduktionen och startsidan med Inställningar och Integritet; BED §4.2

@@ -279,8 +279,8 @@ p1b() { skarm 1b "1b En sida till: Alltid" "$1" "Bra. En sida till: Alltid" "For
 # The start of every Väg: the welcome, 1a, Android's location dialog with Exakt and När du använder appen, and 1b
 borjan() { valkomsten; p1a; platsrutan; tryck "Exakt"; tryck "När du använder appen"; p1b "Exakt, När du använder appen"; }
 tyst_till_1b() { tryck "Kom igång"; tryck "Fortsätt"; vanta_system "plats"; tryck "Exakt"; tryck "När du använder appen"; vanta "Bra. En sida till: Alltid" || true; }
-platssidan() { tryck "Fortsätt"; system platsbehorighet "Telefonens inställningar: Platsbehörighet" "$1" "tillåt"; }
-valj_alltid() { tryck_any "Tillåt alltid" "Tillåt hela tiden"; dump; STATUS=ok; bild platsbehorighet "Telefonens inställningar: Platsbehörighet" "Tillåt alltid" extra; }
+platssidan() { tryck "Fortsätt"; system platsbehorighet "Telefonens inställningar: Behörighet till Plats" "$1" "tillåt"; }
+valj_alltid() { tryck_any "Tillåt alltid" "Tillåt hela tiden"; dump; STATUS=ok; bild platsbehorighet "Telefonens inställningar: Behörighet till Plats" "Tillåt alltid" extra; }
 sjalvstartsrutorna() {
   system aktivitet "Android: Fysisk aktivitet" "$1" "fysisk aktivitet"; tryck "Tillåt"
   system enheter "Android: Enheter i närheten" "Tillåt" "enheter i närheten"; tryck "Tillåt"
@@ -292,9 +292,9 @@ p1d() { skarm 1d "1d Du startar vakten" "$1" "Du startar vakten" "Öppna Instäl
 utan_alltid() { platssidan "Fortsätt"; bakat 3; p1d "Tillåt bara när appen används, sedan bakåt"; }
 # From the app into the phone's settings and Tillåt alltid there, then back to the app
 alltid_i_installningarna() {
-  system appinfo "Telefonens inställningar: Appinfo" "$1" "Behörigheter"; tryck "Behörigheter"
+  system appinfo "Telefonens inställningar: Appinformation" "$1" "Behörigheter"; tryck "Behörigheter"
   system appbehorigheter "Telefonens inställningar: Appbehörigheter" "Behörigheter" "Plats"; tryck "Plats"
-  system platsbehorighet "Telefonens inställningar: Platsbehörighet" "Plats" "tillåt"; valj_alltid
+  system platsbehorighet "Telefonens inställningar: Behörighet till Plats" "Plats" "tillåt"; valj_alltid
   bakat 1; bakat 1; bakat 3
 }
 fragan() { skarm 2 "2 Få en varning innan du kör" "$1" "Få en varning innan du kör" "Ja, varna mig" "^Inte nu" "^Steg 2 av 2" "När det är halt i din kommun säger Halkvakt till före resan." "Gul varning för blixthalka i Göteborg"; }
@@ -410,7 +410,7 @@ rad_V1() { nyrad V1; borjan; med_alltid; fragan "Tillåt"; tryck "Ja, varna mig"
 rad_V2() { nyrad V2; borjan; utan_alltid; tryck "Fortsätt utan Alltid"; fragan "Fortsätt utan Alltid"; tryck "Inte nu"; n3a "Inte nu"; tryck "Inte nu, bara rösten"
   slut 0 0 0 "Inte nu, bara rösten"; tryck "Klar"; start 0 "plats notis kommun" "Klar"; blad_i "${BLAD_SN3[@]}"; tryck "Gå till Inställningar"
   inst inst "Inst Inställningar" "Gå till Inställningar" manuell need tel -; godkann_i_installningar manuell; }
-rad_G2a() { nyrad G2a; tyst_till_4b; tryck "Ändra till Alltid →"; alltid_i_installningarna "Ändra till Alltid"; sjalvstartsrutorna "Plats, Tillåt alltid, sedan bakåt"
+rad_G2a() { nyrad G2a; tyst_till_4b; tryck "Ändra till Alltid →"; alltid_i_installningarna "Ändra till Alltid"; sjalvstartsrutorna "Tillåt alltid, sedan bakåt"
   slut 1 0 0 "Tillåt"; tryck "Klar"; start 1 "notis kommun" "Klar"; blad_i "${BLAD_2N[@]}"; tryck "Stäng"; tryck "INSTÄLLNINGAR"
   inst inst "Inst Inställningar" "Stäng, sedan fliken Inställningar" auto need tel -; godkann_i_installningar auto; }
 rad_G2b() { nyrad G2b; tyst_till_4b; tryck "Godkänn och slå på notiser →"; fragan "Godkänn och slå på notiser"; tryck "Ja, varna mig"; notisrutan "Ja, varna mig"; tryck "Tillåt"; svans4 "Tillåt"; }
@@ -428,7 +428,7 @@ rad_G2e() { nyrad G2e; tyst_till_4b; tryck "Slå på notiser →"; notisrutan "S
   inst inst-efterat "Inst Inställningar efteråt" "Godkänn kommundata" manuell on on pa; integ "Int Integritet efteråt" pa; }
 rad_G2f() { nyrad G2f; tyst_till_4b; tryck "Slå på notiser →"; tryck "Tillåt"; slut 0 0 1 "Som raden ovan fram hit"; tryck "Godkänn kommundata →"
   fragan "Godkänn kommundata"; tryck "Ja, varna mig"; svans4 "Ja, varna mig"; }
-rad_V3() { nyrad V3; borjan; utan_alltid; tryck "Öppna Inställningar"; alltid_i_installningarna "Öppna Inställningar"; sjalvstartsrutorna "Plats, Tillåt alltid, sedan bakåt"
+rad_V3() { nyrad V3; borjan; utan_alltid; tryck "Öppna Inställningar"; alltid_i_installningarna "Öppna Inställningar"; sjalvstartsrutorna "Tillåt alltid, sedan bakåt"
   fragan "Tillåt"; tryck "Ja, varna mig"; notisrutan "Ja, varna mig"; tryck "Tillåt"; svans1 "Tillåt"; }
 # Start page with only the kommun missing: the sheet from the ⓘ and from the link, the yes, the receipt and the box gone
 kommun_fran_startsidan() {
@@ -446,10 +446,10 @@ rad_V5() { nyrad V5; borjan; med_alltid; fragan "Tillåt"; tryck "Ja, varna mig"
   slut 1 1 0 "Inte nu, bara rösten"; tryck "Klar"; start 1 "notis" "Klar"; blad_i "${BLAD_2N[@]}"; tryck "Stäng"; tryck "INSTÄLLNINGAR"
   inst inst "Inst Inställningar" "Stäng, sedan fliken Inställningar" auto tel tel pa; integ "Int Integritet" pa; }
 rad_V6() { nyrad V6; borjan; utan_alltid; tryck "Fortsätt utan Alltid"; fragan "Fortsätt utan Alltid"; tryck "Ja, varna mig"; notisrutan "Ja, varna mig"; tryck "Tillåt"; svans4 "Tillåt"; }
-rad_V7() { nyrad V7; valkomsten; p1a; platsrutan; tryck "Exakt"; tryck "Bara den här gången"; p1b "Exakt, Bara den här gången"; tryck "Fortsätt"; sleep 2
-  # The board: Android shows no page after a one-time yes. If it does, the page gets its picture and the driver goes back.
-  dump; if t=$(ui sys "tillåt"); then echo "SYSTEMRUTA $RAD efter Bara den här gången: $t"; STATUS="Android visar sin sida, brädan säger ingen sida"; bild platsbehorighet "Telefonens inställningar: Platsbehörighet" "Fortsätt"; bakat 3; fi
-  p1d "Fortsätt: Android visar ingen sida"; tryck "Fortsätt utan Alltid"; fragan "Fortsätt utan Alltid"; tryck "Inte nu"; n3a "Inte nu"; tryck "Inte nu, bara rösten"
+rad_V7() { nyrad V7; valkomsten; p1a; platsrutan; tryck "Exakt"; tryck "Bara den här gången"; p1b "Exakt, Bara den här gången"; tryck "Fortsätt"
+  # Android shows its page after a one-time yes too, with Fråga varje gång chosen (4/12; the board said no page until then).
+  system platsbehorighet "Telefonens inställningar: Behörighet till Plats" "Fortsätt" "Fråga varje gång"; bakat 3
+  p1d "Fråga varje gång står kvar, sedan bakåt"; tryck "Fortsätt utan Alltid"; fragan "Fortsätt utan Alltid"; tryck "Inte nu"; n3a "Inte nu"; tryck "Inte nu, bara rösten"
   slut 0 0 0 "Inte nu, bara rösten"; tryck "Klar"; start 0 "plats notis kommun" "Klar"; blad_i "${BLAD_SN3[@]}"; tryck "Gå till Inställningar"
   inst inst "Inst Inställningar" "Gå till Inställningar" manuell need tel -; godkann_i_installningar manuell; }
 p1e() { skarm 1e "1e Vakten kan inte varna" "$1" "Vakten kan inte varna" "Öppna Inställningar" "^Fortsätt utan plats" "^Steg 1 av 2" "^Platsen är av" "Utan platsen vet Halkvakt inte vad som ligger framför dig. Det ändras i telefonens inställningar." "^Så gör du" "Tryck Öppna Inställningar" "Tryck Behörigheter, sedan Plats" "Välj Tillåt alltid eller Tillåt bara när appen används" "Kom tillbaka hit"; }
@@ -460,9 +460,10 @@ rad_V8() { nyrad V8; valkomsten; p1a; platsrutan; tryck "Tillåt inte"; p1e "Til
   # On the board and not in the app: the map without a position above the country's halka. Android's map is Google's and is only
   # fetched where the location is allowed (CLAUDE.md), so it waits for a decision: a difference, not a failure (kort #691).
   avviker start "Start Startsidan" "^Kartan kommer från Google"
+  svep; dump; STATUS=ok; bild start "Start Startsidan" "svep" extra
   blad_i "${BLAD_PLATS[@]}"; tryck "Gå till Inställningar"; inst inst "Inst Inställningar" "Gå till Inställningar" av plats plats -; integ "Int Integritet" av; }
 rad_G8() { nyrad G8; tryck "Kom igång"; tryck "Fortsätt"; vanta_system "plats"; tryck "Tillåt inte"; p1e "Som Väg 8 fram hit"; tryck "Öppna Inställningar"
-  alltid_i_installningarna "Öppna Inställningar"; sjalvstartsrutorna "Plats, Tillåt alltid, sedan bakåt"; fragan "Tillåt"; tryck "Ja, varna mig"; notisrutan "Ja, varna mig"; tryck "Tillåt"; svans1 "Tillåt"; }
+  alltid_i_installningarna "Öppna Inställningar"; sjalvstartsrutorna "Tillåt alltid, sedan bakåt"; fragan "Tillåt"; tryck "Ja, varna mig"; notisrutan "Ja, varna mig"; tryck "Tillåt"; svans1 "Tillåt"; }
 rad_U() { nyrad U; tryck "Kom igång"; platsrutan; tryck "Ungefärlig"; dump; STATUS=ok; bild platsrutan "Android: platsrutan" "Ungefärlig" extra; tryck "När du använder appen"
   skarm 1f "1f Exakt plats behövs" "Ungefärlig, När du använder appen" "Exakt plats behövs" "Öppna Inställningar" "^Fortsätt utan exakt plats" "^Steg 1 av 2" "^Platsen är ungefärlig" "Med ungefärlig plats vet Halkvakt inte vilken väg du kör på, och kan inte varna. Det ändras i telefonens inställningar." "Tryck Öppna Inställningar" "Tryck Behörigheter, sedan Plats" "Slå på Använd exakt plats" "Kom tillbaka hit"
   tryck "Fortsätt utan exakt plats"; n3a "Fortsätt utan exakt plats"; tryck "Slå på notiser"; notisrutan "Slå på notiser"; tryck "Tillåt"; nastan "Tillåt" "Exakt plats"
@@ -470,7 +471,8 @@ rad_U() { nyrad U; tryck "Kom igång"; platsrutan; tryck "Ungefärlig"; dump; ST
   tryck "Gör det senare"
   skarm start "Start Startsidan (utanför brädan)" "Gör det senare" "Exakt plats behövs" "Med ungefärlig plats vet Halkvakt inte vilken väg du kör på, och kan inte varna." "^Vakten"
   [ -z "$(ui has "Starta vakten")" ] && { echo "MISSING $RAD: startsidan har Starta vakten fast platsen är ungefärlig"; FEL=$((FEL+1)); }
-  nedre start "Start Startsidan (utanför brädan)" "Platsen är ungefärlig" "Vakten behöver din exakta position i telefonen för att kunna varna. Slå på Plats → Använd exakt plats." "Öppna Inställningar" "^Halkan i landet just nu" "^Slå på platsen"; }
+  nedre start "Start Startsidan (utanför brädan)" "Platsen är ungefärlig" "Vakten behöver din exakta position i telefonen för att kunna varna. Slå på Plats → Använd exakt plats." "Öppna Inställningar" "^Halkan i landet just nu" "^Slå på platsen"
+  svep; dump; STATUS=ok; bild start "Start Startsidan (utanför brädan)" "svep" extra; }
 # Android 12 and older: notifications are on from the start, so no dialog. The whole walk gets its pictures.
 rad_A1() { nyrad A1; borjan; med_alltid; fragan "Tillåt"; tryck "Ja, varna mig"; slut 1 1 1 "Ja, varna mig"; }
 rad_A2() { nyrad A2; tyst_till_1b; tryck "Fortsätt"; vanta_system "tillåt"; tryck_any "Tillåt alltid" "Tillåt hela tiden"; bakat 3; tryck "Tillåt"; tryck "Tillåt"; fragan "Som raden ovan fram hit"; tryck "Inte nu"

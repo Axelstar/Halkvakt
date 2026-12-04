@@ -675,6 +675,17 @@ inställningsfil ur hemligheten.
 
 ![1e Vakten kan inte varna](produktbok/android-v2-1e-vakten-kan-inte-varna.png) ![1f Exakt plats behövs](produktbok/android-v2-1f-exakt-plats-behovs.png)
 
+**Rättat 4/12 efter introprovet (DECISIONS #1039, byggt i grenen och inte släppt).** *Startsidan utan plats* har under rutan
+*Platsen är avstängd för Halkvakt* avsnittet *Halkan i landet just nu* med *Slå på platsen för att se vad som finns nära dig.*
+och länken *Slå på platsen* (appens sida i telefonens inställningar); kartan utan position, som brädan ritar, är inte byggd.
+*Med ungefärlig plats* säger startsidan *Exakt plats behövs*, *Med ungefärlig plats vet Halkvakt inte vilken väg du kör på, och
+kan inte varna.*, rutan *Platsen är ungefärlig* med *Vakten behöver din exakta position i telefonen för att kunna varna. Slå på
+Plats → Använd exakt plats.* och *Öppna Inställningar*, utan *Starta vakten*. Telefonens översta rad (klockan, batteriet) har
+ljusa tecken på varje skärm och mörka på det gula varningskortet. På notissteget med notiserna på har exempelbannern *6 s* och
+ett streck som räknar ned. Under Integritet visas *Ditt nummer* som tolv tecken i tre grupper, till exempel *6E76-0155-9D7E*.
+
+![Startsidan utan plats](produktbok/android-v2-startsidan-utan-plats.png) ![Startsidan med ungefärlig plats](produktbok/android-v2-startsidan-ungefarlig-plats.png)
+
 ![Inställningar med gruppen Notiser](produktbok/android-v2-installningar-notiser.png) ![Inställningar efter godkännandet](produktbok/android-v2-installningar-efterat.png) ![Integritet](produktbok/android-v2-integritet.png)
 
 **Vad som frågas och skickas.** Bara ett testbygge frågar om kommunen (byggflaggan `halkvakt.platsdelning`); produktionens
