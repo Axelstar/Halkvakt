@@ -21922,6 +21922,40 @@ servern, och utan Android-rader med adress ändrar koden ingenting för någon).
 
 **Stomdokument:** SYS utskicket av notiser till Android genom Google; BED §4.2
 
+## #1036 (4/12 2026) Stråkvakten: vakthunden larmar när en del av ett pendlarstråk saknas i dagens väglag, med förslag och utan lagning
+
+**Beslut** (Bengt 4/12: *"Bygg vakthunden (1) nu"*). Trafikverket bytte 3/12 (data 15.30 UTC) namn och gräns på sträckorna
+kring Sveg, och raden Sveg–Ytterhogdal försvann tyst ur rutan och länssidorna i omkring 17 timmar: båda kopiorna av `STRAK`
+hoppar över en del som inte finns, och bara tidningsgeneratorn i halkvakt-karta märkte det (rättat i halkvakt-karta PR 53 och
+PR #2064, i drift 4/12). Bengt frågade sedan om vakten bara larmar eller lagar själv. Claudes svar: larm med förslag, av skälen
+nedan. Det ändras om Bengt vill annat.
+
+**Vad.** (1) `publicera` skriver i varje kartrunda (:00 och :30) en not för varje stråkdel som saknas i dagens väglag
+(`lsStrakSaknas` i `publish/lanssidor.ts`, med samma uppslag som stråken själva). Noten nämner stråken som använder delen och
+upp till fyra förslag: sträckor i samma län som delar ett ortnamn med den saknade, samma väg först. (2) Vakthunden
+(`vakthund/strakvakt.ts`) larmar med etiketten `strakvakt`, tilldelat Bengt, när delen saknats i två kartrundor i rad. Den
+kommenterar bara när fynden ändras (#384) och stänger när den senaste kartrundan hittar alla delar. Driftvakthunden blir aldrig
+röd av den. Provet är `?strakprov=1`.
+
+**Varför inte lagning.** Uppmätt 4/12 i kartrepots historik (2 274 versioner av `data/strackor.json`, 17/10–4/12): Trafikverket
+har bytt namn en enda dag, 3/12, då 10 sträckor försvann, och ingen sträcka har saknats tillfälligt. Sveg-lagningen krävde
+kartan: gränsen flyttade från Sveg till Älvros, och biten emellan hamnade på väg 84. En automatisk namnmatchning hade valt fel
+eller för lite, och den hade ändrat vad sidorna säger utan att någon läst det.
+
+**Bevis.** Byggt i PR #2065 (3b1afbe2): `test/strakvakt.test.ts` 8 av 8, och fyra mutationer fälldes av var sitt prov. Det
+verkliga fallet: stråket `sveg` som det stod före PR #2064, mot dagens sträckor, ger en not, och förslagen bär de två delar som
+rättelsen valde (E 45 *Ytterhogdal - Älvros* och väg 84 *Sveg - Kårböle*). Med dagens stråk ger vakten 0 noter.
+
+**Inte bevisat.** Inget i drift: PR #2065 väntar på Bengts ord, och sedan driftsätts `vakthund` och `publicera`. Rutans fem
+egna stråk (Älvängen, Åre, Lidköping, Lysekil, Skillingaryd) finns bara i `ruta.html` och prövas inte. Det gör steg (2), att
+rutan läser `data/strak.json` i stället för sin egen kopia, som inte är beställt.
+
+**Alternativ.** Automatisk lagning (förkastad, se ovan). Larm redan på första kartrundan (förkastat: en halvtimme kostar lite,
+och en enstaka runda ska inte ge ett ärende). Larmet i driftvakthunden (förkastat: ett namnbyte hos Trafikverket är inget
+driftfel).
+
+**Stomdokument:** SYS publiceringens noter och vakthundens stråkvakt; BED §4.2
+
 ## #1035 (4/12 2026) Halkvakt i två steg: bandet *Och under resan?* på läns-, ort- och vägsidorna, varje dag
 
 **Beslut** (Bengt 4/12: *"Vi kan börja bygga stegen för att ändra hemsidan"* och *"Det är halkvakt i två steg som ska byggas"*, med
@@ -21970,3 +22004,28 @@ påhittat läge i en iPhone-bredd (390 × 844 punkter, utan Safaris fält): knap
 riktig iPhone (förslagets 3c). Inte i drift: `publicera` driftsätts med `deploy-supabase` efter sammanslagningen, på Bengts ord.
 
 **Stomdokument:** APP 9 sajtens väg till appen; BED §4.2 Axels svar på förslagets frågor
+
+## #1037 (4/12 2026) Halkvakt i två steg: Axels ja på 1a, 1b, 2b och 3c, så en stor knapp till besökarens butik och toppknappen byggs
+
+**Beslut** (Bengt 4/12, för Axel: *"axel säger ok till det som väntar på honom"*). Svaret gäller de fyra frågor i förslaget
+*Halkvakt i två steg* (DECISIONS #1035) som bara Axel kunde avgöra eller göra. Det är ja på alla fyra, som förslaget:
+- **1a:** Axel läser Web Referrer för halkvakt.se i App Store Connect, före bandets driftsättning.
+- **1b:** Axel skapar en kampanjlänk för `pt=` i App Store Connect.
+- **2b:** I telefonen blir besökarens egen butik en stor gul knapp, *Ladda ner gratis i App Store* (på Android *Ladda ner
+  gratis på Google Play*), och den andra butiken en liten länk under, *Har du Android? Google Play →* (på Android *Har du
+  iPhone? App Store →*). Orden är förslagets egna. Det ersätter regeln från 13/11 om två lika gula knappar (`assets/besok.js`
+  i halkvakt-karta) i telefonen. På en dator står de två gula knapparna kvar: förslaget gäller telefonen, och datorn har
+  QR-koden och sidan /app.
+- **5a:** Toppens två ikoner blir en gul textknapp, *Hämta appen*. I telefonen går den direkt till besökarens butik, och på en
+  dator till halkvakt.se/app (4c).
+- **3c:** Axel tar en skärmbild av en länssida i Safari på sin iPhone.
+
+**Vad som följer.** 2b och 5a byggs som var sitt utkast i halkvakt-karta, så att varje ändring går att mäta för sig (#1035
+punkt 6): 2b efter bandet, och 5a med sidan /app, som den länkar till på datorn. Inget publiceras förrän 0.4.3 har gått igenom
+på App Store (#1035 punkt 7). Bokföringen av #1035 (beslutet, kort #694, raderna i STATUS och frågan i §4.2) låg bara på
+utkastets gren i PR #2063 och flyttas till main i samma PR som det här beslutet, så att numren och frågan finns där. PR #2063
+bär sedan bara koden.
+
+**Alternativ.** Nej på 2b: två gula knappar kvar, och 5a faller. Axel sa ja.
+
+**Stomdokument:** APP 9 sajtens väg till appen; BED §4.2
