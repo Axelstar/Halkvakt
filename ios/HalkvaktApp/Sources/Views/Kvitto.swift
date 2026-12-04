@@ -1,5 +1,5 @@
 // Kvittot efter ett ja till kommundatan från startsidan (DECISIONS #1032): en grön ruta ovanför flikraden, en kort stund,
-// som på Malins tavla (DECISIONS #1035; förut stod det där rutan För bästa upplevelse stod).
+// som på Malins tavla (DECISIONS #1039; förut stod det där rutan För bästa upplevelse stod).
 import SwiftUI
 
 struct Kvitto: View {

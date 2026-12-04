@@ -18,7 +18,7 @@ struct LocationDeniedRow: View {
             Button {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             } label: {
-                // En liten gul knapp, som på Malins tavla (DECISIONS #1035; förut en länk med kugghjul).
+                // En liten gul knapp, som på Malins tavla (DECISIONS #1039; förut en länk med kugghjul).
                 Text("Öppna Inställningar").font(Typo.sans(14, .semibold)).foregroundStyle(Brand.bg)
                     .padding(.horizontal, 16).frame(minHeight: 36)
                     .background(Brand.yellow, in: Capsule())

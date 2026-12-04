@@ -90,7 +90,7 @@ mil."* Utan plats visar kartan hela landet med bara halkan, under *HALKAN I LAND
 för att se vad som finns nära dig."* och länken *SLÅ PÅ PLATSEN* (iOS ruta första gången, annars appens sida i
 Inställningar). **Från 0.4.3 (28/11, DECISIONS #981, byggt i grenen och inte släppt)** följer startsidans knappar platsvalet:
 med *Alltid* och självstarten på visas bara *Planera resa*; annars *Starta vakten* och *Planera resa* bredvid varandra med länken
-*LÅT VAKTEN STARTA SJÄLV* under (med *Alltid* slår den på självstarten, annars leder den till platsvalet; länken är borta från 0.4.3 (91), DECISIONS #1035); med nekad plats står
+*LÅT VAKTEN STARTA SJÄLV* under (med *Alltid* slår den på självstarten, annars leder den till platsvalet; länken är borta från 0.4.3 (91), DECISIONS #1039); med nekad plats står
 rubriken *"Vakten kan inte varna"*, *"Utan platsen vet Halkvakt inte vad som ligger framför dig."* och rutan *Platsen är avstängd
 för Halkvakt* med *Öppna Inställningar*, utan de två knapparna. Lampan vid *LIVE* är grön när inget är rapporterat nära och gul
 annars. Borta: *NÄRA DIG JUST NU* med *"Inget rapporterat inom sex mil."* när listan är tom, raden om antalet fartkameror, raden
@@ -267,7 +267,7 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
   regn eller snö bara varnas där den rapporterats eller mäts, och att tyst inte betyder säker väg; därefter källraden
   (#898) och versionen. Raden *mellan stationerna är vägen oövervakad* är borta.
 
-Under panelerna: *LÖFTET — Din position skickas aldrig till Halkvakt av sig själv.* Från 0.4.3 (91) står löftet inte här utan under Integritet (DECISIONS #1035).
+Under panelerna: *LÖFTET — Din position skickas aldrig till Halkvakt av sig själv.* Från 0.4.3 (91) står löftet inte här utan under Integritet (DECISIONS #1039).
 
 **Planera resa på Android (21/11, kort #659, DECISIONS #943; från 0.4.1 (72)).** Under ▶ *Starta vakten* på Redo står knappen
 *Planera resa*. Den öppnar **Vart ska du?**: *"Se läget längs vägen innan du åker."* och sökrutan *Sök adress eller ort*. Från 0.4.3 (28/11, inte släppt) frågas Google först när föraren har skrivit tre tecken.
@@ -476,7 +476,7 @@ i telefonen, om kommunen delas, och reglaget *Varningar inom kommunen*. En varni
   *Vi sparar kommunerna du varit i de senaste 90 dagarna och en kod som gör att notisen hittar den här telefonen. Lagerlöf Labs
   HB ansvarar för uppgifterna.* Knappen *Godkänn kommundata* och länken *INTE NU*. Är notiserna inte tillåtna heter knappen *Godkänn och slå på notiser*: har iOS aldrig frågat visas iOS egen ruta, och
   är notiserna avstängda står *Nästa steg öppnar iPhonens Inställningar. Där slår du på notiser.* under knappen. Efter ett ja står
-  kvittot *Klart. Varningar inom kommunen är på.* en kort stund ovanför flikraden (från (91), DECISIONS #1035; i (89) där rutan stod). *Inte nu* ändrar ingenting för den som redan svarat.
+  kvittot *Klart. Varningar inom kommunen är på.* en kort stund ovanför flikraden (från (91), DECISIONS #1039; i (89) där rutan stod). *Inte nu* ändrar ingenting för den som redan svarat.
 - **Utan plats** har startsidans ruta om den avstängda platsen ett ⓘ, som öppnar bladet *Därför behövs platsen*: *"Halkvakt jämför
   var du är med varningarna på vägen framför dig. Utan platsen vet appen inte vad som ligger framför dig och kan inte varna."* och
   *"Välj Alltid, så startar vakten dessutom själv när du kör. Din exakta position skickas aldrig till Halkvakt."* Under
@@ -552,7 +552,7 @@ före resan* med *PÅ* eller *AV*. Den som inte har platsen på får inte steget
   och hörs*. Under *DET HÄR GÖR DU SJÄLV*: *Starta vakten före varje körning*. Under *DET HÄR ÄR AV* står det som är avslaget i en rad.
 - Skärmbilderna nedan är från (86) tills fotostudion har kört på (87).
 
-**Från 0.4.3 (91) på iPhone (DECISIONS #1035, felen Maestro visade mot tavlan 4/12 och Axels fyra svar).** Utöver ändringarna nedan:
+**Från 0.4.3 (91) på iPhone (DECISIONS #1039, felen Maestro visade mot tavlan 4/12 och Axels fyra svar).** Utöver ändringarna nedan:
 - *Texten radbryts.* I (89) klipptes text med tre punkter på de flesta skärmar i introduktionen (*Få varningar under kör…*, *Se
   varningen på skärm…*, ingressen på *Nu slår vi på vakten*, raderna i den tredje välkomstbilden, *vilt och frysri…* på
   slutskärmen). Nu tar texten de rader den behöver, och sidan rullar när den inte ryms. Exemplets banner i notissteget får två rader.
@@ -568,7 +568,7 @@ före resan* med *PÅ* eller *AV*. Den som inte har platsen på får inte steget
 - *Inställningar* har märket och *HALKVAKT* överst, som startsidan, och *LÖFTET* står inte längre sist på sidan; det står under
   Integritet. *Integritet* visas utan flikrad; länken *← INSTÄLLNINGAR* överst leder tillbaka.
 - *Notiser från servern medan vakten går:* med appen framme visas ingen, som på Android. Med appen i bakgrunden visar iOS notisen
-  själv; det går inte att ändra utan ett särskilt tillstånd från Apple (kort #694).
+  själv; det går inte att ändra utan ett särskilt tillstånd från Apple (kort #697).
 - Skärmbilderna är Maestros ur simulatorn (körningarna står i STATUS 4/12); fotostudion har inte kört på (91).
 
 **Från 0.4.3 (89) på iPhone (DECISIONS #1032, Malins tavla Variant 2; Axel 3/12: *"Detta är så vi vill att iOS ska se ut"*): varningarna
@@ -589,7 +589,7 @@ i telefonen, om kommunen delas, och reglaget *Varningar inom kommunen*. En varni
   *Vi sparar kommunerna du varit i de senaste 90 dagarna och en kod som gör att notisen hittar den här telefonen. Lagerlöf Labs
   HB ansvarar för uppgifterna.* Knappen *Godkänn kommundata* och länken *INTE NU*. Är notiserna inte tillåtna heter knappen *Godkänn och slå på notiser*: har iOS aldrig frågat visas iOS egen ruta, och
   är notiserna avstängda står *Nästa steg öppnar iPhonens Inställningar. Där slår du på notiser.* under knappen. Efter ett ja står
-  kvittot *Klart. Varningar inom kommunen är på.* en kort stund ovanför flikraden (från (91), DECISIONS #1035; i (89) där rutan stod). *Inte nu* ändrar ingenting för den som redan svarat.
+  kvittot *Klart. Varningar inom kommunen är på.* en kort stund ovanför flikraden (från (91), DECISIONS #1039; i (89) där rutan stod). *Inte nu* ändrar ingenting för den som redan svarat.
 - **Utan plats** har startsidans ruta om den avstängda platsen ett ⓘ, som öppnar bladet *Därför behövs platsen*: *"Halkvakt jämför
   var du är med varningarna på vägen framför dig. Utan platsen vet appen inte vad som ligger framför dig och kan inte varna."* och
   *"Välj Alltid, så startar vakten dessutom själv när du kör. Din exakta position skickas aldrig till Halkvakt."* Under
@@ -665,7 +665,7 @@ före resan* med *PÅ* eller *AV*. Den som inte har platsen på får inte steget
   och hörs*. Under *DET HÄR GÖR DU SJÄLV*: *Starta vakten före varje körning*. Under *DET HÄR ÄR AV* står det som är avslaget i en rad.
 - Skärmbilderna nedan är från (86) tills fotostudion har kört på (87).
 
-**Från 0.4.3 (90) på iPhone (DECISIONS #1035, felen Maestro visade mot tavlan 4/12).** Utöver ändringarna nedan:
+**Från 0.4.3 (90) på iPhone (DECISIONS #1039, felen Maestro visade mot tavlan 4/12).** Utöver ändringarna nedan:
 - *Texten radbryts.* I (89) klipptes text med tre punkter på de flesta skärmar i introduktionen (*Få varningar under kör…*, *Se
   varningen på skärm…*, ingressen på *Nu slår vi på vakten*, raderna i den tredje välkomstbilden, *vilt och frysri…* på
   slutskärmen). Nu tar texten de rader den behöver, och sidan rullar när den inte ryms. Exemplets banner i notissteget får två rader.
@@ -750,7 +750,7 @@ före resan* med *PÅ* eller *AV*. Den som inte har platsen på får inte steget
      Du behöver inte öppna appen före resan."* (Att man annars startar själv sägs först i läget efter, till den som valt det.) Rutans två knappar, *Behåll Endast när appen
      används* och *Ändra till Tillåt alltid*, med den andra förbockad och märkt *VÄLJ DEN*. *"Din position skickas aldrig till Halkvakt,
      även med Alltid."* Knappen *Fortsätt* öppnar iOS ruta om Alltid.
-   - *Alltid:* ingen egen skärm från 0.4.3 (91) (DECISIONS #1035): nästa steg kommer direkt. Till och med (89): *"Platsen är klar"*,
+   - *Alltid:* ingen egen skärm från 0.4.3 (91) (DECISIONS #1039): nästa steg kommer direkt. Till och med (89): *"Platsen är klar"*,
      *"Du valde Alltid. Vakten startar själv när du kör."*, raderna *Platsen ALLTID* och *Självstart när du kör PÅ*, knappen *Fortsätt*.
    - *När appen används, efter den andra rutan:* *"Du startar vakten själv"*, *"Halkvakt varnar precis som vanligt. Du öppnar bara
      appen och trycker Starta vakten före varje resa."* Raderna *Alla varningar, när vakten är på* (bock, *Öppna Halkvakt och

@@ -25,7 +25,7 @@ struct InstallningarView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    // Märket och namnet överst, som på startsidan och på Malins tavla (DECISIONS #1035).
+                    // Märket och namnet överst, som på startsidan och på Malins tavla (DECISIONS #1039).
                     BrandHeader().frame(maxWidth: .infinity).padding(.bottom, 12)
                     Text("Inställningar").font(Typo.sans(32, .semibold)).tracking(-0.8).foregroundStyle(Brand.text)
                     Text("Allt är på från början.").font(Typo.sans(15)).foregroundStyle(Brand.text2).padding(.top, 10)
@@ -93,7 +93,7 @@ struct InstallningarView: View {
             .background(Brand.bg)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Sida.self) { sida in
-                // Integritet visas utan flikrad, som på Malins tavla (DECISIONS #1035). Länken överst leder tillbaka.
+                // Integritet visas utan flikrad, som på Malins tavla (DECISIONS #1039). Länken överst leder tillbaka.
                 Undersida { innehall(sida) }
                     .onAppear { if sida == .integritet { utanFlikrad = true } }
                     .onDisappear { if sida == .integritet { utanFlikrad = false } }

@@ -21922,7 +21922,7 @@ servern, och utan Android-rader med adress ändrar koden ingenting för någon).
 
 **Stomdokument:** SYS utskicket av notiser till Android genom Google; BED §4.2
 
-## #1035 (4/12 2026) iPhone: felen Maestro visade mot tavlan Variant 2 rättas, med Axels fyra svar, i ett bygge, 0.4.3 (91)
+## #1039 (4/12 2026) iPhone: felen Maestro visade mot tavlan Variant 2 rättas, med Axels fyra svar, i ett bygge, 0.4.3 (91)
 
 **Beslut** (Axel 4/12, sedan han läst Maestros genomgång av 0.4.3 (89), kort #693: *"Okej det är en del fel, bör vi inte fixa
 till alla dem?"*). Felen som är rena skillnader mot Malins tavla Variant 2 rättas i iPhone-appen. Fyra saker väntade på
@@ -21964,7 +21964,7 @@ Axels ord, och han svarade samma dag: på den första att hans egen iPhone säge
   tillstånd som Apple prövar särskilt (`com.apple.developer.usernotifications.filtering`, med ett tillägg som gallrar
   notiserna), tysta notiser som appen själv gör om till synliga (Apple stryper dem, och de kommer inte fram när appen är
   avstängd), eller att servern får veta att telefonen kör (en ny uppgift som lämnar telefonen). Inget av det görs i det
-  här bygget; resten står på kort #694.
+  här bygget; resten står på kort #697.
 
 **Vad appen skickar är oförändrat.** Ingen ändring rör vad som lämnar telefonen.
 

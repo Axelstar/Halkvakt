@@ -136,7 +136,7 @@ struct OnboardingView: View {
     /// Fortsätt på En ruta till: Alltid. iOS visar sin ruta, och sidan står kvar bakom den tills föraren har svarat (onChange
     /// på scenePhase). Visar iOS ingen ruta (Tillåt en gång, eller redan frågad) blir appen aldrig inaktiv: då går introduktionen
     /// vidare efter en och en halv sekund. Appens läge läses när tiden har gått. Förut lästes scenePhase ur vyn som den såg ut
-    /// vid trycket, alltid aktiv, så sidan byttes bakom rutan innan föraren hade svarat (Maestros bilder 4/12, DECISIONS #1035).
+    /// vid trycket, alltid aktiv, så sidan byttes bakom rutan innan föraren hade svarat (Maestros bilder 4/12, DECISIONS #1039).
     private func begarAlltid() {
         guard !always else { return efterPlatsen() }
         vantarPaAlltid = true
@@ -357,7 +357,7 @@ struct OnboardingView: View {
 // MARK: - Byggstenarna
 
 /// Knapparna i iOS rutor om platsen, som introduktionen visar dem. På ett ställe, eftersom iOS har bytt ord: iOS 26 säger
-/// Tillåt medan appen används och Behåll Bara medan den används (Maestros bilder 4/12 och Axels telefon, DECISIONS #1035).
+/// Tillåt medan appen används och Behåll Bara medan den används (Maestros bilder 4/12 och Axels telefon, DECISIONS #1039).
 /// Tavlan hade de äldre orden, Tillåt när appen används och Behåll Endast när appen används.
 private enum IosKnappar {
     static let enGang = "Tillåt en gång"
@@ -384,7 +384,7 @@ private struct Sida<Content: View>: View {
             ScrollView {
                 VStack(spacing: 0) {
                     // Innehållet tar den höjd det behöver. Utan det ger texterna vika för mellanrummet nedan och klipps med
-                    // tre punkter i stället för att radbrytas (Maestros bilder 4/12, DECISIONS #1035).
+                    // tre punkter i stället för att radbrytas (Maestros bilder 4/12, DECISIONS #1039).
                     VStack(alignment: .leading, spacing: 0) { content }
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)

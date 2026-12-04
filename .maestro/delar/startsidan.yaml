@@ -15,7 +15,7 @@ appId: se.halkvakt.app
     commands:
       - assertVisible: ".*Starta vakten"
       - assertVisible: "Planera resa"
-      # Länken under knapparna är borta (DECISIONS #1035): rutan För bästa upplevelse säger samma sak.
+      # Länken under knapparna är borta (DECISIONS #1039): rutan För bästa upplevelse säger samma sak.
       - assertNotVisible: "Låt vakten starta själv"
 - runFlow:
     when: { true: "${START == 'ingen'}" }

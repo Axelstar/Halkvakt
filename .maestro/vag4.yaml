@@ -14,7 +14,7 @@ env: { VAG: vag4 }
 - tapOn: "Fortsätt"
 - runFlow: { file: delar/ios-alltid.yaml, env: { NR: "07" } }
 - tapOn: "Ändra till.*|Byt till.*|.*Tillåt alltid|Change to Always Allow"
-# Efter Ändra till Tillåt alltid kommer frågan direkt (DECISIONS #1035; förut skärmen Platsen är klar).
+# Efter Ändra till Tillåt alltid kommer frågan direkt (DECISIONS #1039; förut skärmen Platsen är klar).
 - runFlow: { file: delar/fragan.yaml, env: { NR: "08" } }
 - tapOn: "Inte nu"
 - runFlow: { file: delar/3a.yaml, env: { NR: "09", KOD: 3a, KNAPP: "Slå på notiser" } }
