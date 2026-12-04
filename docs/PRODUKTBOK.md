@@ -266,6 +266,13 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
   och Malmö och gatorna i Stockholms stad, att de flesta mindre vägar, kommunala gator och enskilda vägar saknas, att is utan
   regn eller snö bara varnas där den rapporterats eller mäts, och att tyst inte betyder säker väg; därefter källraden
   (#898) och versionen. Raden *mellan stationerna är vägen oövervakad* är borta.
+  **Bara i testbyggen (TestFlight), från bygget efter 0.4.3 (92) när PR:en för DECISIONS #1049 är ihopslagen:** under versionen
+  *SJÄLVSTARTEN* med texten *"Vad som väckte appen, om farten räckte och när vakten startade. Bara i testbyggen. Ingen position.
+  Stannar i telefonen och skickas aldrig."*, självstartsloggen rad för rad (klockslag, till exempel *vaknade · staket*,
+  *ingen bilfart · staket · prov 91 s · 60 lägen, 52 exakta, bästa rad 3*, *staket lagt · efter prov*, *startade · staket · prov 41 s*)
+  och länken *KOPIERA LOGGEN*. Utan rader: *Inget ännu.* Ett App Store-bygge visar och sparar ingenting. Samma bygge lägger
+  staketet om efter en väckning som inte startade vakten (kort #700); föraren ser det bara som en tidigare självstart.
+  *Skärmbild saknas:* tas i simulatorn när macOS-löparna är lediga (Maestro).
 
 Under panelerna: *LÖFTET — Din position skickas aldrig till Halkvakt av sig själv.* Från 0.4.3 (92) står löftet inte här utan under Integritet (DECISIONS #1039).
 

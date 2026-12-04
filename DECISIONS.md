@@ -22189,3 +22189,43 @@ svar. En hög percentil ger gränsen åt utliggarna när de redan finns i popula
 - 15 minuter: takten tål det, men nattens takt är inte mätt, och 30 minuter räcker för att ta bort det frysta.
 
 **Stomdokument:** FAV 7 köer och restider; BED §4.2
+
+## #1049 (4/12 2026) iPhone: staketet läggs om efter varje väckning som inte startar vakten, och självstartsloggen i testbyggen
+
+**Beslut** (Axel 4/12 17.31: *"jag tror vi måste göra detta"*, på utredningen av Bengts mätning samma dag: på samma körning startade
+Androids vakt själv efter ungefär en minut och iPhonens efter ungefär femton). R1 och loggen byggs. Ingen ny behörighet och ingen
+rörelsesensor (R2 väntar på vad loggen visar och på Axels och Bengts beslut).
+1. **Staketet läggs om.** Efter varje väckning som inte startar vakten (ett prov utan bilfart, eller en väckning som stoppregeln
+   avböjer) läggs ett nytt staket på 150 m där telefonen är, högst tre på 30 minuter (`Staketet` i motorpaketet; tiderna sparas så
+   att taket håller när iOS startar om appen). Staketets väckning hoppar över vilan på fem minuter, eftersom den kommer först när
+   telefonen lämnat platsen där provet slutade; vilan står kvar för betydande förflyttning. Stoppregeln (tio minuter efter ett stopp
+   för hand) gäller som förut. Ett staket läggs bara runt en färsk position (högst två minuter) som är exaktare än 150 m.
+2. **Ett staket när appen startar och inget finns** (fall C: appen dog under förra resan, eller vakten startade aldrig).
+3. **Fartregeln är oförändrad** (30 km/h fem lägen i rad inom 90 s, DECISIONS #969).
+4. **Självstartsloggen**, bara i testbyggen (`Platsord.testbygge`) och bara i telefonen: när iOS startade appen för platsen, vad som
+   väckte den (staketet eller betydande förflyttning), om farten räckte (provets lägen, exakta lägen och längsta rad på bilfart),
+   hur länge provet tog, varför en väckning avböjdes, när ett staket lades eller inte och varför, och om iOS vägrade staketet
+   (`monitoringDidFailFor`, som förut inte syntes). Ingen position, ingen fartserie, ingen sträcka. Filen
+   `Application Support/sjalvstart.json` undantas från säkerhetskopian, högst 80 rader, och skickas aldrig. Under *Om Halkvakt*
+   med en knapp som kopierar den, eftersom sidan Betatest tas bort (PR #2078).
+
+**Simuleringen** (`SjalvstartSimTests`, bästa fall: iOS rapporterar utträdet direkt): kön, den långsamma utfarten och gårdsvägen
+startar efter 507, 441 och 442 s med den gamla regeln och 312, 254 och 216 s med den nya. Med utträdet tre minuter sent: 504 mot 430 s
+(utfarten) och 492 mot 418 s (gårdsvägen med staketet på 500 m). Resor som startar vid första väckningen är oförändrade. Cykel och
+promenad startar inte; taket ger högst tre prov till per halvtimme (promenaden 460 → 552 s GPS, pendlarcykeln 460 → 644 s), alltså
+högst 4,5 minuter, mot batteribudgeten 8 %/h. Tre mutationer av regeln (vilan också för staketet, inget nytt staket, inget tak)
+fälls var och en av simuleringen och av `StaketetTests`. Modellen räknar betydande förflyttning optimistiskt (500 m efter vilan,
+utan mastbyte), så den gamla regelns tider är i verkligheten längre än här.
+
+**Förväntad fördröjning i bil:** iOS utträde (1–5 min enligt Apple) plus provet. Ett misslyckat första prov kostar ett utträde till,
+200–400 m längre fram, i stället för betydande förflyttning med vila och mastbyte. Typiskt 2–5 min; fältprovet avgör.
+
+**Fältprovet** (det som avgör): Bengt och Axel kör omkring tio avfärder var, med båda telefonerna i bilen, noterar klockslaget när de
+åker och läser loggen. Målet: median högst 2 min från avfärd till start, ingen över 5 min. Batteriet får inte bli sämre än i dag.
+
+**Alternativ.**
+- R2, rörelsesensorn som domare: kräver behörigheten *Rörelse och träning* och ett steg i introduktionen; väntar på loggen.
+- Ett längre fönster utan sensor (300 s): prövat i simuleringen 26/11, dubblar promenadens GPS-tid.
+- Mindre staket (100 m): Apples verkliga minsta radie är 100–500 m, så det ger lite.
+
+**Stomdokument:** APP 5; BED §4.2
