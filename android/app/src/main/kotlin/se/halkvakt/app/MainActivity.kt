@@ -363,6 +363,17 @@ class MainActivity : ComponentActivity() {
         (Build.VERSION.SDK_INT < 29 || checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED) &&
         (Build.VERSION.SDK_INT < 31 || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED)
 
+    /** What the self-start needs that the phone has not given, in the words of Android's own pages; empty when the guard can
+     *  start by itself. The start page, Inställningar and the page Start all read this (Axel 4/12 19.04, DECISIONS #1051). */
+    fun sjalvstartSaknas(): List<String> = buildList {
+        if (platsLage() != Plats.EXAKT) add("Exakt plats")
+        if (!bakgrundOk()) add("Plats: ${alltidEtikett()}")
+        if (Build.VERSION.SDK_INT >= 29 && checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED)
+            add("Fysisk aktivitet")
+        if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED)
+            add("Enheter i närheten")
+    }
+
     fun notiserOk(): Boolean = notificationsOk()
     fun notiserFragas(): Boolean = Build.VERSION.SDK_INT >= 33
 
