@@ -1,0 +1,12 @@
+# Självstartsprovet, del 3: efter körningen hämtas appen fram och självstartsloggen under Om Halkvakt fotas.
+appId: se.halkvakt.app
+---
+- launchApp: { stopApp: false, permissions: { notifications: unset } }
+- takeScreenshot: bilder/sjalvstart-03-appen-efter-korningen
+- tapOn: { point: "77%,92%" }   # fliken Inställningar
+- scrollUntilVisible: { element: "Om Halkvakt", direction: DOWN, timeout: 25000 }
+- tapOn: "Om Halkvakt"
+- scrollUntilVisible: { element: "(?i)självstarten", direction: DOWN, timeout: 25000 }
+- takeScreenshot: bilder/sjalvstart-04-loggen
+- scrollUntilVisible: { element: "(?i)kopiera loggen", direction: DOWN, timeout: 25000 }
+- takeScreenshot: bilder/sjalvstart-05-loggen-slut
