@@ -300,7 +300,9 @@ alltid_i_installningarna() {
   system platsbehorighet "Telefonens inställningar: Behörighet till Plats" "Plats" "tillåt"; valj_alltid
   bakat 1; bakat 1; bakat 3
 }
-fragan() { skarm 2 "2 Få en varning innan du kör" "$1" "Få en varning innan du kör" "Ja, varna mig" "^Inte nu" "^Steg 2 av 2" "När det är halt i din kommun säger Halkvakt till före resan." "Gul varning för blixthalka i Göteborg"; }
+fragan() { skarm 2 "2 Få en varning innan du kör" "$1" "Få en varning innan du kör" "Ja, varna mig" "^Inte nu" "^Steg 2 av 2" "När det är halt i din kommun säger Halkvakt till före resan." "Gul varning för blixthalka i Göteborg"
+  # 12 months and the reason (Axel 4/12, DECISIONS #BESLUTB)
+  nedre 2 "2 Få en varning innan du kör" "Tas bort när du vill under Integritet, eller när du inte har använt appen på 12 månader" "~Halka är säsongsbunden. Med 90 dagar töms listan under sommaren"; }
 notisrutan() { system notisrutan "Android: notisrutan" "$1" "aviseringar"; }
 n3a() { skarm 3a "3a Notiserna" "$1" "Få varningar under körningen" "Slå på notiser" "^Inte nu, bara rösten" "^Steg 2 av 2" "Fartkamera om 500 meter. Gränsen är 80." "Halkvakt fungerar bäst med notiser."; }
 n3c() { skarm 3c "3c Notiserna avslagna" "$1" "Få varningar under körningen" "Slå på i Inställningar" "^Inte nu, bara rösten" "^Steg 2 av 2" "Halkvakt fungerar bäst med notiser."; }
@@ -350,7 +352,8 @@ start() {
 blad() {
   local kod=$1 titel=$2 atg=$3 rubrik=$4 knapp=$5 lank=$6; shift 6
   skarm "$kod" "$titel" "$atg" "$rubrik" "$@"
-  nedre "$kod" "$titel" "$knapp" "^$lank"
+  local extra=(); [ "$rubrik" = "Varningar inom din kommun" ] && extra=("~Så skyddas det. Inget konto och inget namn. Uppgifterna raderas om du inte använder appen på 12 månader" "~Därför 12 månader. Halka är säsongsbunden.")
+  nedre "$kod" "$titel" "${extra[@]}" "$knapp" "^$lank"
 }
 blad_i() { tryck "Läs mer"; blad info "Info Efter tryck på ⓘ" "Trycker på ⓘ" "$@"; }
 BLAD_VSS=("Vakten startar själv" "Gå till Inställningar" "Stäng" "~När platsen är på Alltid känner Halkvakt av när du börjar köra" "~Vi byggde självstarten för att det är lätt att glömma")
@@ -370,7 +373,7 @@ inst() {
     av) t+=("^Av" "Platsen är avstängd för Halkvakt. Vakten kan inte varna.");;
   esac
   skarm "$1" "$2" "$3" "${t[@]}"
-  l=("^Notiser" "Varningar inom kommunen" "Under resans gång" "Integritet" "Kommundata, vad som sparas och Radera min data." "Betatest" "Visa introduktionen igen" "Om Halkvakt" "Tipsa en vän" "Tyck till" "Betygsätt Halkvakt")
+  l=("^Notiser" "Varningar inom kommunen" "Under resans gång" "Integritet" "Kommundata, vad som sparas och Radera min data." "Visa introduktionen igen" "Om Halkvakt" "Tipsa en vän" "Tyck till" "Betygsätt Halkvakt")
   case $5 in
     on) l+=("Notiser om större varningar inom kommunen." "reglage:Varningar inom kommunen=på");;
     need) l+=("Kräver att du delar din kommun. Tryck för att läsa mer och godkänna." "reglage:Varningar inom kommunen=av");;
@@ -385,6 +388,8 @@ inst() {
   [ "$7" = pa ] && l+=("^Kommundata på")
   nedre "$1" "$2" "${l[@]}"
   [ "$7" = pa ] || { [ -z "$(ui has "^Kommundata på")" ] && { echo "MISSING $RAD: Inställningar säger Kommundata på fast kommunen inte delas"; FEL=$((FEL+1)); }; }
+  # The beta test is gone (DECISIONS #BESLUTB): no row Betatest
+  [ -z "$(ui has "Betatest")" ] && { echo "MISSING $RAD: Inställningar har raden Betatest"; FEL=$((FEL+1)); }
   # The page ends with the group Halkvakt: the block Löftet is gone (Axel 4/12, DECISIONS #1040). One sweep to the end, and a picture.
   svep; dump; STATUS=ok; [ -z "$(ui has "^Löftet")" ] && { STATUS="FINNS: Löftet"; echo "MISSING $RAD: Inställningar slutar med blocket Löftet"; FEL=$((FEL+1)); }
   kolla "Betygsätt Halkvakt" || true; bild "$1" "$2" "svep" extra
@@ -392,10 +397,12 @@ inst() {
 # integ TITEL pa|av: the page Integritet, to its end
 integ() {
   tryck "Integritet"
-  skarm int "$1" "Integritet" "Integritet" "^Löftet" "Din exakta position skickas aldrig till Halkvakt av sig själv." "All matchning mot vägdata sker lokalt i appen. Inget konto. Två undantag, bara om du själv säger ja: betatestet, och platsdelningen, som sparar vilken kommun du är i."
-  if [ "$2" = pa ]; then nedre int "$1" "^Kommundata" "Dela min kommun" "reglage:Dela min kommun=på" "Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Ger notiser om större varningar i din kommun." "^Din data" "^Kommun" "^Skickad" "Ditt nummer, om du mejlar oss om din data:" "Betatest" "Integritetspolicy" "Radera min data"
-  else nedre int "$1" "^Kommundata" "Dela min kommun" "reglage:Dela min kommun=av" "^Din data" "Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss." "Betatest" "Integritetspolicy"
+  skarm int "$1" "Integritet" "Integritet" "^Löftet" "Din exakta position skickas aldrig till Halkvakt av sig själv." "All matchning mot vägdata sker lokalt i appen. Inget konto. Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken kommun du är i."
+  if [ "$2" = pa ]; then nedre int "$1" "^Kommundata" "Dela min kommun" "reglage:Dela min kommun=på" "Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Ger notiser om större varningar i din kommun." "^Din data" "^Kommun" "^Skickad" "Ditt nummer, om du mejlar oss om din data:" "Integritetspolicy" "Radera min data"
+  else nedre int "$1" "^Kommundata" "Dela min kommun" "reglage:Dela min kommun=av" "^Din data" "Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss." "Integritetspolicy"
     [ -z "$(ui has "Radera min data")" ] && { echo "MISSING $RAD: Radera min data visas fast kommunen inte delas"; FEL=$((FEL+1)); }; fi
+  [ -z "$(ui has "Betatest")" ] && { echo "MISSING $RAD: Integritet har raden Betatest"; FEL=$((FEL+1)); }
+  return 0
 }
 # The end of a row without the self-start, with everything else on (the board's TAIL4)
 svans4() { slut 0 1 1 "$1"; tryck "Klar"; start 0 "plats" "Klar"; blad_i "${BLAD_VSS[@]}"; tryck "Gå till Inställningar"

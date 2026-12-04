@@ -62,19 +62,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import se.halkvakt.app.AgeGate
 import se.halkvakt.app.AlertEntry
 import se.halkvakt.app.Favoriter
 import se.halkvakt.app.FavoritNotis
 import se.halkvakt.app.GuardService
 import se.halkvakt.app.MainActivity
-import se.halkvakt.app.Matningen
-import se.halkvakt.app.MattResa
-import se.halkvakt.app.Missar
 import se.halkvakt.app.Nearby
 import se.halkvakt.app.Ord
 import se.halkvakt.app.Platsdelning
@@ -263,7 +258,7 @@ fun FloatingTabBar(tab: Int, onTab: (Int) -> Unit) {
 /* ---------- 01 REDO och 01b REDO EFTER TUR ---------- */
 
 @Composable
-fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: () -> Unit = {}, overst: @Composable () -> Unit) {
+fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: () -> Unit = {}) {
     val ctx = LocalContext.current
     val historik by Prefs.history(ctx).collectAsStateWithLifecycle(initialValue = emptyList())
     val start by Prefs.tripStart(ctx).collectAsStateWithLifecycle(initialValue = 0L)
@@ -317,7 +312,6 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: 
         val farskt = lagetFran > 0 && System.currentTimeMillis() - lagetFran < AgeGate.WEATHER_MAX_MIN * 60_000
         DesignTopBar(if (snapshot == null) "Hämtar" else if (farskt) "Live" else "Gammalt läge",
             if (snapshot == null || !farskt) Muted2 else if (harPlats && narmast == null) Brand.green else Brand.yellow)
-        overst()
         if (spara) Box(Modifier.padding(top = 14.dp)) {
             Row(Modifier.fillMaxWidth().background(Brand.panel, RoundedCornerShape(18.dp))
                 .clickable(role = Role.Button, onClickLabel = "Öppnar Resor") { Favoriter.visaFliken.value = true }
@@ -497,13 +491,8 @@ private fun ProblemRad(text: String, lank: String, onClick: () -> Unit) {
 fun PaVaktScreen(activity: MainActivity) {
     val session by GuardService.session.collectAsStateWithLifecycle()
     val hazards by activity.hazards.collectAsStateWithLifecycle()
-    val stations by activity.stations.collectAsStateWithLifecycle()
     val stale by GuardService.dataStale.collectAsStateWithLifecycle()
     val snapshot by GuardService.snapshotInfo.collectAsStateWithLifecycle()
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val facitOn by Prefs.facitEnabled(ctx).collectAsStateWithLifecycle(initialValue = false)
-    var missKvitto by remember { mutableStateOf<String?>(null) }
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
     val minutes = ((now - session.startedAt) / 60000).coerceAtLeast(0)
@@ -545,23 +534,6 @@ fun PaVaktScreen(activity: MainActivity) {
             Spacer(Modifier.height(28.dp))
             Column(Modifier.fillMaxWidth().padding(bottom = 22.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Kort #203 lager 2 (Axels ja, DECISIONS #267 p. 5): sparar klockslag, närmaste station och halkavsnitt inom 2 km;
-                // vad det var väljs efter resan. Bara med betatestet på.
-                if (facitOn) {
-                    MonoLink("Appen missade något") { scope.launch {
-                        val lon = session.lon; val lat = session.lat
-                        val st = if (lon != null && lat != null) Missar.narmasteStation(stations, lon, lat) else null
-                        val seg = if (lon != null && lat != null) Missar.narmasteSegment(hazards, lon, lat) else null
-                        val t = System.currentTimeMillis()
-                        val dubbel = if (st != null) Prefs.markeraMiss(ctx, t, st, seg) else null
-                        missKvitto = when {
-                            st == null -> "Kunde inte markera: appen har ingen position eller stationslista än."
-                            dubbel != null -> "Redan markerat ${klockslag(dubbel.t)}."
-                            else -> "Markerat ${klockslag(t)} — du väljer vad det var efter resan."
-                        }
-                    } }
-                    missKvitto?.let { Text(it, color = Brand.dim, fontSize = 12.sp, textAlign = TextAlign.Center) }
-                }
                 NeutralPill("Avsluta vakten") { activity.onToggle() }
             }
         }
@@ -624,7 +596,7 @@ private fun NearRow(n: NearbyItem, divider: Boolean) {
 
 /* ---------- 04 INSTÄLLNINGAR (två nivåer) ---------- */
 
-private enum class Sida { VARNA_FOR, FORVARNING, START, ROSTEN, BETATEST, INTEGRITET, OM }
+private enum class Sida { VARNA_FOR, FORVARNING, START, ROSTEN, INTEGRITET, OM }
 
 @Composable
 /** `onIntro` null = ingen introduktion att visa igen (Android har trappan i MainActivity, ingen introduktion än). */
@@ -637,7 +609,7 @@ fun SettingsScreen(activity: MainActivity, onIntro: (() -> Unit)? = null) {
         else fadeIn(tween(420)) togetherWith slideOutHorizontally(tween(420, easing = e)) { it }
     }, label = "inställningar") { s ->
         if (s == null) SettingsRoot(activity, onIntro) { sida = it.name }
-        else Undersida(Sida.valueOf(s), activity, { sida = it.name }) { sida = null }
+        else Undersida(Sida.valueOf(s), activity) { sida = null }
     }
 }
 
@@ -651,7 +623,6 @@ private fun SettingsRoot(activity: MainActivity, onIntro: (() -> Unit)?, open: (
     val harPlats = remember(behorighet) { activity.platsLage() == MainActivity.Plats.EXAKT }
     val vaknar = autostart && harPlats && remember(behorighet) { activity.bakgrundOk() && activity.sjalvstartBehorigheter() }
     val delar = platsdelningLage().delar
-    val facitOn by Prefs.facitEnabled(ctx).collectAsStateWithLifecycle(initialValue = false)
     var ingenMejl by remember { mutableStateOf(false) }
     val urklipp = LocalClipboardManager.current
     if (ingenMejl) AlertDialog(
@@ -677,7 +648,6 @@ private fun SettingsRoot(activity: MainActivity, onIntro: (() -> Unit)?, open: (
         NotisGrupp(activity, harPlats)
         Spacer(Modifier.height(14.dp))
         RowPanel {
-            if (Prefs.betatestTillaten) NavRow("Betatest", if (facitOn) "På" else "Av") { open(Sida.BETATEST) }   // bara i testbyggen (#681)
             if (Platsdelning.tillaten) NavRow("Integritet", Ord.KOMMUNDATA_PA.takeIf { delar }, sub = Ord.INTEGRITET_TEXT) { open(Sida.INTEGRITET) }
             else NavRow("Integritet") { open(Sida.INTEGRITET) }
             onIntro?.let { NavRow("Visa introduktionen igen", onClick = it) }
@@ -697,7 +667,7 @@ private fun SettingsRoot(activity: MainActivity, onIntro: (() -> Unit)?, open: (
 private fun avstand(m: Float) = if (m >= 1000) "${"%.1f".format(m / 1000).replace('.', ',')} km" else "${m.toInt()} m"
 
 @Composable
-private fun Undersida(sida: Sida, activity: MainActivity, open: (Sida) -> Unit, back: () -> Unit) {
+private fun Undersida(sida: Sida, activity: MainActivity, back: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val uri = LocalUriHandler.current
@@ -787,50 +757,14 @@ private fun Undersida(sida: Sida, activity: MainActivity, open: (Sida) -> Unit, 
                     }
                 }
             }
-            Sida.BETATEST -> {
-                val facitOn by Prefs.facitEnabled(ctx).collectAsStateWithLifecycle(initialValue = false)
-                SidRubrik("Betatest", "Hjälp oss göra varningarna bättre.")
-                Spacer(Modifier.height(24.dp))
-                RowPanel { GreenToggleRow("Svara på varningarna", "Tryck Stämde eller Stämde inte efter en varning", facitOn) { on ->
-                    scope.launch { Prefs.setFacitEnabled(ctx, on) } } }
-                MonoLabel("Vad skickas", modifier = Modifier.padding(top = 28.dp, bottom = 10.dp, start = 4.dp))
-                // S4 (Bengt #186, Axel #196): texten säger exakt vad som skickas — inget mer, inget mindre.
-                RowPanel {
-                    ReceiptRow("Skickas", "Varningens id, klockslag, ditt svar")
-                    ReceiptRow("Vid missad", "Klockslag, närmaste mätstation, vad det var")
-                    ReceiptRow("Aldrig", "Konto, resa, position", divider = false)
-                }
-                Text("Ett varnings-id pekar på en fara på kartan, så vi ser ungefär var du var just då. Appens namn och version följer med. Bara för betatestare. Betatest slår också på betavarningen efter regn (Halkvakt tror: frysrisk framöver), som prövas bland testarna först.",
-                    color = Brand.dim, fontFamily = Typo.sans, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 14.dp, start = 4.dp))
-                // Mätningen (DECISIONS #741 punkt 5): filen i telefonen, läst när sidan öppnas.
-                val matt by produceState<List<MattResa>?>(null) { value = withContext(Dispatchers.IO) { Matningen.las(Matningen.fil(ctx)) } }
-                MonoLabel("Mätningen", modifier = Modifier.padding(top = 28.dp, bottom = 10.dp, start = 4.dp))
-                Text("Hur färska varningarna var när de kom fram, och vad det kostade i batteri. Stannar i telefonen.",
-                    color = Brand.dim, fontFamily = Typo.sans, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
-                matt?.let { resor -> RowPanel {
-                    if (resor.isEmpty()) Text("Inga resor mätta än.", color = Text2, fontFamily = Typo.sans, fontSize = 15.sp,
-                        modifier = Modifier.padding(vertical = 15.dp))
-                    resor.forEachIndexed { i, r ->   // nyast först, som filen
-                        if (i > 0) DashedDivider()
-                        val (huvud, rader) = Matningen.rader(r)
-                        Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(huvud, color = Brand.text, fontFamily = Typo.mono, fontWeight = FontWeight.Medium, fontSize = 12.sp)
-                            rader.forEach { Text(it, color = Text2, fontFamily = Typo.sans, fontSize = 13.sp, lineHeight = 19.sp) }
-                        }
-                    }
-                } }
-            }
             Sida.INTEGRITET -> {
-                val facitOn by Prefs.facitEnabled(ctx).collectAsStateWithLifecycle(initialValue = false)
                 SidRubrik("Integritet", null)
                 Column(Modifier.padding(top = 24.dp).fillMaxWidth().background(Brand.panel, RoundedCornerShape(18.dp)).padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     MonoLabel("Löftet", size = 11.sp)
                     Text(Platsdelning.lofte, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 20.sp)
                     // Kort #357 (DECISIONS #616, #625): "ingen spårning" blev osant när resor kan sparas — samma ord som iOS.
-                    Text(if (Platsdelning.tillaten) Ord.LOFTET_UNDANTAG
-                         else if (Prefs.betatestTillaten) "All matchning mot vägdata sker lokalt i appen. Inget konto. Undantaget är betatestet — bara om du själv slår på det."
-                         else "All matchning mot vägdata sker lokalt i appen. Inget konto.",
+                    Text(if (Platsdelning.tillaten) Ord.LOFTET_UNDANTAG else Ord.LOFTET_UTAN_UNDANTAG,
                         color = Text2, fontFamily = Typo.sans, fontSize = 14.sp, lineHeight = 21.sp)
                     // #772: räknaren är alltid på och står här — texten "inget skickas" var sann till 0.3.15. #787: de sex områdena.
                     Text(Ord.RAKNAREN,
@@ -840,7 +774,6 @@ private fun Undersida(sida: Sida, activity: MainActivity, open: (Sida) -> Unit, 
                 }
                 val kort = @Composable {
                     RowPanel {
-                        if (Prefs.betatestTillaten) NavRow("Betatest", if (facitOn) "På" else "Av") { open(Sida.BETATEST) }
                         NavRow("Integritetspolicy", divider = false) { uri.openUri("https://axelstar.github.io/halkvakt-karta/integritet.html") }
                     }
                 }

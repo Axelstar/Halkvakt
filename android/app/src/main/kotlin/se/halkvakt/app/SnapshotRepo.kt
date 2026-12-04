@@ -30,8 +30,7 @@ object SnapshotRepo {
 
     /** [fromCache]: hämtningen föll och den sparade filen gäller — då kan åldern bero på nätet, inte på datan.
      *  [vaderAldstMs]: lägesfilens weather_oldest_at, den äldsta mättiden bland de svenska väderstationerna; null = saknas. */
-    data class Snapshot(val hazards: List<Hazard>, val generatedAtMs: Long, val stations: List<Station> = emptyList(),
-                        val fromCache: Boolean = false, val utfall: Utfall = Utfall.NY, val kalla: Kalla = Kalla.INGEN,
+    data class Snapshot(val hazards: List<Hazard>, val generatedAtMs: Long, val fromCache: Boolean = false, val utfall: Utfall = Utfall.NY, val kalla: Kalla = Kalla.INGEN,
                         val vaderAldstMs: Long? = null)
 
     fun loadSnapshot(ctx: Context): Snapshot {
@@ -40,14 +39,17 @@ object SnapshotRepo {
         var docs = koll(ctx.filesDir, ::httpGet)
         if (docs.utfall == Utfall.FEL) docs = koll(ctx.filesDir, ::httpGet)
         val gen = tid(docs.live, "generated_at") ?: 0L  // saknad tidsstämpel = maximalt gammal ⇒ vakten fäller
-        // Efterhalkan (S3) bara för den som slagit på Betatest — Kompisarna först (Bengt 22/10, DECISIONS #676/#677).
-        val betatest = kotlinx.coroutines.runBlocking { Prefs.facitEnabled(ctx).first() }
         val faror = toHazards(docs.stat, docs.live) + smavagFor(ctx.filesDir, docs.live, ::httpGet)
-        return Snapshot(if (betatest) faror else utanEfterhalka(faror), gen, stations(docs.stat), docs.utfall == Utfall.FEL,
+        return Snapshot(if (EFTERHALKAN) faror else utanEfterhalka(faror), gen, docs.utfall == Utfall.FEL,
             docs.utfall, docs.kalla, tid(docs.live, "weather_oldest_at"))
     }
 
-    /** Efterhalkans spärr (#676/#677): S3 är den enda regeln som läser `regn_h`. Utan betatestet töms fältet, och betan tiger
+    /** Efterhalkan (S3, *Halkvakt tror: frysrisk framöver*) talar inte (DECISIONS #BESLUTB). Den hördes bara med Betatest på
+     *  (#676, #677), och betatestet är borttaget. Det här är den enda brytaren: rösten (här) och resans rapport (Rapporten) läser
+     *  den. Slås på bara med Axels och Bengts ord. */
+    const val EFTERHALKAN = false
+
+    /** Efterhalkans spärr (#676/#677): S3 är den enda regeln som läser `regn_h`. Med spärren töms fältet, och betan tiger
      *  som när lägesfilen saknar det; allt annat, kandidaten med, är orört. Spegel av SnapshotReader.utanEfterhalka i iOS. */
     fun utanEfterhalka(faror: List<Hazard>): List<Hazard> =
         faror.map { if (it is PointHazard && it.meta.rainH != null) it.copy(meta = it.meta.copy(rainH = null)) else it }
@@ -138,12 +140,6 @@ object SnapshotRepo {
     /** En ISO-8601-tid i millisekunder; null när fältet saknas, är null eller inte går att läsa. */
     private fun tid(o: JSONObject, nyckel: String): Long? =
         if (o.isNull(nyckel)) null else runCatching { Instant.parse(o.get(nyckel).toString()).toEpochMilli() }.getOrNull()
-
-    /** Kort #203 lager 2: alla stationers id och position (static.json sedan 26/9) — missknappens plats. Inga faror. */
-    fun stations(staticDoc: JSONObject): List<Station> {
-        val a = staticDoc.optJSONArray("stations") ?: return emptyList()
-        return (0 until a.length()).map { i -> a.getJSONObject(i).let { Station(it.getString("id"), it.getDouble("lon"), it.getDouble("lat")) } }
-    }
 
     fun loadHazards(ctx: Context): List<Hazard> = loadSnapshot(ctx).hazards
 

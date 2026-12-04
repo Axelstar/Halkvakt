@@ -20,15 +20,10 @@ private val Context.dataStore by preferencesDataStore("halkvakt")
 
 object Prefs {
     private val KEY_HISTORY = stringPreferencesKey("alert_history")
-    private val KEY_FACIT = stringPreferencesKey("facit")
-    private val KEY_FACIT_ON = booleanPreferencesKey("facit_on")
-    private val KEY_FACIT_STATUS = stringPreferencesKey("facit_status")
-    private val KEY_FACIT_STATUS_AT = longPreferencesKey("facit_status_at")
     private val KEY_WARN_DIST = floatPreferencesKey("warn_distance_m")
     private val KEY_TRIP_START = longPreferencesKey("trip_start")
     private val KEY_TRIP_END = longPreferencesKey("trip_end")      // Redo efter tur (DECISIONS #444)
     private val KEY_TRIP_KM = floatPreferencesKey("trip_km")
-    private val KEY_MISSAR = stringPreferencesKey("missar")
     private val KEY_FAV_ERBJUD = booleanPreferencesKey("fav_erbjud")   // kort #357: brytaren, aldrig vägarna (Favoriter.kt)
     private val KEY_FAV_ERBJUD_DOLD = longPreferencesKey("fav_erbjud_dold")   // #817: Inte nu, en tidpunkt
     private val KEY_VAKT_PASS = intPreferencesKey("vakt_pass")         // #829: avslutade vaktpass, bara ett tal
@@ -80,75 +75,22 @@ object Prefs {
     fun history(ctx: Context): Flow<List<AlertEntry>> =
         ctx.dataStore.data.map { AlertHistory.decode(it[KEY_HISTORY] ?: "") }
 
-    /** Betatestet finns bara i testbyggen (DECISIONS #681): produktionens AAB byggs med -Phalkvakt.betatest=false. Spegel av
-     *  Prefs.betatestTillaten i iOS, som känner igen TestFlight på kvittot. */
-    val betatestTillaten: Boolean get() = BuildConfig.BETATEST_TILLATEN
-
-    /** Brytaren gäller bara där betatestet finns; i ett produktionsbygge är den av, också om den slagits på i ett testbygge. */
-    fun betatestPa(lagrad: Boolean, tillaten: Boolean): Boolean = tillaten && lagrad
-
-    /** Betatestets facitknapp (S4, DECISIONS #186): AV tills föraren själv slår på den, och bara i testbyggen (#681). */
-    fun facitEnabled(ctx: Context): Flow<Boolean> = ctx.dataStore.data.map { betatestPa(it[KEY_FACIT_ON] ?: false, betatestTillaten) }
-    suspend fun setFacitEnabled(ctx: Context, on: Boolean) { ctx.dataStore.edit { it[KEY_FACIT_ON] = on } }
-    fun facit(ctx: Context): Flow<List<FacitEntry>> = ctx.dataStore.data.map { Facit.decode(it[KEY_FACIT] ?: "") }
-    suspend fun answerFacit(ctx: Context, id: String, t: Long, svar: Boolean) {
-        ctx.dataStore.edit { p -> p[KEY_FACIT] = Facit.encode(Facit.answer(Facit.decode(p[KEY_FACIT] ?: ""), id, t, svar)) }
-    }
-    /** S4: vad senaste sändningsförsöket gav — syns under knapparna (DECISIONS #209). */
-    fun facitStatus(ctx: Context): Flow<String?> = ctx.dataStore.data.map { it[KEY_FACIT_STATUS] }
-    /** När raden skrevs (0 = före 4/10) — raden visas bara där den hör hemma (Facit.kortetsStatus, Facit.radensStatus). */
-    fun facitStatusAt(ctx: Context): Flow<Long> = ctx.dataStore.data.map { it[KEY_FACIT_STATUS_AT] ?: 0L }
-    suspend fun setFacitStatus(ctx: Context, s: String) {
-        ctx.dataStore.edit { it[KEY_FACIT_STATUS] = s; it[KEY_FACIT_STATUS_AT] = System.currentTimeMillis() }
-    }
-    suspend fun markFacitSent(ctx: Context, sent: Collection<FacitEntry>) {
-        ctx.dataStore.edit { p -> p[KEY_FACIT] = Facit.encode(Facit.markSent(Facit.decode(p[KEY_FACIT] ?: ""), sent)) }
+    /** Betatestet är borttaget (Axel 4/12, DECISIONS #BESLUTB). Det som det lämnade i telefonen tas bort en gång när appen öppnas:
+     *  facitsvaren, missarna och brytaren. Raderna på servern rörs inte här (sql/120 gallrar dem 31/5 2027). */
+    suspend fun stadaBetatestet(ctx: Context) {
+        ctx.dataStore.edit { p ->
+            listOf("facit", "facit_status", "missar").forEach { p.remove(stringPreferencesKey(it)) }
+            p.remove(booleanPreferencesKey("facit_on")); p.remove(longPreferencesKey("facit_status_at"))
+        }
     }
 
     // ── Resan (kort #203) ────────────────────────────────────────────────────────────────────
-    /** När nuvarande (eller senaste) körpass startade. Överlever att tjänsten dör: notisens
-     *  knapp trycks minuter senare, i en annan process, och måste veta vilket fönster som gäller. */
+    /** När nuvarande (eller senaste) körpass startade: Redo.-kvittot visar turens varningar ur historiken. */
     fun tripStart(ctx: Context): Flow<Long> = ctx.dataStore.data.map { it[KEY_TRIP_START] ?: 0L }
     suspend fun setTripStart(ctx: Context, t: Long) { ctx.dataStore.edit { it[KEY_TRIP_START] = t } }
     /** Senaste turens slut och sträcka — kvittot på Redo efter tur (designen 01b). */
     fun tripEnd(ctx: Context): Flow<Pair<Long, Float>> = ctx.dataStore.data.map { (it[KEY_TRIP_END] ?: 0L) to (it[KEY_TRIP_KM] ?: 0f) }
     suspend fun setTripEnd(ctx: Context, t: Long, km: Float) { ctx.dataStore.edit { it[KEY_TRIP_END] = t; it[KEY_TRIP_KM] = km } }
-
-    /**
-     * Ett tryck = EN skrivning, och historiken läses om INUTI transaktionen. Skälet är inte
-     * prydlighet: mellan att notisen skrevs och att föraren trycker kan vakten ha hunnit tala en
-     * gång till, och den varningen ska också få svaret. Returnerar antalet svar som skrevs, så att
-     * den som anropar vet om det är värt att försöka skicka.
-     */
-    suspend fun svaraAllaFacit(ctx: Context, sedan: Long, svar: Boolean): Int {
-        var n = 0
-        ctx.dataStore.edit { p ->
-            val facit = Facit.decode(p[KEY_FACIT] ?: "")
-            val obes = Resan.obesvarade(AlertHistory.decode(p[KEY_HISTORY] ?: ""), facit, sedan)
-            n = obes.size
-            if (n > 0) p[KEY_FACIT] = Facit.encode(Resan.svaraAlla(facit, obes, svar))
-        }
-        return n
-    }
-
-    // ── Missarna (kort #203 lager 2) ──────────────────────────────────────────────────────────
-    fun missar(ctx: Context): Flow<List<MissEntry>> = ctx.dataStore.data.map { Missar.decode(it[KEY_MISSAR] ?: "") }
-    /** Returnerar markeringen som trycket dubblade (4a, inom en minut) — då sparas ingenting nytt — annars null. */
-    suspend fun markeraMiss(ctx: Context, t: Long, station: String?, segment: String?): MissEntry? {
-        var dubbel: MissEntry? = null
-        ctx.dataStore.edit { p ->
-            val list = Missar.decode(p[KEY_MISSAR] ?: "")
-            dubbel = Missar.redanMarkerad(list, t)
-            p[KEY_MISSAR] = Missar.encode(Missar.markera(list, t, station, segment))
-        }
-        return dubbel
-    }
-    suspend fun valjMiss(ctx: Context, t: Long, vad: String) {
-        ctx.dataStore.edit { p -> p[KEY_MISSAR] = Missar.encode(Missar.valj(Missar.decode(p[KEY_MISSAR] ?: ""), t, vad)) }
-    }
-    suspend fun markMissarSent(ctx: Context, sent: Collection<MissEntry>) {
-        ctx.dataStore.edit { p -> p[KEY_MISSAR] = Missar.encode(Missar.markSent(Missar.decode(p[KEY_MISSAR] ?: ""), sent)) }
-    }
 
     suspend fun appendAlert(ctx: Context, e: AlertEntry) {
         ctx.dataStore.edit { p ->

@@ -2,7 +2,7 @@
 //
 // WHAT LEAVES THE PHONE, and only after the driver's yes: {id, app, kommun, erbj, kommuner, varn, token} to app-enhet. id is random and
 // made here in the app, kommun is the code of the kommun the phone was last in, worked out on the phone with Kommunkarta, kommuner
-// is the codes of the kommuner the phone has stood in during the last 90 days, at most ten, and varn is the toggle Varningar inom
+// is the codes of the kommuner the phone has stood in during the last 12 months (365 days, DECISIONS #BESLUTB), at most ten, and varn is the toggle Varningar inom
 // kommunen: false = the kommun is shared but the server sends no kommun warning (Kommunvarning.kt rule 5; the field is the
 // server's since DECISIONS #1032). Only codes: no day, no time and no order. Never coordinates, never a trip.
 // token is the notification address Google gives the app on this phone (Firebase Cloud Messaging, Kommunnotis.kt), and it follows
@@ -28,7 +28,7 @@ import java.util.UUID
 
 object Platsdelning {
     const val ADRESS = "https://xmpfztykhyvhmrzsnjrc.supabase.co/functions/v1/app-enhet"
-    const val DAGAR = 90L
+    const val DAGAR = 365L   // 12 months (Axel 4/12, DECISIONS #BESLUTB): the list follows the driver from one winter to the next
     const val MAX_KOMMUNER = 10
     private const val DYGN_MS = 86_400_000L
 
@@ -56,14 +56,14 @@ object Platsdelning {
         if (ja) l.copy(svar = true, id = l.id ?: nyttId, reglage = true, andrad = true)
         else l.copy(svar = false, reglage = false)
 
-    /** Puts the kommun first in the list with the time now, drops those older than 90 days and keeps the ten latest. */
+    /** Puts the kommun first in the list with the time now, drops those older than 365 days and keeps the ten latest. */
     fun notera(l: Lage, kod: String, namn: String, nu: Long): Lage {
         val lista = (listOf(Besok(kod, namn, nu)) + l.kommuner.filter { it.k != kod && nu - it.sedd < DAGAR * DYGN_MS }).take(MAX_KOMMUNER)
         val nya = lista.map { it.k }.toSet() != l.kommuner.map { it.k }.toSet() || kod != l.kommun
         return l.copy(kommun = kod, kommunNamn = namn, kommuner = lista, andrad = l.andrad || nya)
     }
 
-    /** New, changed or older than a day: the server drops a row that has been silent for 90 days (sql/153). */
+    /** New, changed or older than a day: the server drops a row that has been silent for its window (sql/153, 12 months since DECISIONS #BESLUTB). */
     fun skaSkickas(l: Lage, nu: Long): Boolean = l.delar && l.id != null && l.kommun != null && (l.andrad || nu - l.skickad > DYGN_MS)
 
     /** The only thing the app sends. The server rejects any other field (app-enhet/regler.ts). */

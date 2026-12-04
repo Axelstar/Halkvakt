@@ -5,11 +5,6 @@ on:
     paths: ["android/**", "engine/src/**", "engine/vectors/**", "engine/fixtures/**", ".github/workflows/android.yml"]
   workflow_dispatch:
     inputs:
-      betatest:
-        description: "true = testbygge med Betatest; false = produktionens AAB utan (DECISIONS #681)"
-        type: choice
-        options: ["true", "false"]
-        default: "true"
       platsdelning:
         description: "true = testbygge som frågar om kommunen och skickar den, och en signerad APK att lägga på en telefon (DECISIONS #1033); false = som produktionens"
         type: choice
@@ -45,9 +40,9 @@ jobs:
           # Firebases inställningsfil skrivs ur hemligheten, som text eller base64. Bara ja eller nej skrivs ut, aldrig innehållet.
           # Saknas den, eller gäller den inte paketet se.halkvakt.app, byggs appen utan Firebase och får inga notiser från servern.
           python3 scripts/firebasefil.py android/app/google-services.json
-          cd android && ./gradlew --no-daemon :app:bundleRelease -Phalkvakt.betatest=${{ inputs.betatest || 'true' }} -Phalkvakt.platsdelning=${{ inputs.platsdelning || 'false' }}
+          cd android && ./gradlew --no-daemon :app:bundleRelease -Phalkvakt.platsdelning=${{ inputs.platsdelning || 'false' }}
           # Testbygget som en signerad APK (DECISIONS #1033): release-bygget med platsdelningen på, att lägga på en telefon för hand.
-          if [ "${{ inputs.platsdelning || 'false' }}" = "true" ]; then ./gradlew --no-daemon :app:assembleRelease -Phalkvakt.betatest=true -Phalkvakt.platsdelning=true; fi
+          if [ "${{ inputs.platsdelning || 'false' }}" = "true" ]; then ./gradlew --no-daemon :app:assembleRelease -Phalkvakt.platsdelning=true; fi
       - name: Ladda upp release-AAB
         uses: actions/upload-artifact@v4
         with:
@@ -86,14 +81,14 @@ jobs:
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             adb shell pm grant se.halkvakt.app android.permission.ACCESS_FINE_LOCATION
             adb emu geo fix 18.063 59.334
-            adb shell am start -n se.halkvakt.app/.MainActivity --ez fotostudio_facit true
+            adb shell am start -n se.halkvakt.app/.MainActivity --ez fotostudio true
             sleep 6
             adb emu geo fix 18.063 59.334
             sleep 2
             adb emu geo fix 18.064 59.335
-            adb shell am start -n se.halkvakt.app/.MainActivity --ez fotostudio_facit true
+            adb shell am start -n se.halkvakt.app/.MainActivity --ez fotostudio true
             sleep 8
-            SZ=$(adb shell wm size | tr -d '\r' | awk '{print $NF}'); W=${SZ%x*}; H=${SZ#*x}; Y=$((H*95/100)); echo "skärm ${W}x${H} y=$Y"; adb exec-out screencap -p > /tmp/shot-1-vakten.png; adb shell input tap $((W*3/4)) $Y; sleep 3; adb exec-out screencap -p > /tmp/shot-2-installningar.png; adb shell input tap $((W/2)) $((H*28/100)); sleep 2; adb exec-out screencap -p > /tmp/shot-3-varna-for.png; adb shell input keyevent 4; sleep 2; adb shell input tap $((W/2)) $((H*37/100)); sleep 2; adb exec-out screencap -p > /tmp/shot-4-forvarning.png; adb shell input keyevent 4; sleep 2; bash scripts/fototryck.sh Betatest; sleep 2; adb exec-out screencap -p > /tmp/shot-6-betatest.png; adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*15/100)) 400; sleep 1; adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*15/100)) 400; sleep 2; adb exec-out screencap -p > /tmp/shot-6b-matningen.png; adb shell input keyevent 4; sleep 2; bash scripts/fototryck.sh "Om Halkvakt"; sleep 2; adb exec-out screencap -p > /tmp/shot-7-om.png; adb shell input keyevent 4; sleep 2; bash scripts/fototryck.sh Integritet; sleep 2; adb exec-out screencap -p > /tmp/shot-40-integritet.png; adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*20/100)) 400; sleep 2; adb exec-out screencap -p > /tmp/shot-41-integritet-din-data.png; adb shell input keyevent 4; sleep 2; adb shell input swipe $((W/2)) $((H*70/100)) $((W/2)) $((H*45/100)) 400; sleep 2; adb exec-out screencap -p > /tmp/shot-42-installningar-notiser.png
+            SZ=$(adb shell wm size | tr -d '\r' | awk '{print $NF}'); W=${SZ%x*}; H=${SZ#*x}; Y=$((H*95/100)); echo "skärm ${W}x${H} y=$Y"; adb exec-out screencap -p > /tmp/shot-1-vakten.png; adb shell input tap $((W*3/4)) $Y; sleep 3; adb exec-out screencap -p > /tmp/shot-2-installningar.png; adb shell input tap $((W/2)) $((H*28/100)); sleep 2; adb exec-out screencap -p > /tmp/shot-3-varna-for.png; adb shell input keyevent 4; sleep 2; adb shell input tap $((W/2)) $((H*37/100)); sleep 2; adb exec-out screencap -p > /tmp/shot-4-forvarning.png; adb shell input keyevent 4; sleep 2; bash scripts/fototryck.sh "Om Halkvakt"; sleep 2; adb exec-out screencap -p > /tmp/shot-7-om.png; adb shell input keyevent 4; sleep 2; bash scripts/fototryck.sh Integritet; sleep 2; adb exec-out screencap -p > /tmp/shot-40-integritet.png; adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*20/100)) 400; sleep 2; adb exec-out screencap -p > /tmp/shot-41-integritet-din-data.png; adb shell input keyevent 4; sleep 2; adb shell input swipe $((W/2)) $((H*70/100)) $((W/2)) $((H*45/100)) 400; sleep 2; adb exec-out screencap -p > /tmp/shot-42-installningar-notiser.png
             adb shell am start -S -W -n se.halkvakt.app/.MainActivity --ez fotostudio_beta true
             sleep 5
             adb exec-out screencap -p > /tmp/shot-8-betakortet.png
@@ -136,8 +131,8 @@ jobs:
             # utan den för am start bara fram den öppna aktiviteten, onCreate körs inte, och bilden blev en kopia av shot-7.
             # #250 (c) 24/9: Om, Nära dig och Körläget är inga egna skärmar längre — de tre bilderna var dubbletter och är borta.
             # Designen v2 (DECISIONS #444): inställningarna har två nivåer — fotostudion trycker på raderna (Varna för, Förvarning,
-            # Betatest, Om) i procent av skärmen och backar med tillbakaknappen mellan dem, i stället för att svepa en lång sida.
-            # #741 fas 2 29/10: Betatest-sidan sveps två gånger nedåt till avsnittet Mätningen (shot-6b) innan den backar.
+            # Om) i procent av skärmen och backar med tillbakaknappen mellan dem, i stället för att svepa en lång sida.
+            # 4/12 (DECISIONS #BESLUTB): Betatest-sidan och Mätningen är borta, och kroken heter fotostudio (förut fotostudio_facit).
       - name: Upload app screenshots
         if: always()
         uses: actions/upload-artifact@v4

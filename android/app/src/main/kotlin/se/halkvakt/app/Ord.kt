@@ -71,8 +71,12 @@ object Ord {
     const val FRAGA_EXEMPEL = "Gul varning för blixthalka i Göteborg"
     val FRAGA_SPARAS = listOf(
         "Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Aldrig din exakta position, och vi vet inte vem du är.",
-        "Tas bort när du vill under Integritet, eller när du inte har använt appen på 90 dagar",
+        "Tas bort när du vill under Integritet, eller när du inte har använt appen på 12 månader",
     )
+    /** Why the list is kept 12 months (Axel 4/12, DECISIONS #BESLUTB): stands wherever the period is stated, under the question and
+     *  in the sheet. */
+    const val VARFOR_12_MANADER = "Halka är säsongsbunden. Med 90 dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från en vinter till nästa."
+    const val VARFOR_12_MANADER_RUBRIK = "Därför 12 månader."
     /** Stands on the question until the server sends notifications to Android. */
     const val FRAGA_INTE_PA_AN = "Testbygge: notiserna är inte påslagna än."
     const val POLICY_LANK = "Läs mer i vår integritetspolicy."
@@ -151,7 +155,8 @@ object Ord {
     val BLAD_KOMMUN_STYCKEN = listOf(
         "Därför är det bra." to "Du får veta om större varningar där du bor och kör, till exempel gul varning för blixthalka i Göteborg, även när vakten inte är på.",
         "Det här sparar vi." to "Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Aldrig din exakta position.",
-        "Så skyddas det." to "Inget konto och inget namn. Uppgifterna raderas om du inte använder appen på 90 dagar, och du kan radera dem själv under Integritet.",
+        "Så skyddas det." to "Inget konto och inget namn. Uppgifterna raderas om du inte använder appen på 12 månader, och du kan radera dem själv under Integritet.",
+        VARFOR_12_MANADER_RUBRIK to VARFOR_12_MANADER,
     )
     const val GODKANN = "Godkänn kommundata"
     const val GODKANN_OCH_NOTISER = "Godkänn och slå på notiser"
@@ -218,7 +223,9 @@ object Ord {
     const val KOMMUNDATA_PA = "Kommundata på"
 
     // ── Integritet ──
-    const val LOFTET_UNDANTAG = "All matchning mot vägdata sker lokalt i appen. Inget konto. Två undantag, bara om du själv säger ja: betatestet, och platsdelningen, som sparar vilken kommun du är i."
+    // Betatestet är borttaget (DECISIONS #BESLUTB): platsdelningen är det enda undantaget.
+    const val LOFTET_UNDANTAG = "All matchning mot vägdata sker lokalt i appen. Inget konto. Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken kommun du är i."
+    const val LOFTET_UTAN_UNDANTAG = "All matchning mot vägdata sker lokalt i appen. Inget konto."
     const val RAKNAREN = "Appen räknar anonymt hur många som går igenom introduktionen, vilka behörigheter som väljs, hur ofta och ungefär hur länge vakten är på, vilka varningar som sägs, vilka inställningar som ändras och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du kör eller vem du är."
     const val KOMMUNDATA = "Kommundata"
     const val DELA_MIN_KOMMUN = "Dela min kommun"

@@ -11,9 +11,6 @@ android {
         // Femma åtta (4), DECISIONS #377: i takt med iOS FÖRE första Play-uppladdningen, som låser versionCode-spåret.
         versionCode = 87; versionName = "0.4.3"   // 28/11: i takt med iOS 0.4.3 (83), TestFlight-bygget med ej bil, flygbanorna och startsidans karta
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Betatestet bara i testbyggen (Bengt 22/10, DECISIONS #681): Android kan inte se ett testspår i Google Play, så
-        // produktionens AAB byggs med -Phalkvakt.betatest=false och saknar då brytaren. Allt annat är ett testbygge.
-        buildConfigField("boolean", "BETATEST_TILLATEN", (project.findProperty("halkvakt.betatest") ?: "true").toString())
         // Google Maps-nyckeln (DECISIONS #941): läses ur hemligheten GOOGLE_MAPS_KEY vid bygget och står aldrig i repot. Den är
         // låst i Google Cloud till appens paket, signeringsnycklarna och tre tjänster. Utan hemligheten byggs appen med en tom
         // nyckel, och Planera resa får då inga svar.

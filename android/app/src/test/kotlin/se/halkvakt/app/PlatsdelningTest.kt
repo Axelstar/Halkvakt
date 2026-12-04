@@ -26,15 +26,17 @@ class PlatsdelningTest {
         assertEquals(null, Platsdelning.svara(Lage(), ja = false, nyttId = "").id, "ett nej utan tidigare ja skapar inget nummer")
     }
 
-    @Test fun kommunlistanBarDeTioSenasteFranNittioDagar() {
+    @Test fun kommunlistanBarDeTioSenasteFranTolvManader() {
         var l = Platsdelning.svara(Lage(), true, id).copy(andrad = false)
         l = Platsdelning.notera(l, "1480", "Göteborg", 0L)
         assertTrue(l.andrad, "en ny kommun skickas"); assertEquals("1480", l.kommun)
         l = Platsdelning.notera(l.copy(andrad = false), "1480", "Göteborg", dygn)
         assertFalse(l.andrad, "samma kommun igen ändrar inte listans koder"); assertEquals(dygn, l.kommuner.single().sedd)
-        l = Platsdelning.notera(l, "1280", "Malmö", 100 * dygn)
-        assertEquals(listOf("1280"), l.kommuner.map { it.k }, "Göteborg sågs för mer än 90 dagar sedan")
-        (1..12).forEach { l = Platsdelning.notera(l, "01${10 + it}", "K$it", 100 * dygn + it) }
+        l = Platsdelning.notera(l, "1280", "Malmö", 300 * dygn)
+        assertEquals(listOf("1280", "1480"), l.kommuner.map { it.k }, "Göteborg sågs för 299 dagar sedan: inom tolv månader")
+        l = Platsdelning.notera(l, "1280", "Malmö", 367 * dygn)
+        assertEquals(listOf("1280"), l.kommuner.map { it.k }, "Göteborg sågs för mer än 365 dagar sedan")
+        (1..12).forEach { l = Platsdelning.notera(l, "01${10 + it}", "K$it", 367 * dygn + it) }
         assertEquals(Platsdelning.MAX_KOMMUNER, l.kommuner.size); assertEquals("0122", l.kommuner.first().k, "senast sedda först")
     }
 

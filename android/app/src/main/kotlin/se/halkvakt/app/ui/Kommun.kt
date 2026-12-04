@@ -213,7 +213,7 @@ private fun dagOchTid(ms: Long): String {
 }
 
 /** Integritet: the switch Dela min kommun and everything saved about this phone, with Radera min data. kort is the card
- *  with Betatest and the policy, which stands between the number and the button. */
+ *  with the policy, which stands between the number and the button. */
 @Composable
 fun Kommundata(activity: MainActivity, kort: @Composable () -> Unit) {
     val ctx = LocalContext.current
@@ -237,7 +237,7 @@ fun Kommundata(activity: MainActivity, kort: @Composable () -> Unit) {
         return
     }
     RowPanel {
-        // Every kommun saved (the phone has stood in them during the last 90 days, DECISIONS #1019), the latest first.
+        // Every kommun saved (the phone has stood in them during the last 12 months, DECISIONS #1019, #BESLUTB), the latest first.
         ReceiptRow(Ord.KOMMUN, pd.kommuner.joinToString(", ") { it.n }.ifEmpty { Ord.KOMMUN_INTE_LAST })
         ReceiptRow(Ord.SKICKAD, when {
             BuildConfig.DEBUG -> Ord.SKICKAS_INTE

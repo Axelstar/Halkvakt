@@ -25,7 +25,6 @@ import se.halkvakt.engine.Texts
 import se.halkvakt.engine.WarningCard
 import androidx.activity.compose.setContent
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import se.halkvakt.app.ui.HalkvaktApp
 import java.util.Locale
 
@@ -46,7 +45,6 @@ class MainActivity : ComponentActivity() {
     val autostartOn = MutableStateFlow(false)
     /** Snapshotten för "I närheten" — UI-läsning, tjänsten har sin egen kopia. */
     val hazards = MutableStateFlow<List<Hazard>>(emptyList())
-    val stations = MutableStateFlow<List<Station>>(emptyList())
     val lastLoc = MutableStateFlow<Pair<Double, Double>?>(null)
     private var testTts: TextToSpeech? = null
     /** Visible replacement for the log nobody saw: why the guard did not start, what is missing. */
@@ -78,7 +76,6 @@ class MainActivity : ComponentActivity() {
                 .onSuccess { snap ->
                     val gate = AgeGate.filter(snap.hazards, snap.generatedAtMs, System.currentTimeMillis())
                     hazards.value = gate.hazards
-                    stations.value = snap.stations   // #203 lager 2: missknappens plats
                     lagetFranMs.value = snap.generatedAtMs
                     // Datans tid (generated_at) — inte nedladdningens (Bengts granskning).
                     val tid = if (snap.generatedAtMs > 0)
@@ -107,24 +104,18 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra(AvreseNotis.EXTRA_RESAN, false) == true) AvreseNotis.visaResan.value = true   // #983: påminnelsens tryck
         lifecycleScope.launch(Dispatchers.IO) { Resplan.ladda(this@MainActivity) }
         handleAutoStart(intent)
-        // S4: osända facitsvar går iväg när appen öppnas — bilen står stilla då.
-        lifecycleScope.launch(Dispatchers.IO) { runCatching { FacitSender.flush(this@MainActivity) } }
-        // Fotostudion (android.yml): visar facitknapparna på en påhittad varning. Bara debug-byggen.
+        // Betatestet är borttaget (DECISIONS #BESLUTB): det det lämnade i telefonen tas bort, och notiskanalen Efter resan likaså.
+        lifecycleScope.launch(Dispatchers.IO) { runCatching { Prefs.stadaBetatestet(this@MainActivity); stadaBetatestet() } }
         val debug = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
         // Fotostudion: introduktionens steg (kort #652), för produktboken och butikens bilder. Bara debug-byggen.
         if (debug) intent?.getIntExtra("fotostudio_intro", -1)?.takeIf { it >= 0 }?.let { fotostudioIntro.value = it }
-        if (debug && intent?.getBooleanExtra("fotostudio_facit", false) == true) lifecycleScope.launch {
-            Prefs.setFacitEnabled(this@MainActivity, true)
-            Prefs.appendAlert(this@MainActivity, AlertEntry(System.currentTimeMillis(), "camera", "Fartkamera om 500 meter.", "cam:fotostudio"))
-            // #203 lager 2: en resa med en miss, så att Efter resan-kortet och missraden syns i bilden. En gång — kroken körs två
-            // gånger per fotostudio. "wx:fotostudio" märks som prov i driver_miss (sql/038) om den någonsin skickas.
-            if (Prefs.missar(this@MainActivity).first().isEmpty()) {
-                val nu = System.currentTimeMillis()
-                Prefs.setTripStart(this@MainActivity, nu - 10 * 60_000L)
-                Prefs.markeraMiss(this@MainActivity, nu - 5 * 60_000L, "wx:fotostudio", null)
-            }
-            // Redo efter tur (designen v2, DECISIONS #444): turen är slut, kvittot syns under betatestets kort.
-            Prefs.setTripEnd(this@MainActivity, System.currentTimeMillis() + 1_000L, 31f)
+        // Fotostudion (android.yml): en påhittad varning i historiken och en avslutad tur, så att Redo. visar turens kvitto.
+        if (debug && intent?.getBooleanExtra("fotostudio", false) == true) lifecycleScope.launch {
+            val nu = System.currentTimeMillis()
+            Prefs.setTripStart(this@MainActivity, nu - 10 * 60_000L)
+            Prefs.appendAlert(this@MainActivity, AlertEntry(nu, "camera", "Fartkamera om 500 meter.", "cam:fotostudio"))
+            // Redo efter tur (designen v2, DECISIONS #444): turen är slut, och kvittot syns.
+            Prefs.setTripEnd(this@MainActivity, nu + 1_000L, 31f)
         }
         // Fotostudion: startsidan med en påhittad plats i Stockholm och påhittade faror omkring den, så att rubriken med det
         // närmaste och listan Nära dig syns på en skärm. Kameran ligger närmast och viltet är det fjärde: ingen av dem ska synas.
@@ -160,7 +151,7 @@ class MainActivity : ComponentActivity() {
             GuardService.currentWarning.value = ShownWarning(a, WarningCard.make(a, null))
         }
         // Fotostudion: favoriterna (kort #357) — brytaren på, en sparad resa och en som väntar på svar, så att frågan på Redo. och
-        // fliken syns i produktboken. Påhittade vägar, aldrig en riktig resa. Betatestets kort stängs av så att frågan syns överst.
+        // fliken syns i produktboken. Påhittade vägar, aldrig en riktig resa.
         if (debug) intent?.getIntExtra("fotostudio_resor", -1)?.takeIf { it >= 0 }?.let { fotostudioResor(it) }
         // Fotostudion: en påhittad planerad resa längs E4 norr om Stockholm, med avresa om två timmar, öppnad under Resor.
         if (debug && intent?.getBooleanExtra("fotostudio_resa", false) == true) {
@@ -169,7 +160,6 @@ class MainActivity : ComponentActivity() {
             AvreseNotis.visaResan.value = true
         }
         if (debug && intent?.getBooleanExtra("fotostudio_favoriter", false) == true) lifecycleScope.launch {
-            Prefs.setFacitEnabled(this@MainActivity, false)
             Prefs.setFavErbjud(this@MainActivity, true)
             val l = Favoriter.lager(this@MainActivity)
             val resa = { lat0: Double -> l.resanBorjar(true); repeat(400) { i -> l.fix(18.063, lat0 + i * 85 / 111_320.0) }; l.resanSlutar(34.0, 30.0) }
@@ -180,7 +170,6 @@ class MainActivity : ComponentActivity() {
 
     /** Fotostudion (bara debug): fliken Resor i sitt vanliga läge, utan resa som väntar på namn, med `antal` sparade resor. */
     private fun fotostudioResor(antal: Int) = lifecycleScope.launch {
-        Prefs.setFacitEnabled(this@MainActivity, false)
         Prefs.setFavErbjud(this@MainActivity, antal > 0)
         val l = Favoriter.lager(this@MainActivity)
         l.taBortAlla(); l.slangAlla()
@@ -338,6 +327,13 @@ class MainActivity : ComponentActivity() {
     fun platsdelningUppdatera() {
         val plats = lastLoc.value.takeIf { !fotostudioNara }
         lifecycleScope.launch(Dispatchers.IO) { runCatching { Platsdelning.uppdatera(this@MainActivity, plats) } }
+    }
+
+    /** Notiskanalen Efter resan bar bara betatestets fråga. Den står annars kvar under appens notisinställningar. Mätningens
+     *  fil i telefonen (DECISIONS #741) tas bort med den. */
+    private fun stadaBetatestet() {
+        if (Build.VERSION.SDK_INT >= 26) getSystemService(android.app.NotificationManager::class.java).deleteNotificationChannel("efter_resan")
+        java.io.File(noBackupFilesDir, "matningen.json").delete()
     }
 
     fun openVoiceSettings() = runCatching { startActivity(android.content.Intent("com.android.settings.TTS_SETTINGS")) }
