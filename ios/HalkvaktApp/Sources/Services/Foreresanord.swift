@@ -4,24 +4,20 @@
 import Foundation
 
 enum Foreresanord {
-    static let rubrik = "Få en varning innan du kör"
-    static let text = "När det är halt i din kommun säger Halkvakt till före resan."
+    /// Rubriken på frågan, ur Malins nyare tavla (DECISIONS #1049 punkt 7, Axel 4/12 19.27).
+    static let rubrik = "När det är halt i din kommun säger Halkvakt till"
     static let exempelRubrik = "Exempel på notis"
     static let exempel = "Gul varning för blixthalka i Göteborg"
-    /// Vad som sparas, i två rader, ordagrant ur Malins tavla (DECISIONS #1032).
-    static let sparas = [
-        "Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Aldrig din exakta position, och vi vet inte vem du är.",
-        "Tas bort när du vill under Integritet, eller när du inte har använt appen på 12 månader",
-    ]
-    /// Det tavlans ord inte säger men som sparas (DECISIONS #1031): listan över 12 månader med skälet (DECISIONS #1041), notiskoden
-    /// och vem som ansvarar. Harald har läst orden (4/12).
-    static let tillagg = "Vi sparar kommunerna du varit i de senaste 12 månaderna och en kod som gör att notisen hittar den här telefonen. Halka är säsongsbunden. Med 90 dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från en vinter till nästa. Lagerlöf Labs HB ansvarar för uppgifterna."
+    /// Vad som sparas, i rutan på frågan och i bladet: Axels ord 4/12 19.27, som ersätter tavlans (de stämde inte: kommunerna
+    /// sparas där telefonen har stått, inte bara när vakten startar).
+    static let sparas = "Vi sparar kommunerna där telefonen har stått de senaste 12 månaderna, kopplade till ett slumpat nummer. Halka är säsongsbunden, så listan följer med från en vinter till nästa. Aldrig din exakta position, och vi vet inte vem du är. Tas bort när du vill under Integritet."
+    /// Det rutan inte säger men som sparas efter ett ja till notiserna (DECISIONS #1031, #924): notiskoden, och vem som ansvarar.
+    /// Utan meningen vore skärmen osann om vad som skickas. Harald har läst orden (4/12).
+    static let tillagg = "Vi sparar också en kod som gör att notisen hittar den här telefonen. Lagerlöf Labs HB ansvarar för uppgifterna."
     static let policyLank = "Läs mer i vår integritetspolicy."
     static let policy = URL(string: "https://halkvakt.se/integritet.html")!
     static let ja = "Ja, varna mig"
     static let nej = "Inte nu"
-    /// Står på frågan tills servern skickar notiser av sig själv. nil när de gör det.
-    static let intePaAn: String? = "Testbygge: notiserna är inte påslagna än."
 
     // Bladet Varningar inom din kommun (DECISIONS #1032, Malins tavla Variant 2): för den som redan har appen, bakom ⓘ och
     // länkarna på startsidan, reglaget Varningar inom kommunen och Dela min kommun. Ett ja här delar kommunen och slår på reglaget.
@@ -29,7 +25,7 @@ enum Foreresanord {
     /// Fet inledning och löptext, i tre stycken.
     static let bladStycken: [(fet: String, text: String)] = [
         ("Därför är det bra.", "Du får veta om större varningar där du bor och kör, till exempel gul varning för blixthalka i Göteborg, även när vakten inte är på."),
-        ("Det här sparar vi.", "Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Aldrig din exakta position."),
+        ("Det här sparar vi.", sparas),
         ("Så skyddas det.", "Inget konto och inget namn. Uppgifterna raderas om du inte använder appen på 12 månader, och du kan radera dem själv under Integritet."),
     ]
     static let godkann = "Godkänn kommundata"
@@ -48,7 +44,7 @@ enum Foreresanord {
     static let reglageAvITelefonen = "Av i iPhonens inställningar. Reglaget öppnar inställningar."
     // Dela min kommun under Integritet.
     static let dela = "Dela min kommun"
-    static let delaText = "Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Ger notiser om större varningar i din kommun."
+    static let delaText = "Vi sparar kommunerna där telefonen har stått de senaste 12 månaderna, kopplade till ett slumpat nummer. Ger notiser om större varningar i din kommun."   // samma ord som rutan (DECISIONS #1049 punkt 7)
     static let delarInte = "Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss."
     /// Fall 2: notisen telefonen skickar till sig själv när en resa är slut, en gång.
     static let notisRubrik = "Nytt i Halkvakt"

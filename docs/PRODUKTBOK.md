@@ -296,6 +296,14 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
   iPhonens Inställningar för Halkvakt när platsen Alltid saknas eller notiserna är nekade; saknas bara kommunen är länken
   *Godkänn kommundata* som förut, och har iOS aldrig frågat om notiserna leder *Gå till Inställningar* till appens flik. Avviker
   från Malins tavla Variant 2. Skärmbilder: Maestros delar del1–del4 (`*-start-undersida`, `*-ios-installningar`, `*-start`).
+- **Samma bygge (DECISIONS #1049 punkt 7, Axel 4/12 19.27): frågan *Varning före resan?*** efter Malins nyare tavla. *STEG 2 AV 2*,
+  rubriken *När det är halt i din kommun säger Halkvakt till*, *EXEMPEL PÅ NOTIS* (Halkvakt · 06.40 · *Gul varning för blixthalka i
+  Göteborg*), rutan *"Vi sparar kommunerna där telefonen har stått de senaste 12 månaderna, kopplade till ett slumpat nummer. Halka
+  är säsongsbunden, så listan följer med från en vinter till nästa. Aldrig din exakta position, och vi vet inte vem du är. Tas bort
+  när du vill under Integritet."*, under den i liten text *"Vi sparar också en kod som gör att notisen hittar den här telefonen.
+  Lagerlöf Labs HB ansvarar för uppgifterna."*, länken *Läs mer i vår integritetspolicy.* och knapparna *Ja, varna mig* och
+  *INTE NU*. Raden om testbygget är borta. Bladet *Varningar inom din kommun* (*Det här sparar vi.*) och *Integritet → Dela min
+  kommun* bär samma ord om vad som sparas. Skärmbilder: Maestros `*-2` och `*-2-b` (fragan.yaml) och `*-kommunblad`.
 
 Under panelerna: *LÖFTET — Din position skickas aldrig till Halkvakt av sig själv.* Från 0.4.3 (92) står löftet inte här utan under Integritet (DECISIONS #1039).
 

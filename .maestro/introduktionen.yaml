@@ -17,5 +17,5 @@ tags: [grund]
 - tapOn: "Kom igång"
 # Maestro ger appen platsen Alltid när den startar. Den som redan har Alltid får inga frågor om platsen, så frågan om
 # varningen före resan kommer direkt (DECISIONS #1039); utan Alltid kommer steget om platsen.
-- assertVisible: "Nu slår vi på vakten|Få en varning innan du kör"
+- assertVisible: "Nu slår vi på vakten|När det är halt i din kommun säger Halkvakt till"
 - takeScreenshot: bilder/intro-3-efter-kom-igang

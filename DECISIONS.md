@@ -22294,6 +22294,16 @@ rörelsesensor (R2 väntar på vad loggen visar och på Axels och Bengts beslut)
    Saknas bara kommunen öppnas bladet om kommunen som förut, och har iOS aldrig frågat om notiserna leder länken till appens flik
    Inställningar, där reglaget frågar. **Avviker från Malins tavla Variant 2**, där länken leder till appens flik. Malin ska få
    veta det.
+7. **Frågan Varning före resan? efter Malins nyare tavla** (Axel 4/12 19.27). Steg 2 av 2 har rubriken *När det är halt i din kommun
+   säger Halkvakt till*, *Exempel på notis* med notisen (Halkvakt, 06.40, *Gul varning för blixthalka i Göteborg*), och en ruta med
+   Axels ord, som ersätter tavlans (de stämde inte: kommunerna sparas där telefonen har stått, inte bara när vakten startar): *"Vi
+   sparar kommunerna där telefonen har stått de senaste 12 månaderna, kopplade till ett slumpat nummer. Halka är säsongsbunden, så
+   listan följer med från en vinter till nästa. Aldrig din exakta position, och vi vet inte vem du är. Tas bort när du vill under
+   Integritet."* Under rutan i liten text *"Vi sparar också en kod som gör att notisen hittar den här telefonen. Lagerlöf Labs HB
+   ansvarar för uppgifterna."*: utan den vore skärmen osann om vad som sparas efter ett ja till notiserna (notiskoden, #924). Sedan
+   *Läs mer i vår integritetspolicy.* med länken, och *Ja, varna mig* och *Inte nu*. Raden *Testbygge: notiserna är inte påslagna
+   än.* är borta. Samma ord om vad som sparas i bladet *Varningar inom din kommun* (*Det här sparar vi.*) och under *Integritet →
+   Dela min kommun*.
 
 **Simuleringen** (`SjalvstartSimTests`, bästa fall: iOS rapporterar utträdet direkt): kön, den långsamma utfarten och gårdsvägen
 startar efter 507, 441 och 442 s med den gamla regeln och 312, 254 och 216 s med den nya. Med utträdet tre minuter sent: 504 mot 430 s
