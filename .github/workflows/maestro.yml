@@ -21,7 +21,8 @@ on:
         type: string
         default: ""
 concurrency:
-  group: maestro-${{ github.ref }}
+  # Två körningar med olika val av delar eller modell får gå samtidigt; samma val igen avbryter den förra.
+  group: maestro-${{ github.ref }}-${{ inputs.delar }}-${{ inputs.enhet }}
   cancel-in-progress: true
 jobs:
   ios:
