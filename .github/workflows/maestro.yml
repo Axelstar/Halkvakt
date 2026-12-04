@@ -16,6 +16,10 @@ on:
         description: "Vilka delar som körs, som en JSON-lista"
         type: string
         default: '["del1", "del2", "del3", "del4", "notis"]'
+      enhet:
+        description: "Simulatorns modell, till exempel iPhone SE (3rd generation). Tomt: den första iPhone som finns"
+        type: string
+        default: ""
 concurrency:
   group: maestro-${{ github.ref }}
   cancel-in-progress: true
@@ -53,9 +57,13 @@ jobs:
           test -d "$APP"; echo "APP=$APP" >> "$GITHUB_ENV"
       - name: Simulatorn
         shell: bash
+        env:
+          ENHET: ${{ inputs.enhet }}
         run: |
           set -euo pipefail
           UDID=$(xcrun simctl list devices available | grep -E 'iPhone' | head -n 1 | grep -oE '[0-9A-F-]{36}')
+          # En vald modell skapas för körningen, för att se skärmarna på en liten telefon.
+          if [ -n "$ENHET" ]; then UDID=$(xcrun simctl create maestro-enhet "$ENHET"); fi
           echo "simulator $UDID"; xcrun simctl list devices available | grep -E 'iPhone' | head -n 3
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           # Svenska: simulatorn läser språket när den startar, så den startas om efter att det är satt.

@@ -14,24 +14,24 @@ env: { VAG: vag4 }
 - tapOn: "Fortsätt"
 - runFlow: { file: delar/ios-alltid.yaml, env: { NR: "07" } }
 - tapOn: "Ändra till.*|Byt till.*|.*Tillåt alltid|Change to Always Allow"
-- runFlow: { file: delar/platsen-klar.yaml, env: { NR: "08" } }
-- runFlow: { file: delar/fragan.yaml, env: { NR: "09" } }
+# Efter Ändra till Tillåt alltid kommer frågan direkt (DECISIONS #1035; förut skärmen Platsen är klar).
+- runFlow: { file: delar/fragan.yaml, env: { NR: "08" } }
 - tapOn: "Inte nu"
-- runFlow: { file: delar/3a.yaml, env: { NR: "10", KOD: 3a, KNAPP: "Slå på notiser" } }
+- runFlow: { file: delar/3a.yaml, env: { NR: "09", KOD: 3a, KNAPP: "Slå på notiser" } }
 - tapOn: "Slå på notiser"
-- runFlow: { file: delar/ios-notiser.yaml, env: { NR: "11" } }
+- runFlow: { file: delar/ios-notiser.yaml, env: { NR: "10" } }
 - tapOn: "Tillåt|Allow"
-- runFlow: { file: delar/slut.yaml, env: { NR: "12", KOD: 4a, RUBRIK: "Vakten är redo", START: pa, KOMMUN: nejPa, NOTIS: pa } }
+- runFlow: { file: delar/slut.yaml, env: { NR: "11", KOD: 4a, RUBRIK: "Vakten är redo", START: pa, KOMMUN: nejPa, NOTIS: pa } }
 - tapOn: "Klar"
-- runFlow: { file: delar/startsidan.yaml, env: { NR: "13", START: sjalv, SAKNAS: "kommun" } }
+- runFlow: { file: delar/startsidan.yaml, env: { NR: "12", START: sjalv, SAKNAS: "kommun" } }
 - scrollUntilVisible: { element: "Läs mer", direction: UP }
 - tapOn: "Läs mer"
-- runFlow: { file: delar/kommunblad.yaml, env: { NR: "14", KNAPP: "Godkänn kommundata", NASTA: nej } }
+- runFlow: { file: delar/kommunblad.yaml, env: { NR: "13", KNAPP: "Godkänn kommundata", NASTA: nej } }
 - tapOn: "Godkänn kommundata"
 # Kvittot står i fem sekunder.
 - assertVisible: ".*Klart. Varningar inom kommunen är på."
-- takeScreenshot: bilder/${VAG}-15-start-kvitto
+- takeScreenshot: bilder/${VAG}-14-start-kvitto
 - assertNotVisible: "För bästa upplevelse"
 - tapOn: { point: "77%,92%" }   # fliken Inställningar
-- runFlow: { file: delar/installningar.yaml, env: { NR: "16", START: Automatisk, KOMMUN: pa, RESAN: pa, INT: pa } }
-- runFlow: { file: delar/integritet.yaml, env: { NR: "17", DELAR: ja } }
+- runFlow: { file: delar/installningar.yaml, env: { NR: "15", START: Automatisk, KOMMUN: pa, RESAN: pa, INT: pa } }
+- runFlow: { file: delar/integritet.yaml, env: { NR: "16", DELAR: ja } }

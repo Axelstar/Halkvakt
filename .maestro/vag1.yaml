@@ -14,14 +14,14 @@ env: { VAG: vag1 }
 - tapOn: "Fortsätt"
 - runFlow: { file: delar/ios-alltid.yaml, env: { NR: "07" } }
 - tapOn: "Ändra till.*|Byt till.*|.*Tillåt alltid|Change to Always Allow"
-- runFlow: { file: delar/platsen-klar.yaml, env: { NR: "08" } }
-- runFlow: { file: delar/fragan.yaml, env: { NR: "09" } }
+# Efter Ändra till Tillåt alltid kommer frågan direkt (DECISIONS #1035; förut skärmen Platsen är klar).
+- runFlow: { file: delar/fragan.yaml, env: { NR: "08" } }
 - tapOn: "Ja, varna mig"
-- runFlow: { file: delar/ios-notiser.yaml, env: { NR: "10" } }
+- runFlow: { file: delar/ios-notiser.yaml, env: { NR: "09" } }
 - tapOn: "Tillåt|Allow"
-- runFlow: { file: delar/slut.yaml, env: { NR: "11", KOD: 4a, RUBRIK: "Vakten är redo", START: pa, KOMMUN: pa, NOTIS: pa } }
+- runFlow: { file: delar/slut.yaml, env: { NR: "10", KOD: 4a, RUBRIK: "Vakten är redo", START: pa, KOMMUN: pa, NOTIS: pa } }
 - tapOn: "Klar"
-- runFlow: { file: delar/startsidan.yaml, env: { NR: "12", START: sjalv, SAKNAS: "" } }
+- runFlow: { file: delar/startsidan.yaml, env: { NR: "11", START: sjalv, SAKNAS: "" } }
 - tapOn: { point: "77%,92%" }   # fliken Inställningar
-- runFlow: { file: delar/installningar.yaml, env: { NR: "13", START: Automatisk, KOMMUN: pa, RESAN: pa, INT: pa } }
-- runFlow: { file: delar/integritet.yaml, env: { NR: "14", DELAR: ja } }
+- runFlow: { file: delar/installningar.yaml, env: { NR: "12", START: Automatisk, KOMMUN: pa, RESAN: pa, INT: pa } }
+- runFlow: { file: delar/integritet.yaml, env: { NR: "13", DELAR: ja } }
