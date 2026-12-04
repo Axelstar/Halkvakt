@@ -1,0 +1,9 @@
+# Notisprovet, del 6: ett tryck på notisen. Appen läggs i bakgrunden, kor.sh lägger provnotisen PROV 4 i simulatorn var
+# sjunde sekund, och flödet trycker på bannern när den syns. Ett tryck på en varning öppnar startsidan (DECISIONS #926).
+appId: se.halkvakt.app
+---
+- pressKey: home
+- extendedWaitUntil: { visible: ".*PROV 4.*", timeout: 150000 }
+- tapOn: ".*PROV 4.*"
+- extendedWaitUntil: { visible: "Planera resa", timeout: 20000 }
+- takeScreenshot: bilder/notis-11-efter-tryck-pa-notisen

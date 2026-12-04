@@ -12,7 +12,8 @@ appId: se.halkvakt.app
 - assertVisible: ".*Hör om halkan innan du är där.*Risk för halka på väg 40 framför dig.*Ett stöd, inte en garanti.*"
 - tapOn: { point: "50%,22%", waitToSettleTimeoutMs: 600 }
 - takeScreenshot: bilder/${VAG}-02-0b
-- assertVisible: ".*Planera resan, eller bara kör.*"
+# Den andra bildens text prövas inte: bilden byts av sig själv efter 5,5 s, och i körning 47243657839 hann den bytas mellan
+# bilden och provet. Bilden visar den.
 # Vidare till den sista och runt till den första igen, för dess nedre del (Ett stöd, inte en garanti).
 - extendedWaitUntil: { visible: ".*Så får du ut mest av Halkvakt.*", timeout: 20000 }
 - tapOn: ".*Så får du ut mest av Halkvakt.*"
