@@ -55,9 +55,8 @@ tap_any "Precise" "Exakt"; shot 05-platsruta; tap_any "While using the app" "Nä
 sleep 2; shot 07-forklaring-hela-tiden; sleep 4; tap "Fortsätt"
 sleep 3; tap_any "Allow all the time" "Tillåt alltid" "Tillåt hela tiden"; shot 08-tillat-hela-tiden; sleep 2
 adb shell input keyevent 4; sleep 3; shot 06-rutan-om-aktivitet; tap_any "Allow" "Tillåt"; tap_any "Allow" "Tillåt" 3
-sleep 2; shot 09-sjalvstarten-pa; sleep 2; tap "Fortsätt"
-sleep 2; shot 10-forklaring-notiser; sleep 2; tap "Fortsätt"; tap_any "Allow" "Tillåt" 3
-sleep 2; shot 11-notiser-pa; tap "Fortsätt"
+# Variant 2 (3/12): after the dialogs comes the question about the kommun, and Android's notification dialog right after a yes.
+sleep 2; shot 09-fragan-om-kommunen; sleep 3; tap "Ja, varna mig"; sleep 2; shot 10-notisrutan; tap_any "Allow" "Tillåt" 3
 sleep 2; shot 12-vakten-ar-redo; sleep 2; tap "Klar"; sleep 3; shot 13-redo
 adb shell am start -n se.halkvakt.app/.MainActivity; sleep 3   # back in the app whatever the back press did
 

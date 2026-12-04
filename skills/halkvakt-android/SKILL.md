@@ -98,6 +98,22 @@ Allt nedan är destillat av projektets beslut (DECISIONS.md) och Play-dossiern.
   en halkvarning (v87, 25/11). Appen lämnar bara färska lägen med noggrannhet och egen fart till motorn; självstoppet får de
   dåliga som tid, aldrig som förflyttning.
 
+- android.yml har fem jobb som hämtar från Maven Central samtidigt, och Maven Central svarar ibland *429 Too Many Requests*
+  (3/12: introprov föll så i körning 47200997953, butiksbilder i 47208429338). Ett rött jobb läses i loggen innan koden
+  misstänks: står det 429 är det hämtningen, och jobbet körs om. Samma sak lokalt: bygget görs om tills det går.
+- uiautomator ser bara det som ligger på skärmen. En rad under vecket i en Compose-sida (Inställningar blev längre än skärmen
+  3/12) finns inte i dumpen förrän sidan har svepts dit, och texten i en yta med `clearAndSetSemantics` finns bara i ytans
+  beskrivning. Introprovet sveper före `ser`, och fotostudion trycker på radens text (`scripts/fototryck.sh`) i stället för på
+  en procent av skärmen. En knapp med fast bredd (`YellowPill`, 220 dp) rymmer inte en lång text: läs bilden, inte bara loggen.
+- Introprovet går hela Android-brädan sedan 4/12 (`scripts/introprov.sh a|b|c|d|aldre`, sex delar i matrisen i android.yml,
+  APK:n hämtas från jobbet build). Fyra läxor ur de första körningarna: (1) `adb shell wm size` säger 320x640 på båda emulatorerna
+  och är inte skärmen provet trycker på. Måtten tas ur uiautomator-dumpen (1080x1920 på API 34, 640x1280 på API 32), och svep räknas
+  i procent av dem. `wm size reset` gav bilder om 320 px. (2) En systemruta är ett eget fönster, och dumpen bär bara det aktiva
+  fönstret: appens sida 1a har raderna *Exakt* och *Tillåt inte* som text, så ett tryck på *Tillåt inte* innan rutan har kommit
+  träffar appens rad. Vänta in rutan på ett ord som bara den har. (3) Text som ligger under den flytande flikraden finns i dumpen
+  men går inte att trycka på: svep den fri först. (4) Emulatorn är 411 × 731 dp, kortare än en telefon: sista raderna på 1a och
+  slutskärmen ligger under vecket där, och en sida som har rullats står kvar rullad när föraren kommer tillbaka från en ruta.
+
 ## 6 · Innan du kodar
 1. Läs bedömningen (`docs/BEDOMNING-*.md`) + relevant kort på tavlan (BACKLOG avvecklad 26/9).
 2. UI-arbete → läs `skills/compose-state-and-effects/SKILL.md`.

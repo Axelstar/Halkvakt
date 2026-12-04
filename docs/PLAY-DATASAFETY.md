@@ -2,10 +2,18 @@
 
 Syfte: den dag kontot är godkänt ska formuläret kunna fyllas i på fem minuter utan tankearbete.
 
-> **4/12 2026 (DECISIONS #1041, Axel): betatestet är borttaget ur apparna, och kommunlistan sparas 12 månader.** Facitsvaren och
-> missarna skickas inte längre från något bygge, och raderna om dem nedan är struken historik. Därmed samlar Androids
-> produktionsbygge **ingen plats** till Halkvakt: posten *Location → Approximate location* tas bort ur formuläret (Axel i Play
-> Console) tills platsdelningen släpps på Android. Svaren som redan samlats in står kvar i `driver_facit` och `driver_miss` tills
+> **4/12 2026 (Axel; DECISIONS #1044): betatestet är borttaget, och bygget med platsdelningen går till internt test.** Från
+> Android 0.4.3 (93) skickar appen inga facitsvar och inga missar; sidan Betatest, Mätningen och notisen efter resan är borta.
+> Kommunlistan gäller 12 månader i stället för 90 dagar. AAB:n till internt test är byggd med `-Phalkvakt.platsdelning=true`
+> (Axel 4/12), så formuläret ska nu täcka platsdelningen och Firebase. **Formuläret som ska gälla:** *Ungefärlig plats* (kommunen
+> och listan), *Exakt plats* och *Sökhistorik i appen* (Planera resa och kartan, till Google), *Enhets-id:n eller andra
+> identifierare* (det slumpade numret, Firebase-adressen), *Interaktioner med appen* och *Diagnostik* (räknaren), och radering
+> **Ja** (Radera min data). Steg för steg på svenska: den fil som lämnades med bygget (`play-datasakerhet-steg.md`). Raderna om
+> facitsvaren nedan är historik. integritet.html ändras efter släppet (Axel 4/12); tills dess säger policyn och formuläret olika.
+> **Samma dag för iPhone (DECISIONS #1041, Axel): betatestet är borttaget ur apparna, och kommunlistan sparas 12 månader.** Facitsvaren och
+> missarna skickas inte längre från något bygge, och raderna om dem nedan är struken historik. Ett Android-bygge utan platsdelningen
+> (`-Phalkvakt.platsdelning=false`) samlar **ingen plats** till Halkvakt; bygget till internt test har den på (#1044 ovan), så
+> *Ungefärlig plats* står kvar i formuläret. Svaren som redan samlats in står kvar i `driver_facit` och `driver_miss` tills
 > raderingen 31/5 2027 (`sql/120`). Platsdelningens lista gäller **12 månader (365 dagar)**. Skälet: halka är säsongsbunden. Med 90
 > dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från
 > en vinter till nästa.
@@ -28,16 +36,33 @@ Syfte: den dag kontot är godkänt ska formuläret kunna fyllas i på fem minute
 > **3/12 2026 (DECISIONS #1032):** iPhone skickar i TestFlight-byggen också läget på reglaget *Varningar inom kommunen* (sant eller
 > falskt), med samma ja. Android skickar fortfarande inget av detta, så svaren nedan står kvar.
 
+> **3/12 2026 (DECISIONS #1033): platsdelningen är byggd på Android, bakom en byggflagga som är av i produktionens bygge.**
+> Koden finns från bygget efter 0.4.3 (87) (`Platsdelning.kt`), men bara ett bygge gjort med `-Phalkvakt.platsdelning=true`
+> frågar om kommunen, och bara ett sådant release-bygge skickar den. `android.yml` bygger produktionens AAB utan flaggan, så
+> det bygge som laddas upp till produktionsspåret varken frågar eller skickar, och svaren nedan står kvar för det.
+> **Innan ett bygge med flaggan på laddas upp till något spår i Play (också internt test) skrivs formuläret om:** Google
+> kräver att formuläret täcker alla spår. Då gäller: *Location → Approximate location*: Collected ja, Shared nej, Optional
+> (förarens ja på en egen skärm, och reglaget Dela min kommun under Integritet), Purposes App functionality och Analytics
+> (varningen före resan och statistik per kommun), **Linked to the user's identity: ja i Googles mening** (kopplad till ett
+> slumpat nummer som appen skapar, *Device or other IDs*, som också deklareras som insamlad), och *Do you provide a way for
+> users to request that their data is deleted?* blir **Yes** (Radera min data i appen, och gallring efter 12 månader sedan DECISIONS #1044). Axel
+> avgör orden; Harald läser texterna (DECISIONS #1031). **Firebase Cloud Messaging** följer med appen från samma bygge
+> (biblioteket `firebase-messaging`, inget Analytics): notisadressen och Firebases installations-id är *Device or other IDs*,
+> insamlade för App functionality, och delas med Google som behandlar dem åt Halkvakt. De hämtas först efter förarens ja,
+> och bara i ett bygge med flaggan på; läs Googles egen text om FCM och Data safety innan formuläret fylls i.
+
 ## Vad appen faktiskt skickar (läst ur koden 20/9, inte ur minnet)
 
 | Utgående anrop | När | Innehåll | Sker för |
 | :-- | :-- | :-- | :-- |
 | `GET` snapshot + `manifest.json` (GitHub Pages) | var tionde minut när vakten är på | inget — ingen query, ingen identifierare | alla |
-| ~~`POST` facit-svar~~ (borttaget 4/12, DECISIONS #1041) | **bara** när föraren tryckt *Stämde/Stämde inte*, och bara när bilen står stilla eller appen öppnas | `{id, t, svar, app, ver}` — varningens id (`wx:2135`, `seg:16010`, `cam:…`), varningens klockslag, ja/nej, plattform, appversion | **bara betatestare som själva slagit på BETATEST** |
+| ~~`POST` facit-svar~~ | **borta från Android 0.4.3 (93) och iPhone 0.4.3 (94)** (DECISIONS #1044, #1041). Förut: varningens id, klockslag och svar, bara från betatestare | – | ingen |
 | `POST` app-raknare (Supabase edge function) — **räknaren, 1/11 (DECISIONS #772), sex områden 3/11 (DECISIONS #787)** | (1) vägen in: introduktionen (iOS), platsbehörigheten, notisbehörigheten, första starten, första varningen, en gång per enhet och värde; (2) en gång per dygn som vakten gick; (3) varje vaktpass när det startar och slutar; (4) varje varning, ett kort som byts ut och om bannern kom fram; (5) en inställning som ändras; (6) positionen borta, gammal väglagsdata eller en misslyckad hämtning, en gång per pass, och på Android från bygget efter 0.4.3 (86) att telefonen nekade att starta vakten, en gång per försök (DECISIONS #999) — skickas när appen är öppen eller bilen står stilla, aldrig under körning | `{h, v, app, ver, k}` — händelsens namn, dess värde, plattform, appversion och kohort (*ny* eller *befintlig* installation). Inget id, ingen tid, ingen position, ingen sträcka: ett vaktpass är bara startsätt, längd i fyra hinkar (under 3, 3–15, 15–45, över 45 min) och hur det slutade; en varning bara faran och avståndet till den i hinkar. Servern räknar upp **en rad per dygn, app, version, kohort, händelse och värde** (`sql/077`, `sql/082`) | **alla** — alltid på, står i integritetspolicyn och i appens Integritet (variant A, Axel och Bengt 1/11; utvidgad av Axel och Bengt 3/11) |
-| ~~`POST` facit-svar — miss~~ (borttaget 4/12, DECISIONS #1041) | **bara** när föraren markerat *Appen missade* (knapp eller Siri) OCH efter resan valt vad det var, och bara när bilen står stilla eller appen öppnas | `{miss, t, vad, station, segment, app, ver}` — klockslaget, förarens val (halka/vatten/vilt/olycka/annat), närmaste mätstation (`wx:2135`), närmaste halkavsnitt inom 2 km (`seg:16010` eller null), plattform, appversion | **bara betatestare som själva slagit på BETATEST** |
+| ~~`POST` facit-svar — miss~~ | **borta från Android 0.4.3 (93) och iPhone 0.4.3 (94)** (DECISIONS #1044, #1041) | – | ingen |
 
 | `POST` places.googleapis.com och routes.googleapis.com, och Googles kartbilder — **Planera resa, från 0.4.1 (72) (DECISIONS #941, #943)** | **bara** när föraren själv söker en adress i Planera resa: söktexten medan föraren skriver, vägen när föraren väljer ett förslag, kartbilderna när skärmen *Till {målet}* visar kartan | till **Google**, aldrig till Halkvakt: söktexten (utan position); förarens position och den valda platsens id; kartans utsnitt längs vägen. Därtill appens paketnamn, signeringsnyckelns fingeravtryck och kartnyckeln, som Google kräver | alla som använder Planera resa |
+
+| `POST` och `DELETE` app-enhet (Supabase edge function) — **platsdelningen, från bygget efter 0.4.3 (87) (DECISIONS #1033), bara i ett testbygge** | **bara** efter förarens ja på frågan *Få en varning innan du kör* eller i bladet *Varningar inom din kommun*, och bara när bilen står: appen öppnas, vakten stannar eller föraren svarar. Högst en gång per dygn om inget ändrats. `DELETE` när föraren trycker *Radera min data* eller stänger av *Dela min kommun* | `{id, app, kommun, erbj, kommuner, varn}` — ett slumpat nummer som appen skapar, plattformen, koden för kommunen telefonen senast stod i (räknad i telefonen ur `Kommunkarta`), `erbj` alltid falskt, koderna för högst tio kommuner från de senaste 12 månaderna (365 dagar, DECISIONS #1044), och `varn`: om reglaget *Varningar inom kommunen* är på, och `token`: notisadressen Google ger appen (Firebase Cloud Messaging), bara när föraren också har tillåtit notiser. **Aldrig koordinater, aldrig en resa, ingen tid.** Till **Google** går därtill det Firebase behöver för att ge appen en adress (ett installations-id som Firebase skapar, appens paketnamn och Firebase-projektets nycklar), först efter förarens ja; *Radera min data* tar bort adressen hos Google | **bara ett release-bygge gjort med `-Phalkvakt.platsdelning=true`**. Produktionens bygge frågar inte och skickar inget; ett debug-bygge frågar och visar skärmarna men skickar inget |
 
 `FacitSender.swift` / `FacitSender.kt`, `Facit.body()`, `supabase/functions/facit-svar/index.ts`, `sql/022`;
 räknaren: `Raknare.swift` / `Raknare.kt`, `supabase/functions/app-raknare/index.ts`, `sql/077`, `sql/082`.
@@ -46,9 +71,7 @@ fara med koordinat och `t` säger när — **ett svar är alltså ungefär en pl
 i appens Om-avsnitt och i produktboken (Axels krav, DECISIONS #196), och knappen är AV tills testaren slår på
 den själv.
 
-**Betatestet borttaget (DECISIONS #1041, 4/12).** Stycket ovan och det här är historik: från iPhone 0.4.3 (94) finns varken
-brytaren, facitsvaren eller missarna, och Android-sessionen tar bort dem i sitt bygge.
-**Betatest bara för testare (DECISIONS #681, 22/10).** Från iOS 0.3.13 (33) syns Betatest och facitfrågan bara i TestFlight och i
+**Betatestet borttaget (DECISIONS #1044 för Android från 0.4.3 (93), #1041 för iPhone från 0.4.3 (94), 4/12).** Stycket ovan och det här är historik. **Betatest bara för testare (DECISIONS #681, 22/10).** Från iOS 0.3.13 (33) syns Betatest och facitfrågan bara i TestFlight och i
 utvecklarbyggen, och i ett App Store-bygge gäller inte en brytare som slagits på i en äldre version (`Prefs.betatestTillaten`).
 Android har samma spärr sedan **PR #1159, sammanslagen 23/10** (b4f68bc6): en byggflagga (`-Phalkvakt.betatest`,
 `BuildConfig.BETATEST_TILLATEN`), och `android.yml` bygger produktionens AAB med `betatest=false`. Där syns varken brytaren eller
@@ -58,11 +81,11 @@ raden i Integritet, och en påslagen brytare gäller inte (`Prefs.betatestPa`). 
 
 | Fråga | Svar | Motivering |
 | :-- | :-- | :-- |
-| Does your app collect or share any of the required user data types? | **Yes** | Räknaren (DECISIONS #772), och Planera resa till Google. Facitsvaret är borttaget (DECISIONS #1041). |
-| Is all of the user data collected by your app encrypted in transit? | **Yes** | HTTPS hela vägen (`https://…supabase.co/functions/v1/app-raknare`). |
-| Do you provide a way for users to request that their data is deleted? | **No** | Ingen identifierare finns, så ingens svar kan pekas ut. Beslutat 26/9 (DECISIONS #378) — se nedan. |
+| Does your app collect or share any of the required user data types? | **Yes** | Räknaren (DECISIONS #772), Planera resa och kartan (till Google), och från 0.4.3 (93) i bygget till internt test platsdelningen och Firebase. Facitsvaret är borta (#1044, #1041). |
+| Is all of the user data collected by your app encrypted in transit? | **Yes** | HTTPS hela vägen (`…/app-raknare`, `…/app-enhet`, Google). |
+| Do you provide a way for users to request that their data is deleted? | **Yes** från bygget med platsdelningen (0.4.3 (93)) | *Radera min data* under Integritet tar bort raden om telefonen och notisadressen. Förut **No** (DECISIONS #378): facitsvaren hade ingen identifierare. |
 
-## ~~Datatypen, rad för rad i formuläret~~ — facitsvaret, borttaget (DECISIONS #1041): posten tas bort ur formuläret
+## Datatypen, rad för rad i formuläret (facitsvaret — historik sedan 4/12, DECISIONS #1044)
 
 | Fält | Svar | Motivering |
 | :-- | :-- | :-- |
@@ -104,6 +127,14 @@ tillåten och vakten inte går. Kartan hämtar kartbilder från Google för utsn
 får veta ungefär vilket område föraren är i. Förarens exakta position skickas inte av kartan (kartans egen positionsvisning är
 inte påslagen), och ingenting går till Halkvakt. Formuläret anger redan plats till Google för Planera resa; skillnaden är att
 det nu sker utan ett tryck, så svaret *Optional* för platsen behöver läsas om av Axel.
+
+## Kartan på startsidan utan plats (DECISIONS #1045, 4/12): formuläret ändras inte
+
+Från Android 0.4.3 (94) visar startsidan Googles karta också när platsen inte är tillåten: alltid samma fasta utsnitt över hela
+Sverige, med halksträckorna som alla telefoner laddar ned. Kartan hämtar kartbilder från Google för det fasta utsnittet utan att
+föraren trycker på något. Ingen position läses för den, och utsnittet räknas aldrig ur telefonen, så Google får inget som säger var
+föraren är. Det är ingen ny datatyp och inget nytt syfte: **svaren i formuläret är desamma**, och stegen i
+`play-datasakerhet-steg.md` ändras inte.
 
 ## Planera resa, rad för rad i formuläret (DECISIONS #943, 21/11) — ⚠ fylls i av Axel innan 0.4.1 (72) släpps
 

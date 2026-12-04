@@ -16,6 +16,15 @@ class VagtjanstTest {
         assertEquals("se", f.getJSONArray("includedRegionCodes").getString(0))
     }
 
+    // Malin 4/12: on iPhone "Åre" gave only "Are…". Android sends the letters as typed, in UTF-8, and does not fold å, ä, ö.
+    @Test fun sokningenBehallerAAO() {
+        for (ord in listOf("Åre", "Älvsbyn", "Örebro")) {
+            val kropp = Vagtjanst.forslagsfraga(ord)
+            assertEquals(ord, JSONObject(String(kropp.toByteArray(), Charsets.UTF_8)).getString("input"))
+            assertTrue(kropp.contains(ord))
+        }
+    }
+
     @Test fun ruttfraganBarPlatsenMaletOchIngenTrafik() {
         val f = JSONObject(Vagtjanst.vagfraga(13.0, 55.6, "id-1", tat = true))
         val fran = f.getJSONObject("origin").getJSONObject("location").getJSONObject("latLng")

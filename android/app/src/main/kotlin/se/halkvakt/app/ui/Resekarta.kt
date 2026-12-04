@@ -62,6 +62,26 @@ fun Narakarta(faror: List<Hazard>, plats: Pair<Double, Double>, hojd: Dp = 170.d
     Kartvy("Karta över det närmaste omkring dig", hojd) { m, v -> ritaNara(m, v, bild, lon, lat) }
 }
 
+/** Kartan på startsidan utan plats (DECISIONS #1045): landets fasta utsnitt med halksträckorna, ingen position. Googles
+ *  kartbilder hämtas för det fasta utsnittet, inget annat; kartans egen positionsvisning slås aldrig på. */
+@Composable
+fun Landskarta(faror: List<Hazard>, hojd: Dp = 230.dp) {
+    val bild = remember(faror) { Nearby.landetsKartbild(faror) }
+    Kartvy("Karta över Sverige med halkan just nu", hojd) { m, v -> ritaLandet(m, v, bild) }
+}
+
+private fun ritaLandet(m: GoogleMap, v: MapView, bild: Nearby.Kartbild) {
+    val t = v.resources.displayMetrics.density
+    m.clear()
+    m.setOnMarkerClickListener { true }
+    val gul = prick(t, 10f, Brand.yellow.toArgb(), Brand.bg.toArgb())
+    bild.halka.forEach { m.addMarker(MarkerOptions().position(LatLng(it[1], it[0])).icon(BitmapDescriptorFactory.fromBitmap(gul)).anchor(0.5f, 0.5f)) }
+    val ram = LatLngBounds(LatLng(bild.syd, bild.vast), LatLng(bild.nord, bild.ost))
+    val b = v.width.takeIf { it > 0 } ?: v.resources.displayMetrics.widthPixels
+    val h = v.height.takeIf { it > 0 } ?: (230 * t).toInt()
+    m.moveCamera(CameraUpdateFactory.newLatLngBounds(ram, b, h, 0))
+}
+
 private fun ritaNara(m: GoogleMap, v: MapView, bild: Nearby.Kartbild, lon: Double, lat: Double) {
     val t = v.resources.displayMetrics.density
     val ll = { p: DoubleArray -> LatLng(p[1], p[0]) }

@@ -68,7 +68,7 @@ class ResstrackorTest {
         assertEquals("Halt på 3 ställen, först efter Mellanstad.",
             dom(rad(RapportSlag.HALKA, 300, "a"), rad(RapportSlag.HALKA, 120, "b"), rad(RapportSlag.HALKA, 130, "c"), rad(RapportSlag.FRYSRISK, 150)))
         assertEquals("Halt på 1 ställe, efter Norrstad.", dom(rad(RapportSlag.HALKA, 300)))
-        assertEquals("Lugnt hela vägen.", dom(rad(RapportSlag.VAGARBETE, 50)))
+        assertEquals("Ingen halka längs vägen.", dom(rad(RapportSlag.VAGARBETE, 50)))
         assertEquals("Halt på 1 ställe, redan på första sträckan.", dom(rad(RapportSlag.HALKA, 10)))
         assertEquals("Frysrisk på 2 ställen, först efter Mellanstad.", dom(rad(RapportSlag.FRYSRISK, 300), rad(RapportSlag.FRYSRISK, 150)))
     }

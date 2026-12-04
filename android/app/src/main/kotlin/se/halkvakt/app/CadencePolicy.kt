@@ -17,7 +17,7 @@
 // tester had a camera 2.0 km away and ran 1 Hz GPS all day on a desk. A phone that stands still cannot reach a
 // hazard, so a still phone samples at MID at most. Proof: from 0 km/h, 5 s at a hard 3 m/s² is 37.5 m, after
 // which the first moving fix (>= 3 km/h) puts the tier back on distance — far inside the 500 m camera trigger
-// and the 3 km lead. Unknown speed is NOT still. "Still" is the same 3 km/h the trip-end facit flush uses.
+// and the 3 km lead. Unknown speed is NOT still. "Still" is the same 3 km/h the counter's flush at a stop uses.
 package se.halkvakt.app
 
 object CadencePolicy {
