@@ -362,7 +362,10 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
         guard manager.authorizationStatus == .authorizedAlways else {
             return Sjalvstartsloggen.shared.lagg(.staketInte, orsak: "\(orsak), platsen inte Alltid")
         }
-        guard let p = prevLoc ?? manager.location else {
+        // Simulatorn 4/12 (körning 47403029241): varken ett exakt läge eller manager.location fanns vid stoppet. Då räcker det
+        // senaste läget vakten fick, vilket som helst: staketet är 150 m och iOS egen precision 100–500 m.
+        let sista = lastLoc.map { CLLocation(latitude: $0.lat, longitude: $0.lon) }
+        guard let p = prevLoc ?? manager.location ?? sista else {
             return Sjalvstartsloggen.shared.lagg(.staketInte, orsak: "\(orsak), ingen position")
         }
         laggStaket(runt: p, orsak)
