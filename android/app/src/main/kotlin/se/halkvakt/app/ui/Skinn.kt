@@ -214,15 +214,15 @@ fun ReceiptRow(label: String, value: String, valueColor: Color = Brand.text, div
 }
 
 @Composable
-fun GreenToggleRow(title: String, sub: String?, checked: Boolean, subColor: Color = Brand.dim, onChange: (Boolean) -> Unit) {
+fun GreenToggleRow(title: String, sub: String?, checked: Boolean, subColor: Color = Brand.dim, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     // The whole row is the switch: the line under it can say "Tryck för att läsa mer" (variant 2).
-    Row(Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 14.dp),
+    Row(Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange).padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
             Text(title, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 16.sp)
             sub?.let { Text(it, color = subColor, fontFamily = Typo.sans, fontSize = 13.sp, lineHeight = 18.sp) }
         }
-        Switch(checked = checked, onCheckedChange = null,
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled,
             colors = SwitchDefaults.colors(checkedTrackColor = Brand.green, checkedThumbColor = Brand.text,
                 uncheckedTrackColor = TrackOff, uncheckedThumbColor = Brand.text, uncheckedBorderColor = TrackOff))
     }
@@ -273,7 +273,7 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: 
     val (nekad, kanVakna) = remember(behorighet) {
         val lage = activity.platsLage()
         (activity.platsNekad() || lage == MainActivity.Plats.UNGEFARLIG) to
-            (lage == MainActivity.Plats.EXAKT && activity.bakgrundOk() && activity.sjalvstartBehorigheter())
+            activity.sjalvstartSaknas().isEmpty()
     }
     val vaknar = autostart && kanVakna
     // De tre närmaste farorna inom sex mil, utan fartkamerorna: en kamera säger ingenting om väglaget.
@@ -424,7 +424,7 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: 
         Problemrader(activity)
         // Variant 2 (3/12): what is missing for the best experience, between the buttons and the map. Not without the location:
         // then the page already says what is missing.
-        if (!nekad) BastaUpplevelse(activity, vaknar, installningar)
+        if (!nekad) BastaUpplevelse(activity, vaknar)
         // Nära dig, som på iPhone: kartan och listan byggs ur läget och platsen som sidan redan har. Inte utan plats, inte på
         // ett gammalt läge och inte medan vakten går (kartan hämtade annars bilder längs den körda vägen, DECISIONS #991).
         // Kartbilderna kommer från Google (DECISIONS #1000); listan hämtar ingenting. Utan något nära har rubriken redan sagt
@@ -629,7 +629,8 @@ private fun SettingsRoot(activity: MainActivity, onIntro: (() -> Unit)?, open: (
     val autostart by activity.autostartOn.collectAsStateWithLifecycle()
     val behorighet by activity.behorighetLage.collectAsStateWithLifecycle()
     val harPlats = remember(behorighet) { activity.platsLage() == MainActivity.Plats.EXAKT }
-    val vaknar = autostart && harPlats && remember(behorighet) { activity.bakgrundOk() && activity.sjalvstartBehorigheter() }
+    // The same test as the start page (DECISIONS #1051), so the two always agree.
+    val vaknar = autostart && remember(behorighet) { activity.sjalvstartSaknas().isEmpty() }
     val delar = platsdelningLage().delar
     var ingenMejl by remember { mutableStateOf(false) }
     val urklipp = LocalClipboardManager.current
@@ -733,16 +734,18 @@ private fun Undersida(sida: Sida, activity: MainActivity, back: () -> Unit) {
                 Spacer(Modifier.height(24.dp))
                 // Å4 (kort #262): rörelseigenkänningen är huvudspåret (Autostart.kt), bilens Bluetooth startar direkt.
                 // Utan "Tillåt alltid" kan vakten inte starta själv, och hälften av Android-förarna saknar det: raden säger det rakt ut.
+                // When the phone has not given what the self-start needs, the toggle never looks on: it is off and greyed, the
+                // line says what is missing, and the button opens the phone's page for the app. The stored choice is kept, so the
+                // self-start comes back by itself when the phone gives it (Axel 4/12 19.04, DECISIONS #1051).
                 val behorighet by activity.behorighetLage.collectAsStateWithLifecycle()
-                val utanAlltid = remember(behorighet) { !activity.bakgrundOk() }
-                val alltid = remember { activity.alltidEtikett() }
-                RowPanel { GreenToggleRow("Vaknar själv när du kör",
-                    if (utanAlltid && !autostart) "Kräver att platsen står på $alltid. Slå på här och välj $alltid på sidan som öppnas."
-                    else "Startar när telefonen märker att du åker bil, direkt om bilens Bluetooth kopplas",
-                    autostart) { activity.onAutostartToggle() } }
-                if (utanAlltid && autostart) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    ProblemRad("Vakten kan inte starta själv nu: platsen står inte på $alltid. Tryck Öppna inställningar, sedan Behörigheter och Plats, och välj $alltid.",
-                        "Öppna inställningar") { activity.openAppSettings() }
+                val saknas = remember(behorighet) { activity.sjalvstartSaknas() }
+                if (saknas.isEmpty()) RowPanel { GreenToggleRow("Vaknar själv när du kör",
+                    "Startar när telefonen märker att du åker bil, direkt om bilens Bluetooth kopplas", autostart) { activity.onAutostartToggle() } }
+                else {
+                    RowPanel { GreenToggleRow("Vaknar själv när du kör", Ord.sjalvstartSaknas(saknas), false, Brand.yellow, enabled = false) {} }
+                    Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
+                        YellowPill(Ord.OPPNA_INSTALLNINGAR) { activity.openAppSettings() }
+                    }
                 }
                 MonoLabel("Stoppar själv efter 15 min parkerad", Muted2, modifier = Modifier.padding(top = 16.dp, start = 4.dp))
                 // 27/11: what the phone has said, so a self-start that never comes can be read here (AutostartManager.status).

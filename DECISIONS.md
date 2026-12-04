@@ -22533,3 +22533,58 @@ utan mastbyte), så den gamla regelns tider är i verkligheten längre än här.
 - Mindre staket (100 m): Apples verkliga minsta radie är 100–500 m, så det ger lite.
 
 **Stomdokument:** APP 5, APP 4; BED §4.2
+
+## #1051 (4/12 2026) Android: självstartens vippa ser aldrig påslagen ut när telefonen saknar något, rutans Gå till Inställningar öppnar telefonens sida för appen, och sökningen har Sverige som ram (kort #691)
+
+**Beslut (Axel 4/12 kl. 19.04, genom samordnaren, sett på iPhone 0.4.3 (94); samma på Android).** Avviker från Malins bräda.
+1. **Vippan *Vaknar själv när du kör*** under Inställningar → Start ser aldrig påslagen ut när självstarten inte kan gå: när platsen
+   inte är exakt eller inte står på *Tillåt alltid*, eller när *Fysisk aktivitet* eller *Enheter i närheten* är nekade. Då är vippan av
+   och grå, raden under säger vad som saknas (*Vakten kan inte starta själv. Det här saknas i telefonens inställningar för Halkvakt:
+   …*), och knappen *Öppna Inställningar* öppnar telefonens sida för appen. Det sparade valet står kvar, så självstarten kommer
+   tillbaka av sig själv när telefonen ger det som saknades. Startsidan, Inställningar och sidan Start läser samma prov
+   (`MainActivity.sjalvstartSaknas`), så de säger alltid samma sak.
+2. **Rutan *För bästa upplevelse*:** länken *Gå till Inställningar* och bladets knapp bakom ⓘ öppnar telefonens sida för appen
+   (Appinformation) när det som saknas är *Alltid* eller notiserna. När bara kommundelningen saknas öppnar länken som förut bladet
+   *Varningar inom din kommun*. Bladet om platsen på startsidan utan plats leder som förut till appens flik Inställningar.
+3. **Sökningen i Planera resa** (Axels iPhone hittar fortfarande inte *Åre*). Android frågade redan Google med svenska
+   (`languageCode` sv) och bara svenska platser (`includedRegionCodes` se). Nu också `regionCode` se och en `locationBias` som är
+   en fast rektangel över hela Sverige, samma för alla: sökningen bär fortfarande ingen position. Enhetsprovet visar att *Åre*,
+   *Älvsbyn*, *Örebro* och *Ängelholm* skickas som de skrivs. Ingen fråga mot Google har gått härifrån (testbygget bär ingen nyckel).
+
+**Alternativ.** Låta vippan stå på med en varningsrad under (så var det: vippan såg påslagen ut fast vakten inte kunde starta).
+Leda rutans länk till appens flik (Malins bräda), där föraren ändå måste vidare till telefonens inställningar.
+
+**Bevis.** Introprovet: sidan Start utan *Tillåt alltid* med vippan av och knappen till Appinformation, och rutans länk och bladets
+knapp till Appinformation; enhetsproven i `:app:testDebugUnitTest`. versionCode står kvar på 94.
+
+**Stomdokument:** APP startsidan och Inställningar och Planera resa; BED §4.2
+
+## #1052 (4/12 2026) Android: skärm 2 i introduktionen som Malins bräda, *När det är halt i din kommun säger Halkvakt till* (kort #691)
+
+**Beslut (Axel 4/12 kl. 19.27, genom samordnaren; iPhone använder samma ord).** Skärm 2 (*Varning före resan?*) får Malins
+utformning: *STEG 2 AV 2*, rubriken *När det är halt i din kommun säger Halkvakt till*, *EXEMPEL PÅ NOTIS* med notisen (Halkvakt,
+06.40, *Gul varning för blixthalka i Göteborg*), en ruta med exakt *"Vi sparar kommunerna där telefonen har stått de senaste 12
+månaderna, kopplade till ett slumpat nummer. Halka är säsongsbunden, så listan följer med från en vinter till nästa. Aldrig din
+exakta position, och vi vet inte vem du är. Tas bort när du vill under Integritet."*, länken *Läs mer i vår integritetspolicy.* och
+knapparna *Ja, varna mig* och *Inte nu*. Raden *Testbygge: notiserna är inte påslagna än.* är borta, och så är rubriken *Få en
+varning innan du kör*, underrubriken och skälet till 12 månader under rutan (skälet står nu i rutan och kvar i bladet).
+
+**Alternativ.** Behålla rubriken *Få en varning innan du kör* med två bockrader (förkastat: Axel valde Malins bräda).
+
+**Bevis.** Introprovet prövar skärm 2 på varje väg som går genom frågan och att ingen rad om testbygget står kvar.
+
+**Stomdokument:** APP introduktionen; BED §4.2
+
+## #1053 (4/12 2026) Android: kommunfrågan är på i det publika släppet, och nästa bygge görs direkt (kort #691)
+
+**Beslut (Axel 4/12 kl. 19.30, genom samordnaren):** nästa bygge görs direkt, och kommunfrågan är på i det publika släppet. Ett
+release-bygge utan särskild flagga frågar och skickar (`PLATSDELNING_TILLATEN` är sant om bygget inte görs med
+`-Phalkvakt.platsdelning=false`), och `android.yml` bygger AAB:n och test-APK:n med frågan på som standard. Ett debug-bygge frågar och
+visar skärmarna men skickar inget, som förut. Produktens löfte i CLAUDE.md, `docs/PLAY-DATASAFETY.md` och produktboken säger det i
+samma PR. Android 0.4.3 (95).
+
+**Alternativ.** Behålla flaggan av som standard och bygga butiksbygget med flaggan (då hänger det publika släppet på ett val i
+flödet, och ett bygge utan valet skulle tyst sakna frågan).
+
+**Stomdokument:** APP platsdelningen; SYS det som skickas; BED §4.2
+

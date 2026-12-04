@@ -909,6 +909,21 @@ vägen står nedan.* när annat står längs vägen.
 (Välkomstens första bild, `android-v2-valkommen.png`, är bytt mot 0a utan rutan om ansvaret. Planera resas omdöme har ingen
 skärmbild: provets emulator bär ingen kartnyckel och räknar ingen väg.)
 
+**Efter 0.4.3 (94), på Android (DECISIONS #1051, #1052, Axel 4/12; byggt i grenen, inte släppt).** Skärm 2 heter *När det är
+halt i din kommun säger Halkvakt till*, med *Exempel på notis*, rutan *Vi sparar kommunerna där telefonen har stått de senaste 12
+månaderna, kopplade till ett slumpat nummer. Halka är säsongsbunden, så listan följer med från en vinter till nästa. Aldrig din
+exakta position, och vi vet inte vem du är. Tas bort när du vill under Integritet.*, länken *Läs mer i vår integritetspolicy.* och
+knapparna *Ja, varna mig* och *Inte nu*; raden om testbygget är borta. Under Inställningar → Start är vippan *Vaknar själv när du
+kör* av och grå när telefonen saknar något som självstarten behöver, raden säger vad (*Plats: Tillåt alltid*, *Fysisk aktivitet*,
+*Enheter i närheten*), och *Öppna Inställningar* öppnar telefonens sida för appen. Rutan *För bästa upplevelse* och bladet bakom ⓘ
+öppnar samma sida när *Alltid* eller notiserna saknas; saknas bara kommundelningen öppnas bladet *Varningar inom din kommun*.
+
+![Skärm 2, När det är halt i din kommun säger Halkvakt till](produktbok/android-v2-fragan.png) ![Start utan Tillåt alltid, Fysisk aktivitet och Enheter i närheten](produktbok/android-v2-start-sjalvstart-saknas.png)
+
+**Android 0.4.3 (95) (DECISIONS #1053, Axel 4/12 19.30): kommunfrågan i det publika släppet.** Skärm 2, rutan *För bästa upplevelse*
+med *Dela din kommun*, bladet *Varningar inom din kommun* och *Dela min kommun* under Integritet finns i varje bygge från Google
+Play, inte bara i bygget till internt test.
+
 ![Startsidan utan plats](produktbok/android-v2-startsidan-utan-plats.png) ![Startsidan med ungefärlig plats](produktbok/android-v2-startsidan-ungefarlig-plats.png)
 
 ![Inställningar med gruppen Notiser](produktbok/android-v2-installningar-notiser.png) ![Inställningar efter godkännandet](produktbok/android-v2-installningar-efterat.png) ![Integritet](produktbok/android-v2-integritet.png)

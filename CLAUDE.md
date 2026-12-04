@@ -69,11 +69,11 @@ Define success criteria. Loop until verified.
   `varn`: whether the driver's switch *Varningar inom kommunen* is on, true or false, so that the server sends no municipality notice when it is off. Never
   coordinates, never a trip; sent only while the car stands still; one row per id plus one row per municipality in the list, deleted by
   *Radera min data* or after 12 months (365 days, sql/155). An App Store build neither asks nor sends (`Platsord.testbygge`). The same on Android from the build after
-  0.4.3 (87) (Axel 3/12, variant 2, DECISIONS #1033), and ONLY in a test build: after the driver's yes, `{id, app, kommun, erbj, kommuner, varn, token}`
+  0.4.3 (87) (Axel 3/12, variant 2, DECISIONS #1033), first only in a test build and from 0.4.3 (95) in the public release too (Axel 4/12 19.30, DECISIONS #1053): after the driver's yes, `{id, app, kommun, erbj, kommuner, varn, token}`
   goes to `app-enhet` (the same list of at most ten codes, kept on the phone for 12 months from 0.4.3 (93) (DECISIONS #1044), `varn`, the toggle *Varningar inom kommunen*, and, once the driver has allowed
   notifications, the address Google gives the app for sending a notification to that phone: Firebase Cloud Messaging, DECISIONS #941,
-  #978; Firebase registers the app with Google only after the yes, and the app carries no Analytics). The gate is `BuildConfig.PLATSDELNING_TILLATEN`: false in a release build unless it is built
-  with `-Phalkvakt.platsdelning=true`, so a Play production build neither asks nor sends; a debug build asks and shows the screens
+  #978; Firebase registers the app with Google only after the yes, and the app carries no Analytics). The gate is `BuildConfig.PLATSDELNING_TILLATEN`: true in a release build unless it is built
+  with `-Phalkvakt.platsdelning=false`, so the Play build asks and, after the yes, sends; a debug build asks and shows the screens
   but sends nothing (`Platsdelning.kt`). Rewritten 20/9 by Axel
   (DECISIONS #264) because the old wording ("Full stop") became untrue on 16/9 when S4 shipped, and
   stayed in four documents for four days. Change what the app sends ⇒ this line, the Play Data Safety
