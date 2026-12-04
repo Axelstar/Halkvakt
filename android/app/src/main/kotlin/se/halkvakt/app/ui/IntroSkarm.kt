@@ -598,20 +598,11 @@ private fun MestBild() {
 @Composable
 private fun KommunFraga() {
     val uri = LocalUriHandler.current
-    Rubrik(Ord.FRAGA_RUBRIK, Ord.FRAGA_TEXT)
+    Rubrik(Ord.FRAGA_RUBRIK, null)
     Etikett(Ord.EXEMPEL_PA_NOTIS, top = 20.dp, bottom = 8.dp)
     NotisExempel("06.40", Ord.FRAGA_EXEMPEL)
-    Column(Modifier.padding(top = 14.dp).fillMaxWidth().background(Brand.panel, RoundedCornerShape(18.dp)).border(1.dp, IntroLinje, RoundedCornerShape(18.dp))
-        .padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Ord.FRAGA_SPARAS.forEach { rad ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = Brand.greenText, modifier = Modifier.padding(top = 3.dp).size(15.dp))
-                Brodtext(rad, Brand.text)
-            }
-        }
-    }
-    Text(Ord.VARFOR_12_MANADER, color = IntroText2, fontFamily = Typo.sans, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 12.dp))
-    Text(Ord.FRAGA_INTE_PA_AN, color = Brand.dim, fontFamily = Typo.sans, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
+    Box(Modifier.padding(top = 14.dp).fillMaxWidth().background(Brand.panel, RoundedCornerShape(18.dp)).border(1.dp, IntroLinje, RoundedCornerShape(18.dp))
+        .padding(16.dp)) { Brodtext(Ord.FRAGA_SPARAS, Brand.text) }
     Text(Ord.POLICY_LANK, color = IntroText2, fontFamily = Typo.sans, fontSize = 12.sp, textDecoration = TextDecoration.Underline,
         modifier = Modifier.heightIn(min = 44.dp).clickable { uri.openUri(Ord.POLICY) }.wrapContentHeight())
 }

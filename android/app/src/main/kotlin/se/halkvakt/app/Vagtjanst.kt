@@ -50,8 +50,14 @@ object Vagtjanst {
         return null
     }
 
-    internal fun forslagsfraga(text: String): String =
-        JSONObject().put("input", text).put("languageCode", "sv").put("includedRegionCodes", JSONArray().put("se")).toString()
+    /** Swedish words, Swedish places, and a bias to the whole of Sweden (Axel 4/12: "Åre" was not found on iPhone, DECISIONS
+     *  #1051). The bias is a fixed rectangle over the country, the same for everyone: the search still carries no position. */
+    internal fun forslagsfraga(text: String): String = JSONObject().put("input", text).put("languageCode", "sv").put("regionCode", "se")
+        .put("includedRegionCodes", JSONArray().put("se"))
+        .put("locationBias", JSONObject().put("rectangle", JSONObject()
+            .put("low", JSONObject().put("latitude", 55.0).put("longitude", 10.5))
+            .put("high", JSONObject().put("latitude", 69.1).put("longitude", 24.2))))
+        .toString()
 
     internal fun vagfraga(franLon: Double, franLat: Double, mal: String, tat: Boolean, adress: Boolean = false): String = JSONObject()
         .put("origin", JSONObject().put("location", JSONObject().put("latLng", JSONObject().put("latitude", franLat).put("longitude", franLon))))

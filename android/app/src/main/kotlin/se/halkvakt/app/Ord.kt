@@ -73,20 +73,14 @@ object Ord {
     const val FORTSATT_UTAN_SJALVSTART = "Fortsätt utan självstart"
 
     // ── 2: the question ──
-    const val FRAGA_RUBRIK = "Få en varning innan du kör"
-    const val FRAGA_TEXT = "När det är halt i din kommun säger Halkvakt till före resan."
+    // Screen 2 as Malin's board draws it (Axel 4/12 19.27, DECISIONS #1052; the iPhone uses the same words).
+    const val FRAGA_RUBRIK = "När det är halt i din kommun säger Halkvakt till"
     const val EXEMPEL_PA_NOTIS = "Exempel på notis"
     const val FRAGA_EXEMPEL = "Gul varning för blixthalka i Göteborg"
-    val FRAGA_SPARAS = listOf(
-        "Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Aldrig din exakta position, och vi vet inte vem du är.",
-        "Tas bort när du vill under Integritet, eller när du inte har använt appen på 12 månader",
-    )
-    /** Why the list is kept 12 months (Axel 4/12, DECISIONS #1044): stands wherever the period is stated, under the question and
-     *  in the sheet. */
+    const val FRAGA_SPARAS = "Vi sparar kommunerna där telefonen har stått de senaste 12 månaderna, kopplade till ett slumpat nummer. Halka är säsongsbunden, så listan följer med från en vinter till nästa. Aldrig din exakta position, och vi vet inte vem du är. Tas bort när du vill under Integritet."
+    /** Why the list is kept 12 months (Axel 4/12, DECISIONS #1044): in the sheet; the question says it in its box (#1052). */
     const val VARFOR_12_MANADER = "Halka är säsongsbunden. Med 90 dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från en vinter till nästa."
     const val VARFOR_12_MANADER_RUBRIK = "Därför 12 månader."
-    /** Stands on the question until the server sends notifications to Android. */
-    const val FRAGA_INTE_PA_AN = "Testbygge: notiserna är inte påslagna än."
     const val POLICY_LANK = "Läs mer i vår integritetspolicy."
     const val POLICY = "https://halkvakt.se/integritet.html"
     const val JA = "Ja, varna mig"
@@ -154,6 +148,11 @@ object Ord {
     const val STARTAR_SJALV_NAR_DU_KOR = "Vakten startar själv när du kör."
     const val TRYCK_STARTA = "Tryck Starta vakten innan du kör."
     const val BASTA_UPPLEVELSE = "För bästa upplevelse"
+    /** The page Start when the phone lacks what the self-start needs (DECISIONS #1051). */
+    fun sjalvstartSaknas(saknas: List<String>): String {
+        val lista = if (saknas.size > 1) saknas.dropLast(1).joinToString(", ") + " och " + saknas.last() else saknas.first()
+        return "Vakten kan inte starta själv. Det här saknas i telefonens inställningar för Halkvakt: $lista."
+    }
     const val GA_TILL_INSTALLNINGAR = "Gå till Inställningar"
     const val KVITTO = "Klart. Varningar inom kommunen är på."
 
