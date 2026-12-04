@@ -895,6 +895,10 @@ kör* av och grå när telefonen saknar något som självstarten behöver, raden
 *Enheter i närheten*), och *Öppna Inställningar* öppnar telefonens sida för appen. Rutan *För bästa upplevelse* och bladet bakom ⓘ
 öppnar samma sida när *Alltid* eller notiserna saknas; saknas bara kommundelningen öppnas bladet *Varningar inom din kommun*.
 
+**Android 0.4.3 (95) (DECISIONS #1053, Axel 4/12 19.30): kommunfrågan i det publika släppet.** Skärm 2, rutan *För bästa upplevelse*
+med *Dela din kommun*, bladet *Varningar inom din kommun* och *Dela min kommun* under Integritet finns i varje bygge från Google
+Play, inte bara i bygget till internt test.
+
 ![Startsidan utan plats](produktbok/android-v2-startsidan-utan-plats.png) ![Startsidan med ungefärlig plats](produktbok/android-v2-startsidan-ungefarlig-plats.png)
 
 ![Inställningar med gruppen Notiser](produktbok/android-v2-installningar-notiser.png) ![Inställningar efter godkännandet](produktbok/android-v2-installningar-efterat.png) ![Integritet](produktbok/android-v2-integritet.png)

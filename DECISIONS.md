@@ -22515,3 +22515,16 @@ varning innan du kör*, underrubriken och skälet till 12 månader under rutan (
 
 **Stomdokument:** APP introduktionen; BED §4.2
 
+## #1053 (4/12 2026) Android: kommunfrågan är på i det publika släppet, och nästa bygge görs direkt (kort #691)
+
+**Beslut (Axel 4/12 kl. 19.30, genom samordnaren):** nästa bygge görs direkt, och kommunfrågan är på i det publika släppet. Ett
+release-bygge utan särskild flagga frågar och skickar (`PLATSDELNING_TILLATEN` är sant om bygget inte görs med
+`-Phalkvakt.platsdelning=false`), och `android.yml` bygger AAB:n och test-APK:n med frågan på som standard. Ett debug-bygge frågar och
+visar skärmarna men skickar inget, som förut. Produktens löfte i CLAUDE.md, `docs/PLAY-DATASAFETY.md` och produktboken säger det i
+samma PR. Android 0.4.3 (95).
+
+**Alternativ.** Behålla flaggan av som standard och bygga butiksbygget med flaggan (då hänger det publika släppet på ett val i
+flödet, och ett bygge utan valet skulle tyst sakna frågan).
+
+**Stomdokument:** APP platsdelningen; SYS det som skickas; BED §4.2
+

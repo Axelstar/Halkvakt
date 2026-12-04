@@ -43,11 +43,11 @@ android {
     }
     buildTypes {
         // Platsdelningen (Platsdelning.kt): only a build where this is true asks about the kommun, and only a release build
-        // sends it. A release build has it false unless it is made with -Phalkvakt.platsdelning=true (a build for the internal
-        // test), so the Play production build neither asks nor sends. The debug build asks and shows the screens, and sends nothing.
+        // sends it. Since 4/12 (Axel 19.30, DECISIONS #1053) the question is on in the public release: a release build has it
+        // true unless it is made with -Phalkvakt.platsdelning=false. The debug build asks and shows the screens, and sends nothing.
         debug { buildConfigField("boolean", "PLATSDELNING_TILLATEN", "true") }
         release {
-            buildConfigField("boolean", "PLATSDELNING_TILLATEN", (project.findProperty("halkvakt.platsdelning") == "true").toString())
+            buildConfigField("boolean", "PLATSDELNING_TILLATEN", (project.findProperty("halkvakt.platsdelning") != "false").toString())
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

@@ -9,8 +9,8 @@
 // only when the driver has also allowed notifications. Without it the server cannot send a notification here.
 // The server keeps one row per id and one per kommun in the list; Radera min data, or turning Dela min kommun off, removes them.
 //
-// THE GATE. Only where BuildConfig.PLATSDELNING_TILLATEN is true does the app ask, and it is false in a release build unless
-// the build is made with -Phalkvakt.platsdelning=true (app/build.gradle.kts): a Play production build neither asks nor sends.
+// THE GATE. Only where BuildConfig.PLATSDELNING_TILLATEN is true does the app ask. Since 4/12 (Axel 19.30, DECISIONS #1053) it is
+// true in a release build unless the build is made with -Phalkvakt.platsdelning=false (app/build.gradle.kts): the Play build asks.
 // A debug build asks and shows everything but sends nothing, as iPhone's debug build and as the counter (skill §5): the
 // emulator in CI runs the debug build with location granted.
 // Sent when the car stands still: the app is opened, the guard stops or the driver answers. Never while the guard runs, no timers.

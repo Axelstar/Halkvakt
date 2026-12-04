@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       platsdelning:
-        description: "true = testbygge som frågar om kommunen och skickar den, och en signerad APK att lägga på en telefon (DECISIONS #1033); false = som produktionens"
+        description: "true = som butiksbygget sedan 4/12 (DECISIONS #1053): frågar om kommunen och skickar den, plus en signerad APK att lägga på en telefon; false = utan frågan"
         type: choice
-        options: ["false", "true"]
-        default: "false"
+        options: ["true", "false"]
+        default: "true"
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -40,9 +40,9 @@ jobs:
           # Firebases inställningsfil skrivs ur hemligheten, som text eller base64. Bara ja eller nej skrivs ut, aldrig innehållet.
           # Saknas den, eller gäller den inte paketet se.halkvakt.app, byggs appen utan Firebase och får inga notiser från servern.
           python3 scripts/firebasefil.py android/app/google-services.json
-          cd android && ./gradlew --no-daemon :app:bundleRelease -Phalkvakt.platsdelning=${{ inputs.platsdelning || 'false' }}
+          cd android && ./gradlew --no-daemon :app:bundleRelease -Phalkvakt.platsdelning=${{ inputs.platsdelning || 'true' }}
           # Testbygget som en signerad APK (DECISIONS #1033): release-bygget med platsdelningen på, att lägga på en telefon för hand.
-          if [ "${{ inputs.platsdelning || 'false' }}" = "true" ]; then ./gradlew --no-daemon :app:assembleRelease -Phalkvakt.platsdelning=true; fi
+          if [ "${{ inputs.platsdelning || 'true' }}" = "true" ]; then ./gradlew --no-daemon :app:assembleRelease -Phalkvakt.platsdelning=true; fi
       - name: Ladda upp release-AAB
         uses: actions/upload-artifact@v4
         with:
@@ -50,7 +50,7 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 30
       - name: Ladda upp testbyggets APK
-        if: inputs.platsdelning == 'true'
+        if: (inputs.platsdelning || 'true') == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: halkvakt-test-apk
