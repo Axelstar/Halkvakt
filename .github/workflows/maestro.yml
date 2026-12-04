@@ -53,12 +53,12 @@ jobs:
           set -euo pipefail
           UDID=$(xcrun simctl list devices available | grep -E 'iPhone' | head -n 1 | grep -oE '[0-9A-F-]{36}')
           echo "simulator $UDID"; xcrun simctl list devices available | grep -E 'iPhone' | head -n 3
-          # Svenska, satt före start: simulatorn läser språket när den startar.
-          INST="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences"
-          mkdir -p "$INST"
-          defaults write "$INST/.GlobalPreferences" AppleLanguages -array sv-SE
-          defaults write "$INST/.GlobalPreferences" AppleLocale -string sv_SE
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          # Svenska: simulatorn läser språket när den startar, så den startas om efter att det är satt.
+          xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array sv-SE
+          xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLocale -string sv_SE
+          xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl spawn "$UDID" defaults read "Apple Global Domain" AppleLanguages
           xcrun simctl install "$UDID" "$APP"
           echo "UDID=$UDID" >> "$GITHUB_ENV"
       - name: Maestro
@@ -71,6 +71,7 @@ jobs:
           mkdir -p ut/bilder && cd ut
           if [ "${{ inputs.mjuk }}" = "true" ]; then
             sed -i '' -E 's/^( *)- (assertVisible|assertNotVisible): (".*")$/\1- \2: { text: \3, optional: true }/' ../.maestro/*.yaml ../.maestro/delar/*.yaml
+            sed -i '' -E 's/(selected: true|index: 1) \}$/\1, optional: true }/' ../.maestro/delar/*.yaml
           fi
           # Maestros drivare i simulatorn hann inte starta på två minuter i körning 46096130854. Ge den fem.
           export MAESTRO_DRIVER_STARTUP_TIMEOUT=300000

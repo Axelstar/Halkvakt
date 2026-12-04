@@ -26,8 +26,9 @@ env: { VAG: vag7 }
 - runFlow: { file: delar/infoblad.yaml, env: { NR: "12", BLAD: sjalvNotiser3, RUBRIK: "Självstart och notiser" } }
 - tapOn: "Gå till Inställningar"
 - runFlow: { file: delar/installningar.yaml, env: { NR: "13", START: Manuell, KOMMUN: kraver, RESAN: fragar, INT: ingen } }
-- scrollUntilVisible: { element: ".*Varningar inom kommunen.*", direction: UP }
-- tapOn: { text: ".*Varningar inom kommunen.*", point: "92%,50%" }
+- scrollUntilVisible: { element: "Varningar inom kommunen", direction: UP }
+- waitForAnimationToEnd
+- tapOn: { text: "0|1", rightOf: "Varningar inom kommunen" }   # reglaget
 - runFlow: { file: delar/kommunblad.yaml, env: { NR: "14", KNAPP: "Godkänn och slå på notiser", NASTA: nej } }
 - tapOn: "Godkänn och slå på notiser"
 # Beslutad avvikelse: iOS har aldrig frågat om notiser, så iOS egen ruta visas här. På tavlan öppnas iPhonens Inställningar.

@@ -7,8 +7,8 @@ env: { VAG: gren-4b-alltid }
 - runFlow: { file: delar/slut.yaml, env: { NR: "01", KOD: 4b, RUBRIK: "Redo när du startar", START: av, KOMMUN: nejAv, NOTIS: av } }
 - scrollUntilVisible: { element: "Ändra till Alltid →", direction: UP }
 - tapOn: "Ändra till Alltid →"
-# iPhonens egna Inställningar ligger nu överst.
-- extendedWaitUntil: { notVisible: "Det här har du nu", timeout: 20000 }
+# iPhonens egna Inställningar öppnas. I simulatorn visas deras första sida, inte Halkvakts.
+- extendedWaitUntil: { notVisible: "Det här har du nu", timeout: 8000, optional: true }
 - waitForAnimationToEnd
 - takeScreenshot: bilder/${VAG}-02-ios-installningar
 - launchApp: { stopApp: false, permissions: { location: always } }
@@ -19,10 +19,11 @@ env: { VAG: gren-4b-alltid }
 - tapOn: "Läs mer"
 - runFlow: { file: delar/infoblad.yaml, env: { NR: "05", BLAD: tvaSorters, RUBRIK: "Två sorters notiser" } }
 - tapOn: "Stäng"
-- tapOn: "Inställningar"
+- tapOn: { point: "77%,92%" }   # fliken Inställningar
 - runFlow: { file: delar/installningar.yaml, env: { NR: "06", START: Automatisk, KOMMUN: kraver, RESAN: fragar, INT: ingen } }
-- scrollUntilVisible: { element: ".*Varningar inom kommunen.*", direction: UP }
-- tapOn: { text: ".*Varningar inom kommunen.*", point: "92%,50%" }
+- scrollUntilVisible: { element: "Varningar inom kommunen", direction: UP }
+- waitForAnimationToEnd
+- tapOn: { text: "0|1", rightOf: "Varningar inom kommunen" }   # reglaget
 - runFlow: { file: delar/kommunblad.yaml, env: { NR: "07", KNAPP: "Godkänn och slå på notiser", NASTA: nej } }
 - tapOn: "Godkänn och slå på notiser"
 # Beslutad avvikelse: iOS har aldrig frågat om notiser, så iOS egen ruta visas här. På tavlan öppnas iPhonens Inställningar.

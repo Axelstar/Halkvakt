@@ -32,6 +32,6 @@ env: { VAG: vag4 }
 - assertVisible: ".*Klart. Varningar inom kommunen är på."
 - takeScreenshot: bilder/${VAG}-15-start-kvitto
 - assertNotVisible: "För bästa upplevelse"
-- tapOn: "Inställningar"
+- tapOn: { point: "77%,92%" }   # fliken Inställningar
 - runFlow: { file: delar/installningar.yaml, env: { NR: "16", START: Automatisk, KOMMUN: pa, RESAN: pa, INT: pa } }
 - runFlow: { file: delar/integritet.yaml, env: { NR: "17", DELAR: ja } }

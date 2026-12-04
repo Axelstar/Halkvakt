@@ -3,6 +3,7 @@ appId: se.halkvakt.app
 # Startsidan. START: sjalv | manuell | ingen (platsen nekad). SAKNAS: det rutan För bästa upplevelse ska visa, till exempel
 # "plats notiser kommun", eller tomt när ingen ruta ska visas. Rubriken följer läget på vägarna just nu och prövas inte.
 - extendedWaitUntil: { visible: "Planera resa|.*Platsen är avstängd för Halkvakt", timeout: 30000 }
+- assertVisible: { text: "Vakten", selected: true }
 - runFlow:
     when: { true: "${START == 'sjalv'}" }
     commands:
@@ -69,7 +70,7 @@ appId: se.halkvakt.app
 - runFlow:
     when: { true: "${START != 'ingen'}" }
     commands:
-      - assertVisible: "Din exakta position skickas aldrig till Halkvakt av sig själv."
+      - scrollUntilVisible: { element: "Din exakta position skickas aldrig till Halkvakt av sig själv.", direction: DOWN }
 - runFlow:
     when: { true: "${START == 'ingen'}" }
     commands:

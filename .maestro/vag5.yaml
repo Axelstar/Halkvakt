@@ -28,6 +28,6 @@ env: { VAG: vag5 }
 - tapOn: "Läs mer"
 - runFlow: { file: delar/infoblad.yaml, env: { NR: "14", BLAD: tvaSorters, RUBRIK: "Två sorters notiser" } }
 - tapOn: "Stäng"
-- tapOn: "Inställningar"
+- tapOn: { point: "77%,92%" }   # fliken Inställningar
 - runFlow: { file: delar/installningar.yaml, env: { NR: "15", START: Automatisk, KOMMUN: telefonen, RESAN: telefonen, INT: pa } }
 - runFlow: { file: delar/integritet.yaml, env: { NR: "16", DELAR: ja } }

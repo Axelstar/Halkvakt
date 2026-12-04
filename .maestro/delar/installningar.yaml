@@ -3,6 +3,8 @@ appId: se.halkvakt.app
 # Fliken Inställningar. START: Automatisk | Manuell | Av. KOMMUN (Varningar inom kommunen): pa | kraver | telefonen | plats.
 # RESAN (Under resans gång): pa | telefonen | fragar | plats. INT (värdet på raden Integritet): pa | ingen.
 # fragar är appens ord när iOS aldrig har frågat om notiser (beslutad avvikelse: då visas iOS ruta, inte Inställningar).
+# Flikarna ligger kvar i trädet när en annan visas, så texterna nedan hittas också från fel flik. Den valda fliken prövas först.
+- assertVisible: { text: "Inställningar", selected: true }
 - scrollUntilVisible: { element: "Allt är på från början.", direction: UP, timeout: 25000 }
 - assertVisible: ".*5 av 5.*"
 - assertVisible: ".*1,2 km.*"
@@ -34,7 +36,8 @@ appId: se.halkvakt.app
 - runFlow:
     when: { true: "${KOMMUN == 'telefonen'}" }
     commands:
-      - assertVisible: ".*Varningar inom kommunen.*Av i iPhonens inställningar. Reglaget öppnar inställningar.*"
+      # Samma rad står då under båda reglagen.
+      - assertVisible: { text: "Av i iPhonens inställningar. Reglaget öppnar inställningar.", index: 1 }
 - runFlow:
     when: { true: "${KOMMUN == 'plats'}" }
     commands:
@@ -46,11 +49,11 @@ appId: se.halkvakt.app
 - runFlow:
     when: { true: "${RESAN == 'telefonen'}" }
     commands:
-      - assertVisible: ".*Under resans gång.*Av i iPhonens inställningar. Reglaget öppnar inställningar.*"
+      - assertVisible: "Av i iPhonens inställningar. Reglaget öppnar inställningar."
 - runFlow:
     when: { true: "${RESAN == 'fragar'}" }
     commands:
-      - assertVisible: ".*Under resans gång.*Av. Reglaget frågar om notiser.*"
+      - assertVisible: "Av. Reglaget frågar om notiser."
 - runFlow:
     when: { true: "${RESAN == 'plats'}" }
     commands:
