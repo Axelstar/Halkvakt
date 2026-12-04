@@ -534,6 +534,12 @@ vilken kommun du är i.* App Store-bygget och Android bär den gamla meningen ti
 > säger *Ingen halka längs vägen.* och, med andra händelser längs vägen, *Andra händelser längs vägen står nedan.* Sökningen ställer
 > förslag som börjar med det föraren skrev, med å, ä och ö, först (*Åre* före *Arendal*).
 
+| 0a | 0d | Rutan öppen (^) | Rutan hopfälld | Bladet bakom raden |
+|---|---|---|---|---|
+| ![0a](produktbok/ios-1046-valkomst-0a.png) | ![0d](produktbok/ios-1046-valkomst-0d.png) | ![Rutan](produktbok/ios-1046-startsidan-rutan.png) | ![Hopfälld](produktbok/ios-1046-rutan-hopfalld.png) | ![Bladet](produktbok/ios-1046-bedomer-bladet.png) |
+
+*(0.4.3 (94) i simulatorn: Maestro 47369054063 del1 och 47382108369 del4, 4/12.)*
+
 > Från 0.4.3 (94) (DECISIONS #1041) säger Integritet *Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken
 > kommun du är i.*, och frågan och bladet säger 12 månader med skälet: *Halka är säsongsbunden. Med 90 dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från en vinter till nästa.*
 
