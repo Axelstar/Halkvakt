@@ -22319,4 +22319,4 @@ Fråga dem som sagt ja till 90 dagar igen (förkastat av Axel 12.43).
 **Bevis.** Introprovet på hela Android-brädan utan någon betaskärm, och enhetsproven (`PlatsdelningTest`, `EfterhalkaSparrTest`),
 i android.yml på grenen (körningen står i STATUS). Inte provat på en telefon.
 
-**Stomdokument:** APP Android: inställningar, Integritet, introduktionen och det som skickas; SYS platsdelningen; MAT Mätningen och förarsvaren; BED §4.2
+**Stomdokument:** APP Android och det som skickas; SYS platsdelningen; MAT Mätningen och förarsvaren; BED §4.2

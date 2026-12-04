@@ -1002,13 +1002,7 @@ export const KONTRAKT: Kontrakt[] = [
     former: [/const val AFTER_MS = (\d+) \* 60 \* 1000L/, /static let afterS: TimeInterval = (\d+) \* 60/],
     golv: 2,
   },
-  {
-    // 4a, DECISIONS #461.
-    namn: "Missarna — spärren mot dubbeltryck i sekunder",
-    varfor: "Olika spärr ger olika antal missar för samma tryck på de två plattformarna.",
-    former: [/const val SPARR_MS = (\d+)_000L/, /static let sparrS: TimeInterval = (\d+)/],
-    golv: 2,
-  },
+  // Missarnas spärr mot dubbeltryck (4a, DECISIONS #461) vaktades här tills betatestet togs bort ur iPhone-appen (DECISIONS #1041).
   {
     // Kort #322, DECISIONS #511 (10/10): gallringen tunnar efter tre dygn i stället för sju. Talet står i nattjobbet och i
     // de tre läsare som måste hinna före den. Gränsen stod som lös siffra i elva filer utan vakt till 10/10. sql/014 och
