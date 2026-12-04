@@ -22666,3 +22666,25 @@ Play-formuläret och i App Store). Ingen notis, bara raderna i Inställningar (#
 har gjort nytta).
 
 **Stomdokument:** APP 4; BED §4.2
+
+## #1057 (4/12 2026) Kandidatens veto sållar med en ruta först, så att publiceringens bygge kommer ner (kort #703)
+
+**Beslut (Bengt 4/12, *"Ja, bygg om vetot"*, på Claudes förslag i bedömningen §4.2 samma dag):** kandidatens veto, den närmaste varma
+stationen inom 15 km, byggs om så att det inte längre räknar avståndet på ellipsoiden mellan varje kall punkt och varje varm station.
+sql/158 skapar om `kandidat_regel()` och `ny_kandidat_regel()` ur sql/151 ord för ord, med en rad till i vetot: stationen ska ligga
+inom 0,14 latitudgrader och 0,6 longitudgrader från punkten innan avståndet räknas. Rutan rymmer 15 km i hela landet och är samma
+ruta som V8:s par (sql/151, DECISIONS #1009), så utfallet blir detsamma. Prövat i drift med DB-knappen, bara läsning (47431485702):
+timvärdets regel gick från 7,9 till 0,98 s och den frystas från 6,0 till 0,74 s, och inga rader skilde åt något håll. Koden ligger i
+PR #2091, som väntar på Bengts ord; därefter körs sql/158, sql/080 och sql/081 med DB-knappen, i den ordningen. Klart när vakthundens
+rad i ärende #2051 ligger under gränsen 7,7 s två timvarv i rad. Larmets villkor ändras inte, och småvägsrösten står på (DECISIONS #1016).
+
+**Avvikelse från förslaget.** Förslaget i §4.2 och kort #703 var förberäknade par punkt–station, som V8:s `vat_stationspar`. Rutan
+valdes i stället när bygget började: den ger samma utfall utan en ny tabell, ett byggjobb och en vakt för parens ålder, och provet i
+drift visade att den räcker.
+
+**Alternativ.** Förberäknade par (inte valt, se ovan). Att `talande_regel()` slutar räkna hela timvärdet för storstädernas punkter när
+den snabba talar (inte prövat: den dubbla räkningen står kvar, och timvärdets del tar med rutan omkring en sekund; ett eget förslag om
+bygget inte kommer under gränsen). Att höja gränsen eller rätta referensen (inte valt: larmet säger något sant om bygget, och förslaget
+om en rättad referens är inte beslutat, DECISIONS #1016).
+
+**Stomdokument:** SYS 2 kandidatens veto; MAT 5 publiceringens byggtid; BED §4.2
