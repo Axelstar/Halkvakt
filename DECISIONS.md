@@ -22066,3 +22066,46 @@ eftersom den bygger på admins tal.
 - Gammal och ny sida slumpvis per sidvisning: det tar bort vädret, men varje steg måste byggas i två varianter.
 
 **Stomdokument:** APP 9 sajtens väg till appen; BED §4.2
+
+## #1042 (4/12 2026) Favoriternas restider: en åldersgräns på mättiden, och restidsfrågan får falla utan att rapporten faller
+
+**Beslut** (Bengt 4/12: *"Ja gör lagningen"*, på Claudes förslag). Trafikverket meddelade 4/12 att datamängden TravelTimeRoute (namespace
+Road.TrafficInfo) avvecklas under 2027: från 1/2 2027 uppdateras den inte, och därefter tas den bort. Favoritrapportens köer och
+restider bygger på den (`publish/rapport-core.ts`, #442). Varningarna, hemsidan och kartan gör det inte. Två saker i koden gör
+följden större än den behöver bli:
+- Rapporten hämtar `MeasureTime` men läser den aldrig, så en fryst restid skulle stå i appen som om den vore färsk.
+- De fyra frågorna till Trafikverket körs tillsammans, och om restidsfrågan faller avbryts hela körningen av `favoriter`. Olyckor,
+  vägarbeten och färjor står då också still, och vakthunden ser det först när rapportfilen blivit gammal.
+
+Lagningen:
+1. **Åldersgränsen.** En restidssträcka vars mättid är äldre än gränsen, eller som saknar en läsbar mättid, tas inte med, och
+   rapporten skriver en not med antalet. Gränsen sätts ur mätningen nedan.
+2. **Felvägen.** Faller restidsfrågan blir restiderna tomma, rapporten skriver noten `restiderna kunde inte hämtas: …`, och resten
+   av rapporten skrivs som vanligt. Samma i `favoritprov`, som ställer samma frågor (#617).
+3. **Vakten.** Vakthunden lägger ett problem när noten står i appens rapportfil, och raden om favoriterna bär antalet
+   restidssträckor. Utan vakten vore felvägen ett tyst stopp. Ett prov med DB-knappen lägger noten i vakthundens läsning, så att
+   larmet kan prövas i drift utan att röra appens fil.
+4. **Fristen** `restider-avvecklas-2027-02-01` i `docs/fristerna.json`: läs vakthundens rad efter 1/2 och ta bort restidsfrågan
+   när datamängden är fryst eller borta.
+
+Appen behöver ingen ny version. Utan restidssträckor längs vägen skriver den *Köer mäts inte längs den här vägen*, och köerna ur
+Situation (AbnormalTraffic) finns kvar.
+
+**Mätningen (förregistrerad före körningen).** `scripts/matningar/restider-matttid-2026-12-04.ts`, läs-only mot Trafikverkets
+öppna API med `vagarbeten-matning.yml`, som #442. Två svar med två minuters mellanrum. Den skriver ut:
+- hur många sträckor som saknar mättid, har en oläslig mättid eller en som ligger mer än två minuter fram;
+- åldern i minuter: min, median, 90:e och 99:e percentilen och max, och hur många sträckor som är äldre än 5, 15, 30 och 60
+  minuter och ett dygn;
+- hur många olika mättider det finns och hur många sträckor den vanligaste bär, sentinelns signatur som i värdevakten;
+- fördelningen på TrafficStatus, och hur många sträckor som fick en ny mättid mellan de två svaren.
+
+**Regeln:** gränsen är 30 minuter om 99:e percentilen är under 15 minuter, annars dubbla 99:e percentilen avrundad uppåt till hela
+fem minuter. Skriptet räknar gränsen själv, så att den inte väljs efter att talen lästs. Värdevakten besiktar arkivet, och
+TravelTimeRoute lagras inte där, så mätningen gör samma prov på fältet.
+
+**Alternativ.**
+- Ta bort restidsfrågan redan nu: köerna och restiderna i Stockholm försvinner två månader för tidigt.
+- Vänta till 1/2 och laga då: datumet för borttagningen är inte känt, och en fryst kö kan stå i appen innan någon ser den.
+- Fråga Trafikverket om en ersättare: lagningen fungerar oavsett svaret (KONTAKTREGELN, #538).
+
+**Stomdokument:** FAV 7 köer och restider; SYS vakthunden; BED §4.2
