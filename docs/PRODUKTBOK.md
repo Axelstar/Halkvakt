@@ -305,6 +305,12 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
   *INTE NU*. Raden om testbygget är borta. Bladet *Varningar inom din kommun* (*Det här sparar vi.*) och *Integritet → Dela min
   kommun* bär samma ord om vad som sparas. Skärmbilder: Maestros `*-2` och `*-2-b` (fragan.yaml) och `*-kommunblad`.
 
+| Start utan Alltid | Start med Alltid | Rutan: Öppna inställningar | Frågan | Bladet |
+| :-: | :-: | :-: | :-: | :-: |
+| ![Start utan Alltid](produktbok/ios-1049-start-utan-alltid.png) | ![Start med Alltid](produktbok/ios-1049-start-med-alltid.png) | ![Rutan](produktbok/ios-1049-rutan-oppna-installningar.png) | ![Frågan](produktbok/ios-1049-fragan.png) | ![Bladet](produktbok/ios-1049-kommunbladet.png) |
+
+*Bilderna ur Maestros del2–del4, körning 47403036187 (gröna).*
+
 Under panelerna: *LÖFTET — Din position skickas aldrig till Halkvakt av sig själv.* Från 0.4.3 (92) står löftet inte här utan under Integritet (DECISIONS #1039).
 
 **Planera resa på Android (21/11, kort #659, DECISIONS #943; från 0.4.1 (72)).** Under ▶ *Starta vakten* på Redo står knappen
