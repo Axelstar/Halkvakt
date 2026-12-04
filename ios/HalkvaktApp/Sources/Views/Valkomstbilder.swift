@@ -1,5 +1,6 @@
-// Välkomstens tre bilder (DECISIONS #979, nya 2/12 i DECISIONS #1031): vad Halkvakt gör, Planera resa och självstarten, och vad
-// som ska vara påslaget. De går vidare av sig själva efter 5,5 sekunder och stannar på den sista; ett tryck byter bild. Med
+// Välkomstens fyra bilder (DECISIONS #979, nya 2/12 i DECISIONS #1031, den fjärde 4/12 i DECISIONS #1046): vad Halkvakt gör,
+// Planera resa och självstarten, vad som ska vara påslaget, och att föraren bedömer väglaget. De går vidare av sig själva efter
+// 6,5 sekunder och stannar på den sista; ett tryck på bildens vänstra del går tillbaka, ett tryck på resten framåt. Med
 // VoiceOver byts bilden bara av ett tryck. Repliken är motorns riktiga (DECISIONS #444), och 30 sekunder är motorns förvarning
 // (warnLeadS).
 import SwiftUI
@@ -8,27 +9,30 @@ import HalkvaktEngine
 struct Valkomstbilder: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var bild = Bild.halkan
+    @State private var bredd: CGFloat = 0   // bildens bredd, för trycket på vänstra delen
 
     private enum Bild: Int, CaseIterable {
-        case halkan, resan, mest
+        case halkan, resan, mest, bedomer
 
         var titel: String {
             switch self {
             case .halkan: return "Hör om halkan innan du är där"
             case .resan: return "Planera resan, eller bara kör"
             case .mest: return "Så får du ut mest av Halkvakt"
+            case .bedomer: return BedomerBild.titel
             }
         }
         /// Det bilden visar, för den som inte ser den.
         var syns: String {
             switch self {
             case .halkan: return "Exempel: \(HalkBild.replik) " + HalkBild.rader.map { "\($0.titel). \($0.text)" }.joined(separator: " ")
-                + " \(HalkBild.stodRubrik). \(HalkBild.stodText)"
             case .resan: return ResBild.rader.map { "\($0.etikett): \($0.titel). \($0.text)" }.joined(separator: " ")
             case .mest: return MestBild.rader.map { "\($0.titel). \($0.text)" }.joined(separator: " ")
+            case .bedomer: return BedomerBild.syns
             }
         }
         var nasta: Bild { Bild(rawValue: (rawValue + 1) % Bild.allCases.count) ?? .halkan }
+        var forra: Bild { Bild(rawValue: max(rawValue - 1, 0)) ?? .halkan }
     }
 
     var body: some View {
@@ -39,33 +43,40 @@ struct Valkomstbilder: View {
                 }
             }
             .accessibilityHidden(true)
-            Button(action: byt) {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text(bild.titel).font(Typo.sans(32, .semibold)).tracking(-0.8).foregroundStyle(Brand.text)
-                    switch bild {
-                    case .halkan: HalkBild()
-                    case .resan: ResBild()
-                    case .mest: MestBild()
-                    }
+            // Vänstra tredjedelen går tillbaka, resten framåt (Axel och Malin 4/12, DECISIONS #1046).
+            VStack(alignment: .leading, spacing: 16) {
+                Text(bild.titel).font(Typo.sans(32, .semibold)).tracking(-0.8).foregroundStyle(Brand.text)
+                switch bild {
+                case .halkan: HalkBild()
+                case .resan: ResBild()
+                case .mest: MestBild()
+                case .bedomer: BedomerBild()
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { bredd = $0 }
+            .onTapGesture { punkt in
+                if bredd > 0, punkt.x < bredd / 3 { bytTill(bild.forra) } else { byt() }
+            }
             .id(bild)
             .transition(.opacity)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(bild.titel). \(bild.syns)")
+            .accessibilityAddTraits(.isButton)
             .accessibilityHint("Bild \(bild.rawValue + 1) av \(Bild.allCases.count). Tryck för nästa.")
+            .accessibilityAction { byt() }
         }
         .task(id: bild) { await gaVidare() }
     }
 
-    private func byt() { withAnimation(.easeOut(duration: 0.3)) { bild = bild.nasta } }
+
+    private func byt() { bytTill(bild.nasta) }
+    private func bytTill(_ ny: Bild) { withAnimation(.easeOut(duration: 0.3)) { bild = ny } }
 
     private func gaVidare() async {
-        guard !voiceOver, bild != .mest else { return }
-        try? await Task.sleep(for: .seconds(5.5))
+        guard !voiceOver, bild != .bedomer else { return }
+        try? await Task.sleep(for: .seconds(6.5))
         guard !Task.isCancelled else { return }
         byt()
     }
@@ -89,8 +100,6 @@ struct FemIkoner: View {
 /// Bild 1: kortet med repliken, och tre rader om hur varningen kommer.
 private struct HalkBild: View {
     static let replik = "Risk för halka på väg 40 framför dig."
-    static let stodRubrik = "Ett stöd, inte en garanti"
-    static let stodText = "Varningarna bygger på Trafikverkets rapporter om väglag, olyckor och vilt, och på vägväderstationer som mäter hur kall vägbanan är. På mindre vägar och mellan stationerna kan Halkvakt vara tyst. Tyst betyder inte att vägen är fri från halka, så kör alltid efter väglaget."
     struct Rad { let titel: String; let text: String }
     static let rader = [
         Rad(titel: "Rösten och en notis", text: "I telefonen eller i bilens högtalare, så att du kan fokusera på körningen."),
@@ -132,16 +141,6 @@ private struct HalkBild: View {
             }
             .padding(.horizontal, 18)
             .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
-            // Ansvaret (kort #648, DECISIONS #899): var Halkvakt varnar och att tyst inte är fri väg. I den första bilden, som
-            // på Malins tavla (DECISIONS #1032); #1031 hade den under alla tre.
-            VStack(alignment: .leading, spacing: 8) {
-                Text(Self.stodRubrik).font(Typo.sans(17, .semibold)).foregroundStyle(Brand.text)
-                Text(Self.stodText).font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
-            }
-            .padding(.horizontal, 20).padding(.vertical, 18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Brand.line, lineWidth: 1))
         }
     }
 }
@@ -259,6 +258,39 @@ private struct MestBild: View {
                 .padding(.vertical, 16)
                 DashedDivider()
             }
+        }
+    }
+}
+
+/// Bild 4 (Malins tavla 4/12, DECISIONS #1046): ansvaret (kort #648, DECISIONS #899) som en egen bild. Samma innehåll står bakom
+/// raden under kartan på startsidan (VaktenView).
+struct BedomerBild: View {
+    static let titel = "Du kör, du bedömer väglaget"
+    static let text = "Halkvakt är ett stöd, inte en garanti. Den säger till när vi vet något om vägen framför dig."
+    struct Rad { let titel: String; let text: String }
+    static let rader = [
+        Rad(titel: "Trafikverkets rapporter", text: "Väglag, olyckor, vilt och fartkameror."),
+        Rad(titel: "Vägväderstationer", text: "Mäter hur kall vägbanan är. Kall och fuktig väg ger frysrisk."),
+        Rad(titel: "Tyst är inte samma som fritt", text: "På mindre vägar och mellan stationerna kan Halkvakt vara tyst. Kör alltid efter väglaget."),
+    ]
+    static var syns: String { text + " " + rader.map { "\($0.titel). \($0.text)" }.joined(separator: " ") }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(Self.text).font(Typo.sans(16)).lineSpacing(3).foregroundStyle(Brand.text2)
+            VStack(spacing: 0) {
+                ForEach(Self.rader.indices, id: \.self) { n in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(Self.rader[n].titel).font(Typo.sans(17, .semibold)).foregroundStyle(Brand.text)
+                        Text(Self.rader[n].text).font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 16)
+                    if n < Self.rader.count - 1 { DashedDivider() }
+                }
+            }
+            .padding(.horizontal, 18)
+            .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
         }
     }
 }

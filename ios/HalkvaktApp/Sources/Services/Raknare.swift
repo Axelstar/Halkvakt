@@ -14,7 +14,7 @@
 //   6 fel            plats_borta, gammal_data, hamtning_fel — en gång per vaktpass och sort
 // En gång per enhet och värde för område 1; resten räknas när det händer.
 // Skickas när vakten inte kör — introduktionen, behörighetsrutan, appen öppnas — och annars när vakten stannar: aldrig under
-// körning, inga timers (samma disciplin som FacitSender). Nätet borta ⇒ kön står kvar till nästa tillfälle.
+// körning, inga timers (samma disciplin som facitsvaren hade). Nätet borta ⇒ kön står kvar till nästa tillfälle.
 import Foundation
 import CoreLocation
 import UserNotifications

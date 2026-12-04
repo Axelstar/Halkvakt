@@ -12,7 +12,6 @@ struct KorlageView: View {
     /// Granskningsläge: håll på "PÅ VAKT" ⇒ kortet med en låtsasvarning, utan röst.
     @State private var demoWarning: HalkvaktEngine.Alert?
     @State private var demoTask: Task<Void, Never>?
-    @State private var missKvitto: String?   // #203 lager 2
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -83,17 +82,6 @@ struct KorlageView: View {
                         Spacer(minLength: 20)
 
                         VStack(spacing: 8) {
-                            // Kort #203 lager 2 (Axels ja, #267 p. 5): iPhones reserv för en miss — Siri är huvudvägen. Bara med betatestet på.
-                            if Prefs.shared.facitOn {
-                                MonoLink(title: "Appen missade något") {
-                                    switch guardM.markeraMiss() {
-                                    case .markerat(let t): missKvitto = "Markerat \(t.klockslag) — du väljer vad det var efter resan."
-                                    case .redan(let t): missKvitto = "Redan markerat \(t.klockslag)."
-                                    case .vaktenAv, .ingenPosition: missKvitto = "Kunde inte markera: appen har ingen position eller stationslista än."
-                                    }
-                                }
-                                if let k = missKvitto { Text(k).font(Typo.sans(12)).foregroundStyle(Brand.dim).multilineTextAlignment(.center) }
-                            }
                             NeutralPill(title: "Avsluta vakten") { guardM.stop() }
                         }
                         .frame(maxWidth: .infinity)

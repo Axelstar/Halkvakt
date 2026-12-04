@@ -1,6 +1,7 @@
 appId: se.halkvakt.app
 ---
-# 2 Få en varning innan du kör. Meningen om 90 dagar och Lagerlöf Labs HB står inte på tavlan (beslutad avvikelse).
+# 2 Få en varning innan du kör. Meningen om 12 månader med skälet och Lagerlöf Labs HB står inte på tavlan (beslutad avvikelse,
+# DECISIONS #1031, #1041). Tavlans punkt säger 90 dagar; appen säger 12 månader (#1041).
 - extendedWaitUntil: { visible: "Få en varning innan du kör", timeout: 20000 }
 - assertVisible: "Steg 2 av 2"
 - assertVisible: ".*När det är halt i din kommun säger Halkvakt till före resan.*"
@@ -8,7 +9,8 @@ appId: se.halkvakt.app
 - assertVisible: ".*Kommun sparas när vakten startar, samt kommuner man kör mellan.*vi vet inte vem du är.*"
 - takeScreenshot: bilder/${VAG}-${NR}-2
 - scrollUntilVisible: { element: "Ja, varna mig", direction: DOWN }
-- assertVisible: ".*Tas bort när du vill under Integritet, eller när du inte har använt appen på 90 dagar.*"
+- assertVisible: ".*Tas bort när du vill under Integritet, eller när du inte har använt appen på 12 månader.*"
+- assertVisible: ".*Vi sparar kommunerna du varit i de senaste 12 månaderna.*Halka är säsongsbunden.*från en vinter till nästa.*"
 - assertVisible: ".*Testbygge: notiserna är inte påslagna än.*"
 - assertVisible: ".*Läs mer i vår integritetspolicy.*"
 - assertVisible: "Inte nu"

@@ -32,7 +32,7 @@ SÅ FUNGERAR DET
 DIN INTEGRITET, PÅ RIKTIGT
 Din position skickas aldrig till Halkvakt av sig själv. All matchning mot vägdata sker lokalt i appen. Kartan på startsidan och sökningen i Planera resa kommer från Apple. Inga konton, ingen inloggning, inga annonser. Sparar du resor som favoriter stannar de i telefonen och följer inte med i säkerhetskopian. Läget längs dem räknas i telefonen: appen hämtar samma fil som alla andra, utan att fråga om din väg.
 
-Appen räknar anonymt hur många som går igenom introduktionen, vilka behörigheter som väljs, hur ofta och ungefär hur länge vakten är på, vilka varningar som sägs, vilka inställningar som ändras och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du kör eller vem du är. Betatestet, där testare efter resan kan svara om varningarna stämde, finns bara i testversionen i TestFlight och inte i App Store-versionen.
+Appen räknar anonymt hur många som går igenom introduktionen, vilka behörigheter som väljs, hur ofta och ungefär hur länge vakten är på, vilka varningar som sägs, vilka inställningar som ändras och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du kör eller vem du är.
 
 GRATIS, UTAN FÖRBEHÅLL
 Halkvakt är gratis och byggd på öppna svenska data. Vägen är redan betald med dina skattepengar — vi ser bara till att den får tala.
@@ -59,8 +59,11 @@ peka direkt på halkvakt.se.*
 - EU:s näringsidkarstatus: inte näringsidkare (DECISIONS #320).
 
 ## App Privacy (frågeformuläret) — ur DECISIONS #320, stämmer med manifestet i (19)
-- Samlar in data: **Ja**, bara om användaren slår på betatestet.
-- *Location → Coarse Location*: används för App Functionality och Analytics; **inte** kopplad till användarens identitet; **inte** för spårning.
+- Samlar in data: **Ja**: räknaren (*Product Interaction*, *Other Diagnostic Data*). Betatestet och dess facitsvar är borttagna
+  (DECISIONS #1041, 4/12): de bar *Coarse Location* för TestFlight-testarna.
+- *Location → Coarse Location*: används för App Functionality och Analytics; **inte** kopplad till användarens identitet; **inte** för
+  spårning. ⚠ Efter #1041 bärs den bara av platsdelningen, som finns i TestFlight (kopplad till ett slumpat id). Om etiketten ska
+  behålla den för ett App Store-bygge som inte skickar någon plats är Axels beslut (manifestet deklarerar den för alla byggen).
 - *Usage Data → Product Interaction*: samma svar.
 - Inget annat. Ingen spårning (tracking) ⇒ ingen ATT-fråga.
 
@@ -134,7 +137,7 @@ Trafikverkets data, din telefon. Din position skickas aldrig till Halkvakt av si
 >
 > ANONYMOUS COUNTER (since 0.3.15, unchanged): one word per event, stored as one row per day, app version, event and value. No identifier, no time finer than the day, no position. Declared in App Privacy and described in halkvakt.se/integritet.html.
 >
-> The "Betatest" switch is shown only in TestFlight builds; in the App Store version it is hidden and nothing is sent by it.
+> (Removed in 0.4.3 (94), DECISIONS #1041: the "Betatest" switch no longer exists in any build.)
 >
 > EARLIER FEATURES (unchanged): (1) "Halkvakt tror" (beta): a modelled slippery-road warning, spoken only when the modelled road surface is at or below 0 °C and moisture is measured nearby; it cannot appear in Cupertino. (2) Favoriter tab: "Erbjud att spara resor" is off by default. Saved routes are stored only on the device, excluded from iCloud backup, never transmitted, and deleted with one tap. A route's report downloads one public file of Trafikverket's current situations (the same for every user, no route or position in the request) and matches it on the device.
 >

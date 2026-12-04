@@ -8,7 +8,7 @@ appId: se.halkvakt.app
 - assertVisible: "Integritet"
 - assertVisible: "Löftet"
 - assertVisible: "Din exakta position skickas aldrig till Halkvakt av sig själv."
-- assertVisible: "All matchning mot vägdata sker lokalt i appen. Inget konto. Två undantag, bara om du själv säger ja: betatestet, och platsdelningen, som sparar vilken kommun du är i."
+- assertVisible: "All matchning mot vägdata sker lokalt i appen. Inget konto. Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken kommun du är i."
 - assertVisible: "Appen räknar anonymt hur många som går igenom introduktionen.*Aldrig var du är, hur långt du kör eller vem du är."
 - takeScreenshot: bilder/${VAG}-${NR}-int
 - scrollUntilVisible: { element: "Din data", direction: DOWN }
@@ -31,5 +31,5 @@ appId: se.halkvakt.app
       - assertVisible: "Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss."
       - assertNotVisible: "Radera min data"
       - assertNotVisible: "Ditt nummer, om du mejlar oss om din data:"
-- assertVisible: ".*Betatest.*"
+- assertNotVisible: ".*Betatest.*"   # borttaget (DECISIONS #1041)
 - takeScreenshot: bilder/${VAG}-${NR}-int-c

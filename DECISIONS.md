@@ -22122,6 +22122,53 @@ tillägg för att stoppa notisen i bakgrunden (förkastat i det här bygget: lev
 att ge).
 
 **Stomdokument:** APP introduktionen på iPhone samt startsidan och Inställningar och Integritet och notiserna från servern; BED §4.2
+
+## #1041 (4/12 2026) Kommunlistan sparas 12 månader, och betatestet tas bort helt ur appen
+
+**Beslut** (Axel 4/12, i chatten med huvudsessionen; tiderna är svenska).
+- **(a) 12.42: sparad kommundata behålls 12 månader i stället för 90 dagar**, med skälet utskrivet överallt där tiden står:
+  *"Halka är säsongsbunden. Med 90 dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra.
+  Med 12 månader följer listan med från en vinter till nästa."* Ändrar DECISIONS #1031 (90 dagar).
+- **(b) 12.43: betatestet tas bort helt ur appen** (*"Vi tar bort allt"*): brytaren och sidan Betatest, facitsvaren
+  (*Stämde*/*Stämde inte*), kortet och notisen *Efter resan*, *Appen missade något*, Siri- och Genvägar-fraserna *Stämde inte*,
+  *Appen missade* och *Halt här*, och de tre delarna som bara fanns på sidan: **Mätningen** (#741 p. 5), **Provkörning** (#989) och
+  **Felsökning** (#987). Ändrar #186, #201, #203, #267, #379 och #681.
+- **(c) 12.43: ingen tillfrågas igen.** Frågans version (`Platsdelning.version`) höjs inte. Axel fick veta att 26 TestFlight-telefoner
+  sa ja till texten om 90 dagar, och beslutade ändå.
+- **(d) 12.49: Harald har läst texterna och tycker att de är okej.**
+
+**Huvudsessionens avgöranden, som bokförs här.**
+- 12 månader är **365 dagar** i appen (`Platsdelning.dagar`) och i SQL (`sql/155`), så att listorna aldrig skiljer sig med en skottdag.
+- Taket på **tio kommuner** står kvar, liksom regeln om **minst två dagar** i en kommun i `app-push`.
+- **Efterhalkan (S3) är av för alla** när betatestbrytaren är borta, som i App Store-byggena i dag (#681). Det står på ett ställe
+  (`SnapshotRepo.efterhalka` på iPhone; rösten och rapporten läser samma värde). **Väntar på Axels och Bengts bekräftelse.**
+- Märkningen **beta** på prognosvarningarna (*Halka (beta)*, *Halkvakt tror · beta*, *Frysrisk (beta)*) och versionen *· beta* är
+  inte betatestet och står kvar.
+- Servertabellerna (`driver_facit`, `driver_miss`) och de svar som redan samlats in står kvar till raderingen 31/5 2027 (`sql/120`,
+  fristen *testarnas-svar-2027-05-31*). Funktionen `facit-svar` står kvar i drift men oanvänd: äldre TestFlight-byggen kan skicka till
+  den tills de går ut.
+- Bengts villkor och trösklar som förlorar sin indata **ändras inte**: småvägsröstens avbrottsvillkor *Testarnas svar* (#833,
+  körlistan B6), nyttans nivå 3 (#895), säsongsfacit §11.6 (#904, #913), uppföljningens del *facitsvaren* (#883), KB-D1–D4 och
+  körlistan C6. Var och en blir en fråga till Bengt i bedömningens §4.2 och en not på körlistans rad; inget stryks.
+
+**Vad som ändras i det appen skickar.** Facitsvaren och missarna till `facit-svar` skickas inte längre från iPhone (från 0.4.3 (94)).
+Platsdelningens lista bär kommunerna från de senaste 12 månaderna i stället för 90 dagar; fälten är desamma. Produktinvarianten i
+CLAUDE.md, `docs/PLAY-DATASAFETY.md`, App Store-anteckningarna (`marknadsforing/butik/appstore-ios.md`), produktboken och
+integritetspolicyn (karta-repot, en PR som Axel publicerar efter releasen) ändras med beslutet. Android tar bort betatestet i sin egen
+session (grenen `claude/android-variant-2`); den här ändringen rör inte Android.
+
+**Hur.** iPhone: filerna för facit, missar, mätningen och provkörningen och de två intenten tas bort; `EfterResanNotis` står kvar
+som delegat för alla notiser och registrerar bara *Spara resan?* och varningens banner (CarPlay); vid start tas de gamla
+facitnycklarna, felsökningens värden och mätningens fil bort ur telefonen. Fotostudions startargument `-fotostudio_facit` behåller
+sitt namn (Androids fotostudio och Maestro använder det) men slår inte längre på något betatest. Servern: `sql/155` skriver om
+`gallra_app_enhet()` till 365 dygn, prövad mot en databas där 130, 153 och 154 är körda (`test/integration.test.ts`, #1041).
+
+**Alternativ.** Flytta Mätningen, Provkörning och Felsökning till en egen sida i TestFlight (förkastat: *"Vi tar bort allt"*).
+Höja frågans version så att de 26 som sa ja till 90 dagar tillfrågas igen (förkastat av Axel, (c)). Gallra stegvis, med 90 dagar på
+servern i 90 dagar till (förkastat: Axel valde att inte fråga igen).
+
+**Stomdokument:** APP Integritet och Inställningar och startsidan och körläget, SYS platsdelningen och gallringen, MAT §3.3 förarsvar och mätningen, FAV integritet, BED §4.2, KAR platsdelningen
+
 ## #1042 (4/12 2026) Favoriternas restider: en åldersgräns på mättiden, och restidsfrågan får falla utan att rapporten faller
 
 **Beslut** (Bengt 4/12: *"Ja gör lagningen"*, på Claudes förslag). Trafikverket meddelade 4/12 att datamängden TravelTimeRoute (namespace
@@ -22372,6 +22419,35 @@ till någon, men en ny ritning att underhålla; Axel valde Googles). Ingen karta
 bakom raden; enhetsproven i `:engine:test` och `:app:testDebugUnitTest`. Android 0.4.3 (94).
 
 **Stomdokument:** APP välkomsten och startsidan och Planera resa; BED §4.2
+
+## #1046 (4/12 2026) iPhone: välkomstens fjärde bild, rutan som fälls ihop, omdömet om halkan i Planera resa och sökningen på å, ä och ö
+
+**Beslut** (Axel och Malin 4/12 16.39, genom huvudsessionen; Malins tavlor och skärmbilder). I samma TestFlight-bygge som #1041:
+1. **Välkomsten har fyra bilder** som på Malins tavla: 0a *Hör om halkan innan du är där*, 0b *Planera resan, eller bara kör*, 0c
+   *Så får du ut mest av Halkvakt* och en ny 0d *Du kör, du bedömer väglaget* (*Halkvakt är ett stöd, inte en garanti. Den säger
+   till när vi vet något om vägen framför dig.*, med *Trafikverkets rapporter*, *Vägväderstationer* och *Tyst är inte samma som
+   fritt*), med fyra streck. Ansvaret (kort #648, #899), som stod under 0a, står nu i 0d. Bilderna går vidare efter 6,5 s i
+   stället för 5,5 s, ett tryck på bildens vänstra tredjedel går tillbaka och ett tryck på resten framåt.
+2. **Rutan *För bästa upplevelse* fälls ihop** efter Malins logik: öppen första gången efter introduktionen, ^ fäller ihop den till
+   en rad som står kvar, valet sparas i telefonen (`k.bastaHopfalld`), ett tryck på raden öppnar den med samma innehåll och länk,
+   och när inget saknas försvinner den, öppen eller hopfälld. ⓘ öppnar bladet i båda lägena. Under kartan står raden *Du kör, du
+   bedömer väglaget · Halkvakt är ett stöd, inte en garanti*, som öppnar 0d:s innehåll som ett blad.
+3. **Planera resa: omdömet säger att det gäller halka.** *Lugnt hela vägen.* stod över en olycka längs vägen. Utan halka och
+   frysrisk säger kortet *Ingen halka längs vägen.* (`Resstrackor.dom` i motorpaketet), och när andra händelser finns längs vägen
+   (olycka, hinder, vilt, kö, vägarbete, omledning, SMHI:s varningar) står *Andra händelser längs vägen står nedan.* under. De andra
+   omdömena nämner redan halkan eller frysrisken. Raden *Olycka längs vägen…* står kvar.
+4. **Sökningen på *Åre*.** Orsaken är inte appens kod: den skickar texten som den är. Apples förslag (`MKLocalSearchCompleter`)
+   bortser från å, ä och ö, och appen visade bara de sex första i Apples ordning, så *Åre* gav Malmö Arena, Arendal och Arezzo.
+   Förslagen ordnas nu om innan de sex tas: de vars namn börjar med det föraren skrev, med å, ä och ö som de står, först, sedan de
+   som innehåller det, och resten i Apples ordning (`Sokordning` i motorpaketet, med prov). Finns Åre inte bland Apples förslag
+   hjälper ordningen inte; det prövas på en telefon.
+
+**Android** följer i Android-sessionen: Kotlins `Resstrackor.dom` säger fortfarande *Lugnt hela vägen.* tills den rättas där.
+
+**Alternativ.** Låta Apples ordning stå och be föraren skriva mer (förkastat: Åre är ett vanligt mål). En egen sökning i stället för
+Apples (förkastat: mer kod, och adresserna kommer ändå från Apple).
+
+**Stomdokument:** APP introduktionen på iPhone och startsidan och Planera resa
 
 ## #1048 (4/12 2026) Favoriternas restider: gränsen är 30 minuter, en avvikelse från regeln i #1042
 

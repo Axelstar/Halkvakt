@@ -41,10 +41,6 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate {
             guard let begard = self.begarda.removeValue(forKey: nyckel) else { return }
             let drojde = Date.now.timeIntervalSince(begard)
             if drojde > Self.forGammalS { self.synth.stopSpeaking(at: .immediate) }
-            if var sist = Prefs.shared.varningsspar.last, sist.sagdEfterS == nil {
-                sist.sagdEfterS = drojde
-                Prefs.shared.varningsspar[Prefs.shared.varningsspar.count - 1] = sist
-            }
         }
     }
 
@@ -104,29 +100,9 @@ final class Prefs {
     /// #24: senaste repliken, överlever omstart — hemskärmens "Senast sagt".
     var lastSaidText: String? { didSet { d.set(lastSaidText, forKey: "k.lastSaidText") } }
     var lastSaidAt: Date? { didSet { d.set(lastSaidAt, forKey: "k.lastSaidAt") } }
-    /// S4: vilken varning "Senast sagt" gäller — facitknappen behöver id:t (DECISIONS #203).
-    var lastSaidId: String? { didSet { d.set(lastSaidId, forKey: "k.lastSaidId") } }
-    /// Betatestet bara i TestFlight och i utvecklarbyggen (Bengt 22/10, DECISIONS #681): i ett App Store-bygge syns det inte, och en
-    /// brytare som slagits på i en äldre version gäller inte, så att varken facitsvar eller efterhalkans betavarning (#677, #679)
-    /// når allmänheten. TestFlight känns igen på kvittots namn; App Store-bygget har ett riktigt kvitto.
-    static let betatestTillaten: Bool = {
-        #if DEBUG
-        return true
-        #else
-        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
-        #endif
-    }()
-    /// S4: betatestets facitknapp (DECISIONS #186) — AV tills föraren själv slår på den.
-    var facitOn: Bool { didSet { d.set(facitOn, forKey: "k.facitOn") } }
-    /// S4: svaren, sända och osända. Ren Swift-logik i Facit.swift.
-    var facit: [FacitEntry] { didSet { d.set(try? JSONEncoder().encode(facit), forKey: "k.facit") } }
-    /// Kort #203: resans varningar, persistenta. iOS hade förut bara "senast sagt" — bara resans SISTA
-    /// varning gick att svara på. Nyast SIST, som Androids AlertHistory.
+    /// Resans varningar, persistenta, för Redo.-kvittot. Nyast SIST, som Androids AlertHistory.
     var history: [AlertEntry] { didSet { d.set(try? JSONEncoder().encode(history), forKey: "k.history") } }
-    /// Felsökningen (DECISIONS #987): de senaste varningarnas GPS-värden. Nyast sist.
-    var varningsspar: [Varningsspar] { didSet { d.set(try? JSONEncoder().encode(varningsspar), forKey: "k.varningsspar") } }
-    /// Kort #203: när den pågående resan började. Fönstret som "alla" i "Ja, alla stämde" betyder.
-    /// Överlever omstart: notisens knapp kan tryckas långt efter att appen dödats.
+    /// När den pågående resan började (Redo.-kvittot). Överlever omstart.
     var tripStart: Date? { didSet { d.set(tripStart, forKey: "k.tripStart") } }
     /// Redo efter tur (designen 01b): senaste resans slut och sträcka.
     var lastTripEnd: Date? { didSet { d.set(lastTripEnd, forKey: "k.lastTripEnd") } }
@@ -134,12 +110,6 @@ final class Prefs {
     /// DECISIONS #829: antalet avslutade vaktpass, och om kortet *Tipsa en vän* på Redo. är avfärdat. Bara i telefonen.
     var vaktPass: Int { didSet { d.set(vaktPass, forKey: "k.vaktPass") } }
     var tipsaDold: Bool { didSet { d.set(tipsaDold, forKey: "k.tipsaDold") } }
-    /// Kort #203 lager 2: förarens missar, markerade och valda. Ren Swift-logik i Missar.swift.
-    var missar: [MissEntry] { didSet { d.set(try? JSONEncoder().encode(missar), forKey: "k.missar") } }
-    /// S4: vad senaste sändningsförsöket gav — syns under knapparna så testaren ser vad som hände (DECISIONS #209).
-    var facitStatus: String? { didSet { d.set(facitStatus, forKey: "k.facitStatus") } }
-    /// När statusraden skrevs — så att den bara visas under den resa eller varning den gäller (kort #279).
-    var facitStatusAt: Date? { didSet { d.set(facitStatusAt, forKey: "k.facitStatusAt") } }
     /// Introduktionen visad? (DECISIONS #36) Kan nollställas från Inställningar.
     var onboardingDone: Bool { didSet { d.set(onboardingDone, forKey: "k.onboardingDone") } }
     /// Appens anonyma dagsräknare (DECISIONS #772): osända händelser, och vad enheten redan räknat en gång. Raknare.swift.
@@ -175,14 +145,14 @@ final class Prefs {
                            Prefs.leadRange.lowerBound), Prefs.leadRange.upperBound)
         lastSaidText = d.string(forKey: "k.lastSaidText")
         lastSaidAt = d.object(forKey: "k.lastSaidAt") as? Date
-        lastSaidId = d.string(forKey: "k.lastSaidId")
-        facitOn = Self.betatestTillaten && d.bool(forKey: "k.facitOn")   // det sparade värdet rörs inte (#681)
-        facit = d.data(forKey: "k.facit").flatMap { try? JSONDecoder().decode([FacitEntry].self, from: $0) } ?? []
-        facitStatus = d.string(forKey: "k.facitStatus")
-        facitStatusAt = d.object(forKey: "k.facitStatusAt") as? Date
-        missar = d.data(forKey: "k.missar").flatMap { try? JSONDecoder().decode([MissEntry].self, from: $0) } ?? []
+        // Betatestet är borttaget (DECISIONS #1041): facitsvaren, missarna, statusraden och felsökningens GPS-värden tas bort
+        // ur telefonen, och mätningens fil likaså. Ingenting av det sändes längre.
+        for k in ["k.lastSaidId", "k.facitOn", "k.facit", "k.facitStatus", "k.facitStatusAt", "k.missar", "k.varningsspar"] {
+            d.removeObject(forKey: k)
+        }
+        try? FileManager.default.removeItem(at: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("matningen.json"))
         history = d.data(forKey: "k.history").flatMap { try? JSONDecoder().decode([AlertEntry].self, from: $0) } ?? []
-        varningsspar = d.data(forKey: "k.varningsspar").flatMap { try? JSONDecoder().decode([Varningsspar].self, from: $0) } ?? []
         tripStart = d.object(forKey: "k.tripStart") as? Date
         lastTripEnd = d.object(forKey: "k.lastTripEnd") as? Date
         lastTripKm = d.double(forKey: "k.lastTripKm")

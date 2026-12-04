@@ -18,11 +18,26 @@ Halkvakt lyssnar på Trafikverkets mätstationer och rapporterade väglag och
 **säger till med rösten** (i högtalaren eller bilens Bluetooth) när något farligt
 finns framför dig: halka, frysrisk, olyckor, vilt, fartkameror. Ingen skärm att
 titta på, inget konto, och din position skickas aldrig till Halkvakt av sig själv. Halkvakt tar emot en anonym räkning
-av hur appen används och, bara om du själv slår på det, betatestets facitsvar (se Om); på iPhone kommer kartan och sökningen
+av hur appen används (betatestets facitsvar är borta sedan 4/12, DECISIONS #1041); på iPhone kommer kartan och sökningen
 från Apple (DECISIONS #900). Tystnad är
 grundläget — pratar den, betyder det något.
 
 ## Så ser den ut
+
+> **4/12 2026 (DECISIONS #1041): betatestet är borttaget ur iPhone-appen från 0.4.3 (94)** — sidan *Betatest* med *Mätningen*,
+> *Provkörning* och *Felsökning*, facitknapparna *Stämde*/*Stämde inte*, kortet och notisen *Efter resan*, *Appen missade något* och
+> Siri-fraserna. Det som står om dem nedan är historik. Android tar bort dem i sin egen session. Bilderna av Inställningar och
+> Integritet efter borttagningen står nedan.
+
+| Frågan: 12 månader och skälet | Bladet *Varningar inom din kommun* | Inställningar utan Betatest |
+|---|---|---|
+| ![Frågan](produktbok/ios-1041-fragan.png) | ![Bladet](produktbok/ios-1041-kommunbladet.png) | ![Inställningar](produktbok/ios-1041-installningar.png) |
+
+| Inställningar, längre ner | Integritet: *Ett undantag … platsdelningen* |
+|---|---|
+| ![Inställningar längre ner](produktbok/ios-1041-installningar-c.png) | ![Integritet](produktbok/ios-1041-integritet.png) |
+
+*(iPhone 0.4.3 (94) i simulatorn, Maestro-körningen 47355997730, delen del2 (grenarna från 4b), 4/12.)*
 
 | Redo — med betatestets *Efter resan* överst | Inställningar | Varna för |
 |---|---|---|
@@ -114,7 +129,7 @@ vilt (1). Öppna en sträcka för att se vad det är."*) i stället för rader m
 *HALKVAKT TROR · BETA* visas bara när beräkningen varnar. Blocket *NÄR ÅKER DU?* längst ner finns inte längre. *Spara resan* är inte
 byggd än, och raden *RESAN SPARAS INTE* står kvar.
 **Från 0.4.1 (68) (DECISIONS #930, Axels ritning 20/11)** är skärmen ny: under rubriken *{längd} · CA {restid}*; kortet
-*JUST NU* med *KOLLAT {tid}*, en rubrik (*Lugnt hela vägen.*, *Halt från {ort}.*, *Frysrisk redan från start.*), en mening om var
+*JUST NU* med *KOLLAT {tid}*, en rubrik (*Ingen halka längs vägen.* — förut *Lugnt hela vägen.*, DECISIONS #1046 —, *Halt från {ort}.*, *Frysrisk redan från start.*), en mening om var
 det börjar, och när något är halt eller har frysrisk tre tal: *HALA STRÄCKOR*, *PLATSER MED FRYSRISK* och *SMHI-VARNINGAR*; ▶
 *Starta vakten* och länkarna till kartapparna; *LÄNGS VÄGEN, I DEN ORDNING DU KÖR* med vägen ritad på Sveriges kontur (gult
 streck *HALT*, gult prickat *FRYSRISK*, grått *LUGNT*) och sträckorna under, var och en med orten den börjar vid, hur långt in
@@ -150,7 +165,7 @@ står under kartan, under sökrutan och på integritetssidan. Sockeln med logoty
 **01b Redo efter tur.** Efter en tur med minst en varning byts sockeln mot ett **kvitto**: *SENASTE TUREN*, tiden och
 sträckan (*16:58–17:34 · 36 MIN · 31 KM*) och en rad per varning — klockslag, ikon, rubrik och exakt vad rösten sa.
 Under: *3 VARNINGAR · VISAS TILLS NÄSTA TUR*. En tur utan varningar ger tillbaka 01.
-**Betatestare** ser dessutom kortet *Efter resan* överst, som förut (kort #203) — designen visar det inte, men det står kvar.
+~~**Betatestare** ser dessutom kortet *Efter resan* överst~~ (borttaget 4/12, DECISIONS #1041), som förut (kort #203) — designen visar det inte, men det står kvar.
 **Spara resan?** (0.4.0, 6/11, kort #379, DECISIONS #817 — ersätter panelen från 18/10). Frågan kommer som **notis** efter
 resan, inte längre som panel på Redo: *Spara resan?* och *"34 km, 1 resa i dag. Dra ut notisen och skriv vad det var för resa."*
 (Android: *Skriv vad det var för resa.*). På iPhone syns fältet när notisen dras ut eller hålls; *Spara* sparar utan att appen öppnas
@@ -168,7 +183,7 @@ vilt). Under den en streckad ruta: *"Tyst så länge — Inget rapporterat på d
 halka."*, eller *Senast sagt · HH:MM* med repliken när rösten har talat. När väglaget är för gammalt (halkvarningarna är då
 avstängda) står i stället *"Väglaget är gammalt — Väglaget är inte uppdaterat. Halkvakt varnar inte för halka just nu."*
 (18/11, DECISIONS #899; förut försvann rutan utan ett ord). Sedan *PÅ DIN VÄG* med de tre närmaste farorna (ikon,
-avstånd, fara, väg) och vägdatans klockslag till höger om rubriken. Längst ner *APPEN MISSADE NÅGOT* (betatestare) och
+avstånd, fara, väg) och vägdatans klockslag till höger om rubriken. Längst ner ~~*APPEN MISSADE NÅGOT* (betatestare)~~ (borttaget 4/12, #1041) och
 den neutrala knappen *Avsluta vakten*. Håll fingret på *PÅ VAKT* en halv sekund så visas kort B, halkkortet, med
 motorns riktiga replik — så att granskaren ser ett varningskort utan att köra.
 
@@ -238,7 +253,7 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
 - *Rösten* — var rösten byts i systemet och den gula knappen *Testa rösten*, som säger en riktig motorreplik:
   *"Fartkamera om 500 meter. Gränsen är 80."* Under den länken *TESTA I BAKGRUNDEN (TALAR OM 5 S)*: samma replik efter fem
   sekunder, så man hinner gå till hemskärmen och höra att rösten hörs i bakgrunden (Apple 2.5.4, DECISIONS #460).
-- *Betatest* (*PÅ/AV*) — vippan *Svara på varningarna* och kvittot *VAD SKICKAS*: *Skickas* varningens id, klockslag,
+- ~~*Betatest*~~ (borttaget 4/12, DECISIONS #1041, med *Mätningen*) (*PÅ/AV*) — vippan *Svara på varningarna* och kvittot *VAD SKICKAS*: *Skickas* varningens id, klockslag,
   ditt svar · *Vid missad* klockslag, närmaste mätstation, vad det var · *Aldrig* konto, resa, position. *"Ett varnings-id
   pekar på en fara på kartan, så vi ser ungefär var du var just då. Appens namn och version följer med. Bara för
   betatestare."* Under kvittot avsnittet *Mätningen* (fas 2, DECISIONS #741 punkt 5): *"Hur färska varningarna var när de kom fram, och vad det
@@ -275,7 +290,7 @@ Medan föraren skriver visas upp till sex förslag från Google, med raden *Goog
 ut bilvägen dit från där föraren är (*"Räknar ut vägen …"*) och öppnar **Till {kommunen}**. Målet heter som kommunen det
 ligger i, ur Halkvakts egen tabell, eftersom Googles namn på platsen inte får stå bredvid en karta. Skärmen är iPhones
 (Förslag A): *{längd} · CA {restid}* och *KOLLA IGEN*; kortet *JUST NU* med *KOLLAT {tid}* och omdömet i en mening
-(*Lugnt hela vägen.*, *Halt på 3 ställen, först efter {ort}.*); ▶ *Starta vakten* och *ÖPPNA I GOOGLE MAPS*; när något är
+(*Ingen halka längs vägen.* — förut *Lugnt hela vägen.*, DECISIONS #1046 —, *Halt på 3 ställen, först efter {ort}.*); ▶ *Starta vakten* och *ÖPPNA I GOOGLE MAPS*; när något är
 halt eller har frysrisk *LÄNGS VÄGEN, I DEN ORDNING DU KÖR* med Googles karta i mörkt läge (vägen grå, en gul prick per
 halksträcka, en gul ring per frysrisk), förklaringen, *KARTAN KOMMER FRÅN GOOGLE* och sträckorna, som öppnas med ett tryck;
 *ÖVRIGT PÅ VÄGEN* med en rad per sort; *HALKVAKT TROR · BETA*; och sist *RESAN SPARAS INTE* och *VÄGEN KOMMER FRÅN GOOGLE*.
@@ -422,8 +437,8 @@ Zonen kring en flygbana är 60 m (förut 300 m). Ingen skärmbild än.
 **Från 0.4.3, efter (83) (DECISIONS #989), på iPhone: bilens skärm och provkörningen.** I CarPlay står överst det närmaste som
 rubrik när vakten är på (*Frysrisk 33 km bort* eller *Inget rapporterat nära dig*) med raden *Vakten är på. Du får en varning
 innan du är framme.*; ett tryck slår av eller på vakten. Under den står *Nära dig* med de tre närmaste farorna och avståndet,
-*Senast sagt*, *Planerad resa* och *Dina resor*. Raden med antalet faror i filen är borta. Under Betatest (bara TestFlight) står
-*Provkörning*: knappen *Provkör* spelar en påhittad resa på fem minuter förbi en halksträcka, en fartkamera och en frysrisk, med
+*Senast sagt*, *Planerad resa* och *Dina resor*. Raden med antalet faror i filen är borta. Under Betatest (bara TestFlight) stod
+*Provkörning* (borttagen 4/12, DECISIONS #1041): knappen *Provkör* spelar en påhittad resa på fem minuter förbi en halksträcka, en fartkamera och en frysrisk, med
 den riktiga rösten och bannern, och visar vad som sagts. Ingenting räknas, sparas eller skickas. Ingen skärmbild än.
 
 **Från 0.4.3, efter (82) (DECISIONS #988), på iPhone: på en flygbana talar vakten inte.** Inom 300 m från en flygbana på en
@@ -431,8 +446,8 @@ svensk flygplats med reguljär trafik säger rösten ingenting och vakten starta
 
 **Från 0.4.3, efter (82) (DECISIONS #987), på iPhone: vakten minns att telefonen inte är i en bil.** Efter två lägen i rad som
 inte kan vara en bil (över 160 km/h, över 1 500 m, eller en förflyttning ingen bil hinner) tiger rösten tills telefonen har gett
-två minuter av lägen som kan vara en bil. En replik som fått vänta mer än tio sekunder på ljudet sägs inte. Under Betatest står
-*Felsökning*: för de tjugo senaste varningarna farten, höjden, noggrannheten, lägets ålder och hur länge rösten dröjde. Ingen
+två minuter av lägen som kan vara en bil. En replik som fått vänta mer än tio sekunder på ljudet sägs inte. Under Betatest stod
+*Felsökning* (borttagen 4/12, DECISIONS #1041): för de tjugo senaste varningarna farten, höjden, noggrannheten, lägets ålder och hur länge rösten dröjde. Ingen
 position, och inget skickas. Ingen skärmbild än.
 
 **Från 0.4.3, efter (81) (DECISIONS #985): en sökt resa går att spara.** Under en planerad resa står knappen *Spara resan*. Ett
@@ -472,8 +487,8 @@ i telefonen, om kommunen delas, och reglaget *Varningar inom kommunen*. En varni
   varning för blixthalka i Göteborg, även när vakten inte är på.* · *Det här sparar vi.
   Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Aldrig din exakta position.* ·
   *Så skyddas det. Inget konto och inget namn. Uppgifterna raderas om du
-  inte använder appen på 90 dagar, och du kan radera dem själv under Integritet.* Under dem, i liten text och inte på tavlan:
-  *Vi sparar kommunerna du varit i de senaste 90 dagarna och en kod som gör att notisen hittar den här telefonen. Lagerlöf Labs
+  inte använder appen på 12 månader, och du kan radera dem själv under Integritet.* Under dem, i liten text och inte på tavlan:
+  *Vi sparar kommunerna du varit i de senaste 12 månaderna och en kod som gör att notisen hittar den här telefonen. Halka är säsongsbunden. Med 90 dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från en vinter till nästa. Lagerlöf Labs
   HB ansvarar för uppgifterna.* Knappen *Godkänn kommundata* och länken *INTE NU*. Är notiserna inte tillåtna heter knappen *Godkänn och slå på notiser*: har iOS aldrig frågat visas iOS egen ruta, och
   är notiserna avstängda står *Nästa steg öppnar iPhonens Inställningar. Där slår du på notiser.* under knappen. Efter ett ja står
   kvittot *Klart. Varningar inom kommunen är på.* en kort stund ovanför flikraden (från (92), DECISIONS #1039; i (89) där rutan stod). *Inte nu* ändrar ingenting för den som redan svarat.
@@ -506,10 +521,27 @@ slumpade numret och knappen *Radera min data*. Går servern inte att nå står d
 För den som sagt nej: *Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss.* och länken *Visa frågan igen*.
 
 **Orden i testbygget:** på Redo, i introduktionen och under Integritet står *Din exakta position skickas aldrig till Halkvakt av sig
-själv.* Under Integritet står från (60) också *Två undantag, bara om du själv säger ja: betatestet, och platsdelningen, som sparar
+själv.* Under Integritet stod från (60) också *Två undantag, bara om du själv säger ja: betatestet, och platsdelningen, som sparar
 vilken kommun du är i.* App Store-bygget och Android bär den gamla meningen tills platsdelningen släpps.
 
 ## Första gången — introduktionen (iOS)
+
+> **4/12 2026 (DECISIONS #1046), från 0.4.3 (94):** välkomsten har **fyra** bilder; den fjärde, *Du kör, du bedömer väglaget*, bär
+> ansvaret som stod under den första (*Halkvakt är ett stöd, inte en garanti. Den säger till när vi vet något om vägen framför dig.*,
+> *Trafikverkets rapporter*, *Vägväderstationer*, *Tyst är inte samma som fritt*). Bilderna byts efter 6,5 s, och ett tryck på
+> bildens vänstra tredjedel går tillbaka. Rutan *För bästa upplevelse* fälls ihop med ^ till en rad och öppnas med ett tryck på
+> raden; valet sparas. Under kartan står raden *Du kör, du bedömer väglaget · Halkvakt är ett stöd, inte en garanti*. Planera resa
+> säger *Ingen halka längs vägen.* och, med andra händelser längs vägen, *Andra händelser längs vägen står nedan.* Sökningen ställer
+> förslag som börjar med det föraren skrev, med å, ä och ö, först (*Åre* före *Arendal*).
+
+| 0a | 0d | Rutan öppen (^) | Rutan hopfälld | Bladet bakom raden |
+|---|---|---|---|---|
+| ![0a](produktbok/ios-1046-valkomst-0a.png) | ![0d](produktbok/ios-1046-valkomst-0d.png) | ![Rutan](produktbok/ios-1046-startsidan-rutan.png) | ![Hopfälld](produktbok/ios-1046-rutan-hopfalld.png) | ![Bladet](produktbok/ios-1046-bedomer-bladet.png) |
+
+*(0.4.3 (94) i simulatorn: Maestro 47369054063 del1 och 47382108369 del4, 4/12.)*
+
+> Från 0.4.3 (94) (DECISIONS #1041) säger Integritet *Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken
+> kommun du är i.*, och frågan och bladet säger 12 månader med skälet: *Halka är säsongsbunden. Med 90 dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från en vinter till nästa.*
 
 Ombyggd 13/11 (DECISIONS #851) och 28/11 (DECISIONS #979, byggd i grenen för 0.4.3, inte släppt): en välkomst i tre bilder,
 platsen, notiserna och en slutskärm. Överst till höger står var du är: *VÄLKOMMEN*, *STEG 1 AV 2*, *STEG 2 AV 2* och *KLART*, med
@@ -520,9 +552,9 @@ Inställningar, och introduktionen kan visas igen därifrån.
 **I TestFlight ett steg efter platsen (DECISIONS #921, #979):** frågan om varningen före resan, en skärm. *"Vill du ha en varning
 innan du kör?"*, *"När det är halt där du brukar köra säger Halkvakt till före resan."*, under *EXEMPEL PÅ NOTIS* en notis som den ser
 ut på låsskärmen (*"Risk för halka i din kommun i morse. Kör försiktigt."*) och tre rader med bock (från 0.4.3 (87), DECISIONS
-#1031): *Vi sparar vilka kommuner du varit i de senaste 90 dagarna, ett slumpat nummer och en kod som gör att notisen hittar den här
+#1031): *Vi sparar vilka kommuner du varit i de senaste 12 månaderna, ett slumpat nummer och en kod som gör att notisen hittar den här
 telefonen*, *Din exakta position skickas aldrig till Halkvakt av sig själv. Vi vet inte vem du är* och
-*Tas bort när du vill under Integritet, eller när du inte har använt appen på 90 dagar*. Under dem *Testbygge: notiserna är inte
+*Tas bort när du vill under Integritet, eller när du inte har använt appen på 12 månader*. Under dem *Testbygge: notiserna är inte
 påslagna än.* och *"Lagerlöf Labs HB ansvarar för uppgifterna. De används till varningen före resan och till statistik per kommun.
 Säger du nej fungerar Halkvakt som i dag."* med länken *Läs mer i vår integritetspolicy*. Den som sa ja i ett äldre testbygge får
 frågan igen en gång, som ett blad över startsidan, eftersom den nu gäller en lista över kommuner. Under *Din data* står listan,
@@ -585,8 +617,8 @@ i telefonen, om kommunen delas, och reglaget *Varningar inom kommunen*. En varni
   varning för blixthalka i Göteborg, även när vakten inte är på.* · *Det här sparar vi.
   Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Aldrig din exakta position.* ·
   *Så skyddas det. Inget konto och inget namn. Uppgifterna raderas om du
-  inte använder appen på 90 dagar, och du kan radera dem själv under Integritet.* Under dem, i liten text och inte på tavlan:
-  *Vi sparar kommunerna du varit i de senaste 90 dagarna och en kod som gör att notisen hittar den här telefonen. Lagerlöf Labs
+  inte använder appen på 12 månader, och du kan radera dem själv under Integritet.* Under dem, i liten text och inte på tavlan:
+  *Vi sparar kommunerna du varit i de senaste 12 månaderna och en kod som gör att notisen hittar den här telefonen. Halka är säsongsbunden. Med 90 dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från en vinter till nästa. Lagerlöf Labs
   HB ansvarar för uppgifterna.* Knappen *Godkänn kommundata* och länken *INTE NU*. Är notiserna inte tillåtna heter knappen *Godkänn och slå på notiser*: har iOS aldrig frågat visas iOS egen ruta, och
   är notiserna avstängda står *Nästa steg öppnar iPhonens Inställningar. Där slår du på notiser.* under knappen. Efter ett ja står
   kvittot *Klart. Varningar inom kommunen är på.* en kort stund ovanför flikraden (från (92), DECISIONS #1039; i (89) där rutan stod). *Inte nu* ändrar ingenting för den som redan svarat.
@@ -619,10 +651,13 @@ slumpade numret och knappen *Radera min data*. Går servern inte att nå står d
 För den som sagt nej: *Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss.* och länken *Visa frågan igen*.
 
 **Orden i testbygget:** på Redo, i introduktionen och under Integritet står *Din exakta position skickas aldrig till Halkvakt av sig
-själv.* Under Integritet står från (60) också *Två undantag, bara om du själv säger ja: betatestet, och platsdelningen, som sparar
+själv.* Under Integritet stod från (60) också *Två undantag, bara om du själv säger ja: betatestet, och platsdelningen, som sparar
 vilken kommun du är i.* App Store-bygget och Android bär den gamla meningen tills platsdelningen släpps.
 
 ## Första gången — introduktionen (iOS)
+
+> Från 0.4.3 (94) (DECISIONS #1041) säger Integritet *Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken
+> kommun du är i.*, och frågan och bladet säger 12 månader med skälet: *Halka är säsongsbunden. Med 90 dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från en vinter till nästa.*
 
 Ombyggd 13/11 (DECISIONS #851) och 28/11 (DECISIONS #979, byggd i grenen för 0.4.3, inte släppt): en välkomst i tre bilder,
 platsen, notiserna och en slutskärm. Överst till höger står var du är: *VÄLKOMMEN*, *STEG 1 AV 2*, *STEG 2 AV 2* och *KLART*, med
@@ -633,9 +668,9 @@ Inställningar, och introduktionen kan visas igen därifrån.
 **I TestFlight ett steg efter platsen (DECISIONS #921, #979):** frågan om varningen före resan, en skärm. *"Vill du ha en varning
 innan du kör?"*, *"När det är halt där du brukar köra säger Halkvakt till före resan."*, under *EXEMPEL PÅ NOTIS* en notis som den ser
 ut på låsskärmen (*"Risk för halka i din kommun i morse. Kör försiktigt."*) och tre rader med bock (från 0.4.3 (87), DECISIONS
-#1031): *Vi sparar vilka kommuner du varit i de senaste 90 dagarna, ett slumpat nummer och en kod som gör att notisen hittar den här
+#1031): *Vi sparar vilka kommuner du varit i de senaste 12 månaderna, ett slumpat nummer och en kod som gör att notisen hittar den här
 telefonen*, *Din exakta position skickas aldrig till Halkvakt av sig själv. Vi vet inte vem du är* och
-*Tas bort när du vill under Integritet, eller när du inte har använt appen på 90 dagar*. Under dem *Testbygge: notiserna är inte
+*Tas bort när du vill under Integritet, eller när du inte har använt appen på 12 månader*. Under dem *Testbygge: notiserna är inte
 påslagna än.* och *"Lagerlöf Labs HB ansvarar för uppgifterna. De används till varningen före resan och till statistik per kommun.
 Säger du nej fungerar Halkvakt som i dag."* med länken *Läs mer i vår integritetspolicy*. Den som sa ja i ett äldre testbygge får
 frågan igen en gång, som ett blad över startsidan, eftersom den nu gäller en lista över kommuner. Under *Din data* står listan,
@@ -695,8 +730,8 @@ före resan* med *PÅ* eller *AV*. Den som inte har platsen på får inte steget
 - *Frågan:* rubriken *Få en varning innan du kör*, *"När det är halt i din kommun säger Halkvakt till före resan."*, notisen
   *"Gul varning för blixthalka i Göteborg"* och två rader: *Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat
   till ett slumpat nummer. Aldrig din exakta position, och vi vet inte vem du är.* och *Tas bort när du vill under Integritet,
-  eller när du inte har använt appen på 90 dagar*. Under dem *Testbygge: notiserna är inte påslagna än.*, en rad som inte står på
-  tavlan (*Vi sparar kommunerna du varit i de senaste 90 dagarna och en kod som gör att notisen hittar den här telefonen. Lagerlöf
+  eller när du inte har använt appen på 12 månader*. Under dem *Testbygge: notiserna är inte påslagna än.*, en rad som inte står på
+  tavlan (*Vi sparar kommunerna du varit i de senaste 12 månaderna och en kod som gör att notisen hittar den här telefonen. Halka är säsongsbunden. Med 90 dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från en vinter till nästa. Lagerlöf
   Labs HB ansvarar för uppgifterna.*) och länken *Läs mer i vår integritetspolicy.* Efter *Ja, varna mig* frågar iOS om notiser,
   om iOS inte redan har frågat. Med notiserna på kommer slutskärmen; efter *Tillåt inte* kommer notissteget.
 - *Notiserna* har tre lägen. iOS har inte frågat: *Få varningar under körningen*, ett exempel på notisen (*Halkvakt · nu ·
@@ -1239,7 +1274,7 @@ i stället för att det *fungerade*. Instrumenten är byggda. Vintern är facit.
 
 Varnar inte för halka på de flesta mindre vägar, kommunala gator och enskilda vägar, och is utan regn eller snö bara där
 Trafikverket rapporterat den eller en station mäter den (DECISIONS #899); ingen ködetektion ännu. Skickar ingenting om
-dig — med ett enda undantag som du själv slår på: betatestets facitsvar (se Om) — och, sedan 0.3.15 (37), räknaren (DECISIONS #772):
+dig — betatestets facitsvar är borta sedan 4/12 (DECISIONS #1041) — och, sedan 0.3.15 (37), räknaren (DECISIONS #772):
 ett ord per händelse när introduktionen gått igenom, när platsbehörigheten blivit *Alltid*, *När appen används* eller nekad, när
 vakten startar (för hand eller av sig själv) och vid enhetens första varning. Från nästa version (DECISIONS #787) sex områden: vägen
 in (också notisbehörigheten och första starten), en gång per dygn som vakten gick, varje vaktpass med startsätt, längd i fyra hinkar
@@ -1358,7 +1393,7 @@ Sedan skinnet v4 (2/10) lika på båda plattformarna: under körning står *Sena
 rutan i *På vakt* (*Tyst så länge* innan rösten har talat), och efter turen står varje replik i kvittot på *Redo* (01b)
 tills nästa tur. Den gamla raden under knappen och Androids *Senast sagt* på hemskärmen är borta.
 
-**Facitknappen (betatestet, 16/9):** för betatestare på Redo, under den senast sagda repliken, två knappar, *Stämde* och *Stämde inte*.
+*(Borttagen 4/12, DECISIONS #1041.)* **Facitknappen (betatestet, 16/9):** för betatestare på Redo, under den senast sagda repliken, två knappar, *Stämde* och *Stämde inte*.
 Ingen fritext — inte i en bil. Svaret sparas i telefonen och skickas när bilen stått stilla en
 halv minut, direkt om vakten är av, eller när appen öppnas; aldrig medan bilen rullar. Det som
 skickas är varningens id, klockslaget, svaret och appens namn och version — inget annat. Knapparna
@@ -1370,6 +1405,8 @@ allmänheten är orört.)
 när knappen skulle sitta på rätt varning.
 
 ## Efter resan (20/9)
+
+*(Borttaget ur iPhone-appen 4/12, DECISIONS #1041: kortet, notisen och missarna nedan är historik.)*
 
 **Frågan kommer till dig — du letar aldrig.** När vakten stannar, antingen för att du avslutar den
 eller för att bilen stått still en kvart, och resan lämnat varningar du inte svarat på, kommer en
@@ -1466,6 +1503,7 @@ du var just då."* (Axels villkor för ja:et, DECISIONS #267.)
 | 0.4.0 (44) | 11/11 | **En besvarad varning frågas inte om igen** (kort #999): *Stämde / Stämde inte* står kvar med *Tack* medan startskärmen visas och är borta nästa gång den visas. Gäller båda apparna. |
 | 0.4.0 (48) | 13/11 | **Nya introduktionen** (kort #651, DECISIONS #851): sex steg i stället för fyra sidor. Före varje ruta från iOS står vilken knapp som ska väljas, och varje svar har sitt eget läge. Alla fem varningarna visas, med fartkamerorna i rubriken. *Testa rösten* finns bara i Inställningar. Bara iPhone. Första iPhone-bygget med **småvägsrösten** i koden (DECISIONS #828, #844, #846); den tiger tills brytarna på servern slås på. |
 | 0.4.0 (49) | 13/11 | **Utan CarPlay** (DECISIONS #858): bygget till granskningen har CarPlay avslaget. Rösten hörs som förut; varningen visas inte på bilens skärm, och vakten startar inte av att Halkvakt öppnas där. Dessutom står sidan om *Alltid* i introduktionen kvar bakom iOS ruta tills den är besvarad. |
+| 0.4.3 (94) | 4/12 | **Betatestet bort och kommunlistan 12 månader** (DECISIONS #1041): sidan Betatest med Mätningen, Provkörning och Felsökning, facitknapparna, *Efter resan*, *Appen missade något* och Siri-fraserna *Stämde inte*, *Appen missade* och *Halt här* är borta; Integritet säger *Ett undantag … platsdelningen*; frågan och bladet säger 12 månader med skälet; efterhalkan (S3) av för alla. |
 | Android 0.4.0 (49) | 13/11 | **Introduktionen i Android** (kort #652, DECISIONS #862): sju skärmar i fem steg, med självstarten som eget steg och ett läge per svar i Androids rutor. Raden *Visa introduktionen igen* i Inställningar. Räknaren säger `onboarding_klar` en gång, som iPhone. |
 | Android (CI) | 16/9 → | Facitknappen och betatest-brytaren (S4, DECISIONS #202), Efter resan (20/9), viltvarningen på Trafikverkets djur (22/9), omladdningsloopen lagad och reglaget (26/9), missarna (26/9). **0.3.9 (18)**, samma nummer som iOS (DECISIONS #377). |
 

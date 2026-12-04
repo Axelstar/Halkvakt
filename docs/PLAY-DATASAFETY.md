@@ -10,6 +10,13 @@ Syfte: den dag kontot är godkänt ska formuläret kunna fyllas i på fem minute
 > identifierare* (det slumpade numret, Firebase-adressen), *Interaktioner med appen* och *Diagnostik* (räknaren), och radering
 > **Ja** (Radera min data). Steg för steg på svenska: den fil som lämnades med bygget (`play-datasakerhet-steg.md`). Raderna om
 > facitsvaren nedan är historik. integritet.html ändras efter släppet (Axel 4/12); tills dess säger policyn och formuläret olika.
+> **Samma dag för iPhone (DECISIONS #1041, Axel): betatestet är borttaget ur apparna, och kommunlistan sparas 12 månader.** Facitsvaren och
+> missarna skickas inte längre från något bygge, och raderna om dem nedan är struken historik. Ett Android-bygge utan platsdelningen
+> (`-Phalkvakt.platsdelning=false`) samlar **ingen plats** till Halkvakt; bygget till internt test har den på (#1044 ovan), så
+> *Ungefärlig plats* står kvar i formuläret. Svaren som redan samlats in står kvar i `driver_facit` och `driver_miss` tills
+> raderingen 31/5 2027 (`sql/120`). Platsdelningens lista gäller **12 månader (365 dagar)**. Skälet: halka är säsongsbunden. Med 90
+> dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från
+> en vinter till nästa.
 
 > ⚠️ **OMSKRIVEN 20/9 2026 (kort #214, DECISIONS #264 — Axels beslut).** Den här filen svarade **"No"**
 > på insamlingsfrågan fram till i dag. Det var sant när den skrevs 27/8 och **osant sedan 16/9**, då
@@ -23,7 +30,8 @@ Syfte: den dag kontot är godkänt ska formuläret kunna fyllas i på fem minute
 > **20/11 2026 (DECISIONS #917, #918): platsdelningen gäller inte Android än.** iPhone-appen skickar i TestFlight-byggen kommunen
 > telefonen senast var i, med förarens ja. Android-appen skickar inget sådant, så svaren nedan står kvar. Den dag Android får
 > platsdelningen skrivs formuläret om i samma commit: ungefärlig plats samlas in, kopplad till ett enhets-id, för appens funktion.
-> **2/12 2026 (DECISIONS #1031):** på iPhone gäller ja:et nu också en lista över kommunerna telefonen stått i de senaste 90 dagarna.
+> **2/12 2026 (DECISIONS #1031):** på iPhone gäller ja:et nu också en lista över kommunerna telefonen stått i de senaste 90 dagarna
+> (12 månader sedan 4/12, DECISIONS #1041).
 > Android är fortfarande orört, så svaren nedan står kvar.
 > **3/12 2026 (DECISIONS #1032):** iPhone skickar i TestFlight-byggen också läget på reglaget *Varningar inom kommunen* (sant eller
 > falskt), med samma ja. Android skickar fortfarande inget av detta, så svaren nedan står kvar.
@@ -48,9 +56,9 @@ Syfte: den dag kontot är godkänt ska formuläret kunna fyllas i på fem minute
 | Utgående anrop | När | Innehåll | Sker för |
 | :-- | :-- | :-- | :-- |
 | `GET` snapshot + `manifest.json` (GitHub Pages) | var tionde minut när vakten är på | inget — ingen query, ingen identifierare | alla |
-| ~~`POST` facit-svar~~ | **borta från Android 0.4.3 (93)** (DECISIONS #1044). Förut: varningens id, klockslag och svar, bara från betatestare | – | ingen |
+| ~~`POST` facit-svar~~ | **borta från Android 0.4.3 (93) och iPhone 0.4.3 (94)** (DECISIONS #1044, #1041). Förut: varningens id, klockslag och svar, bara från betatestare | – | ingen |
 | `POST` app-raknare (Supabase edge function) — **räknaren, 1/11 (DECISIONS #772), sex områden 3/11 (DECISIONS #787)** | (1) vägen in: introduktionen (iOS), platsbehörigheten, notisbehörigheten, första starten, första varningen, en gång per enhet och värde; (2) en gång per dygn som vakten gick; (3) varje vaktpass när det startar och slutar; (4) varje varning, ett kort som byts ut och om bannern kom fram; (5) en inställning som ändras; (6) positionen borta, gammal väglagsdata eller en misslyckad hämtning, en gång per pass, och på Android från bygget efter 0.4.3 (86) att telefonen nekade att starta vakten, en gång per försök (DECISIONS #999) — skickas när appen är öppen eller bilen står stilla, aldrig under körning | `{h, v, app, ver, k}` — händelsens namn, dess värde, plattform, appversion och kohort (*ny* eller *befintlig* installation). Inget id, ingen tid, ingen position, ingen sträcka: ett vaktpass är bara startsätt, längd i fyra hinkar (under 3, 3–15, 15–45, över 45 min) och hur det slutade; en varning bara faran och avståndet till den i hinkar. Servern räknar upp **en rad per dygn, app, version, kohort, händelse och värde** (`sql/077`, `sql/082`) | **alla** — alltid på, står i integritetspolicyn och i appens Integritet (variant A, Axel och Bengt 1/11; utvidgad av Axel och Bengt 3/11) |
-| ~~`POST` facit-svar — miss~~ | **borta från Android 0.4.3 (93)** (DECISIONS #1044) | – | ingen |
+| ~~`POST` facit-svar — miss~~ | **borta från Android 0.4.3 (93) och iPhone 0.4.3 (94)** (DECISIONS #1044, #1041) | – | ingen |
 
 | `POST` places.googleapis.com och routes.googleapis.com, och Googles kartbilder — **Planera resa, från 0.4.1 (72) (DECISIONS #941, #943)** | **bara** när föraren själv söker en adress i Planera resa: söktexten medan föraren skriver, vägen när föraren väljer ett förslag, kartbilderna när skärmen *Till {målet}* visar kartan | till **Google**, aldrig till Halkvakt: söktexten (utan position); förarens position och den valda platsens id; kartans utsnitt längs vägen. Därtill appens paketnamn, signeringsnyckelns fingeravtryck och kartnyckeln, som Google kräver | alla som använder Planera resa |
 
@@ -63,7 +71,7 @@ fara med koordinat och `t` säger när — **ett svar är alltså ungefär en pl
 i appens Om-avsnitt och i produktboken (Axels krav, DECISIONS #196), och knappen är AV tills testaren slår på
 den själv.
 
-**Betatestet borttaget (DECISIONS #1044, 4/12).** Stycket nedan är historik. **Betatest bara för testare (DECISIONS #681, 22/10).** Från iOS 0.3.13 (33) syns Betatest och facitfrågan bara i TestFlight och i
+**Betatestet borttaget (DECISIONS #1044 för Android från 0.4.3 (93), #1041 för iPhone från 0.4.3 (94), 4/12).** Stycket ovan och det här är historik. **Betatest bara för testare (DECISIONS #681, 22/10).** Från iOS 0.3.13 (33) syns Betatest och facitfrågan bara i TestFlight och i
 utvecklarbyggen, och i ett App Store-bygge gäller inte en brytare som slagits på i en äldre version (`Prefs.betatestTillaten`).
 Android har samma spärr sedan **PR #1159, sammanslagen 23/10** (b4f68bc6): en byggflagga (`-Phalkvakt.betatest`,
 `BuildConfig.BETATEST_TILLATEN`), och `android.yml` bygger produktionens AAB med `betatest=false`. Där syns varken brytaren eller
@@ -73,7 +81,7 @@ raden i Integritet, och en påslagen brytare gäller inte (`Prefs.betatestPa`). 
 
 | Fråga | Svar | Motivering |
 | :-- | :-- | :-- |
-| Does your app collect or share any of the required user data types? | **Yes** | Räknaren (DECISIONS #772), Planera resa och kartan (till Google), och från 0.4.3 (93) i bygget till internt test platsdelningen och Firebase. Facitsvaret är borta (#1044). |
+| Does your app collect or share any of the required user data types? | **Yes** | Räknaren (DECISIONS #772), Planera resa och kartan (till Google), och från 0.4.3 (93) i bygget till internt test platsdelningen och Firebase. Facitsvaret är borta (#1044, #1041). |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** | HTTPS hela vägen (`…/app-raknare`, `…/app-enhet`, Google). |
 | Do you provide a way for users to request that their data is deleted? | **Yes** från bygget med platsdelningen (0.4.3 (93)) | *Radera min data* under Integritet tar bort raden om telefonen och notisadressen. Förut **No** (DECISIONS #378): facitsvaren hade ingen identifierare. |
 
