@@ -673,6 +673,8 @@ inställningsfil ur hemligheten.
 
 ![Startsidan med rutan För bästa upplevelse](produktbok/android-v2-startsidan-rutan.png) ![Bladet Självstart och notiser](produktbok/android-v2-bladet-sjalvstart-notiser.png) ![Bladet Varningar inom din kommun](produktbok/android-v2-bladet-kommun.png) ![Startsidan utan plats](produktbok/android-v2-startsidan-utan-plats.png)
 
+![1e Vakten kan inte varna](produktbok/android-v2-1e-vakten-kan-inte-varna.png) ![1f Exakt plats behövs](produktbok/android-v2-1f-exakt-plats-behovs.png)
+
 ![Inställningar med gruppen Notiser](produktbok/android-v2-installningar-notiser.png) ![Inställningar efter godkännandet](produktbok/android-v2-installningar-efterat.png) ![Integritet](produktbok/android-v2-integritet.png)
 
 **Vad som frågas och skickas.** Bara ett testbygge frågar om kommunen (byggflaggan `halkvakt.platsdelning`); produktionens
