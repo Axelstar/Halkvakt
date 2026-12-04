@@ -22211,3 +22211,32 @@ TravelTimeRoute lagras inte där, så mätningen gör samma prov på fältet.
 - Fråga Trafikverket om en ersättare: lagningen fungerar oavsett svaret (KONTAKTREGELN, #538).
 
 **Stomdokument:** FAV 7 köer och restider; SYS vakthunden; BED §4.2
+
+## #1046 (4/12 2026) iPhone: välkomstens fjärde bild, rutan som fälls ihop, omdömet om halkan i Planera resa och sökningen på å, ä och ö
+
+**Beslut** (Axel och Malin 4/12 16.39, genom huvudsessionen; Malins tavlor och skärmbilder). I samma TestFlight-bygge som #1041:
+1. **Välkomsten har fyra bilder** som på Malins tavla: 0a *Hör om halkan innan du är där*, 0b *Planera resan, eller bara kör*, 0c
+   *Så får du ut mest av Halkvakt* och en ny 0d *Du kör, du bedömer väglaget* (*Halkvakt är ett stöd, inte en garanti. Den säger
+   till när vi vet något om vägen framför dig.*, med *Trafikverkets rapporter*, *Vägväderstationer* och *Tyst är inte samma som
+   fritt*), med fyra streck. Ansvaret (kort #648, #899), som stod under 0a, står nu i 0d. Bilderna går vidare efter 6,5 s i
+   stället för 5,5 s, ett tryck på bildens vänstra tredjedel går tillbaka och ett tryck på resten framåt.
+2. **Rutan *För bästa upplevelse* fälls ihop** efter Malins logik: öppen första gången efter introduktionen, ^ fäller ihop den till
+   en rad som står kvar, valet sparas i telefonen (`k.bastaHopfalld`), ett tryck på raden öppnar den med samma innehåll och länk,
+   och när inget saknas försvinner den, öppen eller hopfälld. ⓘ öppnar bladet i båda lägena. Under kartan står raden *Du kör, du
+   bedömer väglaget · Halkvakt är ett stöd, inte en garanti*, som öppnar 0d:s innehåll som ett blad.
+3. **Planera resa: omdömet säger att det gäller halka.** *Lugnt hela vägen.* stod över en olycka längs vägen. Utan halka och
+   frysrisk säger kortet *Ingen halka längs vägen.* (`Resstrackor.dom` i motorpaketet), och när andra händelser finns längs vägen
+   (olycka, hinder, vilt, kö, vägarbete, omledning, SMHI:s varningar) står *Andra händelser längs vägen står nedan.* under. De andra
+   omdömena nämner redan halkan eller frysrisken. Raden *Olycka längs vägen…* står kvar.
+4. **Sökningen på *Åre*.** Orsaken är inte appens kod: den skickar texten som den är. Apples förslag (`MKLocalSearchCompleter`)
+   bortser från å, ä och ö, och appen visade bara de sex första i Apples ordning, så *Åre* gav Malmö Arena, Arendal och Arezzo.
+   Förslagen ordnas nu om innan de sex tas: de vars namn börjar med det föraren skrev, med å, ä och ö som de står, först, sedan de
+   som innehåller det, och resten i Apples ordning (`Sokordning` i motorpaketet, med prov). Finns Åre inte bland Apples förslag
+   hjälper ordningen inte; det prövas på en telefon.
+
+**Android** följer i Android-sessionen: Kotlins `Resstrackor.dom` säger fortfarande *Lugnt hela vägen.* tills den rättas där.
+
+**Alternativ.** Låta Apples ordning stå och be föraren skriva mer (förkastat: Åre är ett vanligt mål). En egen sökning i stället för
+Apples (förkastat: mer kod, och adresserna kommer ändå från Apple).
+
+**Stomdokument:** APP introduktionen på iPhone och startsidan och Planera resa

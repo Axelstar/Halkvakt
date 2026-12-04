@@ -129,7 +129,7 @@ vilt (1). Öppna en sträcka för att se vad det är."*) i stället för rader m
 *HALKVAKT TROR · BETA* visas bara när beräkningen varnar. Blocket *NÄR ÅKER DU?* längst ner finns inte längre. *Spara resan* är inte
 byggd än, och raden *RESAN SPARAS INTE* står kvar.
 **Från 0.4.1 (68) (DECISIONS #930, Axels ritning 20/11)** är skärmen ny: under rubriken *{längd} · CA {restid}*; kortet
-*JUST NU* med *KOLLAT {tid}*, en rubrik (*Lugnt hela vägen.*, *Halt från {ort}.*, *Frysrisk redan från start.*), en mening om var
+*JUST NU* med *KOLLAT {tid}*, en rubrik (*Ingen halka längs vägen.* — förut *Lugnt hela vägen.*, DECISIONS #1046 —, *Halt från {ort}.*, *Frysrisk redan från start.*), en mening om var
 det börjar, och när något är halt eller har frysrisk tre tal: *HALA STRÄCKOR*, *PLATSER MED FRYSRISK* och *SMHI-VARNINGAR*; ▶
 *Starta vakten* och länkarna till kartapparna; *LÄNGS VÄGEN, I DEN ORDNING DU KÖR* med vägen ritad på Sveriges kontur (gult
 streck *HALT*, gult prickat *FRYSRISK*, grått *LUGNT*) och sträckorna under, var och en med orten den börjar vid, hur långt in
@@ -290,7 +290,7 @@ Medan föraren skriver visas upp till sex förslag från Google, med raden *Goog
 ut bilvägen dit från där föraren är (*"Räknar ut vägen …"*) och öppnar **Till {kommunen}**. Målet heter som kommunen det
 ligger i, ur Halkvakts egen tabell, eftersom Googles namn på platsen inte får stå bredvid en karta. Skärmen är iPhones
 (Förslag A): *{längd} · CA {restid}* och *KOLLA IGEN*; kortet *JUST NU* med *KOLLAT {tid}* och omdömet i en mening
-(*Lugnt hela vägen.*, *Halt på 3 ställen, först efter {ort}.*); ▶ *Starta vakten* och *ÖPPNA I GOOGLE MAPS*; när något är
+(*Ingen halka längs vägen.* — förut *Lugnt hela vägen.*, DECISIONS #1046 —, *Halt på 3 ställen, först efter {ort}.*); ▶ *Starta vakten* och *ÖPPNA I GOOGLE MAPS*; när något är
 halt eller har frysrisk *LÄNGS VÄGEN, I DEN ORDNING DU KÖR* med Googles karta i mörkt läge (vägen grå, en gul prick per
 halksträcka, en gul ring per frysrisk), förklaringen, *KARTAN KOMMER FRÅN GOOGLE* och sträckorna, som öppnas med ett tryck;
 *ÖVRIGT PÅ VÄGEN* med en rad per sort; *HALKVAKT TROR · BETA*; och sist *RESAN SPARAS INTE* och *VÄGEN KOMMER FRÅN GOOGLE*.
@@ -525,6 +525,14 @@ själv.* Under Integritet stod från (60) också *Två undantag, bara om du sjä
 vilken kommun du är i.* App Store-bygget och Android bär den gamla meningen tills platsdelningen släpps.
 
 ## Första gången — introduktionen (iOS)
+
+> **4/12 2026 (DECISIONS #1046), från 0.4.3 (94):** välkomsten har **fyra** bilder; den fjärde, *Du kör, du bedömer väglaget*, bär
+> ansvaret som stod under den första (*Halkvakt är ett stöd, inte en garanti. Den säger till när vi vet något om vägen framför dig.*,
+> *Trafikverkets rapporter*, *Vägväderstationer*, *Tyst är inte samma som fritt*). Bilderna byts efter 6,5 s, och ett tryck på
+> bildens vänstra tredjedel går tillbaka. Rutan *För bästa upplevelse* fälls ihop med ^ till en rad och öppnas med ett tryck på
+> raden; valet sparas. Under kartan står raden *Du kör, du bedömer väglaget · Halkvakt är ett stöd, inte en garanti*. Planera resa
+> säger *Ingen halka längs vägen.* och, med andra händelser längs vägen, *Andra händelser längs vägen står nedan.* Sökningen ställer
+> förslag som börjar med det föraren skrev, med å, ä och ö, först (*Åre* före *Arendal*).
 
 > Från 0.4.3 (93) (DECISIONS #1041) säger Integritet *Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken
 > kommun du är i.*, och frågan och bladet säger 12 månader med skälet: *Halka är säsongsbunden. Med 90 dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från en vinter till nästa.*
