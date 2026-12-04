@@ -1380,16 +1380,22 @@ function lsStrakRader(p: Strak, kod: number, d: { vaglag: LanSegment[] }): Strak
 
 /** Stråkvaktens not börjar så; vakthunden läser noten med samma ord (supabase/functions/vakthund/strakvakt.ts). */
 export const STRAK_NOT = "stråk saknar del: ";
+/** Stråkvaktens kvitto börjar så: "stråk prövade: 87 delar, 0 saknas". Vakthunden läser det med samma ord. */
+export const STRAK_KVITTO = "stråk prövade: ";
 /** STRÅKVAKTEN (DECISIONS #1036): en not för varje stråkdel som inte finns i dagens väglag, med samma uppslag som lsStrakRader.
  *  Stråket hoppar tyst över en sådan del, och så försvann Sveg–Ytterhogdal 3/12, när Trafikverket bytte namn och gräns på
  *  sträckorna kring Sveg. Vakthunden larmar på noten. Förslagen är upp till fyra sträckor i samma län som delar ett ortnamn med
- *  den saknade, samma väg först: en ledtråd till den som rättar, ingen lagning (Sveg-lagningen krävde kartan). */
+ *  den saknade, samma väg först: en ledtråd till den som rättar, ingen lagning (Sveg-lagningen krävde kartan).
+ *  Sist står alltid kvittot (4/12, Bengt: "laga stråkvaktens blinda fläck"): utan det kan vakthunden inte skilja en kartrunda där
+ *  varje del fanns från en där kontrollen aldrig kördes, för båda saknar noter. */
 export function lsStrakSaknas(vaglag: LanSegment[]): string[] {
   const finns = new Set(vaglag.filter((x) => x.road).map((x) => `${x.lan}|${x.road}|${lsSegPlats(x)}`));
   const saknas = new Map<string, { lan: string; kod: number | undefined; vag: string; plats: string; strak: string[] }>();
+  const provade = new Set<string>();
   for (const [nyckel, p] of Object.entries(STRAK)) {
     const lan = p.lan ?? nyckel, kod = LAN.find((l) => l.slug === lan)?.kod;
     for (const s of p.strak) for (const [vag, plats] of s.delar) {
+      provade.add(`${lan}|${vag}|${plats}`);
       if (finns.has(`${kod}|${vag}|${plats}`)) continue;
       const post = saknas.get(`${lan}|${vag}|${plats}`) ?? { lan, kod, vag, plats, strak: [] };
       post.strak.push(`${nyckel}: ${s.fran ?? p.fran ?? ""}–${s.till}`);
@@ -1398,14 +1404,14 @@ export function lsStrakSaknas(vaglag: LanSegment[]): string[] {
   }
   const andar = (plats: string) => plats.split(" - ").map((e) => e.trim());
   const ord = (plats: string) => andar(plats).map((e) => e.split(/\s+/)[0]);
-  return [...saknas.values()].map((d) => {
+  return [...[...saknas.values()].map((d) => {
     const mina = ord(d.plats);
     const forslag = [...finns].map((k) => k.split("|")).filter(([lan]) => lan === String(d.kod))
       .flatMap(([, vag, plats]) => ord(plats).some((w) => mina.includes(w))
         ? [{ t: `${vag} '${plats}'`, poang: (vag === d.vag ? 2 : 0) + (andar(plats).some((e) => andar(d.plats).includes(e)) ? 1 : 0) }] : [])
       .sort((a, b) => b.poang - a.poang).slice(0, 4).map((f) => f.t);
     return `${STRAK_NOT}${d.vag} '${d.plats}' (${d.lan}; ${d.strak.join(", ")}) — förslag: ${forslag.length ? forslag.join(", ") : "inga"}`;
-  });
+  }), `${STRAK_KVITTO}${provade.size} delar, ${saknas.size} saknas`];
 }
 const lsStrakBas = (p: Strak) => p.rubrik ? p.rubrik.replace(/ just nu$/, "").replace(/^Stråken/, "stråken") : `pendlarvägarna från ${p.fran}`;
 const lsStor = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -2672,6 +2678,7 @@ export async function buildMapData(q: Q, opts: {
       // Linjen (9/11): ortssidorna väljer avsnitten nära en kommun vars namn inget avsnitt bär.
       linje: r.g?.type === "LineString" ? [r.g.coordinates] : r.g?.type === "MultiLineString" ? r.g.coordinates : undefined }));
     // Stråkvakten (DECISIONS #1036): en not per stråkdel som saknas i dagens väglag; vakthunden larmar när den står två kartrundor.
+    // Sist kvittot att kontrollen kördes (4/12); vakthunden larmar när kvittot saknas två kartrundor i rad.
     notes.push(...lsStrakSaknas(lsVaglag));
     sidor = byggLanssidor({
       smhi: smhi as unknown as SmhiRad[], tid,
