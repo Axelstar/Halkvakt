@@ -895,6 +895,8 @@ kör* av och grå när telefonen saknar något som självstarten behöver, raden
 *Enheter i närheten*), och *Öppna Inställningar* öppnar telefonens sida för appen. Rutan *För bästa upplevelse* och bladet bakom ⓘ
 öppnar samma sida när *Alltid* eller notiserna saknas; saknas bara kommundelningen öppnas bladet *Varningar inom din kommun*.
 
+![Skärm 2, När det är halt i din kommun säger Halkvakt till](produktbok/android-v2-fragan.png) ![Start utan Tillåt alltid, Fysisk aktivitet och Enheter i närheten](produktbok/android-v2-start-sjalvstart-saknas.png)
+
 **Android 0.4.3 (95) (DECISIONS #1053, Axel 4/12 19.30): kommunfrågan i det publika släppet.** Skärm 2, rutan *För bästa upplevelse*
 med *Dela din kommun*, bladet *Varningar inom din kommun* och *Dela min kommun* under Integritet finns i varje bygge från Google
 Play, inte bara i bygget till internt test.

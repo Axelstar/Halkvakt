@@ -113,7 +113,8 @@ tap "Radera min data"; sleep 3; ser "Du delar inte din kommun. Inget om den här
 adb shell input keyevent 4; sleep 2; ser "Kräver att du delar din kommun. Tryck för att läsa mer och godkänna."
 # Inställningar, Start: vippan är av och grå, och raden säger vad som saknas (DECISIONS #1051)
 tap "Start"; shot K13-installningar-start
-ser "Vakten kan inte starta själv. Det här saknas i telefonens inställningar för Halkvakt: Plats: Tillåt alltid"; ser "Öppna Inställningar"
+# K has neither Alltid nor the two self-start dialogs: all three are named
+ser "Vakten kan inte starta själv. Det här saknas i telefonens inställningar för Halkvakt: Plats: Tillåt alltid, Fysisk aktivitet och Enheter i närheten."; ser "Öppna Inställningar"
 
 # L: backar från sidan utan att välja "Tillåt alltid". Öppna Inställningar på 1d leder till appens sida i telefonens
 # inställningar, och med "Tillåt alltid" vald där går introduktionen vidare till frågan när föraren är tillbaka.
