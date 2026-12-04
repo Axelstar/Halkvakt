@@ -597,7 +597,7 @@
       <li><span aria-hidden="true">✓</span> <b>Hämtning byggd</b> <span style="color: var(--dampad, #4A5763)">klart · publish/rapport-core.ts:151-165: TravelTimeRoute 1.6 med INCLUDE (200 sträckor, 191 av 198 i Stockholms län, #442) och köerna som AbnormalTraffic ur Situation; TrafficFlow struken 20/10 (Bengt: ingen läsare)</span></li>
       <li><span aria-hidden="true">✓</span> <b>Hämtning i drift</b> <span style="color: var(--dampad, #4A5763)">klart · funktionen favoriter var tionde minut sedan 17/10 15:46 (#617, sql/061), supabase/functions/favoriter/main.ts:67-69; till 17/10 favoritprovet i testmiljön (#529)</span></li>
       <li><span aria-hidden="true">–</span> <b>Lagras i arkivet</b> <span style="color: var(--dampad, #4A5763)">gäller inte · Gäller inte för restiderna (hinken favoriter); köerna (AbnormalTraffic) arkiveras redan i situation_archive (ingest-live/situationspolicy.ts:32-38)</span></li>
-      <li><span aria-hidden="true">✓</span> <b>Vakt på källan</b> <span style="color: var(--dampad, #4A5763)">klart · traveltimeroute i TRV_OBJEKT (publish/beroenden.ts); vakthund/index.ts:520-540, :564-569: favoriternas manifest, ålder och sha256 (#532; kort #339 klart 11/10, favoriter-raden 17/10); ingen vakt på innehållet per objekttyp</span></li>
+      <li><span aria-hidden="true">✓</span> <b>Vakt på källan</b> <span style="color: var(--dampad, #4A5763)">klart · traveltimeroute i TRV_OBJEKT (publish/beroenden.ts); vakthund/index.ts:520-540, :564-569: favoriternas manifest, ålder och sha256 (#532; kort #339 klart 11/10, favoriter-raden 17/10); ingen vakt på innehållet per objekttyp; sedan 4/12 ett innehållsprov: restidssträckor äldre än 30 min tas inte med, och vakthunden larmar när restidsfrågan faller och skriver antalet restidssträckor (kort #699, DECISIONS #1042, #1048)</span></li>
       <li><span aria-hidden="true">–</span> <b>I lägesfilen</b> <span style="color: var(--dampad, #4A5763)">gäller inte · Gäller inte: rapportfilen i hinken favoriter (rapport-snabb.json, rapport-lang.json) är kanalen (#541); snapshot-core.ts släpper bara Accident och djur</span></li>
       <li><span aria-hidden="true">◐</span> <b>Används av motorn eller appen</b> <span style="color: var(--dampad, #4A5763)">pågår · Apparnas favoritrapport: RapportRepo.swift:11-19, RapportRepo.kt:18-25, slagen i Rapport.swift och Rapport.kt; i TestFlight 0.3.13 (31)/(32), App Store-versionen väntar på App Review (#636, #643); engine/src läser dem inte</span></li>
     </ul>
@@ -931,7 +931,7 @@
 
 <!-- ÖPPNA KORT: genereras av scripts/kortkartan.ts ur TAVLA.md och docs/kortkartan.json, ändra inte för hand -->
   <h2 id="oppna-kort">Öppna kort</h2>
-  <p class="litet">Korten på tavlan som rör den här sidan, ordnade efter sidans avsnitt: 11 kort. Ägaren står efter strecket. Listan skrivs av <span class="mono">scripts/kortkartan.ts</span> ur <span class="mono">TAVLA.md</span> och <span class="mono">docs/kortkartan.json</span>.</p>
+  <p class="litet">Korten på tavlan som rör den här sidan, ordnade efter sidans avsnitt: 10 kort. Ägaren står efter strecket. Listan skrivs av <span class="mono">scripts/kortkartan.ts</span> ur <span class="mono">TAVLA.md</span> och <span class="mono">docs/kortkartan.json</span>.</p>
   <h3><a href="#avsnitt-2">2. Fliken Favoriter</a></h3>
   <ul>
     <li>#284 APPENS NYA SKINN — DESIGNÖVERLÄMNINGEN V2 (BYGGT, SLÄPPT AV AXEL 3/10 — Claude, Axels order 2/10 18:46; … <span class="litet">· pågår</span></li>
@@ -951,10 +951,6 @@
     <li>#214 PLAY-DEKLARATIONEN ÄR OSANN SEDAN 16/9 <span class="litet">· Axel, beslut</span></li>
     <li>#379 🔔 #379 FAVORITER 2A — FRÅGAN EFTER RESAN SOM NOTIS, DAGENS RESOR OCH BYT NAMN (BESTÄLLT 6/11 — Axel: "lets … <span class="litet">· Claude</span></li>
     <li>#203 FACIT UTAN ATT STANNA — svaret efter resan, och med rösten under den <span class="litet">· Claude</span></li>
-  </ul>
-  <h3><a href="#avsnitt-7">7. Var informationen kommer ifrån, och vad som måste byggas</a></h3>
-  <ul>
-    <li>#699 🔨 🛣️ #699 FAVORITERNAS RESTIDER FÖRE AVVECKLINGEN AV TRAVELTIMEROUTE: ÅLDERSGRÄNS, FELVÄG OCH VAKT … <span class="litet">· Claude</span></li>
   </ul>
   <h3><a href="#avsnitt-8">8. Integriteten</a></h3>
   <ul>
