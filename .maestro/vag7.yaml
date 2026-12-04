@@ -26,11 +26,11 @@ env: { VAG: vag7 }
 - runFlow: { file: delar/infoblad.yaml, env: { NR: "12", BLAD: sjalvNotiser3, RUBRIK: "Självstart och notiser" } }
 - tapOn: "Gå till Inställningar"
 - runFlow: { file: delar/installningar.yaml, env: { NR: "13", START: Manuell, KOMMUN: kraver, RESAN: fragar, INT: ingen } }
-- scrollUntilVisible: { element: "Varningar inom kommunen", direction: UP }
+# Reglaget: raden som bär texten om kommunen, tryckt längst till höger. Överst på sidan, så att raden inte hamnar under
+# klockan. Flikarna Vakten och Resor ligger kvar i trädet, och Resor har ett eget reglage.
+- scrollUntilVisible: { element: "Allt är på från början.", direction: UP }
 - waitForAnimationToEnd
-# Reglaget: raden som bär texten om kommunen, tryckt längst till höger. Flikarna Vakten och Resor ligger kvar i trädet,
-# och Resor har ett eget reglage.
-- tapOn: { text: "0|1", containsDescendants: [ "Kräver att du delar din kommun.*" ], point: "93%,50%" }
+- tapOn: { containsChild: "Kräver att du delar din kommun.*", point: "93%,50%" }
 - runFlow: { file: delar/kommunblad.yaml, env: { NR: "14", KNAPP: "Godkänn och slå på notiser", NASTA: nej } }
 - tapOn: "Godkänn och slå på notiser"
 # Beslutad avvikelse: iOS har aldrig frågat om notiser, så iOS egen ruta visas här. På tavlan öppnas iPhonens Inställningar.

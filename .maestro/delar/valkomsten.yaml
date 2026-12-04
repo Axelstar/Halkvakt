@@ -13,9 +13,10 @@ appId: se.halkvakt.app
 - tapOn: { point: "50%,22%", waitToSettleTimeoutMs: 600 }
 - takeScreenshot: bilder/${VAG}-02-0b
 - assertVisible: ".*Planera resan, eller bara kör.*"
-- tapOn: { point: "50%,22%", waitToSettleTimeoutMs: 600 }
-- assertVisible: ".*Så får du ut mest av Halkvakt.*"
-- tapOn: { point: "50%,22%", waitToSettleTimeoutMs: 600 }
+# Vidare till den sista och runt till den första igen, för dess nedre del (Ett stöd, inte en garanti).
+- extendedWaitUntil: { visible: ".*Så får du ut mest av Halkvakt.*", timeout: 20000 }
+- tapOn: ".*Så får du ut mest av Halkvakt.*"
+- extendedWaitUntil: { visible: ".*Hör om halkan innan du är där.*", timeout: 10000 }
 - swipe: { start: "50%,80%", end: "50%,15%", duration: 300 }
 - takeScreenshot: bilder/${VAG}-01-0a-b
 - extendedWaitUntil: { visible: ".*Så får du ut mest av Halkvakt.*", timeout: 40000 }

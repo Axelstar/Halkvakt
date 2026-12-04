@@ -13,6 +13,11 @@ appId: se.halkvakt.app
 - extendedWaitUntil: { visible: ".*PROV 1.*", timeout: 15000 }
 - takeScreenshot: bilder/notis-04-notiscentret-utfallt
 - tapOn: ".*PROV 1.*"
+# Låg notisen överst i högen fällde trycket bara ut högen. Då öppnar nästa tryck appen.
+- runFlow:
+    when: { visible: ".*PROV 1.*" }
+    commands:
+      - tapOn: ".*PROV 1.*"
 # Ett tryck på en varning öppnar startsidan (Servernotis, DECISIONS #926).
 - extendedWaitUntil: { visible: "Planera resa", timeout: 20000 }
 - takeScreenshot: bilder/notis-05-efter-tryck-startsidan
