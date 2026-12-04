@@ -21922,6 +21922,151 @@ servern, och utan Android-rader med adress ändrar koden ingenting för någon).
 
 **Stomdokument:** SYS utskicket av notiser till Android genom Google; BED §4.2
 
+## #1036 (4/12 2026) Stråkvakten: vakthunden larmar när en del av ett pendlarstråk saknas i dagens väglag, med förslag och utan lagning
+
+**Beslut** (Bengt 4/12: *"Bygg vakthunden (1) nu"*). Trafikverket bytte 3/12 (data 15.30 UTC) namn och gräns på sträckorna
+kring Sveg, och raden Sveg–Ytterhogdal försvann tyst ur rutan och länssidorna i omkring 17 timmar: båda kopiorna av `STRAK`
+hoppar över en del som inte finns, och bara tidningsgeneratorn i halkvakt-karta märkte det (rättat i halkvakt-karta PR 53 och
+PR #2064, i drift 4/12). Bengt frågade sedan om vakten bara larmar eller lagar själv. Claudes svar: larm med förslag, av skälen
+nedan. Det ändras om Bengt vill annat.
+
+**Vad.** (1) `publicera` skriver i varje kartrunda (:00 och :30) en not för varje stråkdel som saknas i dagens väglag
+(`lsStrakSaknas` i `publish/lanssidor.ts`, med samma uppslag som stråken själva). Noten nämner stråken som använder delen och
+upp till fyra förslag: sträckor i samma län som delar ett ortnamn med den saknade, samma väg först. (2) Vakthunden
+(`vakthund/strakvakt.ts`) larmar med etiketten `strakvakt`, tilldelat Bengt, när delen saknats i två kartrundor i rad. Den
+kommenterar bara när fynden ändras (#384) och stänger när den senaste kartrundan hittar alla delar. Driftvakthunden blir aldrig
+röd av den. Provet är `?strakprov=1`.
+
+**Varför inte lagning.** Uppmätt 4/12 i kartrepots historik (2 274 versioner av `data/strackor.json`, 17/10–4/12): Trafikverket
+har bytt namn en enda dag, 3/12, då 10 sträckor försvann, och ingen sträcka har saknats tillfälligt. Sveg-lagningen krävde
+kartan: gränsen flyttade från Sveg till Älvros, och biten emellan hamnade på väg 84. En automatisk namnmatchning hade valt fel
+eller för lite, och den hade ändrat vad sidorna säger utan att någon läst det.
+
+**Bevis.** Byggt i PR #2065 (3b1afbe2): `test/strakvakt.test.ts` 8 av 8, och fyra mutationer fälldes av var sitt prov. Det
+verkliga fallet: stråket `sveg` som det stod före PR #2064, mot dagens sträckor, ger en not, och förslagen bär de två delar som
+rättelsen valde (E 45 *Ytterhogdal - Älvros* och väg 84 *Sveg - Kårböle*). Med dagens stråk ger vakten 0 noter.
+
+**Inte bevisat.** Inget i drift: PR #2065 väntar på Bengts ord, och sedan driftsätts `vakthund` och `publicera`. Rutans fem
+egna stråk (Älvängen, Åre, Lidköping, Lysekil, Skillingaryd) finns bara i `ruta.html` och prövas inte. Det gör steg (2), att
+rutan läser `data/strak.json` i stället för sin egen kopia, som inte är beställt.
+
+**Alternativ.** Automatisk lagning (förkastad, se ovan). Larm redan på första kartrundan (förkastat: en halvtimme kostar lite,
+och en enstaka runda ska inte ge ett ärende). Larmet i driftvakthunden (förkastat: ett namnbyte hos Trafikverket är inget
+driftfel).
+
+**Stomdokument:** SYS publiceringens noter och vakthundens stråkvakt; BED §4.2
+
+## #1035 (4/12 2026) Halkvakt i två steg: bandet *Och under resan?* på läns-, ort- och vägsidorna, varje dag
+
+**Beslut** (Bengt 4/12: *"Vi kan börja bygga stegen för att ändra hemsidan"* och *"Det är halkvakt i två steg som ska byggas"*, med
+valen *Bygg på förslagen* och *Dagens två gula först*). Förslaget *Halkvakt i två steg*, version 4 (3/12), byggs i förslagets egen
+ordning (dess punkt 7), en ändring i taget. Där Axel inte har svarat gäller förslagets ja och nej. Förslaget och frågorna till Axel
+ligger i admin under *Förslag utbyggnad*; talen därifrån står inte här.
+
+**1. Bandet.** Efter svaret på *Är det halt … just nu?* och efter SMHI:s varning, före kartan, står ett band varje dag: *Och under
+resan?*, en mening, appknappen och raden *Du behöver inte titta på telefonen. Gratis · inget konto · ingen reklam · din position
+skickas aldrig till Halkvakt av sig själv*. En hal dag är meningen *Då säger appen till med rösten innan du är framme vid halkan.*
+En dag utan halka på sidan är den *Det kan ändras innan du är framme. Rapporteras halka på vägen framför dig säger appen till med
+rösten.* Bandet ersätter rutan *Kör du i … idag?*, som bara kom när det var halt. Det gäller läns-, ort- och vägsidorna
+(`lsBand` i `publish/lanssidor.ts`).
+
+**2. Knappen följer regeln från 13/11.** besok.js gör den till två lika gula knappar, App Store och Google Play. En stor knapp till
+besökarens egen butik (förslagets fråga 2b) blir ett eget steg efter Axels svar, så att varje ändring går att mäta för sig.
+Toppens textknapp (5a) hänger på 2b och väntar med den.
+
+**3. Ortsidan: SMHI:s varning flyttas upp.** Ortsidan hade kartan direkt efter svaret och varningen efter kartan. För att bandet ska
+stå efter varningen och före kartan, som på länssidan, står varningen nu direkt efter svaret.
+
+**4. Mätkoden.** Bandets App Store-knapp bär `ct=band`, en kod för alla sidor, eftersom Apple visar en kampanj först när den gett
+fem förstagångsnedladdningar. Rutans koder `lan-halt` och `ort-halt` går ur bruk. Sidans väg står redan i besöksräknaren, så admin
+skiljer sidorna åt.
+
+**5. "För iPhone"** blir *för iPhone och Android* på tre ställen i källan: rutan längst ner, svaret på *Kan jag få en varning
+medan jag kör?* och varningssidans ruta (förslagets 3b).
+
+**6. Ordningen framåt** (förslagets punkt 7): mätningen (1a Web Referrer och 1b kampanjlänken med `pt=` i App Store Connect, Axel;
+1c `utm_campaign` i besok.js i kartrepot), bandet (det här), toppknappen och sidan halkvakt.se/app, startsidans band, kortet på
+livekartan (utan minne, 6b) och skärmbilderna när 0.4.3 finns i båda butikerna. Varje steg går i drift för sig. Klick per 100
+besök läses i admin före och efter, och Web Referrer läses före bandets driftsättning.
+
+**7. Inget publiceras förrän 0.4.3 har gått igenom på App Store** (Bengt 4/12: *"Kom ihåg att vi publicerar inte förrän 043 har
+gått igenom på App Store"*). Det gäller varje steg: ingen sammanslagning och ingen driftsättning som ändrar halkvakt.se förrän
+App Store visar 0.4.3. PR:erna står som utkast till dess. En sammanslagning räcker för att bandet ska gå ut: nästa driftsättning
+av `publicera`, av vilket skäl som helst, tar med det, och besok.js i kartrepot är ute så fort det är sammanslaget.
+
+**Alternativ.** En stor knapp redan nu (inte nu: det ändrar regeln från 13/11 utan Axels svar och blandar två ändringar i samma
+mätning). Bandet bara på hala dagar (förkastat i förslaget: en torr dag stod appen bara längst ner). Bandet efter kartan på
+ortsidan, där rutan stod (förkastat: knappen hamnar under första skärmen).
+
+**Bevis.** `test/lanssidor.test.ts`: ett band på varje läns-, ort- och vägsida, med den hala och den torra dagens ord, efter svaret
+och före kartan, och SMHI:s varning före bandet. Motprov: bandet efter kartan på ortsidan fäller två prov. Sex sidor ritade med
+påhittat läge i en iPhone-bredd (390 × 844 punkter, utan Safaris fält): knappen slutar mellan y 592 och 714. Inte prövat på en
+riktig iPhone (förslagets 3c). Inte i drift: `publicera` driftsätts med `deploy-supabase` efter sammanslagningen, på Bengts ord.
+
+**Stomdokument:** APP 9 sajtens väg till appen; BED §4.2 Axels svar på förslagets frågor
+
+## #1037 (4/12 2026) Halkvakt i två steg: Axels ja på 1a, 1b, 2b och 3c, så en stor knapp till besökarens butik och toppknappen byggs
+
+**Beslut** (Bengt 4/12, för Axel: *"axel säger ok till det som väntar på honom"*). Svaret gäller de fyra frågor i förslaget
+*Halkvakt i två steg* (DECISIONS #1035) som bara Axel kunde avgöra eller göra. Det är ja på alla fyra, som förslaget:
+- **1a:** Axel läser Web Referrer för halkvakt.se i App Store Connect, före bandets driftsättning.
+- **1b:** Axel skapar en kampanjlänk för `pt=` i App Store Connect.
+- **2b:** I telefonen blir besökarens egen butik en stor gul knapp, *Ladda ner gratis i App Store* (på Android *Ladda ner
+  gratis på Google Play*), och den andra butiken en liten länk under, *Har du Android? Google Play →* (på Android *Har du
+  iPhone? App Store →*). Orden är förslagets egna. Det ersätter regeln från 13/11 om två lika gula knappar (`assets/besok.js`
+  i halkvakt-karta) i telefonen. På en dator står de två gula knapparna kvar: förslaget gäller telefonen, och datorn har
+  QR-koden och sidan /app.
+- **5a:** Toppens två ikoner blir en gul textknapp, *Hämta appen*. I telefonen går den direkt till besökarens butik, och på en
+  dator till halkvakt.se/app (4c).
+- **3c:** Axel tar en skärmbild av en länssida i Safari på sin iPhone.
+
+**Vad som följer.** 2b och 5a byggs som var sitt utkast i halkvakt-karta, så att varje ändring går att mäta för sig (#1035
+punkt 6): 2b efter bandet, och 5a med sidan /app, som den länkar till på datorn. Inget publiceras förrän 0.4.3 har gått igenom
+på App Store (#1035 punkt 7). Bokföringen av #1035 (beslutet, kort #694, raderna i STATUS och frågan i §4.2) låg bara på
+utkastets gren i PR #2063 och flyttas till main i samma PR som det här beslutet, så att numren och frågan finns där. PR #2063
+bär sedan bara koden.
+
+**Alternativ.** Nej på 2b: två gula knappar kvar, och 5a faller. Axel sa ja.
+
+**Stomdokument:** APP 9 sajtens väg till appen; BED §4.2
+
+## #1038 (4/12 2026) Halkvakt i två steg mäts i fyra omgångar om 14 dygn, och ett steg behålls om det inte blev sämre
+
+**Beslut** (Bengt 4/12: *"Ja, boka den"*, på Claudes förslag). #1035 säger att klick per 100 besök läses i admin före och efter
+varje steg, men inte hur länge. Det avgörs så:
+- **14 dygn per omgång,** två hela veckor från måndag till söndag. Före-fönstret är de 14 dygnen närmast före. Läsdagen är dagen
+  efter fönstret, och den förs in i `docs/fristerna.json` när omgången går ut. Den första omgången går ut när 0.4.3 är på App
+  Store (#1035 punkt 7).
+- **Domen är "behåll om det inte blev sämre".** Ett steg backas bara om klick per 100 besök har fallit mer än mätbruset: ett
+  95-procentsintervall för skillnaden mellan två andelar, räknat ur fönstrens egna besök och klick. Med dagens trafik syns bara
+  stora förändringar, så ett krav på en synlig ökning skulle fälla steg som är bra.
+- **Fyra omgångar i stället för sex.** Steg slås ihop bara när de ligger på olika sidor. Klickhändelsen i `assets/besok.js`
+  (halkvakt-karta) bär sidans sökväg och butiken men inte vilken knapp som klickades, så två steg på samma sida går inte att
+  skilja åt. Ordningen är #1035:s:
+  1. 1c (`utm_campaign`, halkvakt-karta PR #48 och PR #54) och bandet (PR #2063) på läns-, ort- och vägsidorna.
+  2. 2b, en stor knapp i telefonen (halkvakt-karta PR #55).
+  3. Toppknappen och sidan /app (5a, halkvakt-karta PR #56 och PR #49), som finns på varje sida.
+  4. Startsidans band med skärmbilderna (halkvakt-karta PR #50 och PR #52) och livekartans kort (PR #51). De skiljs åt på
+     sidans sökväg.
+- **Det som stör skrivs bredvid domen:** antalet besök och halkdagar i båda fönstren. Har bara det ena fönstret en köldknäpp,
+  eller startar eller slutar en annons mitt i ett fönster, förlängs efter-fönstret en vecka innan domen fälls. Jul och nyår
+  noteras. Apples kampanjsiffror (`ct=`) läses i slutet av varje omgång men är ingen grind, eftersom Apple visar en kampanj först
+  efter fem förstagångsnedladdningar.
+- **Talen stannar i admin och utanför repot.** I repot står bara omgångens utfall, behållen eller backad, med datum. Varje
+  sammanslagning och driftsättning sker på Bengts ord, som förut.
+
+Det ersätter "en ändring i taget" i #1035 (punkt 6) för de steg som slås ihop. Räkningen bakom förslaget ligger utanför repot,
+eftersom den bygger på admins tal.
+
+**Alternativ.**
+- Sex omgångar, en ändring i taget (#1035): 84 dygn i stället för 56. Den sista omgången hamnar då i mars, när besöken är färre
+  och bruset större.
+- 7 dygn per omgång är för grovt. Med 28 dygn krymper bruset lite, men tiden fördubblas.
+- Knappens kod i klickhändelsen: omgång 2 och 3 skulle kunna slås ihop, men det är kod i två repon.
+- Gammal och ny sida slumpvis per sidvisning: det tar bort vädret, men varje steg måste byggas i två varianter.
+
+**Stomdokument:** APP 9 sajtens väg till appen; BED §4.2
+
 ## #1039 (4/12 2026) iPhone: felen Maestro visade mot tavlan Variant 2 rättas, med Axels fyra svar, i ett bygge, 0.4.3 (91)
 
 **Beslut** (Axel 4/12, sedan han läst Maestros genomgång av 0.4.3 (89), kort #693: *"Okej det är en del fel, bör vi inte fixa
