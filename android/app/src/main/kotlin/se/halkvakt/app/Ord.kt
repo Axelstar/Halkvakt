@@ -85,6 +85,8 @@ object Ord {
     const val NOTIS_RUBRIK_PA = "Se varningen på skärmen"
     const val NOTIS_TEXT = "Rösten varnar alltid. Med notiser syns varningen också som en banner överst på skärmen, vilken app du än har framme."
     const val NOTIS_EXEMPEL = "Fartkamera om 500 meter. Gränsen är 80."   // the engine's real line
+    const val BANNER_ETIKETT = "Fartkamera · 500 m"
+    const val BANNER_TID = "6 s"
     const val REKOMMENDERAS = "Rekommenderas"
     const val REKOMMENDERAS_RUBRIK = "Halkvakt fungerar bäst med notiser."
     const val REKOMMENDERAS_TEXT = "Många har telefonen på ljudlös eller låg volym. Då är det bannern som visar varningen."
@@ -180,6 +182,14 @@ object Ord {
     // Without the location (S10 on the board).
     const val PLATSEN_AV = "Platsen är avstängd för Halkvakt"
     fun platsenAvText(alltid: String) = "Vakten behöver din position i telefonen för att kunna varna. Slå på Plats → Tillåt bara när appen används eller $alltid."
+    // With approximate location (Android's own state, after 1f): the words of 1f, in the start page's card.
+    const val EXAKT_BEHOVS = "Exakt plats behövs"
+    const val EXAKT_BEHOVS_TEXT = "Med ungefärlig plats vet Halkvakt inte vilken väg du kör på, och kan inte varna."
+    const val PLATSEN_UNGEFARLIG = "Platsen är ungefärlig"
+    const val PLATSEN_UNGEFARLIG_TEXT = "Vakten behöver din exakta position i telefonen för att kunna varna. Slå på Plats → Använd exakt plats."
+    // Under the card, where Nära dig otherwise stands (as on iPhone).
+    const val HALKAN_I_LANDET = "Halkan i landet just nu"
+    const val HALKAN_I_LANDET_TEXT = "Slå på platsen för att se vad som finns nära dig."
     const val BLAD_PLATSEN = "Därför behövs platsen"
     val BLAD_PLATSEN_STYCKEN = listOf(
         "Halkvakt jämför var du är med varningarna på vägen framför dig. Utan platsen vet appen inte vad som ligger framför dig och kan inte varna.",
@@ -223,6 +233,9 @@ object Ord {
     /** A debug build asks and shows everything but sends nothing (Platsdelning.kt). */
     const val SKICKAS_INTE = "Skickas inte från ett utvecklarbygge"
     const val DITT_NUMMER = "Ditt nummer, om du mejlar oss om din data:"
+    /** The number as the board shows it: the first twelve characters of the id, in three groups (7F3A-92C1-0B4E). The row on the
+     *  server carries the whole id, and these twelve are its beginning. */
+    fun kortNummer(id: String): String = id.filter { it.isLetterOrDigit() }.take(12).uppercase().chunked(4).joinToString("-")
     const val RADERA = "Radera min data"
     const val RADERAR = "Raderar"
     const val RADERING_FEL = "Det gick inte att nå servern. Raden tas bort nästa gång appen öppnas med nät."

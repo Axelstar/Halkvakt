@@ -122,10 +122,10 @@ ser "Få en varning innan du kör"; shot L5-fragan; tap "Ja, varna mig"; sleep 2
 ser "Få varningar under körningen"; ser "Slå på i Inställningar"; shot L6-notiserna-avslagna; tap "Inte nu, bara rösten"
 ser "Vakten är redo"; adb shell input swipe 540 1600 540 700 400; sleep 2; ser "Du har godkänt kommundata, men notiserna är av. Slå på dem så får du varningarna."; shot L7-vakten-ar-redo
 
-# M: väljer ungefärlig plats. Frågan om kommunen hoppas över, notissteget visas
+# M: väljer ungefärlig plats. Frågan om kommunen hoppas över, notissteget visas. Startsidan säger sedan Exakt plats behövs, utan Starta vakten (4/12)
 ny M; tillplatsen; tap_any "Ungefärlig" "Approximate"; shot M1-ungefarlig; tap_any "När du använder appen" "När appen används" "While using the app"
 ser "Exakt plats behövs"; shot M2-exakt-behovs; tap "Fortsätt utan exakt plats"
-ser "Få varningar under körningen"; tap "Slå på notiser"; sleep 2; tap_any "Tillåt" "Allow"; ser "Nästan redo"; ser "Det här får du när platsen är på"; shot M3-nastan-redo; tap "Gör det senare"; ser "Starta vakten"
+ser "Få varningar under körningen"; tap "Slå på notiser"; sleep 2; tap_any "Tillåt" "Allow"; ser "Nästan redo"; ser "Det här får du när platsen är på"; shot M3-nastan-redo; tap "Gör det senare"; ser "Exakt plats behövs"; shot M4-startsidan
 
 # N: tillåter inte platsen. Startsidan har då bara knappen Öppna inställningar (DECISIONS #981), och provet trycker på den
 ny N; tillplatsen; tap_any "Tillåt inte" "Don’t allow" "Don't allow"
@@ -301,7 +301,7 @@ fragan() { skarm 2 "2 Få en varning innan du kör" "$1" "Få en varning innan d
 notisrutan() { system notisrutan "Android: notisrutan" "$1" "aviseringar"; }
 n3a() { skarm 3a "3a Notiserna" "$1" "Få varningar under körningen" "Slå på notiser" "^Inte nu, bara rösten" "^Steg 2 av 2" "Fartkamera om 500 meter. Gränsen är 80." "Halkvakt fungerar bäst med notiser."; }
 n3c() { skarm 3c "3c Notiserna avslagna" "$1" "Få varningar under körningen" "Slå på i Inställningar" "^Inte nu, bara rösten" "^Steg 2 av 2" "Halkvakt fungerar bäst med notiser."; }
-n3b() { skarm 3b "3b Notiser: På" "$1" "Se varningen på skärmen" "Fortsätt" "^Steg 2 av 2" "Notiser" "^På"; }
+n3b() { skarm 3b "3b Notiser: På" "$1" "Se varningen på skärmen" "Fortsätt" "^Steg 2 av 2" "^Fartkamera · 500 m" "^6 s" "Fartkamera om 500 meter. Gränsen är 80." "Notiser" "^På"; }
 # slut SJALV KOMMUN NOTISER ATGARD: the final screen, 4a with the self-start and 4b without, and its four rows
 slut() {
   local kod=4b titel="Redo när du startar" t l
@@ -456,18 +456,21 @@ p1e() { skarm 1e "1e Vakten kan inte varna" "$1" "Vakten kan inte varna" "Öppna
 rad_V8() { nyrad V8; valkomsten; p1a; platsrutan; tryck "Tillåt inte"; p1e "Tillåt inte"; tryck "Fortsätt utan plats"; n3a "Fortsätt utan plats"; tryck "Slå på notiser"; notisrutan "Slå på notiser"; tryck "Tillåt"
   nastan "Tillåt" "Platsen"; tryck "Gör det senare"
   skarm start "Start Startsidan" "Gör det senare" "Vakten kan inte varna" "Utan platsen vet Halkvakt inte vad som ligger framför dig." "^Vakten"
-  nedre start "Start Startsidan" "Platsen är avstängd för Halkvakt" "Vakten behöver din position i telefonen för att kunna varna. Slå på Plats → Tillåt bara när appen används eller Tillåt alltid." "Öppna Inställningar" "Läs mer"
-  # On the board and not in the app: the country's halka under the map, with the link Slå på platsen. It needs a build and a
-  # decision, so it is written down as a difference and does not fail the test (docs/PRODUKTBOK.md, kort #691).
-  avviker start "Start Startsidan" "^Halkan i landet just nu" "Slå på platsen för att se vad som finns nära dig." "^Slå på platsen"
+  nedre start "Start Startsidan" "Platsen är avstängd för Halkvakt" "Vakten behöver din position i telefonen för att kunna varna. Slå på Plats → Tillåt bara när appen används eller Tillåt alltid." "Öppna Inställningar" "Läs mer" "^Halkan i landet just nu" "Slå på platsen för att se vad som finns nära dig." "^Slå på platsen"
+  # On the board and not in the app: the map without a position above the country's halka. Android's map is Google's and is only
+  # fetched where the location is allowed (CLAUDE.md), so it waits for a decision: a difference, not a failure (kort #691).
+  avviker start "Start Startsidan" "^Kartan kommer från Google"
   blad_i "${BLAD_PLATS[@]}"; tryck "Gå till Inställningar"; inst inst "Inst Inställningar" "Gå till Inställningar" av plats plats -; integ "Int Integritet" av; }
 rad_G8() { nyrad G8; tryck "Kom igång"; tryck "Fortsätt"; vanta_system "plats"; tryck "Tillåt inte"; p1e "Som Väg 8 fram hit"; tryck "Öppna Inställningar"
   alltid_i_installningarna "Öppna Inställningar"; sjalvstartsrutorna "Plats, Tillåt alltid, sedan bakåt"; fragan "Tillåt"; tryck "Ja, varna mig"; notisrutan "Ja, varna mig"; tryck "Tillåt"; svans1 "Tillåt"; }
 rad_U() { nyrad U; tryck "Kom igång"; platsrutan; tryck "Ungefärlig"; dump; STATUS=ok; bild platsrutan "Android: platsrutan" "Ungefärlig" extra; tryck "När du använder appen"
   skarm 1f "1f Exakt plats behövs" "Ungefärlig, När du använder appen" "Exakt plats behövs" "Öppna Inställningar" "^Fortsätt utan exakt plats" "^Steg 1 av 2" "^Platsen är ungefärlig" "Med ungefärlig plats vet Halkvakt inte vilken väg du kör på, och kan inte varna. Det ändras i telefonens inställningar." "Tryck Öppna Inställningar" "Tryck Behörigheter, sedan Plats" "Slå på Använd exakt plats" "Kom tillbaka hit"
   tryck "Fortsätt utan exakt plats"; n3a "Fortsätt utan exakt plats"; tryck "Slå på notiser"; notisrutan "Slå på notiser"; tryck "Tillåt"; nastan "Tillåt" "Exakt plats"
-  # Past the board: the start page of a phone with approximate location
-  tryck "Gör det senare"; vanta "^Vakten" || true; STATUS=ok; bild start "Start Startsidan (utanför brädan)" "Gör det senare"; }
+  # Past the board: the start page of a phone with approximate location says what is wrong, as it does without the location
+  tryck "Gör det senare"
+  skarm start "Start Startsidan (utanför brädan)" "Gör det senare" "Exakt plats behövs" "Med ungefärlig plats vet Halkvakt inte vilken väg du kör på, och kan inte varna." "^Vakten"
+  [ -z "$(ui has "Starta vakten")" ] && { echo "MISSING $RAD: startsidan har Starta vakten fast platsen är ungefärlig"; FEL=$((FEL+1)); }
+  nedre start "Start Startsidan (utanför brädan)" "Platsen är ungefärlig" "Vakten behöver din exakta position i telefonen för att kunna varna. Slå på Plats → Använd exakt plats." "Öppna Inställningar" "^Halkan i landet just nu" "^Slå på platsen"; }
 # Android 12 and older: notifications are on from the start, so no dialog. The whole walk gets its pictures.
 rad_A1() { nyrad A1; borjan; med_alltid; fragan "Tillåt"; tryck "Ja, varna mig"; slut 1 1 1 "Ja, varna mig"; }
 rad_A2() { nyrad A2; tyst_till_1b; tryck "Fortsätt"; vanta_system "tillåt"; tryck_any "Tillåt alltid" "Tillåt hela tiden"; bakat 3; tryck "Tillåt"; tryck "Tillåt"; fragan "Som raden ovan fram hit"; tryck "Inte nu"

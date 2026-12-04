@@ -273,9 +273,12 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: 
     val snapshot by GuardService.snapshotInfo.collectAsStateWithLifecycle()
     // Startsidans tre lägen (DECISIONS #981): ingen plats, vakten startar själv, eller föraren startar själv.
     val behorighet by activity.behorighetLage.collectAsStateWithLifecycle()
+    // Approximate location is no location for the guard (1f): the page says so, as it does when the location is denied.
+    val ungefarlig = remember(behorighet) { activity.platsLage() == MainActivity.Plats.UNGEFARLIG }
     val (nekad, kanVakna) = remember(behorighet) {
         val lage = activity.platsLage()
-        activity.platsNekad() to (lage == MainActivity.Plats.EXAKT && activity.bakgrundOk() && activity.sjalvstartBehorigheter())
+        (activity.platsNekad() || lage == MainActivity.Plats.UNGEFARLIG) to
+            (lage == MainActivity.Plats.EXAKT && activity.bakgrundOk() && activity.sjalvstartBehorigheter())
     }
     val vaknar = autostart && kanVakna
     // De tre närmaste farorna inom sex mil, utan fartkamerorna: en kamera säger ingenting om väglaget.
@@ -355,6 +358,7 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: 
         if (tur.isEmpty() && !spara && !erbjudRad && !tipsa) Plinth(R.drawable.plinth_logo) else Spacer(Modifier.height(24.dp))
         val laget = harPlats && snapshot != null && farskt
         Text(when {
+            ungefarlig -> Ord.EXAKT_BEHOVS
             nekad -> "Vakten kan inte varna"
             !laget -> "Redo."
             else -> narmast?.let { "${if (it.halkrisk) WarningCard.halkrubrik(rapporterad = false) else rubrik(it.kind)} ${Nearby.distText(it.distM)} bort" }
@@ -363,6 +367,7 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: 
             letterSpacing = (-0.03).em, lineHeight = 40.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
         val gorSa = if (vaknar) Ord.STARTAR_SJALV_NAR_DU_KOR else Ord.TRYCK_STARTA
         Text(when {
+            ungefarlig -> Ord.EXAKT_BEHOVS_TEXT
             nekad -> "Utan platsen vet Halkvakt inte vad som ligger framför dig."
             snapshot != null && !farskt -> "Läget kunde inte hämtas just nu. Halkvakt försöker igen."
             !laget -> (if (vaknar) Ord.STARTAR_SJALV_NAR_DU_KOR + " " else "") + Platsdelning.lofte
@@ -388,7 +393,15 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: 
         Spacer(Modifier.height(32.dp))
         // Knapparna följer vad föraren har valt för platsen (DECISIONS #981). Ingen plats: vägen in i inställningarna, utan
         // knappar som inte kan göra något. Självstart: bara Planera resa. Annars båda, med länken till självstarten.
-        if (nekad) PlatsenAv(activity, installningar)
+        if (nekad) {
+            PlatsenAv(activity, ungefarlig, installningar)
+            // Under the card, as on iPhone and on the board. The board also draws the map here, without a position; Android's
+            // map is Google's, and it is only fetched where the location is allowed (CLAUDE.md, DECISIONS #1000), so it waits.
+            MonoLabel(Ord.HALKAN_I_LANDET, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp, start = 4.dp))
+            Text(Ord.HALKAN_I_LANDET_TEXT, color = Text2, fontFamily = Typo.sans, fontSize = 14.sp, lineHeight = 20.sp,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp))
+            Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) { MonoLink(Ord.SLA_PA_PLATSEN) { activity.openAppSettings() } }
+        }
         else if (vaknar) {
             YellowPill("Planera resa", onClick = planera)
             // Självstarten vilar fem minuter efter ett stopp för hand. Den som kör vidare ska kunna starta själv (DECISIONS #991).

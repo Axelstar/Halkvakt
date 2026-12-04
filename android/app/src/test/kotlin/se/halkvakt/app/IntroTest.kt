@@ -71,4 +71,9 @@ class IntroTest {
         assertFalse(Intro.alltPa(sjalvstart = true, notiser = false, kommun = Intro.KommunRad.NOTISER_AV))
         assertFalse(Intro.alltPa(sjalvstart = true, notiser = true, kommun = Intro.KommunRad.KOMMUN_AV))
     }
+
+    @Test fun numretVisasSomPaBradan() {
+        assertEquals("1033-5E2A-EEDB", Ord.kortNummer("10335e2a-eedb-46ca-8214-29b24820e65a"), "de tolv första tecknen i tre grupper, som 7F3A-92C1-0B4E på brädan")
+        assertEquals("AB12", Ord.kortNummer("ab12"), "ett kortare id visas som det är")
+    }
 }

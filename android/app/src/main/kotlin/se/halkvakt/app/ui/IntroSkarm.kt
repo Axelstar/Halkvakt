@@ -612,9 +612,16 @@ private fun ExempelBanner(blek: Boolean = false) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Mark(20.dp, if (blek) Brand.dim else Brand.yellow)
         Column(Modifier.weight(1f)) {
-            MonoLabel("Fartkamera · 500 m", if (blek) IntroRing else Brand.dim, 9.sp)
-            Text("Fartkamera om 500 meter. Gränsen är 80.", color = if (blek) Brand.dim else Brand.text, fontFamily = Typo.sans, fontSize = 13.sp,
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                MonoLabel(Ord.BANNER_ETIKETT, if (blek) IntroRing else Brand.dim, 9.sp)
+                MonoLabel(Ord.BANNER_TID, if (blek) IntroRing else Brand.dim, 9.sp)
+            }
+            Text(Ord.NOTIS_EXEMPEL, color = if (blek) Brand.dim else Brand.text, fontFamily = Typo.sans, fontSize = 13.sp,
                 modifier = Modifier.padding(top = 2.dp))
+            // The card's countdown, as on the board: 72 % left.
+            Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(3.dp).background(IntroSpar, CircleShape)) {
+                Box(Modifier.fillMaxWidth(.72f).height(3.dp).background(if (blek) Brand.dim else Brand.yellow, CircleShape))
+            }
         }
     }
 }

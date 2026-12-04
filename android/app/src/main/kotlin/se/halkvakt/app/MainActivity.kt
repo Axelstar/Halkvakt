@@ -94,7 +94,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The app is always dark, so the bars always carry light icons. Without arguments they follow the phone's theme, and
+        // the clock and the battery were drawn dark on dark on a phone with light theme (4/12; the same on main until then).
+        // The yellow warning card turns them dark while it shows (WarningCardScreen).
+        enableEdgeToEdge(androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         AlertBus.onEvent = AppEvents::post
         autostartOn.value = AutostartManager.isEnabled(this)
         if (autostartOn.value) AutostartManager.registerTransitions(this)   // re-arm: an update of the app drops the registration (27/11)

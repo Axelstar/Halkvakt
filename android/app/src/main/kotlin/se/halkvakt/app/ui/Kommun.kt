@@ -126,19 +126,19 @@ fun KommunBlad(blad: Blad, activity: MainActivity, onStang: () -> Unit, installn
 /** The start page of a phone where the location is off for Halkvakt: what is missing, the way into the phone's settings and
  *  the ⓘ with the reason. It stands where the buttons otherwise are. */
 @Composable
-fun PlatsenAv(activity: MainActivity, installningar: () -> Unit) {
+fun PlatsenAv(activity: MainActivity, ungefarlig: Boolean, installningar: () -> Unit) {
     var blad by rememberSaveable { mutableStateOf(false) }
     if (blad) KommunBlad(Blad.PLATSEN, activity, { blad = false }, installningar)
     Column(Modifier.fillMaxWidth().background(Brand.yellow.copy(alpha = .06f), RoundedCornerShape(18.dp))
         .border(1.dp, Brand.yellow.copy(alpha = .6f), RoundedCornerShape(18.dp)).padding(start = 20.dp, end = 8.dp, bottom = 18.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(Ord.PLATSEN_AV, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Text(if (ungefarlig) Ord.PLATSEN_UNGEFARLIG else Ord.PLATSEN_AV, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f))
             Box(Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = "Läs mer") { blad = true }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.Info, contentDescription = "Läs mer", tint = Brand.yellow, modifier = Modifier.size(22.dp))
             }
         }
         Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Stycke(null, Ord.platsenAvText(activity.alltidEtikett()))
+            Stycke(null, if (ungefarlig) Ord.PLATSEN_UNGEFARLIG_TEXT else Ord.platsenAvText(activity.alltidEtikett()))
             YellowPill(Ord.OPPNA_INSTALLNINGAR) { activity.openAppSettings() }
         }
     }
@@ -249,7 +249,7 @@ fun Kommundata(activity: MainActivity, kort: @Composable () -> Unit) {
     pd.id?.let {
         Text(Ord.DITT_NUMMER, color = Brand.dim, fontFamily = Typo.sans, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp, start = 4.dp))
         androidx.compose.foundation.text.selection.SelectionContainer {
-            Text(it, color = Text2, fontFamily = Typo.mono, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp, start = 4.dp))
+            Text(Ord.kortNummer(it), color = Text2, fontFamily = Typo.mono, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp, start = 4.dp))
         }
     }
     Spacer(Modifier.height(24.dp)); kort()
