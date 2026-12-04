@@ -23,7 +23,9 @@ env: { VAG: vag8 }
 - scrollUntilVisible: { element: "Planera resa|.*Platsen är avstängd för Halkvakt", direction: UP }
 - waitForAnimationToEnd
 - tapOn: "Läs mer"
-- runFlow: { file: delar/infoblad.yaml, env: { NR: "11", BLAD: platsen, RUBRIK: "Därför behövs platsen" } }
-- tapOn: "Gå till Inställningar"
+- runFlow: { file: delar/infoblad.yaml, env: { NR: "11", BLAD: platsen, RUBRIK: "Därför behövs platsen", KNAPP: "Öppna inställningar" } }
+- tapOn: "Öppna inställningar"
+- runFlow: { file: delar/iphone-installningar.yaml, env: { NR: "11" } }
 - runFlow: { file: delar/installningar.yaml, env: { NR: "12", START: Av, KOMMUN: plats, RESAN: plats, INT: ingen } }
+- runFlow: { file: delar/start.yaml, env: { NR: "12", START: Av } }
 - runFlow: { file: delar/integritet.yaml, env: { NR: "13", DELAR: nej } }

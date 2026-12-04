@@ -288,6 +288,14 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
   och länken *KOPIERA LOGGEN*. Utan rader: *Inget ännu.* Ett App Store-bygge visar och sparar ingenting. Samma bygge lägger
   staketet om efter en väckning som inte startade vakten (kort #700); föraren ser det bara som en tidigare självstart.
   *Skärmbild saknas:* tas i simulatorn när macOS-löparna är lediga (Maestro).
+- **Från bygget efter 0.4.3 (94), samma PR (DECISIONS #1049 punkt 5 och 6, Axel 4/12 19.04):** under *Inställningar → Start* står
+  reglaget *Vaknar själv när du kör* av och låst när platsen inte är Alltid, med raden *Kräver platsen Alltid* och länken
+  *ÖPPNA INSTÄLLNINGAR*, som öppnar iPhonens Inställningar för Halkvakt; raden Start säger *Manuell* (eller *Av*) samtidigt. Förut
+  var reglaget grönt fast raden sa Manuell. Med Alltid är reglaget som förut, med förarens eget val. I rutan *För bästa upplevelse*
+  på startsidan och i bladet bakom dess ⓘ heter länken *Öppna inställningar →* (bladet: knappen *Öppna inställningar*) och öppnar
+  iPhonens Inställningar för Halkvakt när platsen Alltid saknas eller notiserna är nekade; saknas bara kommunen är länken
+  *Godkänn kommundata* som förut, och har iOS aldrig frågat om notiserna leder *Gå till Inställningar* till appens flik. Avviker
+  från Malins tavla Variant 2. Skärmbilder: Maestros delar del1–del4 (`*-start-undersida`, `*-ios-installningar`, `*-start`).
 
 Under panelerna: *LÖFTET — Din position skickas aldrig till Halkvakt av sig själv.* Från 0.4.3 (92) står löftet inte här utan under Integritet (DECISIONS #1039).
 

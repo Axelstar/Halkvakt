@@ -22266,7 +22266,7 @@ svar. En hög percentil ger gränsen åt utliggarna när de redan finns i popula
 
 **Stomdokument:** FAV 7 köer och restider; BED §4.2
 
-## #1049 (4/12 2026) iPhone: staketet läggs om efter varje väckning som inte startar vakten, och självstartsloggen i testbyggen
+## #1049 (4/12 2026) iPhone: staketet läggs om efter varje väckning som inte startar vakten, och självstartsloggen i testbyggen; reglaget och rutan leder till iPhonens Inställningar när platsen inte är Alltid
 
 **Beslut** (Axel 4/12 17.31: *"jag tror vi måste göra detta"*, på utredningen av Bengts mätning samma dag: på samma körning startade
 Androids vakt själv efter ungefär en minut och iPhonens efter ungefär femton). R1 och loggen byggs. Ingen ny behörighet och ingen
@@ -22284,6 +22284,16 @@ rörelsesensor (R2 väntar på vad loggen visar och på Axels och Bengts beslut)
    (`monitoringDidFailFor`, som förut inte syntes). Ingen position, ingen fartserie, ingen sträcka. Filen
    `Application Support/sjalvstart.json` undantas från säkerhetskopian, högst 80 rader, och skickas aldrig. Under *Om Halkvakt*
    med en knapp som kopierar den, eftersom sidan Betatest tas bort (PR #2078).
+5. **Reglaget Vaknar själv när du kör följer platsen** (Axel 4/12 19.04, efter sin iPhone med 0.4.3 (94), platsen inte på Alltid och
+   notiserna av: raden Start sa *Manuell* medan reglaget på undersidan Start var grönt). Utan Alltid står reglaget av och låst, med
+   raden *Kräver platsen Alltid* och länken *Öppna inställningar*, som öppnar iPhonens Inställningar för Halkvakt. Förarens val står
+   kvar (`prefs.autoWake`), så reglaget är på igen av sig självt när platsen blir Alltid. Raden Start och undersidan säger alltid
+   samma sak.
+6. **Rutan För bästa upplevelse och bladet bakom dess ⓘ öppnar iPhonens Inställningar** (Axel 4/12 19.04) när det som saknas bara
+   går att slå på där: platsen Alltid, eller notiser som iOS har frågat om och fått nej på. Då heter länken *Öppna inställningar*.
+   Saknas bara kommunen öppnas bladet om kommunen som förut, och har iOS aldrig frågat om notiserna leder länken till appens flik
+   Inställningar, där reglaget frågar. **Avviker från Malins tavla Variant 2**, där länken leder till appens flik. Malin ska få
+   veta det.
 
 **Simuleringen** (`SjalvstartSimTests`, bästa fall: iOS rapporterar utträdet direkt): kön, den långsamma utfarten och gårdsvägen
 startar efter 507, 441 och 442 s med den gamla regeln och 312, 254 och 216 s med den nya. Med utträdet tre minuter sent: 504 mot 430 s
@@ -22304,4 +22314,4 @@ utan mastbyte), så den gamla regelns tider är i verkligheten längre än här.
 - Ett längre fönster utan sensor (300 s): prövat i simuleringen 26/11, dubblar promenadens GPS-tid.
 - Mindre staket (100 m): Apples verkliga minsta radie är 100–500 m, så det ger lite.
 
-**Stomdokument:** APP 5; BED §4.2
+**Stomdokument:** APP 5, APP 4; BED §4.2

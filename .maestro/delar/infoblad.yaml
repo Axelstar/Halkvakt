@@ -39,5 +39,5 @@ appId: se.halkvakt.app
       - assertVisible: "Välj Alltid, så startar vakten dessutom själv när du kör. Din exakta position skickas aldrig till Halkvakt."
 - takeScreenshot: bilder/${VAG}-${NR}-info
 - scrollUntilVisible: { element: "Stäng", direction: DOWN }
-- assertVisible: "Gå till Inställningar"
+- assertVisible: "${KNAPP}"   # Öppna inställningar när det som saknas slås på i iPhonens Inställningar (DECISIONS #1049)
 - takeScreenshot: bilder/${VAG}-${NR}-info-b

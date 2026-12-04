@@ -2,7 +2,8 @@
 // Bladet om kommunen är ForeResanBlad. Därför behövs platsen visas när platsen är nekad.
 import SwiftUI
 
-/// Bladet bakom ⓘ när platsen Alltid eller notiserna saknas. Knappen leder till fliken Inställningar.
+/// Bladet bakom ⓘ när platsen Alltid eller notiserna saknas. Knappen leder till iPhonens Inställningar för Halkvakt när det som
+/// saknas bara går att slå på där (DECISIONS #1049), annars till fliken Inställningar; `knapp` säger vilket.
 struct Infoblad: View {
     enum Slag: String, Identifiable {
         case notiser, sjalvstart, sjalvstartOchNotiser, sjalvstartNotiserOchKommun, sjalvstartOchKommun, platsen
@@ -10,6 +11,7 @@ struct Infoblad: View {
     }
 
     let slag: Slag
+    let knapp: String
     let installningar: () -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -67,7 +69,7 @@ struct Infoblad: View {
                     Stycke(fet: stycken[n].fet, text: stycken[n].text).padding(.top, 16)
                 }
                 VStack(spacing: 12) {
-                    YellowPill(title: "Gå till Inställningar") { dismiss(); installningar() }
+                    YellowPill(title: knapp) { dismiss(); installningar() }
                     MonoLink(title: Foreresanord.stang) { dismiss() }
                 }
                 .frame(maxWidth: .infinity).padding(.top, 20)

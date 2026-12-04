@@ -28,7 +28,7 @@ env: { VAG: vag5 }
 - scrollUntilVisible: { element: "Planera resa|.*Platsen är avstängd för Halkvakt", direction: UP }
 - waitForAnimationToEnd
 - tapOn: "Läs mer"
-- runFlow: { file: delar/infoblad.yaml, env: { NR: "13", BLAD: tvaSorters, RUBRIK: "Två sorters notiser" } }
+- runFlow: { file: delar/infoblad.yaml, env: { NR: "13", BLAD: tvaSorters, RUBRIK: "Två sorters notiser", KNAPP: "Öppna inställningar" } }
 - tapOn: "Stäng"
 - tapOn: { point: "77%,92%" }   # fliken Inställningar
 - runFlow: { file: delar/installningar.yaml, env: { NR: "14", START: Automatisk, KOMMUN: telefonen, RESAN: telefonen, INT: pa } }
