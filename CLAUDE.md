@@ -28,11 +28,10 @@ Define success criteria. Loop until verified.
 
 **Product invariants (violating these is a bug, not a style issue):**
 - No user location, GPS trace, or movement data may ever leave the device AUTOMATICALLY.
-  Matching happens on the phone against downloaded snapshots. The ONLY thing ever transmitted is a
-  facit answer the driver presses themselves — warning id + timestamp, i.e. roughly where and when —
-  or a miss the driver marks themselves ("appen missade": nearest station id + timestamp + what it was,
-  chosen after the trip; DECISIONS #267/#379) — and only for beta testers who turned the switch on (off by
-  default) — plus, since 1/11 (DECISIONS #772, Axel and Bengt), the anonymous counter: one word per event
+  Matching happens on the phone against downloaded snapshots. The beta test's facit answers and misses are gone from the
+  apps (Axel 4/12, DECISIONS #1041; they were #267/#379); the answers already collected stay on the server until the
+  deletion promised for 31/5 2027 (sql/120). What is transmitted is, since 1/11 (DECISIONS #772, Axel and Bengt), the
+  anonymous counter: one word per event
   (`{h, v, app, ver, k}` to `app-raknare`; the six areas since DECISIONS #787: the way in, active days, the guard session,
   the warnings, settings changed and what went wrong — the value list lives in `supabase/functions/app-raknare/index.ts`),
   counted as one row per day, app, app version, cohort (new or existing install), event and value — no id, no time finer
@@ -60,11 +59,12 @@ Define success criteria. Loop until verified.
   changed everywhere: after the driver's yes on its own screen, `{id, app, kommun, erbj, token, kommuner, varn}` goes to `app-enhet` — a random id made in the
   app, the code of the municipality the phone was last in (worked out on the phone, `Kommunkarta`), the choice about offers, and, once the driver has allowed notifications,
   the address Apple gives the app for sending a notification to that phone (DECISIONS #924). Since 2/12 (Axel, DECISIONS #1031) also
-  `kommuner`: the codes of the municipalities the phone has stood in during the last 90 days, at most ten, codes only (no day, no time,
+  `kommuner`: the codes of the municipalities the phone has stood in during the last 12 months (365 days, DECISIONS #1041:
+  halka is seasonal, and with 90 days the list emptied over the summer), at most ten, codes only (no day, no time,
   no order; the server sets the day), and only after a yes to the question that says so. Since 3/12 (Axel and Malin, DECISIONS #1032) also
   `varn`: whether the driver's switch *Varningar inom kommunen* is on, true or false, so that the server sends no municipality notice when it is off. Never
   coordinates, never a trip; sent only while the car stands still; one row per id plus one row per municipality in the list, deleted by
-  *Radera min data* or after 90 days. An App Store build neither asks nor sends (`Platsord.testbygge`). Rewritten 20/9 by Axel
+  *Radera min data* or after 12 months (365 days, sql/155). An App Store build neither asks nor sends (`Platsord.testbygge`). Rewritten 20/9 by Axel
   (DECISIONS #264) because the old wording ("Full stop") became untrue on 16/9 when S4 shipped, and
   stayed in four documents for four days. Change what the app sends ⇒ this line, the Play Data Safety
   file, integritet.html in the map repo and the product book change in the SAME commit.
