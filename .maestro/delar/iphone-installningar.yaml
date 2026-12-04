@@ -1,0 +1,9 @@
+appId: se.halkvakt.app
+---
+# Länken Öppna inställningar (DECISIONS #1049, Axel 4/12): platsen Alltid och nekade notiser slås på i iPhonens Inställningar,
+# så rutan och bladet öppnar dem direkt. I simulatorn visas deras första sida eller Halkvakts. Tillbaka till appens flik.
+- waitForAnimationToEnd
+- assertNotVisible: "Öppna inställningar"
+- takeScreenshot: bilder/${VAG}-${NR}-ios-installningar
+- launchApp: { stopApp: false, permissions: { notifications: unset } }
+- tapOn: { point: "77%,92%" }   # fliken Inställningar

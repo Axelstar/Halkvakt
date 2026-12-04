@@ -6,7 +6,7 @@ appId: se.halkvakt.app
 # tavlans Så skyddas det. säger 90 dagar, appen 12 månader (#1041).
 - extendedWaitUntil: { visible: "Varningar inom din kommun", timeout: 20000 }
 - assertVisible: "Därför är det bra. Du får veta om större varningar där du bor och kör.*även när vakten inte är på."
-- assertVisible: "Det här sparar vi. Kommun sparas när vakten startar.*Aldrig din exakta position."
+- assertVisible: "Det här sparar vi. Vi sparar kommunerna där telefonen har stått de senaste 12 månaderna.*Tas bort när du vill under Integritet."
 - assertVisible: "Så skyddas det. Inget konto och inget namn. Uppgifterna raderas om du inte använder appen på 12 månader, och du kan radera dem själv under Integritet."
 - takeScreenshot: bilder/${VAG}-${NR}-kommunblad
 - scrollUntilVisible: { element: "Inte nu", direction: DOWN }

@@ -15,7 +15,7 @@ appId: se.halkvakt.app
 - assertVisible: "Slår du på Fråga om jag vill spara resan under Resor sparas vägarna du väljer.*"
 - assertVisible: "Kommundata"
 - assertVisible: ".*Dela min kommun.*"
-- assertVisible: ".*Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Ger notiser om större varningar i din kommun.*"
+- assertVisible: ".*Vi sparar kommunerna där telefonen har stått de senaste 12 månaderna, kopplade till ett slumpat nummer. Ger notiser om större varningar i din kommun.*"
 - takeScreenshot: bilder/${VAG}-${NR}-int-b
 - scrollUntilVisible: { element: ".*Integritetspolicy.*", direction: DOWN }
 - runFlow:

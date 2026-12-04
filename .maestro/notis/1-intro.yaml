@@ -13,7 +13,7 @@ appId: se.halkvakt.app
 - tapOn: "Fortsätt"
 - extendedWaitUntil: { visible: ".*startar vakten av sig själv när du börjar köra.*", timeout: 20000 }
 - tapOn: "Ändra till.*|Byt till.*|.*Tillåt alltid|Change to Always Allow"
-- extendedWaitUntil: { visible: "Få en varning innan du kör", timeout: 20000 }
+- extendedWaitUntil: { visible: "När det är halt i din kommun säger Halkvakt till", timeout: 20000 }
 - scrollUntilVisible: { element: "Ja, varna mig", direction: DOWN }
 - waitForAnimationToEnd
 - tapOn: "Ja, varna mig"

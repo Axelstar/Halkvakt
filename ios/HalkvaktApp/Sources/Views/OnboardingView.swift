@@ -184,7 +184,7 @@ struct OnboardingView: View {
                        text: "Med Alltid startar vakten själv när du kör. Du behöver inte öppna appen före resan.")
                 Etikett(text: "I nästa ruta från iOS")
                 IosVal(rader: [IosKnappar.behall, IosKnappar.alltid], vald: 1)
-                Fot(text: Platsord.testbygge ? "Din exakta position skickas aldrig till Halkvakt, även med Alltid." : "Din position skickas aldrig till Halkvakt, även med Alltid.")
+                Fot(text: "Din exakta position skickas aldrig till Halkvakt, även med Alltid.")
             }
         case .authorizedWhenInUse:
             Sida(knapp: "Öppna Inställningar", action: { bytteIInstallningar = true; oppnaInstallningar() },

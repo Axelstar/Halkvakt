@@ -13,7 +13,8 @@ env: { VAG: gren-tillat-inte }
 - scrollUntilVisible: { element: "Planera resa|.*Platsen är avstängd för Halkvakt", direction: UP }
 - waitForAnimationToEnd
 - tapOn: "Läs mer"
-- runFlow: { file: delar/infoblad.yaml, env: { NR: "05", BLAD: sjalvNotiser2, RUBRIK: "Självstart och notiser" } }
-- tapOn: "Gå till Inställningar"
+- runFlow: { file: delar/infoblad.yaml, env: { NR: "05", BLAD: sjalvNotiser2, RUBRIK: "Självstart och notiser", KNAPP: "Öppna inställningar" } }
+- tapOn: "Öppna inställningar"
+- runFlow: { file: delar/iphone-installningar.yaml, env: { NR: "05" } }
 - runFlow: { file: delar/installningar.yaml, env: { NR: "06", START: Manuell, KOMMUN: telefonen, RESAN: telefonen, INT: pa } }
 - runFlow: { file: delar/integritet.yaml, env: { NR: "07", DELAR: ja } }

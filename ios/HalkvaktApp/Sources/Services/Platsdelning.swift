@@ -9,7 +9,7 @@
 // tillåtit notiser. Utan den går det inte att skicka en notis hit.
 // Servern sparar en rad per id och en rad per kommun i listan; Radera min data tar bort dem. Den som sa ja i ett äldre bygge sa
 // ja till den senaste kommunen och inget mer, och får frågan igen (version) innan något mer skickas.
-// Bara i TestFlight och i utvecklarbyggen tills orden är bytta överallt (#918): ett App Store-bygge frågar inte och skickar inget.
+// I alla byggen sedan 4/12 (Axel, DECISIONS #1054): App Store-bygget frågar och, efter ett ja, skickar som TestFlight (förut #918).
 // Skickas när bilen står: appen öppnas, vakten stannar eller föraren svarar. Aldrig under körning, inga timers (som Raknare).
 import Foundation
 import CoreLocation
@@ -28,10 +28,8 @@ enum Platsord {
         return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
         #endif
     }()
-    /// Meningen som står på Redo, i introduktionen och under Integritet. App Store-bygget bär den gamla tills platsdelningen släpps.
-    static let lofte = testbygge
-        ? "Din exakta position skickas aldrig till Halkvakt av sig själv."
-        : "Din position skickas aldrig till Halkvakt av sig själv."
+    /// Meningen som står på Redo, i introduktionen och under Integritet. Samma i alla byggen sedan platsdelningen släpptes (#1054).
+    static let lofte = "Din exakta position skickas aldrig till Halkvakt av sig själv."
     static let nyttLofte = "Din exakta position skickas inte till Halkvakt."
 }
 
@@ -40,7 +38,7 @@ enum Platsord {
 final class Platsdelning {
     static let shared = Platsdelning()
     static let url = URL(string: "https://xmpfztykhyvhmrzsnjrc.supabase.co/functions/v1/app-enhet")!
-    static let tillaten = Platsord.testbygge
+    static let tillaten = true   // DECISIONS #1054: App Store-bygget frågar också (förut bara TestFlight, #918)
 
     enum Svar: String { case ja, nej }
     /// Frågans version. 2 = kommunlistan (#1031). Ett ja till en äldre version gäller inte listan. Inte höjd för 12 månader

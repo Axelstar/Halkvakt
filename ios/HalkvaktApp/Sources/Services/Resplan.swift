@@ -29,11 +29,12 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
         var fraga: String?
     }
 
-    /// Ett förslag i söklistan: namnet och raden under.
+    /// Ett förslag i söklistan: namnet och raden under. `ort` är en tätort ur appens egen lista (DECISIONS #1050), annars Apples.
     struct Forslag: Identifiable, Equatable {
         let id: Int
         let titel: String
         let under: String
+        var ort: Tatort? = nil
     }
 
     enum Lage: Equatable { case vilar, soker, fel(String) }
@@ -55,14 +56,22 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
     private(set) var lage: Lage = .vilar
     private var traffar: [MKLocalSearchCompletion] = []
     private let completer = MKLocalSearchCompleter()
+    /// Sveriges tätorter ur appen (SCB, data/orter/tatorter.json): de som börjar med det föraren skrev står först (DECISIONS #1050).
+    nonisolated private static let orter: [Tatort] = Bundle.main.url(forResource: "tatorter", withExtension: "json")
+        .flatMap { try? Data(contentsOf: $0) }.flatMap { try? Ortsok.las($0) } ?? []
+    /// Sverige med lite marginal (55,3–69,1° N, 10,9–24,2° Ö). Arendal (8,8° Ö) och Arezzo ligger utanför.
+    nonisolated private static let sverige = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 62.2, longitude: 17.55),
+                                                                span: MKCoordinateSpan(latitudeDelta: 13.8, longitudeDelta: 13.3))
+    private var lokala: [Tatort] = []
 
     private override init() {
         super.init()
         completer.delegate = self
         completer.resultTypes = [.address, .pointOfInterest]
-        // Sverige, så att förslagen börjar här.
-        completer.region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 62.0, longitude: 16.0),
-                                              span: MKCoordinateSpan(latitudeDelta: 15, longitudeDelta: 15))
+        // Sverige, så att förslagen börjar här. Från iOS 18 håller sig Apple inom området (DECISIONS #1050): förut tog Apple det
+        // närmaste föraren först även utanför, och "Åre" gav Arendal och Arezzo.
+        completer.region = Self.sverige
+        if #available(iOS 18.0, *) { completer.regionPriority = .required }
         if let p = Self.las(), let avresa = p.avresa, Date.now < avresa.addingTimeInterval(Self.kvarEfterAvresaS) {
             plan = p
         } else {
@@ -77,9 +86,13 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
         if t.isEmpty {
             completer.cancel()
             traffar = []
+            lokala = []
             forslag = []
             soksvar = .inget
         } else {
+            // Orterna ur listan syns direkt; Apples förslag fylls på när de kommer.
+            lokala = Ortsok.lokala(Self.orter, fraga: t)
+            visa(Self.lokalaForslag(lokala), apple: [])
             completer.queryFragment = t
         }
     }
@@ -87,15 +100,31 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
     nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
         // Apples förslag bortser från å, ä och ö (Malins "Åre" gav Arendal och Arezzo): det som börjar med det föraren skrev
         // ställs först, innan de sex första tas (Sokordning, DECISIONS #1046).
-        let alla = completer.results
-        let ordning = Sokordning.ordning(alla.map { (titel: $0.title, under: $0.subtitle) }, fraga: completer.queryFragment)
-        let nya = Array(ordning.prefix(6).map { alla[$0] })
-        let fragade = !completer.queryFragment.isEmpty
+        // Sedan DECISIONS #1050: tätorterna ur appens lista först, och med å, ä eller ö i frågan tas Apples förslag bort som bara
+        // liknar den vikta stavningen, när listan har en träff.
+        let fraga = completer.queryFragment
+        let lokala = Ortsok.lokala(Self.orter, fraga: fraga)
+        let alla = completer.results.map { (titel: $0.title, under: $0.subtitle) }
+        let kvar = Ortsok.behall(alla, fraga: fraga, lokalTraff: !lokala.isEmpty, visade: lokala.map(\.namn))
+        let ordning = Sokordning.ordning(kvar.map { alla[$0] }, fraga: fraga).map { kvar[$0] }
+        let nya = Array(ordning.prefix(6 - lokala.count).map { completer.results[$0] })
+        let fragade = !fraga.isEmpty
         Task { @MainActor in
-            self.traffar = nya
-            self.forslag = nya.enumerated().map { Forslag(id: $0.offset, titel: $0.element.title, under: $0.element.subtitle) }
-            self.soksvar = nya.isEmpty && fragade ? .ingaTraffar : .inget
+            guard fraga == self.completer.queryFragment else { return }   // föraren har skrivit vidare
+            self.lokala = lokala
+            self.visa(Self.lokalaForslag(lokala), apple: nya)
+            self.soksvar = self.forslag.isEmpty && fragade ? .ingaTraffar : .inget
         }
+    }
+
+    private static func lokalaForslag(_ orter: [Tatort]) -> [Forslag] {
+        orter.map { Forslag(id: 0, titel: $0.namn, under: "\($0.kommun) kommun, Sverige", ort: $0) }
+    }
+
+    private func visa(_ egna: [Forslag], apple: [MKLocalSearchCompletion]) {
+        traffar = apple
+        forslag = (egna + apple.map { Forslag(id: 0, titel: $0.title, under: $0.subtitle) }).enumerated()
+            .map { Forslag(id: $0.offset, titel: $0.element.titel, under: $0.element.under, ort: $0.element.ort) }
     }
 
     nonisolated func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
@@ -110,6 +139,9 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
 
     /// Slår upp förslaget och räknar ut bilvägen dit från där föraren är. Sant när resan finns i `plan`.
     func planera(_ val: Forslag) async -> Bool {
+        // En tätort ur appens lista slås upp hos Apple som en sökning på namnet, kommunen och landet: samma slags fråga som en
+        // sparad resa skickar, och inget annat än förut (DECISIONS #1050).
+        if let ort = val.ort { return await planera(sokt: Ortsok.sokord(ort), fran: nil) }
         // Förslagen kan ha bytts mellan att raden ritades och trycket: slå upp raden på det föraren såg, inte på dess plats i listan.
         guard let traff = traffar.first(where: { $0.title == val.titel && $0.subtitle == val.under }) else {
             lage = .fel("Förslagen ändrades. Välj adressen igen.")

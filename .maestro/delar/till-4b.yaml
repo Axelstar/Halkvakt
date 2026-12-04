@@ -16,7 +16,7 @@ appId: se.halkvakt.app
 - extendedWaitUntil: { visible: "Du startar vakten", timeout: 20000 }
 - scrollUntilVisible: { element: "Fortsätt utan Alltid", direction: DOWN }
 - tapOn: "Fortsätt utan Alltid"
-- extendedWaitUntil: { visible: "Få en varning innan du kör", timeout: 20000 }
+- extendedWaitUntil: { visible: "När det är halt i din kommun säger Halkvakt till", timeout: 20000 }
 - scrollUntilVisible: { element: "Inte nu", direction: DOWN }
 - tapOn: "Inte nu"
 - extendedWaitUntil: { visible: "Få varningar under körningen", timeout: 20000 }

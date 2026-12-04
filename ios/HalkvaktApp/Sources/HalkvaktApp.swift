@@ -201,10 +201,19 @@ struct InstallningarView: View {
         case .start:
             Rubrik(titel: "Start", text: "Vakten känner igen när du kör och vaknar själv.")
             RowPanel {
-                GreenToggleRow(title: "Vaknar själv när du kör", sub: "Inget att trycka på", isOn: $prefs.autoWake)
-                if prefs.autoWake && guardM.authStatus != .authorizedAlways {
-                    Text("Kräver platsen Alltid: Inställningar → Halkvakt → Plats → Alltid.")
-                        .font(Typo.sans(13)).foregroundStyle(Brand.yellow).padding(.bottom, 14)
+                if guardM.authStatus == .authorizedAlways {
+                    GreenToggleRow(title: "Vaknar själv när du kör", sub: "Inget att trycka på", isOn: $prefs.autoWake)
+                } else {
+                    // Utan Alltid kan vakten inte vakna själv, så reglaget står av och låst, som raden Start (Manuell eller Av)
+                    // säger (Axel 4/12 19.04, DECISIONS #1049). Förarens val står kvar i prefs.autoWake, så reglaget är på
+                    // igen av sig självt när platsen blir Alltid.
+                    GreenToggleRow(title: "Vaknar själv när du kör", sub: "Kräver platsen Alltid", subColor: Brand.yellow,
+                                   isOn: .constant(false))
+                        .disabled(true)
+                    MonoLink(title: "Öppna inställningar") {
+                        if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) }
+                    }
+                    .padding(.bottom, 8)
                 }
             }
             .padding(.top, 24)
@@ -301,6 +310,7 @@ struct InstallningarView: View {
                 .font(Typo.sans(12)).lineSpacing(3).foregroundStyle(Brand.faint)
                 .padding(.top, 12).padding(.horizontal, 4)
             MonoLabel(text: "Halkvakt \(Self.version) · beta", color: Brand.faint2).padding(.top, 16).padding(.horizontal, 4)
+            if Platsord.testbygge { SjalvstartsloggVy().padding(.top, 28) }   // utredningen 4/12: självstartens fälttest
         }
     }
 

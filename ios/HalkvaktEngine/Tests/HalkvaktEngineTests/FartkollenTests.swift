@@ -99,3 +99,18 @@ final class FartkollenTests: XCTestCase {
         XCTAssertEqual(p.onFix(t: 0, kmh: 100), .waiting)
     }
 }
+
+extension FartkollenTests {
+    /// The counts the self-start log shows survive the end of the probe and are zeroed by the next.
+    func testTheProbeCountsForTheLog() {
+        var p = Fartkollen()
+        p.begin(t: 0)
+        _ = p.onFix(t: 1, kmh: nil)
+        for i in 2...4 { _ = p.onFix(t: Double(i), kmh: 35) }
+        _ = p.onFix(t: 5, kmh: 10)
+        XCTAssertEqual(p.onFix(t: 95, kmh: 10), .sleep)
+        XCTAssertEqual([p.lagen, p.exakta, p.bastaRad], [6, 5, 3])
+        p.begin(t: 100)
+        XCTAssertEqual([p.lagen, p.exakta, p.bastaRad], [0, 0, 0])
+    }
+}

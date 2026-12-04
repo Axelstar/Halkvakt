@@ -1,0 +1,20 @@
+appId: se.halkvakt.app
+---
+# Undersidan Start under Inställningar (DECISIONS #1049, Axel 4/12): utan platsen Alltid står reglaget av och låst med raden
+# Kräver platsen Alltid och länken Öppna inställningar, som raden Start (Manuell eller Av). START: Automatisk | Manuell | Av.
+- scrollUntilVisible: { element: "Allt är på från början.", direction: UP }
+- tapOn: "Start"
+- extendedWaitUntil: { visible: "Vaknar själv när du kör", timeout: 20000 }
+- runFlow:
+    when: { true: "${START == 'Automatisk'}" }
+    commands:
+      - assertVisible: "Inget att trycka på"
+      - assertNotVisible: "Kräver platsen Alltid"
+- runFlow:
+    when: { true: "${START != 'Automatisk'}" }
+    commands:
+      - assertVisible: "Kräver platsen Alltid"
+      - assertVisible: "ÖPPNA INSTÄLLNINGAR|Öppna inställningar"   # Maestros (?i) viker inte å, ä och ö
+      - assertNotVisible: "Inget att trycka på"
+- takeScreenshot: bilder/${VAG}-${NR}-start-undersida
+- tapOn: "← INSTÄLLNINGAR"

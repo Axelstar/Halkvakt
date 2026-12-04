@@ -27,7 +27,8 @@ env: { VAG: vag6 }
 - scrollUntilVisible: { element: "Planera resa|.*Platsen är avstängd för Halkvakt", direction: UP }
 - waitForAnimationToEnd
 - tapOn: "Läs mer"
-- runFlow: { file: delar/infoblad.yaml, env: { NR: "13", BLAD: sjalvstart, RUBRIK: "Vakten startar själv" } }
-- tapOn: "Gå till Inställningar"
+- runFlow: { file: delar/infoblad.yaml, env: { NR: "13", BLAD: sjalvstart, RUBRIK: "Vakten startar själv", KNAPP: "Öppna inställningar" } }
+- tapOn: "Öppna inställningar"
+- runFlow: { file: delar/iphone-installningar.yaml, env: { NR: "13" } }
 - runFlow: { file: delar/installningar.yaml, env: { NR: "14", START: Manuell, KOMMUN: pa, RESAN: pa, INT: pa } }
 - runFlow: { file: delar/integritet.yaml, env: { NR: "15", DELAR: ja } }

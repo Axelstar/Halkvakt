@@ -1,0 +1,12 @@
+# Självstartsprovet, del 2: vakten startas och stoppas för hand på avfärdsplatsen, så att parkeringsstaketet läggs där.
+appId: se.halkvakt.app
+---
+- launchApp: { stopApp: false, permissions: { notifications: unset } }
+- tapOn: "Starta vakten nu"
+- extendedWaitUntil: { visible: "På vakt", timeout: 30000 }
+# Några sekunder på platsen, så att vakten har ett exakt läge att lägga staketet runt.
+- extendedWaitUntil: { notVisible: "På vakt", timeout: 8000, optional: true }
+- extendedWaitUntil: { visible: "Avsluta vakten", timeout: 20000 }
+- tapOn: "Avsluta vakten"
+- takeScreenshot: bilder/sjalvstart-01-stoppad
+- pressKey: home
