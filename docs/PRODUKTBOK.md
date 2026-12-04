@@ -944,6 +944,10 @@ kör* av och grå när telefonen saknar något som självstarten behöver, raden
 med *Dela din kommun*, bladet *Varningar inom din kommun* och *Dela min kommun* under Integritet finns i varje bygge från Google
 Play, inte bara i bygget till internt test.
 
+**Android 0.4.3 (96) (DECISIONS #1055, 4/12 kväll): kommunvarningen syns.** I 95 kom notisen fram till telefonen men visades inte
+(fyra prov till Bengts telefon). Från 96 glider varningen ner som en ruta överst på skärmen och syns på låsskärmen, som på iPhone,
+med kategorin *Varningar inom kommunen* i telefonens inställningar för appen. Aldrig medan vakten går, som förut.
+
 ![Startsidan utan plats](produktbok/android-v2-startsidan-utan-plats.png) ![Startsidan med ungefärlig plats](produktbok/android-v2-startsidan-ungefarlig-plats.png)
 
 ![Inställningar med gruppen Notiser](produktbok/android-v2-installningar-notiser.png) ![Inställningar efter godkännandet](produktbok/android-v2-installningar-efterat.png) ![Integritet](produktbok/android-v2-integritet.png)

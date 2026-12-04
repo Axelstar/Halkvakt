@@ -22634,6 +22634,20 @@ ord före inlämningen (karta-repots PR #57).
 publika släppet sedan 0.4.3 (95), DECISIONS #1053).
 
 **Stomdokument:** APP platsdelningen; SYS det som skickas; BED §4.2
+## #1055 (4/12 2026) Android: kommunvarningen visas innan FCM-tjänsten returnerar, och kanalen har hög vikt (kort #691)
+
+**Beslut (Claude på Axels uppdrag 4/12 kl. 21.45, *"Den gör inget då skärmen är stängd"*):** fyra provnotiser (push_utskick 11–14)
+till Bengts Android med 0.4.3 (95) togs emot av Google med 200, och ingen syntes. `Kommunnotistjanst.onMessageReceived` lämnade
+läsningen av läget och `notify` till en korutin på `Dispatchers.IO` och returnerade direkt, och telefonen håller appen vaken bara medan
+metoden körs; felen svaldes av `runCatching`. Från 0.4.3 (96) görs allt i metoden (`runBlocking`, högst 10 s), och varje utfall
+loggas (`Log.w`/`Log.i`, taggen `Kommunnotis`). Kanalen får nytt id, `kommunvarning2`, med hög vikt och synlig på låsskärmen, så att
+varningen glider ner som en ruta som på iPhone; den gamla kanalen tas bort. Android låter inte en app höja vikten på en kanal som
+redan finns. Regeln att ingen kommunvarning visas medan vakten går står kvar (DECISIONS #923). Ingenting nytt skickas.
+
+**Alternativ.** En notis-del i FCM-meddelandet (Google visar den själv när appen inte körs, men då kan appen inte tiga medan vakten
+går); `goAsync`/WorkManager (mer kod för samma sak); behålla kanalens vikt (då syns varningen bara i notislistan).
+
+**Stomdokument:** APP kommunvarningen på Android
 
 ## #1056 (4/12 2026) Tipsa en vän efter en dag med många varningar: en notis som telefonen gör själv (kort #704)
 
