@@ -12,6 +12,10 @@ on:
         description: "Mjuk körning: en text som inte stämmer blir en varning i loggen i stället för ett stopp, så att alla bilder tas"
         type: boolean
         default: false
+      delar:
+        description: "Vilka delar som körs, som en JSON-lista"
+        type: string
+        default: '["del1", "del2", "del3", "del4", "notis"]'
 concurrency:
   group: maestro-${{ github.ref }}
   cancel-in-progress: true
@@ -22,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        del: [del1, del2, del3, del4, notis]
+        del: ${{ fromJSON(inputs.delar) }}
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }

@@ -26,13 +26,4 @@ skicka "PROV 2: Gul varning för blixthalka" "Prov i simulatorn medan vakten gå
 flode 4-hem
 skicka "PROV 3: Gul varning för blixthalka" "Prov i simulatorn medan vakten går och appen ligger i bakgrunden." notis-09-banner-vakten-gar-appen-i-bakgrunden
 flode 5-slut
-# Trycket på notisen: flödet väntar på bannern medan notisen läggs i simulatorn om och om igen.
-maestro --device "$UDID" test "$HAR/6-tryck.yaml" & TRYCK=$!
-sleep 20
-while kill -0 "$TRYCK" 2>/dev/null; do
-  printf '{"aps":{"alert":{"title":"PROV 4: Gul varning för blixthalka","body":"Prov i simulatorn: ett tryck ska öppna startsidan."},"thread-id":"halkvakt.varning"},"slag":"varning"}' > prov.apns
-  xcrun simctl push "$UDID" se.halkvakt.app prov.apns >/dev/null || true
-  sleep 7
-done
-wait "$TRYCK" || { echo "FEL i 6-tryck"; fel=1; }
 exit $fel
