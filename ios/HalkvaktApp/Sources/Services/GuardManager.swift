@@ -44,7 +44,6 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
     private var engine: AlertEngine?
     private(set) var hazards: [Hazard] = []   // läses av kartan Nära dig (kort #659)
     /// Kort #203 lager 2: alla stationer ur static.json — missens plats. Den förra listan står kvar om en laddning saknar den.
-    private var stations: [Station] = []
     private var prevLoc: CLLocation?
     private var dismissTask: Task<Void, Never>?
     private var headsUpTask: Task<Void, Never>?
@@ -56,9 +55,8 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
     // ingen motsvarande signal utan extra behörighet, och tid kräver ingenting.
     // Mätt på FÖRFLYTTNING sedan 4/10 (kort #262 Å3, DECISIONS #461): regeln bor i HalkvaktEngine/IdleStop.swift, med prov.
     private var idleStop = IdleStop()
-    // S4: facit skickas när bilen står stilla — en gång per stopp.
+    // Sedan när bilen står stilla: styr frågan Spara resan? nedan.
     private var stillSince: Date?
-    private var flushedThisStop = false
     // Favoriter 2a (DECISIONS #817): resan räknas som slut för frågan Spara resan? när bilens CarPlay eller Bluetooth kopplas
     // bort, eller när bilen stått still i tio minuter — före vaktens eget stopp efter en kvart, och aldrig medan bilen rullar.
     private static let favoritStillaS: TimeInterval = 10 * 60
@@ -167,10 +165,8 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
             let snap = try await SnapshotRepo.loadSnapshot()
             utfall = snap.utfall
             if snap.generatedAt > .distantPast { gen = snap.generatedAt }
-            Matningen.shared.koll(snap)   // räknas bara medan vakten går
             let gate = AgeGate.filter(snap.hazards, generatedAt: snap.generatedAt, now: .now)
             hazards = gate.hazards
-            if !snap.stations.isEmpty { stations = snap.stations }
             if !fresh, running, let engine { engine.updateHazards(gate.hazards) }
             else { engine = AlertEngine(gate.hazards, EngineConfig.withPrefs()) }
             // En gammal sparad fil efter ett fel prövas igen om en minut: det är takten för FEL.
@@ -183,7 +179,6 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
             recomputeNearby()
         } catch {
             // Behåll förra snapshoten; UI visar gammal info-rad tills nästa lyckade.
-            Matningen.shared.koll(nil)
             Raknare.fel("hamtning_fel")   // #787
         }
     }
@@ -336,12 +331,10 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
             distanceKm = 0; alertCount = 0; lastSaid = nil
             tripPausedSeconds = 0
             startedAt = .now
-            // Kort #203: NY resa ⇒ nytt facitfönster. Fortsätter samma resa efter ett mackstopp
-            // behålls det gamla — annars hade varningarna före macken fallit utanför "alla".
+            // NY resa ⇒ Redo.-kvittot räknar från här. Fortsätter samma resa efter ett mackstopp behålls starten.
             Prefs.shared.tripStart = startedAt
         }
         Favoriter.shared.resanBorjar(ny: !sameTrip)   // kort #357: bara med brytaren på
-        Matningen.shared.resanBorjar()   // fas 2: en mätning per körning, start → stopp
         tripEndedAt = nil
         prevLoc = nil
         // ALLTID sant när vakten startas av föraren (#273). Apple: "When the value of this property is
@@ -418,7 +411,7 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
     func stop(parkerad: Bool = false) {
         let korde = running
         if korde { Raknare.vaktStoppad(parkerad: parkerad) }
-        Task { _ = await FacitSender.flush(); await Raknare.flush() }   // S4: resan är slut — osända svar går iväg; räknarens kö likaså (#772)
+        Task { await Raknare.flush() }   // resan är slut: räknarens kö går iväg (#772)
         if running, autoWoke, let t0 = startedAt {
             Prefs.shared.lastAutoWakeMinutes = max(1, Int(Date.now.timeIntervalSince(t0) / 60))
         }
@@ -432,43 +425,14 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
         Prefs.shared.lastTripEnd = tripEndedAt
         Prefs.shared.lastTripKm = distanceKm
         if korde { Favoriter.shared.resanSlutar(km: distanceKm, minuter: drivingSeconds / 60) }   // kort #357: frågan på Redo., bara med brytaren på
-        if korde { Matningen.shared.resanSlutar() }   // fas 2: sparas när resan slutar, stannar i telefonen
         if korde { Prefs.shared.vaktPass += 1 }   // DECISIONS #829: kortet Tipsa en vän efter femte passet
         headsUpTask?.cancel()
         manager.stopUpdatingLocation()
         dismissTask?.cancel()
         currentWarning = nil
-        efterResan()     // kort #203: frågan kommer till föraren, inte tvärtom
         if korde { Platsdelning.shared.uppdatera() }   // #917: kommunen där resan slutade, bara efter ett ja
         if korde { Platsdelning.shared.resanSlut() }   // #979 fall 2: frågan som notis, en gång, till den som inte sett bladet
         fenceParking(parkerad ? "vid självstopp" : "vid stopp")   // nästa resa börjar här
-    }
-
-    /// Resan är slut. Lämnade den obesvarade varningar visas notisen med knapparna i sig.
-    /// Ingen notis alls om betatestet är av — knappen finns bara för den som själv slagit på den (#186).
-    private func efterResan() {
-        let p = Prefs.shared
-        guard p.facitOn, let sedan = p.tripStart else { return }
-        let obes = Resan.obesvarade(p.history, p.facit, sedan: sedan)
-        let missar = Missar.omarkerade(p.missar, sedan: sedan)   // #203 lager 2
-        guard Resan.fragaKvar(sedan: sedan, nu: .now, obesvarade: obes.count + missar.count) else { return }
-        Task { await EfterResanNotis.shared.visa(antal: obes.count, missar: missar.count) }
-    }
-
-    /// Kort #203 lager 2: "appen missade" — knappen i körläget och Siri-frasen. Sparar klockslaget, närmaste station och
-    /// halkavsnitt inom 2 km; vad det var väljs efter resan. Utan betatest, position eller stationslista sparas ingenting.
-    enum MissUtfall { case markerat(Date), redan(Date), vaktenAv, ingenPosition }
-
-    /// En miss hör till en körning (4b, DECISIONS #461): när vakten är av är senaste positionen kanske från en avslutad resa,
-    /// och då pekar stationen fel. Ett andra tryck inom en minut är samma miss (4a).
-    func markeraMiss(nu: Date = .now) -> MissUtfall {
-        guard running else { return .vaktenAv }
-        guard Prefs.shared.facitOn, let l = lastLoc,
-              let st = Missar.narmasteStation(stations, lon: l.lon, lat: l.lat) else { return .ingenPosition }
-        if let tidigare = Missar.redanMarkerad(Prefs.shared.missar, t: nu) { return .redan(tidigare.t) }
-        Prefs.shared.missar = Missar.markera(Prefs.shared.missar, t: nu, station: st,
-                                             segment: Missar.narmasteSegment(hazards, lon: l.lon, lat: l.lat))
-        return .markerat(nu)
     }
 
     // MARK: - CLLocationManagerDelegate
@@ -548,13 +512,8 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
 
         let kmh = loc.speed >= 0 ? loc.speed * 3.6 : 0
         lastKmh = kmh
-        // S4: facit skickas när bilen står stilla (≥ 30 s under 3 km/h), en gång per stopp — aldrig under körning.
-        if kmh >= 3 { stillSince = nil; flushedThisStop = false; favoritFragadThisStop = false }
+        if kmh >= 3 { stillSince = nil; favoritFragadThisStop = false }
         else if stillSince == nil { stillSince = loc.timestamp }
-        else if !flushedThisStop, let s = stillSince, loc.timestamp.timeIntervalSince(s) >= 30 {
-            flushedThisStop = true
-            Task { _ = await FacitSender.flush() }
-        }
         if !favoritFragadThisStop, let s = stillSince, loc.timestamp.timeIntervalSince(s) >= Self.favoritStillaS {
             favoritFragadThisStop = true
             favoritResanSlut()
@@ -588,22 +547,15 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
         Raknare.forstaVarningen()   // #772: en gång per enhet
         Raknare.varning(alert.kind.rawValue, avstandM: alert.distanceM, ersatte: currentWarning?.kind.rawValue)   // #787
         lastSaid = alert.text
-        // EN tidsstämpel för båda: facitsvaret nycklas på (id, t), och raden under "Senast sagt"
-        // och raden i efter-resan-kortet måste peka på SAMMA svar. Två .now hade gett två rader.
+        // EN tidsstämpel för raden under "Senast sagt" och historiken.
         let nu = Date.now
         Prefs.shared.lastSaidText = alert.text   // #24: överlever omstart
         Prefs.shared.lastSaidAt = nu
-        Prefs.shared.lastSaidId = alert.hazardId   // S4: facitknappen vet vilken varning
-        // Kort #203: hela resan, inte bara den sista. Persistent — notisknappen kan tryckas
-        // efter att appen dödats.
+        // Hela resan, inte bara den sista, för Redo.-kvittot. Överlever omstart.
         Prefs.shared.history = AlertLog.append(Prefs.shared.history,
             AlertEntry(t: nu, kind: alert.kind.rawValue, text: alert.text, id: alert.hazardId))
         history.insert(alert, at: 0)
         if history.count > 50 { history.removeLast() }
-        // Felsökningen (DECISIONS #987): vad GPS:en sa när varningen bestämdes. Bara i telefonen, och ingen position.
-        Prefs.shared.varningsspar = Array((Prefs.shared.varningsspar + [Varningsspar(
-            t: nu, kind: alert.kind.rawValue, kmh: loc.speed * 3.6, hojdM: loc.verticalAccuracy > 0 ? loc.altitude : nil,
-            noggrM: loc.horizontalAccuracy, alderS: nu.timeIntervalSince(loc.timestamp), sagdEfterS: nil)]).suffix(Varningsspar.max))
         SpeechService.shared.speak(alert.text)
         headsUpTask?.cancel()
         headsUpTask = Task {

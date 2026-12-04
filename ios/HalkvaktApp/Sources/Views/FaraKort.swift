@@ -82,7 +82,7 @@ struct FaraKort: View {
         return lagetFran.map { "\(kalla) · läget från \($0.klockslag)" } ?? kalla
     }
 
-    /// Stationens egen regel: +1 eller kallare och fukt. Annars är det efterhalkan (S3), som bara betatestarna får.
+    /// Stationens egen regel: +1 eller kallare och fukt. Annars är det efterhalkan (S3), som är av för alla (SnapshotRepo.efterhalka).
     private static func uppmatt(_ m: PointMeta) -> Bool { (m.surfaceTempC.map { $0 <= 1 } ?? false) && m.moisture }
 
     /// "+0,4°"

@@ -210,10 +210,11 @@ public enum Resstrackor {
         }
     }
 
-    /// Omdömet överst, i en mening: hur många ställen det gäller och var det börjar.
+    /// Omdömet överst, i en mening: hur många ställen det gäller och var det börjar. Det gäller bara halkan och frysrisken, och utan
+    /// dem säger det just det (Axel och Malin 4/12, DECISIONS #1046: *Lugnt hela vägen.* stod över en olycka längs vägen).
     public static func dom(_ strackor: [Resstracka]) -> String {
         guard let varst = strackor.map(\.lage).max(), varst != .lugnt, let forsta = strackor.first(where: { $0.lage == varst }) else {
-            return "Lugnt hela vägen."
+            return "Ingen halka längs vägen."
         }
         let mina = strackor.filter { $0.lage == varst }
         let n = mina.map(antal).reduce(0, +)

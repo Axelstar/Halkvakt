@@ -56,7 +56,7 @@ struct ResstrackorTests {
                                                     rad(.frysrisk, 150)], orter: orter)
         #expect(Resstrackor.dom(s) == "Halt på 3 ställen, först efter Mellanstad.")
         #expect(Resstrackor.dom(Resstrackor.strackor(rutt, rader: [rad(.halka, 300)], orter: orter)) == "Halt på 1 ställe, efter Norrstad.")
-        #expect(Resstrackor.dom(Resstrackor.strackor(rutt, rader: [rad(.vagarbete, 50)], orter: orter)) == "Lugnt hela vägen.")
+        #expect(Resstrackor.dom(Resstrackor.strackor(rutt, rader: [rad(.vagarbete, 50)], orter: orter)) == "Ingen halka längs vägen.")
         #expect(Resstrackor.dom(Resstrackor.strackor(rutt, rader: [rad(.halka, 10)], orter: orter)) == "Halt på 1 ställe, redan på första sträckan.")
         #expect(Resstrackor.dom(Resstrackor.strackor(rutt, rader: [rad(.frysrisk, 300), rad(.frysrisk, 150)], orter: orter))
                 == "Frysrisk på 2 ställen, först efter Mellanstad.")

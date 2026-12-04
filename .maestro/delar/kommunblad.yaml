@@ -2,11 +2,12 @@ appId: se.halkvakt.app
 ---
 # Bladet Varningar inom din kommun. KNAPP: Godkänn kommundata (notiserna på) eller Godkänn och slå på notiser.
 # NASTA: ja när raden om iPhonens Inställningar ska stå under knappen (notiserna nekade), annars nej.
-# Meningen om 90 dagar och Lagerlöf Labs HB står inte på tavlan (beslutad avvikelse).
+# Meningen om 12 månader med skälet och Lagerlöf Labs HB står inte på tavlan (beslutad avvikelse, DECISIONS #1031, #1041);
+# tavlans Så skyddas det. säger 90 dagar, appen 12 månader (#1041).
 - extendedWaitUntil: { visible: "Varningar inom din kommun", timeout: 20000 }
 - assertVisible: "Därför är det bra. Du får veta om större varningar där du bor och kör.*även när vakten inte är på."
 - assertVisible: "Det här sparar vi. Kommun sparas när vakten startar.*Aldrig din exakta position."
-- assertVisible: "Så skyddas det. Inget konto och inget namn. Uppgifterna raderas om du inte använder appen på 90 dagar, och du kan radera dem själv under Integritet."
+- assertVisible: "Så skyddas det. Inget konto och inget namn. Uppgifterna raderas om du inte använder appen på 12 månader, och du kan radera dem själv under Integritet."
 - takeScreenshot: bilder/${VAG}-${NR}-kommunblad
 - scrollUntilVisible: { element: "Inte nu", direction: DOWN }
 - assertVisible: "${KNAPP}"

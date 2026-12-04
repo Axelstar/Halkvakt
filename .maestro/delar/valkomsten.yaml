@@ -1,19 +1,25 @@
 appId: se.halkvakt.app
 ---
-# Välkomstens tre bilder (0a, 0b, 0c). De byts av sig själva efter 5,5 s och stannar på den sista; ett tryck på den sista
-# börjar om på den första. Flödet väntar därför på den sista och trycker sig runt, så att varje bild fotas i lugn och ro.
-# Den första bildens nedre del (Ett stöd, inte en garanti) fotas inte för sig: rundan dit föll i två körningar.
-- extendedWaitUntil: { visible: ".*Så får du ut mest av Halkvakt.*", timeout: 40000 }
+# Välkomstens fyra bilder (0a–0d, DECISIONS #1046). De byts av sig själva efter 6,5 s och stannar på den sista; ett tryck på
+# bildens vänstra tredjedel går tillbaka, ett tryck på resten framåt, och ett tryck på den sista börjar om på den första. Flödet
+# väntar därför på den sista och trycker sig runt, så att varje bild fotas i lugn och ro, och prövar trycket tillbaka en gång.
+- extendedWaitUntil: { visible: ".*Du kör, du bedömer väglaget.*", timeout: 40000 }
 - assertVisible: "Välkommen"
-- assertVisible: ".*Din kommun. Få veta när det är halt där du bor, innan du åker.*"
+- assertVisible: ".*Halkvakt är ett stöd, inte en garanti. Den säger till när vi vet något om vägen framför dig.*"
+- assertVisible: ".*Tyst är inte samma som fritt. På mindre vägar och mellan stationerna kan Halkvakt vara tyst. Kör alltid efter väglaget.*"
 - assertVisible: "Kom igång"
-- takeScreenshot: bilder/${VAG}-03-0c
+- takeScreenshot: bilder/${VAG}-03b-0d
 - tapOn: { point: "50%,22%", waitToSettleTimeoutMs: 600 }
 - takeScreenshot: bilder/${VAG}-01-0a
-- assertVisible: ".*Hör om halkan innan du är där.*Risk för halka på väg 40 framför dig.*Ett stöd, inte en garanti.*"
+- assertVisible: ".*Hör om halkan innan du är där.*Risk för halka på väg 40 framför dig.*"
 - tapOn: { point: "50%,22%", waitToSettleTimeoutMs: 600 }
 - takeScreenshot: bilder/${VAG}-02-0b
-# Den andra bildens text prövas inte: bilden byts av sig själv efter 5,5 s, och i körning 47243657839 hann den bytas mellan
-# bilden och provet. Bilden visar den.
+# Trycket tillbaka: vänstra delen av den andra bilden ger den första igen. Den andra bildens text prövas inte: bilden byts av
+# sig själv efter 6,5 s (körning 47243657839 hann byta mellan bilden och provet).
+- tapOn: { point: "12%,22%", waitToSettleTimeoutMs: 600 }
+- assertVisible: ".*Hör om halkan innan du är där.*"
 - extendedWaitUntil: { visible: ".*Så får du ut mest av Halkvakt.*", timeout: 40000 }
+- assertVisible: ".*Din kommun. Få veta när det är halt där du bor, innan du åker.*"
+- takeScreenshot: bilder/${VAG}-03-0c
+- extendedWaitUntil: { visible: ".*Du kör, du bedömer väglaget.*", timeout: 40000 }
 - scrollUntilVisible: { element: "Kom igång", direction: DOWN }

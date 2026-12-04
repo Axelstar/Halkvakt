@@ -4,7 +4,7 @@
 //
 // The product invariant: nothing here leaves the phone, and no position is kept. TestFlight builds only (Platsord.testbygge): an App
 // Store build writes nothing. The file Application Support/sjalvstart.json is excluded from the backup (the pattern from
-// Matningen.swift and Favoriter.swift), no code that reaches the network reads it, and a broken file gives an empty log.
+// Favoriter.swift), no code that reaches the network reads it, and a broken file gives an empty log.
 import Foundation
 import Observation
 import HalkvaktEngine

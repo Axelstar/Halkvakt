@@ -11,9 +11,9 @@ tags: [grund]
     timeout: 20000
 - takeScreenshot: bilder/intro-1-valkommen
 - extendedWaitUntil:
-    visible: "Så får du ut mest av Halkvakt"
-    timeout: 20000
-- takeScreenshot: bilder/intro-2-mest
+    visible: "Du kör, du bedömer väglaget"
+    timeout: 40000
+- takeScreenshot: bilder/intro-2-bedomer
 - tapOn: "Kom igång"
 # Maestro ger appen platsen Alltid när den startar. Den som redan har Alltid får inga frågor om platsen, så frågan om
 # varningen före resan kommer direkt (DECISIONS #1039); utan Alltid kommer steget om platsen.

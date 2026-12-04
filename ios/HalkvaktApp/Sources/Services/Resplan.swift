@@ -11,6 +11,7 @@ import Foundation
 import Observation
 import MapKit
 import CoreLocation
+import HalkvaktEngine
 
 @MainActor
 @Observable
@@ -84,7 +85,11 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
     }
 
     nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
-        let nya = Array(completer.results.prefix(6))
+        // Apples förslag bortser från å, ä och ö (Malins "Åre" gav Arendal och Arezzo): det som börjar med det föraren skrev
+        // ställs först, innan de sex första tas (Sokordning, DECISIONS #1046).
+        let alla = completer.results
+        let ordning = Sokordning.ordning(alla.map { (titel: $0.title, under: $0.subtitle) }, fraga: completer.queryFragment)
+        let nya = Array(ordning.prefix(6).map { alla[$0] })
         let fragade = !completer.queryFragment.isEmpty
         Task { @MainActor in
             self.traffar = nya
