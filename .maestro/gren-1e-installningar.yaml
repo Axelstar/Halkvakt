@@ -13,7 +13,6 @@ env: { VAG: gren-1e-installningar }
 - runFlow: { file: delar/1e.yaml, env: { NR: "06" } }
 - tapOn: "Öppna Inställningar"
 # iPhonens egna Inställningar öppnas. I simulatorn visas deras första sida, inte Halkvakts.
-- extendedWaitUntil: { notVisible: "Vakten kan inte varna", timeout: 8000, optional: true }
 - waitForAnimationToEnd
 - takeScreenshot: bilder/${VAG}-07-ios-installningar
 - launchApp: { stopApp: false, permissions: { location: always } }

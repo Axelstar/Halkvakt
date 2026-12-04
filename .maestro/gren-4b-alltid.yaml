@@ -8,7 +8,6 @@ env: { VAG: gren-4b-alltid }
 - scrollUntilVisible: { element: "Ändra till Alltid →", direction: UP }
 - tapOn: "Ändra till Alltid →"
 # iPhonens egna Inställningar öppnas. I simulatorn visas deras första sida, inte Halkvakts.
-- extendedWaitUntil: { notVisible: "Det här har du nu", timeout: 8000, optional: true }
 - waitForAnimationToEnd
 - takeScreenshot: bilder/${VAG}-02-ios-installningar
 - launchApp: { stopApp: false, permissions: { location: always } }
@@ -23,7 +22,9 @@ env: { VAG: gren-4b-alltid }
 - runFlow: { file: delar/installningar.yaml, env: { NR: "06", START: Automatisk, KOMMUN: kraver, RESAN: fragar, INT: ingen } }
 - scrollUntilVisible: { element: "Varningar inom kommunen", direction: UP }
 - waitForAnimationToEnd
-- tapOn: { text: "0|1", rightOf: "Varningar inom kommunen" }   # reglaget
+# Reglaget: raden som bär texten om kommunen, tryckt längst till höger. Flikarna Vakten och Resor ligger kvar i trädet,
+# och Resor har ett eget reglage.
+- tapOn: { text: "0|1", containsDescendants: [ "Kräver att du delar din kommun.*" ], point: "93%,50%" }
 - runFlow: { file: delar/kommunblad.yaml, env: { NR: "07", KNAPP: "Godkänn och slå på notiser", NASTA: nej } }
 - tapOn: "Godkänn och slå på notiser"
 # Beslutad avvikelse: iOS har aldrig frågat om notiser, så iOS egen ruta visas här. På tavlan öppnas iPhonens Inställningar.

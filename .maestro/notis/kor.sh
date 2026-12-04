@@ -22,8 +22,8 @@ flode 1-intro
 skicka "PROV 1: Gul varning för blixthalka" "Det här är ett prov i simulatorn, ingen riktig varning." notis-02-banner-appen-i-bakgrunden
 flode 2-notiscentret
 flode 3-vakten
-skicka "PROV 2: Gul varning för blixthalka" "Prov i simulatorn medan vakten går och appen är framme." notis-06-banner-vakten-gar-appen-framme
+skicka "PROV 2: Gul varning för blixthalka" "Prov i simulatorn medan vakten går och appen är framme." notis-07-banner-vakten-gar-appen-framme
 flode 4-hem
-skicka "PROV 3: Gul varning för blixthalka" "Prov i simulatorn medan vakten går och appen ligger i bakgrunden." notis-08-banner-vakten-gar-appen-i-bakgrunden
+skicka "PROV 3: Gul varning för blixthalka" "Prov i simulatorn medan vakten går och appen ligger i bakgrunden." notis-09-banner-vakten-gar-appen-i-bakgrunden
 flode 5-slut
 exit $fel

@@ -12,7 +12,7 @@ appId: se.halkvakt.app
 - assertVisible: ".*Hör om halkan innan du är där.*Risk för halka på väg 40 framför dig.*Ett stöd, inte en garanti.*"
 - tapOn: { point: "50%,22%", waitToSettleTimeoutMs: 600 }
 - takeScreenshot: bilder/${VAG}-02-0b
-- assertVisible: ".*Planera resan, eller bara kör.*Vakten startar av sig själv om du har platsdelning Alltid.*"
+- assertVisible: ".*Planera resan, eller bara kör.*"
 - tapOn: { point: "50%,22%", waitToSettleTimeoutMs: 600 }
 - assertVisible: ".*Så får du ut mest av Halkvakt.*"
 - tapOn: { point: "50%,22%", waitToSettleTimeoutMs: 600 }

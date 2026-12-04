@@ -1,6 +1,7 @@
 # Notisprovet, del 3: vakten startas för hand, så att nästa provnotis kommer medan den går.
 appId: se.halkvakt.app
 ---
+- launchApp: { stopApp: false, permissions: { notifications: unset } }
 - tapOn: "Starta vakten nu"
 - extendedWaitUntil: { visible: "På vakt", timeout: 30000 }
-- takeScreenshot: bilder/notis-05-vakten-gar
+- takeScreenshot: bilder/notis-06-vakten-gar

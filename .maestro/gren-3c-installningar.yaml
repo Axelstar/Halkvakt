@@ -7,7 +7,6 @@ env: { VAG: gren-3c-installningar }
 - runFlow: { file: delar/3a.yaml, env: { NR: "02", KOD: 3c, KNAPP: "Slå på i Inställningar" } }
 - tapOn: "Slå på i Inställningar"
 # iPhonens egna Inställningar öppnas. I simulatorn visas deras första sida, inte Halkvakts.
-- extendedWaitUntil: { notVisible: "Få varningar under körningen", timeout: 8000, optional: true }
 - waitForAnimationToEnd
 - takeScreenshot: bilder/${VAG}-03-ios-installningar
 # HÄR TAR SIMULATORN SLUT: iPhonens Inställningar visar sin första sida och har ingen sida för Halkvakt, så notiserna går
