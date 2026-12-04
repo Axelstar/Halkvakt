@@ -44,7 +44,7 @@ object SnapshotRepo {
             docs.utfall, docs.kalla, tid(docs.live, "weather_oldest_at"))
     }
 
-    /** Efterhalkan (S3, *Halkvakt tror: frysrisk framöver*) talar inte (DECISIONS #BESLUTB). Den hördes bara med Betatest på
+    /** Efterhalkan (S3, *Halkvakt tror: frysrisk framöver*) talar inte (DECISIONS #1044). Den hördes bara med Betatest på
      *  (#676, #677), och betatestet är borttaget. Det här är den enda brytaren: rösten (här) och resans rapport (Rapporten) läser
      *  den. Slås på bara med Axels och Bengts ord. */
     const val EFTERHALKAN = false

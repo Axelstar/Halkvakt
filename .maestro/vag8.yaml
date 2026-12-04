@@ -1,0 +1,29 @@
+# VÄG 8 · Ingen plats: Tillåt inte i platsrutan. Frågan om varning före resan visas inte.
+appId: se.halkvakt.app
+tags: [del4]
+env: { VAG: vag8 }
+---
+- runFlow: delar/ny.yaml
+- runFlow: delar/valkomsten-kort.yaml
+- tapOn: "Kom igång"
+- runFlow: { file: delar/1a.yaml, env: { NR: "04" } }
+- tapOn: "Fortsätt"
+- runFlow: { file: delar/ios-plats.yaml, env: { NR: "05" } }
+- tapOn: "Tillåt inte|Don.t Allow"
+- runFlow: { file: delar/1e.yaml, env: { NR: "06" } }
+- tapOn: "Fortsätt utan plats"
+- runFlow: { file: delar/3a.yaml, env: { NR: "07", KOD: 3a, KNAPP: "Slå på notiser" } }
+- tapOn: "Slå på notiser"
+- runFlow: { file: delar/ios-notiser.yaml, env: { NR: "08" } }
+- tapOn: "Tillåt|Allow"
+- runFlow: { file: delar/4c.yaml, env: { NR: "09" } }
+- tapOn: "Gör det senare"
+- runFlow: { file: delar/startsidan.yaml, env: { NR: "10", START: ingen, SAKNAS: "" } }
+# Överst på sidan, så att ⓘ inte hamnar under klockan.
+- scrollUntilVisible: { element: "Planera resa|.*Platsen är avstängd för Halkvakt", direction: UP }
+- waitForAnimationToEnd
+- tapOn: "Läs mer"
+- runFlow: { file: delar/infoblad.yaml, env: { NR: "11", BLAD: platsen, RUBRIK: "Därför behövs platsen" } }
+- tapOn: "Gå till Inställningar"
+- runFlow: { file: delar/installningar.yaml, env: { NR: "12", START: Av, KOMMUN: plats, RESAN: plats, INT: ingen } }
+- runFlow: { file: delar/integritet.yaml, env: { NR: "13", DELAR: nej } }

@@ -11,7 +11,7 @@
 // Inga Node- eller Deno-importer. Namnen krockar inte med snapshot-core.ts: båda buntas
 // in i SAMMA modul i publicera/index.ts.
 import { WX_SANE, KARANTAN_DYGN, KARANTAN_BROTT, type Q } from "./snapshot-core.ts";
-import { byggLanssidor, lsStartsida, lsKartsida, tillHavs, type LanSegment, type LanStation, type SmhiRad, type StartTal } from "./lanssidor.ts";
+import { byggLanssidor, lsStartsida, lsKartsida, lsStrakSaknas, tillHavs, type LanSegment, type LanStation, type SmhiRad, type StartTal } from "./lanssidor.ts";
 
 const featureCollection = (features: unknown[]) => ({ type: "FeatureCollection", features });
 const numOrNull = (x: unknown) => (x === null || x === undefined ? null : Number(x));
@@ -341,13 +341,17 @@ export async function buildMapData(q: Q, opts: {
         varning: (r.trv_varning ?? []) as string[], orsak: (r.trv_orsak ?? []) as string[], atgard: (r.trv_atgard ?? []) as string[] });
       tid = true;
     } catch (e) { notes.push(`väglagets tid och fält: ej läsbara (${String((e as Error).message).slice(0, 100)}) — rutans filer skrivs utan dem`); }
+    const lsVaglag: LanSegment[] = vaglag.map((r) => ({ ...tidFalt.get(String(r.segment_id)),
+      code: numOrNull(r.condition_code), text: r.condition_text ?? null, info: (r.condition_info ?? []) as string[],
+      road: r.road_number ?? null, plats: r.location_text ?? null, lan: numOrNull(r.lan),
+      // Linjen (9/11): ortssidorna väljer avsnitten nära en kommun vars namn inget avsnitt bär.
+      linje: r.g?.type === "LineString" ? [r.g.coordinates] : r.g?.type === "MultiLineString" ? r.g.coordinates : undefined }));
+    // Stråkvakten (DECISIONS #1036): en not per stråkdel som saknas i dagens väglag; vakthunden larmar när den står två kartrundor.
+    // Sist kvittot att kontrollen kördes (4/12); vakthunden larmar när kvittot saknas två kartrundor i rad.
+    notes.push(...lsStrakSaknas(lsVaglag));
     sidor = byggLanssidor({
       smhi: smhi as unknown as SmhiRad[], tid,
-      vaglag: vaglag.map((r) => ({ ...tidFalt.get(String(r.segment_id)),
-        code: numOrNull(r.condition_code), text: r.condition_text ?? null, info: (r.condition_info ?? []) as string[],
-        road: r.road_number ?? null, plats: r.location_text ?? null, lan: numOrNull(r.lan),
-        // Linjen (9/11): ortssidorna väljer avsnitten nära en kommun vars namn inget avsnitt bär.
-        linje: r.g?.type === "LineString" ? [r.g.coordinates] : r.g?.type === "MultiLineString" ? r.g.coordinates : undefined })),
+      vaglag: lsVaglag,
       stationer,
       olyckor: olyckor.filter((r) => r.land === "SE").map((r) => ({ road: r.road_number ?? null, start: r.start_time ? new Date(r.start_time).toISOString() : null,
         allvar: r.severity_text ?? null, lan: numOrNull(r.lan) })),

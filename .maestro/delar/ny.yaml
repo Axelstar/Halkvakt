@@ -1,0 +1,13 @@
+appId: se.halkvakt.app
+---
+# Ren installation: clearState installerar om appen, och iOS har då inte frågat om vare sig platsen eller notiserna.
+# unset: Maestro trycker inte själv i någon ruta från iOS. Platsen är Göteborg, som på tavlan.
+# En ruta från iOS som blev kvar efter ett flöde som föll överlever ominstallationen och täcker nästa flöde. Den stängs först.
+- runFlow:
+    when: { visible: "Tillåt inte|Don.t Allow" }
+    commands:
+      - tapOn: "Tillåt inte|Don.t Allow"
+- launchApp:
+    clearState: true
+    permissions: { location: unset, notifications: unset }
+- setLocation: { latitude: 57.7089, longitude: 11.9746 }

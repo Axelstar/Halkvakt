@@ -1,0 +1,35 @@
+# VÄG 5 · Startar själv, nej till notiser: Alltid och Ja på frågan, men Tillåt inte i notisrutan.
+appId: se.halkvakt.app
+tags: [del3]
+env: { VAG: vag5 }
+---
+- runFlow: delar/ny.yaml
+- runFlow: delar/valkomsten-kort.yaml
+- tapOn: "Kom igång"
+- runFlow: { file: delar/1a.yaml, env: { NR: "04" } }
+- tapOn: "Fortsätt"
+- runFlow: { file: delar/ios-plats.yaml, env: { NR: "05" } }
+- tapOn: "Tillåt (medan|när) appen används|Allow While Using App"
+- runFlow: { file: delar/1b.yaml, env: { NR: "06" } }
+- tapOn: "Fortsätt"
+- runFlow: { file: delar/ios-alltid.yaml, env: { NR: "07" } }
+- tapOn: "Ändra till.*|Byt till.*|.*Tillåt alltid|Change to Always Allow"
+# Efter Ändra till Tillåt alltid kommer frågan direkt (DECISIONS #1039; förut skärmen Platsen är klar).
+- runFlow: { file: delar/fragan.yaml, env: { NR: "08" } }
+- tapOn: "Ja, varna mig"
+- runFlow: { file: delar/ios-notiser.yaml, env: { NR: "09" } }
+- tapOn: "Tillåt inte|Don.t Allow"
+- runFlow: { file: delar/3a.yaml, env: { NR: "10", KOD: 3c, KNAPP: "Slå på i Inställningar" } }
+- tapOn: "Inte nu, bara rösten"
+- runFlow: { file: delar/slut.yaml, env: { NR: "11", KOD: 4a, RUBRIK: "Vakten är redo", START: pa, KOMMUN: jaAv, NOTIS: av } }
+- tapOn: "Klar"
+- runFlow: { file: delar/startsidan.yaml, env: { NR: "12", START: sjalv, SAKNAS: "notiser" } }
+# Överst på sidan, så att ⓘ inte hamnar under klockan.
+- scrollUntilVisible: { element: "Planera resa|.*Platsen är avstängd för Halkvakt", direction: UP }
+- waitForAnimationToEnd
+- tapOn: "Läs mer"
+- runFlow: { file: delar/infoblad.yaml, env: { NR: "13", BLAD: tvaSorters, RUBRIK: "Två sorters notiser" } }
+- tapOn: "Stäng"
+- tapOn: { point: "77%,92%" }   # fliken Inställningar
+- runFlow: { file: delar/installningar.yaml, env: { NR: "14", START: Automatisk, KOMMUN: telefonen, RESAN: telefonen, INT: pa } }
+- runFlow: { file: delar/integritet.yaml, env: { NR: "15", DELAR: ja } }

@@ -57,7 +57,8 @@ struct OnboardingView: View {
             if fas == .active, vantarPaAlltid { vantarPaAlltid = false; askedAlways = true }
         }
         .onChange(of: guardM.authStatus) { _, status in
-            if status == .authorizedAlways, bytteIInstallningar, steg == .platsen { bytteIInstallningar = false; efterPlatsen() }
+            // Alltid, från iOS ruta eller från Inställningar: vidare till nästa steg, utan en skärm emellan (Malins tavla).
+            if status == .authorizedAlways, steg == .platsen { bytteIInstallningar = false; efterPlatsen() }
         }
     }
 
@@ -132,6 +133,20 @@ struct OnboardingView: View {
         ga(till: .notiserna)
     }
 
+    /// Fortsätt på En ruta till: Alltid. iOS visar sin ruta, och sidan står kvar bakom den tills föraren har svarat (onChange
+    /// på scenePhase). Visar iOS ingen ruta (Tillåt en gång, eller redan frågad) blir appen aldrig inaktiv: då går introduktionen
+    /// vidare efter en och en halv sekund. Appens läge läses när tiden har gått. Förut lästes scenePhase ur vyn som den såg ut
+    /// vid trycket, alltid aktiv, så sidan byttes bakom rutan innan föraren hade svarat (Maestros bilder 4/12, DECISIONS #1039).
+    private func begarAlltid() {
+        guard !always else { return efterPlatsen() }
+        vantarPaAlltid = true
+        guardM.requestAlwaysUpgrade()
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            if vantarPaAlltid, UIApplication.shared.applicationState == .active { vantarPaAlltid = false; askedAlways = true }
+        }
+    }
+
     private func oppnaInstallningar() {
         if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) }
     }
@@ -139,7 +154,8 @@ struct OnboardingView: View {
     // MARK: - Stegen
 
     private var valkommen: some View {
-        Sida(knapp: "Kom igång", action: { ga(till: .platsen) }) {
+        // Den som redan har valt Alltid (Visa introduktionen igen) får inga frågor om platsen.
+        Sida(knapp: "Kom igång", action: { if always { efterPlatsen() } else { ga(till: .platsen) } }) {
             Valkomstbilder()
         }
     }
@@ -158,23 +174,16 @@ struct OnboardingView: View {
                 // Raden om sparade resor (kort #357) står inte längre här (#1031): den står där resan sparas, i Resor.
                 Text(Self.platsText).font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text).padding(.horizontal, 4)
                 Etikett(text: "I nästa ruta från iOS")
-                IosVal(rader: ["Tillåt en gång", "Tillåt när appen används", "Tillåt inte"], vald: 1)
+                IosVal(rader: [IosKnappar.enGang, IosKnappar.narAppenAnvands, IosKnappar.inte], vald: 1)
                 Fot(text: "Sedan frågar iOS en gång till. Vi visar vad du väljer då också.")
             }
-        case .authorizedWhenInUse where !askedAlways:
-            Sida(knapp: "Fortsätt", action: {
-                vantarPaAlltid = true
-                guardM.requestAlwaysUpgrade()
-                // Visar iOS ingen ruta (Tillåt en gång, eller redan frågad) blir appen aldrig inaktiv: gå vidare ändå.
-                Task {
-                    try? await Task.sleep(for: .seconds(1.5))
-                    if vantarPaAlltid, scenePhase == .active { vantarPaAlltid = false; askedAlways = true }
-                }
-            }) {
+        // Alltid står kvar här bara medan sidan byts: onChange ovan går vidare i samma stund.
+        case .authorizedWhenInUse where !askedAlways, .authorizedAlways:
+            Sida(knapp: "Fortsätt", action: begarAlltid) {
                 Rubrik(titel: "Bra. En ruta till: Alltid",
                        text: "Med Alltid startar vakten själv när du kör. Du behöver inte öppna appen före resan.")
                 Etikett(text: "I nästa ruta från iOS")
-                IosVal(rader: ["Behåll Endast när appen används", "Ändra till Tillåt alltid"], vald: 1)
+                IosVal(rader: [IosKnappar.behall, IosKnappar.alltid], vald: 1)
                 Fot(text: Platsord.testbygge ? "Din exakta position skickas aldrig till Halkvakt, även med Alltid." : "Din position skickas aldrig till Halkvakt, även med Alltid.")
             }
         case .authorizedWhenInUse:
@@ -194,16 +203,6 @@ struct OnboardingView: View {
                 .background(Brand.yellow.opacity(0.06), in: RoundedRectangle(cornerRadius: 18))
                 .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Brand.yellow.opacity(0.6), lineWidth: 1))
                 .padding(.top, 24)
-            }
-        case .authorizedAlways:
-            Sida(knapp: "Fortsätt", action: efterPlatsen) {
-                Rubrik(titel: "Platsen är klar", text: "Du valde Alltid. Vakten startar själv när du kör.")
-                Etikett(text: "Så blir det")
-                RowPanel {
-                    ValRad(titel: "Platsen", varde: "Alltid")
-                    ValRad(titel: "Självstart när du kör", varde: prefs.autoWake ? "På" : "Av", divider: false)
-                }
-                Fot(text: Self.platsText)
             }
         default:
             Sida(knapp: "Öppna Inställningar", action: { bytteIInstallningar = true; oppnaInstallningar() },
@@ -357,6 +356,17 @@ struct OnboardingView: View {
 
 // MARK: - Byggstenarna
 
+/// Knapparna i iOS rutor om platsen, som introduktionen visar dem. På ett ställe, eftersom iOS har bytt ord: iOS 26 säger
+/// Tillåt medan appen används och Behåll Bara medan den används (Maestros bilder 4/12 och Axels telefon, DECISIONS #1039).
+/// Tavlan hade de äldre orden, Tillåt när appen används och Behåll Endast när appen används.
+private enum IosKnappar {
+    static let enGang = "Tillåt en gång"
+    static let narAppenAnvands = "Tillåt medan appen används"
+    static let inte = "Tillåt inte"
+    static let behall = "Behåll Bara medan den används"
+    static let alltid = "Ändra till Tillåt alltid"
+}
+
 /// Ett steg: innehållet rullar, knappen står fast nederst med en valfri länk eller fotrad under.
 private struct Sida<Content: View>: View {
     let knapp: String
@@ -373,7 +383,10 @@ private struct Sida<Content: View>: View {
         GeometryReader { geo in
             ScrollView {
                 VStack(spacing: 0) {
+                    // Innehållet tar den höjd det behöver. Utan det ger texterna vika för mellanrummet nedan och klipps med
+                    // tre punkter i stället för att radbrytas (Maestros bilder 4/12, DECISIONS #1039).
                     VStack(alignment: .leading, spacing: 0) { content }
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 28).padding(.top, 28).padding(.bottom, 24)
                     Spacer(minLength: 0)
@@ -547,7 +560,7 @@ private struct ExempelBanner: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("FARTKAMERA · 500 M").font(Typo.mono(9)).tracking(1.1).foregroundStyle(Brand.dim)
                         Text("Fartkamera om 500 meter. Gränsen är 80.").font(Typo.sans(14, .medium)).foregroundStyle(Brand.text)
-                            .lineLimit(1).minimumScaleFactor(0.8)
+                            .lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                     Text("\(Int(kvar.rounded(.up))) S").font(Typo.mono(10)).foregroundStyle(Brand.dim)

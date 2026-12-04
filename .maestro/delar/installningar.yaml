@@ -1,0 +1,79 @@
+appId: se.halkvakt.app
+---
+# Fliken Inställningar. START: Automatisk | Manuell | Av. KOMMUN (Varningar inom kommunen): pa | kraver | telefonen | plats.
+# RESAN (Under resans gång): pa | telefonen | fragar | plats. INT (värdet på raden Integritet): pa | ingen.
+# fragar är appens ord när iOS aldrig har frågat om notiser (beslutad avvikelse: då visas iOS ruta, inte Inställningar).
+# Flikarna ligger kvar i trädet när en annan visas, så texterna nedan hittas också från fel flik. Den valda fliken prövas först.
+- assertVisible: { text: "Inställningar", selected: true }
+- scrollUntilVisible: { element: "Allt är på från början.", direction: UP, timeout: 25000 }
+- assertVisible: ".*5 av 5.*"
+- assertVisible: ".*1,2 km.*"
+- assertVisible: ".*${START}.*"
+- runFlow:
+    when: { true: "${START == 'Automatisk'}" }
+    commands:
+      - assertVisible: ".*Vakten känner av när du kör och startar själv.*"
+- runFlow:
+    when: { true: "${START == 'Manuell'}" }
+    commands:
+      - assertVisible: ".*Starta vakten i appen före varje körning. Välj Alltid för platsen så startar den själv.*"
+- runFlow:
+    when: { true: "${START == 'Av'}" }
+    commands:
+      - assertVisible: ".*Platsen är avstängd för Halkvakt. Vakten kan inte varna.*"
+- assertVisible: ".*iOS.*"
+- takeScreenshot: bilder/${VAG}-${NR}-inst
+# Till raden under reglagen, så att båda reglagen och deras texter syns.
+- scrollUntilVisible: { element: "Betatest.*", direction: DOWN }
+- assertVisible: "Notiser"
+- runFlow:
+    when: { true: "${KOMMUN == 'pa'}" }
+    commands:
+      - assertVisible: ".*Notiser om större varningar inom kommunen.*"
+- runFlow:
+    when: { true: "${KOMMUN == 'kraver'}" }
+    commands:
+      - assertVisible: ".*Kräver att du delar din kommun. Tryck för att läsa mer och godkänna.*"
+- runFlow:
+    when: { true: "${KOMMUN == 'telefonen'}" }
+    commands:
+      # Samma rad står då under båda reglagen.
+      - assertVisible: { text: "Av i iPhonens inställningar. Reglaget öppnar inställningar.", index: 1 }
+- runFlow:
+    when: { true: "${KOMMUN == 'plats'}" }
+    commands:
+      - assertVisible: ".*Kräver att platsen är på.*"
+- runFlow:
+    when: { true: "${RESAN == 'pa'}" }
+    commands:
+      - assertVisible: ".*För alla aktiva varningar.*"
+- runFlow:
+    when: { true: "${RESAN == 'telefonen'}" }
+    commands:
+      - assertVisible: "Av i iPhonens inställningar. Reglaget öppnar inställningar."
+- runFlow:
+    when: { true: "${RESAN == 'fragar'}" }
+    commands:
+      - assertVisible: "Av. Reglaget frågar om notiser."
+- runFlow:
+    when: { true: "${RESAN == 'plats'}" }
+    commands:
+      - assertVisible: ".*Aktiveras när du delar platsen.*"
+- scrollUntilVisible: { element: ".*Visa introduktionen igen.*", direction: DOWN }
+- assertVisible: ".*Kommundata, vad som sparas och Radera min data.*"
+- runFlow:
+    when: { true: "${INT == 'pa'}" }
+    commands:
+      - assertVisible: ".*Kommundata på.*"
+- runFlow:
+    when: { true: "${INT == 'ingen'}" }
+    commands:
+      - assertNotVisible: ".*Kommundata på.*"
+- takeScreenshot: bilder/${VAG}-${NR}-inst-b
+- scrollUntilVisible: { element: ".*Betygsätt Halkvakt.*", direction: DOWN }
+- assertVisible: ".*Tipsa en vän.*"
+- assertVisible: ".*Tyck till.*"
+# Löftet står inte längre sist här (DECISIONS #1039); det står under Integritet.
+- assertNotVisible: "Löftet"
+- takeScreenshot: bilder/${VAG}-${NR}-inst-c
+- scrollUntilVisible: { element: ".*Under resans gång.*", direction: UP }

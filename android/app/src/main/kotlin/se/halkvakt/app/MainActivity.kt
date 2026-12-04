@@ -104,7 +104,7 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra(AvreseNotis.EXTRA_RESAN, false) == true) AvreseNotis.visaResan.value = true   // #983: påminnelsens tryck
         lifecycleScope.launch(Dispatchers.IO) { Resplan.ladda(this@MainActivity) }
         handleAutoStart(intent)
-        // Betatestet är borttaget (DECISIONS #BESLUTB): det det lämnade i telefonen tas bort, och notiskanalen Efter resan likaså.
+        // Betatestet är borttaget (DECISIONS #1044): det det lämnade i telefonen tas bort, och notiskanalen Efter resan likaså.
         lifecycleScope.launch(Dispatchers.IO) { runCatching { Prefs.stadaBetatestet(this@MainActivity); stadaBetatestet() } }
         val debug = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
         // Fotostudion: introduktionens steg (kort #652), för produktboken och butikens bilder. Bara debug-byggen.

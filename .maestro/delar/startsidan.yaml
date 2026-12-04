@@ -1,0 +1,82 @@
+appId: se.halkvakt.app
+---
+# Startsidan. START: sjalv | manuell | ingen (platsen nekad). SAKNAS: det rutan För bästa upplevelse ska visa, till exempel
+# "plats notiser kommun", eller tomt när ingen ruta ska visas. Rubriken följer läget på vägarna just nu och prövas inte.
+- extendedWaitUntil: { visible: "Planera resa|.*Platsen är avstängd för Halkvakt", timeout: 30000 }
+- assertVisible: { text: "Vakten", selected: true }
+- runFlow:
+    when: { true: "${START == 'sjalv'}" }
+    commands:
+      - assertVisible: "Planera resa"
+      - assertVisible: "Starta vakten nu"
+      - assertNotVisible: ".*Starta vakten"
+- runFlow:
+    when: { true: "${START == 'manuell'}" }
+    commands:
+      - assertVisible: ".*Starta vakten"
+      - assertVisible: "Planera resa"
+      # Länken under knapparna är borta (DECISIONS #1039): rutan För bästa upplevelse säger samma sak.
+      - assertNotVisible: "Låt vakten starta själv"
+- runFlow:
+    when: { true: "${START == 'ingen'}" }
+    commands:
+      - assertVisible: "Vakten kan inte varna"
+      - assertVisible: "Utan platsen vet Halkvakt inte vad som ligger framför dig."
+      - assertVisible: ".*Vakten behöver din position i telefonen för att kunna varna.*"
+      - assertVisible: ".*Öppna Inställningar"
+      - assertNotVisible: "Planera resa"
+      - assertNotVisible: "För bästa upplevelse"
+- runFlow:
+    when: { true: "${SAKNAS == '' && START != 'ingen'}" }
+    commands:
+      - assertNotVisible: "För bästa upplevelse"
+- runFlow:
+    when: { true: "${SAKNAS != ''}" }
+    commands:
+      - scrollUntilVisible: { element: "För bästa upplevelse", direction: DOWN }
+      - assertVisible: "Läs mer"
+- runFlow:
+    when: { true: "${SAKNAS.includes('plats')}" }
+    commands:
+      - assertVisible: "Plats: Alltid. Vakten startar själv."
+- runFlow:
+    when: { true: "${SAKNAS != '' && !SAKNAS.includes('plats')}" }
+    commands:
+      - assertNotVisible: "Plats: Alltid. Vakten startar själv."
+- runFlow:
+    when: { true: "${SAKNAS.includes('notiser')}" }
+    commands:
+      - assertVisible: "Notiser på. Varningar på skärmen."
+- runFlow:
+    when: { true: "${SAKNAS != '' && !SAKNAS.includes('notiser')}" }
+    commands:
+      - assertNotVisible: "Notiser på. Varningar på skärmen."
+- runFlow:
+    when: { true: "${SAKNAS.includes('kommun')}" }
+    commands:
+      - assertVisible: "Dela din kommun. Varningar inom kommunen."
+- runFlow:
+    when: { true: "${SAKNAS != '' && !SAKNAS.includes('kommun')}" }
+    commands:
+      - assertNotVisible: "Dela din kommun. Varningar inom kommunen."
+- runFlow:
+    when: { true: "${SAKNAS == 'kommun'}" }
+    commands:
+      - assertVisible: "Godkänn kommundata →"
+- runFlow:
+    when: { true: "${SAKNAS != '' && SAKNAS != 'kommun'}" }
+    commands:
+      - assertVisible: "Gå till Inställningar →"
+- takeScreenshot: bilder/${VAG}-${NR}-start
+- scrollUntilVisible: { element: "Kartan kommer från Apple", direction: DOWN }
+- runFlow:
+    when: { true: "${START != 'ingen'}" }
+    commands:
+      - scrollUntilVisible: { element: "Din exakta position skickas aldrig till Halkvakt av sig själv.", direction: DOWN }
+- runFlow:
+    when: { true: "${START == 'ingen'}" }
+    commands:
+      - scrollUntilVisible: { element: "Slå på platsen", direction: DOWN }
+      - assertVisible: "Halkan i landet just nu"
+      - assertVisible: "Slå på platsen för att se vad som finns nära dig."
+- takeScreenshot: bilder/${VAG}-${NR}-start-b

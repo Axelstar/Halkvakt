@@ -2,7 +2,7 @@
 //
 // WHAT LEAVES THE PHONE, and only after the driver's yes: {id, app, kommun, erbj, kommuner, varn, token} to app-enhet. id is random and
 // made here in the app, kommun is the code of the kommun the phone was last in, worked out on the phone with Kommunkarta, kommuner
-// is the codes of the kommuner the phone has stood in during the last 12 months (365 days, DECISIONS #BESLUTB), at most ten, and varn is the toggle Varningar inom
+// is the codes of the kommuner the phone has stood in during the last 12 months (365 days, DECISIONS #1044), at most ten, and varn is the toggle Varningar inom
 // kommunen: false = the kommun is shared but the server sends no kommun warning (Kommunvarning.kt rule 5; the field is the
 // server's since DECISIONS #1032). Only codes: no day, no time and no order. Never coordinates, never a trip.
 // token is the notification address Google gives the app on this phone (Firebase Cloud Messaging, Kommunnotis.kt), and it follows
@@ -28,7 +28,7 @@ import java.util.UUID
 
 object Platsdelning {
     const val ADRESS = "https://xmpfztykhyvhmrzsnjrc.supabase.co/functions/v1/app-enhet"
-    const val DAGAR = 365L   // 12 months (Axel 4/12, DECISIONS #BESLUTB): the list follows the driver from one winter to the next
+    const val DAGAR = 365L   // 12 months (Axel 4/12, DECISIONS #1044): the list follows the driver from one winter to the next
     const val MAX_KOMMUNER = 10
     private const val DYGN_MS = 86_400_000L
 
@@ -63,7 +63,7 @@ object Platsdelning {
         return l.copy(kommun = kod, kommunNamn = namn, kommuner = lista, andrad = l.andrad || nya)
     }
 
-    /** New, changed or older than a day: the server drops a row that has been silent for its window (sql/153, 12 months since DECISIONS #BESLUTB). */
+    /** New, changed or older than a day: the server drops a row that has been silent for its window (sql/153, 12 months since DECISIONS #1044). */
     fun skaSkickas(l: Lage, nu: Long): Boolean = l.delar && l.id != null && l.kommun != null && (l.andrad || nu - l.skickad > DYGN_MS)
 
     /** The only thing the app sends. The server rejects any other field (app-enhet/regler.ts). */

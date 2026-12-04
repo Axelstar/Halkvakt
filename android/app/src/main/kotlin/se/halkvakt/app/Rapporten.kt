@@ -106,7 +106,7 @@ object Rapporten {
     private fun rakna(rutter: List<SparadRutt>, stat: Map<String, Any?>, live: Map<String, Any?>, snabb: Map<String, Any?>,
                       lang: Map<String, Any?>, nu: Long): Utfall? {
         val fil = ResansRapport.lasRapportfil(snabb) ?: return null
-        // Efterhalkans spärr (#676, #677, #BESLUTB): S3 räknas fram i rapporten bara där rösten talar om den (SnapshotRepo.EFTERHALKAN).
+        // Efterhalkans spärr (#676, #677, #1044): S3 räknas fram i rapporten bara där rösten talar om den (SnapshotRepo.EFTERHALKAN).
         val lage = ResansRapport.lasLage(live).let { if (SnapshotRepo.EFTERHALKAN) it else ResansRapport.utanEfterhalka(it) }
         val kameror = ResansRapport.lasKameror(stat); val linjer = ResansRapport.lasLinjer(lang)
         val lagesTid = tid(live["generated_at"] as? String); val rapportTid = tid(fil.generatedAt)

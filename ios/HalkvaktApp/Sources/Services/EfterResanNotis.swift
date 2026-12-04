@@ -84,9 +84,16 @@ final class EfterResanNotis: NSObject, UNUserNotificationCenterDelegate {
         // vilket den gör under en vanlig resa. Axels prov i CarPlay Simulator 29/11: rösten sa varningen, skärmen visade inget.
         let iBilen = notification.request.identifier == "halkvakt.headsup" && (CarPlaySceneDelegate.ansluten
             || AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .carAudio })
+        let franServern = slag == "varning" || slag == "prov"
         let visa: UNNotificationPresentationOptions = avresa ? [.banner, .list, .sound] : iBilen ? [.banner]
-            : slag == "varning" || slag == "prov" ? [.banner, .list] : slag == "erbjudande" ? [.list] : []
-        DispatchQueue.main.async { completionHandler(visa) }
+            : franServern ? [.banner, .list] : slag == "erbjudande" ? [.list] : []
+        DispatchQueue.main.async {
+            // Medan vakten går visas ingen varning från servern, som på Android (DECISIONS #923, #1039): föraren kör, och
+            // vaktens egna varningar gäller vägen framför. Det går bara att styra med appen framme. Ligger appen i bakgrunden
+            // visar iOS notisen själv, och appen får inte veta om den förrän föraren trycker.
+            let tyst = franServern && MainActor.assumeIsolated { GuardManager.shared.running }
+            completionHandler(tyst ? [] : visa)
+        }
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,

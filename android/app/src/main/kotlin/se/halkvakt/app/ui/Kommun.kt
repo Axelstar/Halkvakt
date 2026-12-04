@@ -237,7 +237,7 @@ fun Kommundata(activity: MainActivity, kort: @Composable () -> Unit) {
         return
     }
     RowPanel {
-        // Every kommun saved (the phone has stood in them during the last 12 months, DECISIONS #1019, #BESLUTB), the latest first.
+        // Every kommun saved (the phone has stood in them during the last 12 months, DECISIONS #1019, #1044), the latest first.
         ReceiptRow(Ord.KOMMUN, pd.kommuner.joinToString(", ") { it.n }.ifEmpty { Ord.KOMMUN_INTE_LAST })
         ReceiptRow(Ord.SKICKAD, when {
             BuildConfig.DEBUG -> Ord.SKICKAS_INTE

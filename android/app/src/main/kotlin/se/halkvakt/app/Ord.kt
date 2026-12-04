@@ -73,7 +73,7 @@ object Ord {
         "Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Aldrig din exakta position, och vi vet inte vem du är.",
         "Tas bort när du vill under Integritet, eller när du inte har använt appen på 12 månader",
     )
-    /** Why the list is kept 12 months (Axel 4/12, DECISIONS #BESLUTB): stands wherever the period is stated, under the question and
+    /** Why the list is kept 12 months (Axel 4/12, DECISIONS #1044): stands wherever the period is stated, under the question and
      *  in the sheet. */
     const val VARFOR_12_MANADER = "Halka är säsongsbunden. Med 90 dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från en vinter till nästa."
     const val VARFOR_12_MANADER_RUBRIK = "Därför 12 månader."
@@ -223,7 +223,7 @@ object Ord {
     const val KOMMUNDATA_PA = "Kommundata på"
 
     // ── Integritet ──
-    // Betatestet är borttaget (DECISIONS #BESLUTB): platsdelningen är det enda undantaget.
+    // Betatestet är borttaget (DECISIONS #1044): platsdelningen är det enda undantaget.
     const val LOFTET_UNDANTAG = "All matchning mot vägdata sker lokalt i appen. Inget konto. Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken kommun du är i."
     const val LOFTET_UTAN_UNDANTAG = "All matchning mot vägdata sker lokalt i appen. Inget konto."
     const val RAKNAREN = "Appen räknar anonymt hur många som går igenom introduktionen, vilka behörigheter som väljs, hur ofta och ungefär hur länge vakten är på, vilka varningar som sägs, vilka inställningar som ändras och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du kör eller vem du är."

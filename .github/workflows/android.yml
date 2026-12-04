@@ -132,7 +132,7 @@ jobs:
             # #250 (c) 24/9: Om, Nära dig och Körläget är inga egna skärmar längre — de tre bilderna var dubbletter och är borta.
             # Designen v2 (DECISIONS #444): inställningarna har två nivåer — fotostudion trycker på raderna (Varna för, Förvarning,
             # Om) i procent av skärmen och backar med tillbakaknappen mellan dem, i stället för att svepa en lång sida.
-            # 4/12 (DECISIONS #BESLUTB): Betatest-sidan och Mätningen är borta, och kroken heter fotostudio (förut fotostudio_facit).
+            # 4/12 (DECISIONS #1044): Betatest-sidan och Mätningen är borta, och kroken heter fotostudio (förut fotostudio_facit).
       - name: Upload app screenshots
         if: always()
         uses: actions/upload-artifact@v4

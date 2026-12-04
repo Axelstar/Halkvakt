@@ -1,6 +1,6 @@
 package se.halkvakt.app
 
-// Efterhalkans spärr (DECISIONS #676/#677, #BESLUTB): med spärren töms `regn_h`, och S3 tiger; inget annat ändras.
+// Efterhalkans spärr (DECISIONS #676/#677, #1044): med spärren töms `regn_h`, och S3 tiger; inget annat ändras.
 import se.halkvakt.engine.HazardKind
 import se.halkvakt.engine.PointHazard
 import se.halkvakt.engine.PointMeta
@@ -23,7 +23,7 @@ class EfterhalkaSparrTest {
         assertEquals(listOf(p), SnapshotRepo.utanEfterhalka(listOf(p)))
     }
 
-    /** Efterhalkan talar inte för någon sedan betatestet togs bort (DECISIONS #BESLUTB): brytaren står av tills Axel och Bengt säger annat. */
+    /** Efterhalkan talar inte för någon sedan betatestet togs bort (DECISIONS #1044): brytaren står av tills Axel och Bengt säger annat. */
     @Test fun efterhalkanArAv() {
         assertEquals(false, SnapshotRepo.EFTERHALKAN)
     }

@@ -16,6 +16,8 @@ struct InstallningarView: View {
     @State private var notiser: UNAuthorizationStatus = .notDetermined
     @State private var raderingFel = false
     @Environment(\.scenePhase) private var fas
+    /// Sidan som visas vill inte ha flikraden (RootView gömmer den).
+    @Binding var utanFlikrad: Bool
 
     enum Sida: Hashable { case varnaFor, forvarning, start, rosten, betatest, integritet, om }
 
@@ -23,6 +25,8 @@ struct InstallningarView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    // Märket och namnet överst, som på startsidan och på Malins tavla (DECISIONS #1039).
+                    BrandHeader().frame(maxWidth: .infinity).padding(.bottom, 12)
                     Text("Inställningar").font(Typo.sans(32, .semibold)).tracking(-0.8).foregroundStyle(Brand.text)
                     Text("Allt är på från början.").font(Typo.sans(15)).foregroundStyle(Brand.text2).padding(.top, 10)
 
@@ -81,21 +85,18 @@ struct InstallningarView: View {
                         Button { openURL(Tipsa.betyg) } label: { NavRowLabel(title: "Betygsätt Halkvakt", divider: false) }
                     }
                     .padding(.top, 10)
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        MonoLabel(text: "Löftet")
-                        Text(Platsord.lofte).font(Typo.sans(15)).foregroundStyle(Brand.text2)
-                    }
-                    .padding(.top, 24).padding(.horizontal, 4)
                 }
                 .buttonStyle(.plain)
-                .padding(.horizontal, 24).padding(.top, 24).padding(.bottom, 150)
+                .padding(.horizontal, 24).padding(.bottom, 150)
             }
             .scrollIndicators(.hidden)
             .background(Brand.bg)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Sida.self) { sida in
+                // Integritet visas utan flikrad, som på Malins tavla (DECISIONS #1039). Länken överst leder tillbaka.
                 Undersida { innehall(sida) }
+                    .onAppear { if sida == .integritet { utanFlikrad = true } }
+                    .onDisappear { if sida == .integritet { utanFlikrad = false } }
             }
             .sheet(isPresented: $ingenMejl) { IngenMejlVy() }
         }
@@ -556,26 +557,36 @@ struct RootView: View {
     @State private var notis = Servernotis.shared
     @State private var tangentbord = false
     @State private var resorHem = 0
+    @State private var utanFlikrad = false
     @Environment(\.scenePhase) private var fas
+    /// Flikraden göms bakom tangentbordet och på sidan Integritet.
+    private var flikradDold: Bool { tangentbord || (utanFlikrad && tab == 2) }
+
     var body: some View {
         ZStack(alignment: .bottom) {
             // Flikarna lever hela tiden, som i TabView: ingen omladdning och ingen tappad undersida vid flikbyte.
             VaktenView(installningar: { tab = 2 }).opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0).accessibilityHidden(tab != 0)
             FavoriterView(synlig: tab == 1, hem: resorHem).opacity(tab == 1 ? 1 : 0).allowsHitTesting(tab == 1).accessibilityHidden(tab != 1)
-            InstallningarView().opacity(tab == 2 ? 1 : 0).allowsHitTesting(tab == 2).accessibilityHidden(tab != 2)
+            InstallningarView(utanFlikrad: $utanFlikrad).opacity(tab == 2 ? 1 : 0).allowsHitTesting(tab == 2).accessibilityHidden(tab != 2)
             LinearGradient(colors: [Brand.bg.opacity(0), Brand.bg], startPoint: .top, endPoint: .init(x: 0.5, y: 0.6))
                 .frame(height: 130).allowsHitTesting(false)
                 .ignoresSafeArea(edges: .bottom)
                 .ignoresSafeArea(.keyboard, edges: .bottom)
-                .opacity(tangentbord ? 0 : 1)
+                .opacity(flikradDold ? 0 : 1)
             // Flikraden står kvar längst ner när tangentbordet kommer upp (Eget namn i Spara resan?) och göms bakom det,
             // i stället för att flyta upp över innehållet (Axels skärmbild 24/10). Under Resor flöt den ändå upp över
             // sökningens text (Maestros skärmbild 28/11), så den göms också medan tangentbordet är uppe.
             // Ett tryck på Resor när fliken redan visas går hem till listan, som i en vanlig flikrad (Axels inspelning 28/11:
             // trycket gjorde ingenting från en planerad resa).
-            FloatingTabBar(tab: Binding(get: { tab }, set: { if $0 == 1 && tab == 1 { resorHem += 1 }; tab = $0 })).padding(.bottom, 8)
-                .ignoresSafeArea(.keyboard, edges: .bottom)
-                .opacity(tangentbord ? 0 : 1).allowsHitTesting(!tangentbord)
+            VStack(spacing: 12) {
+                // Kvittot efter ett ja till kommundatan står ovanför flikraden på startsidan, en kort stund (VaktenView nollar det).
+                if plats.kvitto && tab == 0 { Kvitto().padding(.horizontal, 24).transition(.opacity) }
+                FloatingTabBar(tab: Binding(get: { tab }, set: { if $0 == 1 && tab == 1 { resorHem += 1 }; tab = $0 }))
+            }
+            .padding(.bottom, 8)
+            .ignoresSafeArea(.keyboard, edges: .bottom)
+            .opacity(flikradDold ? 0 : 1).allowsHitTesting(!flikradDold)
+            .accessibilityHidden(flikradDold)
         }
         .background(Brand.bg)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in tangentbord = true }

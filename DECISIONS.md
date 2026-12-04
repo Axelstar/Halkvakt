@@ -21891,6 +21891,279 @@ den är avstängd). Att öppna iPhonens Inställningar från *Gå till Inställn
 en lokal Postgres 16 efter 130 och 153. TestFlight-flödets prov på grenen. Driftsättningen och bygget står i STATUS.
 
 **Stomdokument:** APP introduktionen och startsidan med inställningarna och integritetssidan; SYS platsdelningens tabeller och utskicket; BED §4.2
+
+## #1034 (3/12 2026) app-push skickar också till Android genom Firebase Cloud Messaging: driftsatt, men anropet till Google är inte bevisat
+
+**Beslut** (Axel 3/12 22.54, på frågan om PR #2055 skulle driftsättas samma natt: *"Ja gärna"*). `app-push` skickar utskicken i
+`push_utskick` också till Android-telefonerna, genom Firebase Cloud Messaging (HTTP v1), så att Axel och Malin kan prova en
+kommunvarning på Android. Appens del (notisadressen från Google, tjänsten som visar notisen) ligger i PR #2054, som inte är
+sammanslagen; dess beslut bär numret #1033 där, och därför har det här beslutet #1034.
+
+**Vad som ändrades.** Åtkomstnyckeln hos Google hämtas med tjänstekontots nyckel i hemligheten `FCM_SERVICE_ACCOUNT` hos Supabase
+(DECISIONS #941). Saknas hemligheten hoppas Android-raderna över som förut. Går nyckeln inte att hämta hoppas Android över i
+det anropet, svaret bär felet (`googleFel`), och utskicket till iPhone går som vanligt. Google får notisadressen, slaget,
+rubriken och texten som data, och ingen färdig notis: appen visar den själv, aldrig medan vakten går (DECISIONS #923). Urvalet
+är detsamma som för iPhone, så den som stängt *Varningar inom kommunen* (DECISIONS #1032) får ingen kommunvarning. En adress
+som Google säger inte finns tas bort ur `app_enhet`. Googles tre värdar står i beroendekartan (`publish/beroenden.ts`).
+
+**Bevis.** PR #2055 sammanslagen på huvudet 60a1329 med ci grön, som 97e43fc6 på main. `deploy-supabase` 47216072662
+(funktion `app-push`) grön ur 97e43fc6, och Supabase visar `app-push` som ACTIVE, version 7. Efter driftsättningen svarade ett
+anrop med tom kö HTTP 200 och `{"utskick":0}`. `push_utskick` hade då inga öppna rader och `app_enhet` inga Android-rader, så
+ingenting skickades till någon. Reglerna prövas i `test/app-push.test.ts`.
+
+**Inte bevisat.** Det riktiga anropet till Google har aldrig gjorts, och att `FCM_SERVICE_ACCOUNT` finns hos Supabase under det
+namnet är inte läst. Båda bevisas först av det första provet: en rad med `slag = 'prov'` till en Android-telefon med
+testbygget ur PR #2054 (kort #674). Att utskicket till iPhone är oförändrat är läst i koden och i provet med tom kö, inte i
+ett utskick.
+
+**Alternativ.** Vänta med driftsättningen tills appen i PR #2054 är sammanslagen (förkastat: provet på en telefon behöver
+servern, och utan Android-rader med adress ändrar koden ingenting för någon). Skicka en färdig notis som Android visar själv
+(förkastat: den hade visats också medan vakten går).
+
+**Stomdokument:** SYS utskicket av notiser till Android genom Google; BED §4.2
+
+## #1036 (4/12 2026) Stråkvakten: vakthunden larmar när en del av ett pendlarstråk saknas i dagens väglag, med förslag och utan lagning
+
+**Beslut** (Bengt 4/12: *"Bygg vakthunden (1) nu"*). Trafikverket bytte 3/12 (data 15.30 UTC) namn och gräns på sträckorna
+kring Sveg, och raden Sveg–Ytterhogdal försvann tyst ur rutan och länssidorna i omkring 17 timmar: båda kopiorna av `STRAK`
+hoppar över en del som inte finns, och bara tidningsgeneratorn i halkvakt-karta märkte det (rättat i halkvakt-karta PR 53 och
+PR #2064, i drift 4/12). Bengt frågade sedan om vakten bara larmar eller lagar själv. Claudes svar: larm med förslag, av skälen
+nedan. Det ändras om Bengt vill annat.
+
+**Vad.** (1) `publicera` skriver i varje kartrunda (:00 och :30) en not för varje stråkdel som saknas i dagens väglag
+(`lsStrakSaknas` i `publish/lanssidor.ts`, med samma uppslag som stråken själva). Noten nämner stråken som använder delen och
+upp till fyra förslag: sträckor i samma län som delar ett ortnamn med den saknade, samma väg först. (2) Vakthunden
+(`vakthund/strakvakt.ts`) larmar med etiketten `strakvakt`, tilldelat Bengt, när delen saknats i två kartrundor i rad. Den
+kommenterar bara när fynden ändras (#384) och stänger när den senaste kartrundan hittar alla delar. Driftvakthunden blir aldrig
+röd av den. Provet är `?strakprov=1`.
+
+**Varför inte lagning.** Uppmätt 4/12 i kartrepots historik (2 274 versioner av `data/strackor.json`, 17/10–4/12): Trafikverket
+har bytt namn en enda dag, 3/12, då 10 sträckor försvann, och ingen sträcka har saknats tillfälligt. Sveg-lagningen krävde
+kartan: gränsen flyttade från Sveg till Älvros, och biten emellan hamnade på väg 84. En automatisk namnmatchning hade valt fel
+eller för lite, och den hade ändrat vad sidorna säger utan att någon läst det.
+
+**Bevis.** Byggt i PR #2065 (3b1afbe2): `test/strakvakt.test.ts` 8 av 8, och fyra mutationer fälldes av var sitt prov. Det
+verkliga fallet: stråket `sveg` som det stod före PR #2064, mot dagens sträckor, ger en not, och förslagen bär de två delar som
+rättelsen valde (E 45 *Ytterhogdal - Älvros* och väg 84 *Sveg - Kårböle*). Med dagens stråk ger vakten 0 noter.
+
+**Inte bevisat.** Inget i drift: PR #2065 väntar på Bengts ord, och sedan driftsätts `vakthund` och `publicera`. Rutans fem
+egna stråk (Älvängen, Åre, Lidköping, Lysekil, Skillingaryd) finns bara i `ruta.html` och prövas inte. Det gör steg (2), att
+rutan läser `data/strak.json` i stället för sin egen kopia, som inte är beställt.
+
+**Alternativ.** Automatisk lagning (förkastad, se ovan). Larm redan på första kartrundan (förkastat: en halvtimme kostar lite,
+och en enstaka runda ska inte ge ett ärende). Larmet i driftvakthunden (förkastat: ett namnbyte hos Trafikverket är inget
+driftfel).
+
+**Stomdokument:** SYS publiceringens noter och vakthundens stråkvakt; BED §4.2
+
+## #1035 (4/12 2026) Halkvakt i två steg: bandet *Och under resan?* på läns-, ort- och vägsidorna, varje dag
+
+**Beslut** (Bengt 4/12: *"Vi kan börja bygga stegen för att ändra hemsidan"* och *"Det är halkvakt i två steg som ska byggas"*, med
+valen *Bygg på förslagen* och *Dagens två gula först*). Förslaget *Halkvakt i två steg*, version 4 (3/12), byggs i förslagets egen
+ordning (dess punkt 7), en ändring i taget. Där Axel inte har svarat gäller förslagets ja och nej. Förslaget och frågorna till Axel
+ligger i admin under *Förslag utbyggnad*; talen därifrån står inte här.
+
+**1. Bandet.** Efter svaret på *Är det halt … just nu?* och efter SMHI:s varning, före kartan, står ett band varje dag: *Och under
+resan?*, en mening, appknappen och raden *Du behöver inte titta på telefonen. Gratis · inget konto · ingen reklam · din position
+skickas aldrig till Halkvakt av sig själv*. En hal dag är meningen *Då säger appen till med rösten innan du är framme vid halkan.*
+En dag utan halka på sidan är den *Det kan ändras innan du är framme. Rapporteras halka på vägen framför dig säger appen till med
+rösten.* Bandet ersätter rutan *Kör du i … idag?*, som bara kom när det var halt. Det gäller läns-, ort- och vägsidorna
+(`lsBand` i `publish/lanssidor.ts`).
+
+**2. Knappen följer regeln från 13/11.** besok.js gör den till två lika gula knappar, App Store och Google Play. En stor knapp till
+besökarens egen butik (förslagets fråga 2b) blir ett eget steg efter Axels svar, så att varje ändring går att mäta för sig.
+Toppens textknapp (5a) hänger på 2b och väntar med den.
+
+**3. Ortsidan: SMHI:s varning flyttas upp.** Ortsidan hade kartan direkt efter svaret och varningen efter kartan. För att bandet ska
+stå efter varningen och före kartan, som på länssidan, står varningen nu direkt efter svaret.
+
+**4. Mätkoden.** Bandets App Store-knapp bär `ct=band`, en kod för alla sidor, eftersom Apple visar en kampanj först när den gett
+fem förstagångsnedladdningar. Rutans koder `lan-halt` och `ort-halt` går ur bruk. Sidans väg står redan i besöksräknaren, så admin
+skiljer sidorna åt.
+
+**5. "För iPhone"** blir *för iPhone och Android* på tre ställen i källan: rutan längst ner, svaret på *Kan jag få en varning
+medan jag kör?* och varningssidans ruta (förslagets 3b).
+
+**6. Ordningen framåt** (förslagets punkt 7): mätningen (1a Web Referrer och 1b kampanjlänken med `pt=` i App Store Connect, Axel;
+1c `utm_campaign` i besok.js i kartrepot), bandet (det här), toppknappen och sidan halkvakt.se/app, startsidans band, kortet på
+livekartan (utan minne, 6b) och skärmbilderna när 0.4.3 finns i båda butikerna. Varje steg går i drift för sig. Klick per 100
+besök läses i admin före och efter, och Web Referrer läses före bandets driftsättning.
+
+**7. Inget publiceras förrän 0.4.3 har gått igenom på App Store** (Bengt 4/12: *"Kom ihåg att vi publicerar inte förrän 043 har
+gått igenom på App Store"*). Det gäller varje steg: ingen sammanslagning och ingen driftsättning som ändrar halkvakt.se förrän
+App Store visar 0.4.3. PR:erna står som utkast till dess. En sammanslagning räcker för att bandet ska gå ut: nästa driftsättning
+av `publicera`, av vilket skäl som helst, tar med det, och besok.js i kartrepot är ute så fort det är sammanslaget.
+
+**Alternativ.** En stor knapp redan nu (inte nu: det ändrar regeln från 13/11 utan Axels svar och blandar två ändringar i samma
+mätning). Bandet bara på hala dagar (förkastat i förslaget: en torr dag stod appen bara längst ner). Bandet efter kartan på
+ortsidan, där rutan stod (förkastat: knappen hamnar under första skärmen).
+
+**Bevis.** `test/lanssidor.test.ts`: ett band på varje läns-, ort- och vägsida, med den hala och den torra dagens ord, efter svaret
+och före kartan, och SMHI:s varning före bandet. Motprov: bandet efter kartan på ortsidan fäller två prov. Sex sidor ritade med
+påhittat läge i en iPhone-bredd (390 × 844 punkter, utan Safaris fält): knappen slutar mellan y 592 och 714. Inte prövat på en
+riktig iPhone (förslagets 3c). Inte i drift: `publicera` driftsätts med `deploy-supabase` efter sammanslagningen, på Bengts ord.
+
+**Stomdokument:** APP 9 sajtens väg till appen; BED §4.2 Axels svar på förslagets frågor
+
+## #1037 (4/12 2026) Halkvakt i två steg: Axels ja på 1a, 1b, 2b och 3c, så en stor knapp till besökarens butik och toppknappen byggs
+
+**Beslut** (Bengt 4/12, för Axel: *"axel säger ok till det som väntar på honom"*). Svaret gäller de fyra frågor i förslaget
+*Halkvakt i två steg* (DECISIONS #1035) som bara Axel kunde avgöra eller göra. Det är ja på alla fyra, som förslaget:
+- **1a:** Axel läser Web Referrer för halkvakt.se i App Store Connect, före bandets driftsättning.
+- **1b:** Axel skapar en kampanjlänk för `pt=` i App Store Connect.
+- **2b:** I telefonen blir besökarens egen butik en stor gul knapp, *Ladda ner gratis i App Store* (på Android *Ladda ner
+  gratis på Google Play*), och den andra butiken en liten länk under, *Har du Android? Google Play →* (på Android *Har du
+  iPhone? App Store →*). Orden är förslagets egna. Det ersätter regeln från 13/11 om två lika gula knappar (`assets/besok.js`
+  i halkvakt-karta) i telefonen. På en dator står de två gula knapparna kvar: förslaget gäller telefonen, och datorn har
+  QR-koden och sidan /app.
+- **5a:** Toppens två ikoner blir en gul textknapp, *Hämta appen*. I telefonen går den direkt till besökarens butik, och på en
+  dator till halkvakt.se/app (4c).
+- **3c:** Axel tar en skärmbild av en länssida i Safari på sin iPhone.
+
+**Vad som följer.** 2b och 5a byggs som var sitt utkast i halkvakt-karta, så att varje ändring går att mäta för sig (#1035
+punkt 6): 2b efter bandet, och 5a med sidan /app, som den länkar till på datorn. Inget publiceras förrän 0.4.3 har gått igenom
+på App Store (#1035 punkt 7). Bokföringen av #1035 (beslutet, kort #694, raderna i STATUS och frågan i §4.2) låg bara på
+utkastets gren i PR #2063 och flyttas till main i samma PR som det här beslutet, så att numren och frågan finns där. PR #2063
+bär sedan bara koden.
+
+**Alternativ.** Nej på 2b: två gula knappar kvar, och 5a faller. Axel sa ja.
+
+**Stomdokument:** APP 9 sajtens väg till appen; BED §4.2
+
+## #1038 (4/12 2026) Halkvakt i två steg mäts i fyra omgångar om 14 dygn, och ett steg behålls om det inte blev sämre
+
+**Beslut** (Bengt 4/12: *"Ja, boka den"*, på Claudes förslag). #1035 säger att klick per 100 besök läses i admin före och efter
+varje steg, men inte hur länge. Det avgörs så:
+- **14 dygn per omgång,** två hela veckor från måndag till söndag. Före-fönstret är de 14 dygnen närmast före. Läsdagen är dagen
+  efter fönstret, och den förs in i `docs/fristerna.json` när omgången går ut. Den första omgången går ut när 0.4.3 är på App
+  Store (#1035 punkt 7).
+- **Domen är "behåll om det inte blev sämre".** Ett steg backas bara om klick per 100 besök har fallit mer än mätbruset: ett
+  95-procentsintervall för skillnaden mellan två andelar, räknat ur fönstrens egna besök och klick. Med dagens trafik syns bara
+  stora förändringar, så ett krav på en synlig ökning skulle fälla steg som är bra.
+- **Fyra omgångar i stället för sex.** Steg slås ihop bara när de ligger på olika sidor. Klickhändelsen i `assets/besok.js`
+  (halkvakt-karta) bär sidans sökväg och butiken men inte vilken knapp som klickades, så två steg på samma sida går inte att
+  skilja åt. Ordningen är #1035:s:
+  1. 1c (`utm_campaign`, halkvakt-karta PR #48 och PR #54) och bandet (PR #2063) på läns-, ort- och vägsidorna.
+  2. 2b, en stor knapp i telefonen (halkvakt-karta PR #55).
+  3. Toppknappen och sidan /app (5a, halkvakt-karta PR #56 och PR #49), som finns på varje sida.
+  4. Startsidans band med skärmbilderna (halkvakt-karta PR #50 och PR #52) och livekartans kort (PR #51). De skiljs åt på
+     sidans sökväg.
+- **Det som stör skrivs bredvid domen:** antalet besök och halkdagar i båda fönstren. Har bara det ena fönstret en köldknäpp,
+  eller startar eller slutar en annons mitt i ett fönster, förlängs efter-fönstret en vecka innan domen fälls. Jul och nyår
+  noteras. Apples kampanjsiffror (`ct=`) läses i slutet av varje omgång men är ingen grind, eftersom Apple visar en kampanj först
+  efter fem förstagångsnedladdningar.
+- **Talen stannar i admin och utanför repot.** I repot står bara omgångens utfall, behållen eller backad, med datum. Varje
+  sammanslagning och driftsättning sker på Bengts ord, som förut.
+
+Det ersätter "en ändring i taget" i #1035 (punkt 6) för de steg som slås ihop. Räkningen bakom förslaget ligger utanför repot,
+eftersom den bygger på admins tal.
+
+**Alternativ.**
+- Sex omgångar, en ändring i taget (#1035): 84 dygn i stället för 56. Den sista omgången hamnar då i mars, när besöken är färre
+  och bruset större.
+- 7 dygn per omgång är för grovt. Med 28 dygn krymper bruset lite, men tiden fördubblas.
+- Knappens kod i klickhändelsen: omgång 2 och 3 skulle kunna slås ihop, men det är kod i två repon.
+- Gammal och ny sida slumpvis per sidvisning: det tar bort vädret, men varje steg måste byggas i två varianter.
+
+**Stomdokument:** APP 9 sajtens väg till appen; BED §4.2
+
+## #1039 (4/12 2026) iPhone: felen Maestro visade mot tavlan Variant 2 rättas, med Axels fyra svar, i ett bygge, 0.4.3 (92)
+
+**Beslut** (Axel 4/12, sedan han läst Maestros genomgång av 0.4.3 (89), kort #693: *"Okej det är en del fel, bör vi inte fixa
+till alla dem?"*). Felen som är rena skillnader mot Malins tavla Variant 2 rättas i iPhone-appen. Fyra saker väntade på
+Axels ord, och han svarade samma dag: på den första att hans egen iPhone säger *Tillåt medan appen används* (12.18), och
+*"Ja"* (12.19) till förslagen på de tre andra. Allt går ut som ett bygge, 0.4.3 (92); (90) och (91) laddades aldrig upp ((91) höjdes före en sista ändring av kommentarer i appens källkod, och byggnumret ska höjas efter den sista ändringen).
+
+**Vad som ändrades, mot tavlan.**
+1. *Texten klipptes med tre punkter.* Introduktionens sida (`Sida` i `OnboardingView.swift`) ger innehållet den höjd det
+   behöver (`fixedSize` på höjden). Förut fick innehållet precis skärmens höjd, och texterna gav vika för mellanrummet före
+   knappen. Det gällde rubrikerna *Få varningar under körningen* och *Se varningen på skärmen*, ingressen på *Nu slår vi på
+   vakten*, raderna i den tredje välkomstbilden och raden om farorna på slutskärmen. Exemplets banner får två rader.
+2. *Skärmen Platsen är klar är borta.* När platsen blir Alltid medan steget om platsen visas går introduktionen vidare, vare
+   sig svaret kom i iOS ruta eller i Inställningar. Den som redan har Alltid går från välkomsten direkt till nästa steg.
+3. *Sidan bakom iOS ruta om Alltid.* Felet var verkligt och inte simulatorns: väntan på en och en halv sekund läste
+   `scenePhase` ur vyn som den såg ut vid trycket, och det värdet var alltid aktivt, så sidan byttes till *Du startar vakten*
+   bakom rutan innan föraren hade svarat (synligt på varje bild av rutan i körning 47249052207, och på Axels inspelning 13/11
+   enligt kommentaren i koden). Nu läses appens läge (`UIApplication.shared.applicationState`) när tiden har gått.
+4. *Kvittot* efter ett ja till kommundatan står ovanför flikraden (`Kvitto`, visat av `RootView`).
+5. *Integritet utan flikrad.* Tavlans genomläsning säger uttryckligen att sidan saknar flikrad, och Inställningar, som är
+   ritad lika hög, har den; det läses som avsett och inte som en beskuren ritning. Själva ritningen är inte sedd i den här
+   sessionen.
+6. *Inställningar* har märket och namnet överst.
+7. *Startsidan utan plats:* en liten gul knapp i stället för länken med kugghjul, ingen *Du* i kartans förklaring utan
+   position, och mer luft under sista länken så att flikradens toning inte ligger över den.
+
+**Axels fyra svar.**
+- *(a) Orden om iOS knappar.* Introduktionen säger *Tillåt medan appen används* och *Behåll Bara medan den används*, som
+  iOS 26 skriver dem (Maestros bilder ur iOS 26.2 och Axels telefon). Tavlan hade de äldre orden, *Tillåt när appen används*
+  och *Behåll Endast när appen används*. Orden står på ett ställe (`IosKnappar` i `OnboardingView.swift`). En telefon med
+  ett äldre iOS kan visa de äldre orden; det är inte prövat.
+- *(b) Länken Låt vakten starta själv är borta från startsidan.* Det ändrar en del av DECISIONS #981, där länken stod under
+  de två knapparna. Tavlan har den inte, och rutan *För bästa upplevelse* och slutskärmens *Ändra till Alltid* säger samma
+  sak. Den som har platsen Alltid men självstarten avslagen slår på den under Inställningar, Start.
+- *(c) Löftet står inte längre sist under Inställningar.* Det står kvar oförändrat under Integritet, på startsidan och i
+  introduktionen.
+- *(d) Ingen notis från servern medan vakten går, som på Android (DECISIONS #923).* **Bara med appen framme:** då visar
+  appen ingenting (`willPresent` i `EfterResanNotis.swift`). **Med appen i bakgrunden visar iOS notisen själv, och det är
+  inte ändrat:** appen får inte avgöra om en vanlig notis från servern ska visas. Att stoppa den kräver antingen ett
+  tillstånd som Apple prövar särskilt (`com.apple.developer.usernotifications.filtering`, med ett tillägg som gallrar
+  notiserna), tysta notiser som appen själv gör om till synliga (Apple stryper dem, och de kommer inte fram när appen är
+  avstängd), eller att servern får veta att telefonen kör (en ny uppgift som lämnar telefonen). Inget av det görs i det
+  här bygget; resten står på kort #697.
+
+**Vad appen skickar är oförändrat.** Ingen ändring rör vad som lämnar telefonen.
+
+**Bevis och gränser.** Maestros flöden går varje väg på tavlan i en simulator (kort #693) och fotar varje skärm; körningarna
+står i STATUS. En simulator visar texter, layout och flöde, inte självstart, riktiga notiser eller hur det känns på en
+telefon. Sidan bakom rutan om Alltid och radbrytningen bör ses på en telefon i bygget.
+
+**Alternativ.** Behålla tavlans ord om knapparna (förkastat: appen ska säga det telefonen visar). Tysta notiser eller ett
+tillägg för att stoppa notisen i bakgrunden (förkastat i det här bygget: leveransen blir osäker, och tillståndet är Apples
+att ge).
+
+**Stomdokument:** APP introduktionen på iPhone samt startsidan och Inställningar och Integritet och notiserna från servern; BED §4.2
+## #1042 (4/12 2026) Favoriternas restider: en åldersgräns på mättiden, och restidsfrågan får falla utan att rapporten faller
+
+**Beslut** (Bengt 4/12: *"Ja gör lagningen"*, på Claudes förslag). Trafikverket meddelade 4/12 att datamängden TravelTimeRoute (namespace
+Road.TrafficInfo) avvecklas under 2027: från 1/2 2027 uppdateras den inte, och därefter tas den bort. Favoritrapportens köer och
+restider bygger på den (`publish/rapport-core.ts`, #442). Varningarna, hemsidan och kartan gör det inte. Två saker i koden gör
+följden större än den behöver bli:
+- Rapporten hämtar `MeasureTime` men läser den aldrig, så en fryst restid skulle stå i appen som om den vore färsk.
+- De fyra frågorna till Trafikverket körs tillsammans, och om restidsfrågan faller avbryts hela körningen av `favoriter`. Olyckor,
+  vägarbeten och färjor står då också still, och vakthunden ser det först när rapportfilen blivit gammal.
+
+Lagningen:
+1. **Åldersgränsen.** En restidssträcka vars mättid är äldre än gränsen, eller som saknar en läsbar mättid, tas inte med, och
+   rapporten skriver en not med antalet. Gränsen sätts ur mätningen nedan.
+2. **Felvägen.** Faller restidsfrågan blir restiderna tomma, rapporten skriver noten `restiderna kunde inte hämtas: …`, och resten
+   av rapporten skrivs som vanligt. Samma i `favoritprov`, som ställer samma frågor (#617).
+3. **Vakten.** Vakthunden lägger ett problem när noten står i appens rapportfil, och raden om favoriterna bär antalet
+   restidssträckor. Utan vakten vore felvägen ett tyst stopp. Ett prov med DB-knappen lägger noten i vakthundens läsning, så att
+   larmet kan prövas i drift utan att röra appens fil.
+4. **Fristen** `restider-avvecklas-2027-02-01` i `docs/fristerna.json`: läs vakthundens rad efter 1/2 och ta bort restidsfrågan
+   när datamängden är fryst eller borta.
+
+Appen behöver ingen ny version. Utan restidssträckor längs vägen skriver den *Köer mäts inte längs den här vägen*, och köerna ur
+Situation (AbnormalTraffic) finns kvar.
+
+**Mätningen (förregistrerad före körningen).** `scripts/matningar/restider-matttid-2026-12-04.ts`, läs-only mot Trafikverkets
+öppna API med `vagarbeten-matning.yml`, som #442. Två svar med två minuters mellanrum. Den skriver ut:
+- hur många sträckor som saknar mättid, har en oläslig mättid eller en som ligger mer än två minuter fram;
+- åldern i minuter: min, median, 90:e och 99:e percentilen och max, och hur många sträckor som är äldre än 5, 15, 30 och 60
+  minuter och ett dygn;
+- hur många olika mättider det finns och hur många sträckor den vanligaste bär, sentinelns signatur som i värdevakten;
+- fördelningen på TrafficStatus, och hur många sträckor som fick en ny mättid mellan de två svaren.
+
+**Regeln:** gränsen är 30 minuter om 99:e percentilen är under 15 minuter, annars dubbla 99:e percentilen avrundad uppåt till hela
+fem minuter. Skriptet räknar gränsen själv, så att den inte väljs efter att talen lästs. Värdevakten besiktar arkivet, och
+TravelTimeRoute lagras inte där, så mätningen gör samma prov på fältet.
+
+**Alternativ.**
+- Ta bort restidsfrågan redan nu: köerna och restiderna i Stockholm försvinner två månader för tidigt.
+- Vänta till 1/2 och laga då: datumet för borttagningen är inte känt, och en fryst kö kan stå i appen innan någon ser den.
+- Fråga Trafikverket om en ersättare: lagningen fungerar oavsett svaret (KONTAKTREGELN, #538).
+
+**Stomdokument:** FAV 7 köer och restider; SYS vakthunden; BED §4.2
 ## #1033 (3/12 2026) Variant 2 på Android: introduktionen, kommunvarningarna och platsdelningen bakom en byggflagga (kort #691)
 
 **Beslut** (Axel 3/12 21:19 om Malins tavla *Variant 2 · varje val från början till slut*: *"Detta är så vi vill att iOS ska se ut."*,
@@ -21959,7 +22232,7 @@ i samma körning; introprovet går vägarna på en svensk emulator med Android 1
 
 **Stomdokument:** APP Android: introduktionen och startsidan med Inställningar och Integritet; BED §4.2
 
-## #1039 (4/12 2026) Android variant 2 efter introprovet: startsidan utan exakt plats, telefonens översta rad och numret (kort #691)
+## #1043 (4/12 2026) Android variant 2 efter introprovet: startsidan utan exakt plats, telefonens översta rad och numret (kort #691)
 
 **Beslut (Axel 4/12 om felen i introprovets rapport: *"Okej det är en del fel, bör vi inte fixa till alla dem?"*).** Fem
 saker ändras i Android-appen på grenen `claude/android-variant-2` (PR #2054, utkast):
@@ -21997,7 +22270,7 @@ Inte provat på en telefon.
 
 ## #1040 (4/12 2026) Androids startsida med manuell start: knapparna bredvid varandra utan länken, och Inställningar utan blocket Löftet (kort #691)
 
-**Beslut (Axel 4/12 kl. 12.19, på frågorna (2) och (3) under DECISIONS #1039).** (a) På Androids startsida med manuell start
+**Beslut (Axel 4/12 kl. 12.19, på frågorna (2) och (3) under DECISIONS #1043).** (a) På Androids startsida med manuell start
 står *Starta vakten* och *Planera resa* bredvid varandra, som brädan ritar dem, och länken *Låt vakten starta själv* under dem
 är borta. **Det tar tillbaka den delen av DECISIONS #981 för Android**, som hade knapparna under varandra med länken. Vägen
 till självstarten är rutan *För bästa upplevelse* under knapparna (*Plats: Alltid.*) och raden *Start* under Inställningar.
@@ -22012,3 +22285,38 @@ finns, och på varje rad att Inställningar slutar med gruppen *Halkvakt* utan *
 i STATUS). Inte provat på en telefon. iPhone är inte ändrad.
 
 **Stomdokument:** APP Android: introduktionen och startsidan med Inställningar och Integritet; BED §4.2
+
+## #1044 (4/12 2026) Android: kommunlistan 12 månader och betatestet borttaget, bygget till Google Plays interna test med kommunfrågan på (kort #691)
+
+**Beslut (Axel 4/12 kl. 12.42–12.49; samma beslut för iPhone och servern i PR #2078, DECISIONS #1041).**
+1. **Kommundata sparas 12 månader i stället för 90 dagar** (12.42), med skälet där tiden står: *"Halka är säsongsbunden. Med 90
+   dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med
+   från en vinter till nästa."* I Android-appen: `Platsdelning.DAGAR = 365`, frågan *Få en varning innan du kör* och bladet
+   *Varningar inom din kommun* säger 12 månader, och skälet står under frågan och som stycket *Därför 12 månader.* i bladet.
+   **Ingen frågas igen** (12.43): ett tidigare ja gäller.
+2. **Betatestet tas bort helt** (12.43), också Mätningen: sidan Betatest, raderna Betatest under Inställningar och Integritet,
+   kortet Efter resan och svarsknapparna på startsidan, *Appen missade något* i körläget, notisen efter resan och dess mottagare,
+   facitsvaren och missarna. Notiskanalen `efter_resan` tas bort med `deleteNotificationChannel`, och det betatestet och
+   Mätningen lämnade i telefonen tas bort en gång när appen öppnas. Byggflaggan `halkvakt.betatest` och android.yml:s val
+   `betatest` är borta. Integritets löfte: *Ett undantag, bara om du själv säger ja: platsdelningen.*
+3. **Harald har läst texterna och tycker att de är OK** (Axel 4/12 kl. 12.49; Harald läser orden enligt DECISIONS #1031).
+4. **Bygget går till Google Plays interna test, med kommunfrågan på** (`-Phalkvakt.platsdelning=true`), och Axel laddar upp det
+   själv. Formuläret Datasäkerhet fylls i före uppladdningen (`docs/PLAY-DATASAFETY.md`). integritet.html ändras efter släppet
+   (Axels val); tills dess säger policyn och formuläret olika.
+
+**Samordnarens avgöranden, som väntar på Axels och Bengts bekräftelse där det står:** 365 dagar i telefonen (inte en
+kalendermånadsregel); taket på tio kommuner står kvar; **efterhalkan (S3) talar inte för någon** utan betatestets brytare, och
+`SnapshotRepo.EFTERHALKAN = false` är den enda brytaren, läst av rösten och resans rapport (**Axel och Bengt tillfrågas**);
+prognosernas märkning *beta* står kvar (det är inte betatestet); servertabellerna och `facit-svar` rörs inte här (iPhone-sessionen
+gör serverns migration i PR #2078); kartan utan position på startsidan utan plats byggs inte (Axel har inte bestämt).
+
+**Versionen.** Android 0.4.3 (93). Det högsta byggnummer som laddats upp till Google Play är (86) enligt STATUS, och ingen
+Android-version 88–93 har laddats upp. iPhone är på (92) på main.
+
+**Alternativ.** Flytta Mätningen till en egen sida (förkastat: Axel sa *helt*). Låta S3 tala för alla (inte utan Bengts ord).
+Fråga dem som sagt ja till 90 dagar igen (förkastat av Axel 12.43).
+
+**Bevis.** Introprovet på hela Android-brädan utan någon betaskärm, och enhetsproven (`PlatsdelningTest`, `EfterhalkaSparrTest`),
+i android.yml på grenen (körningen står i STATUS). Inte provat på en telefon.
+
+**Stomdokument:** APP Android: inställningar, Integritet, introduktionen och det som skickas; SYS platsdelningen; MAT Mätningen och förarsvaren; BED §4.2

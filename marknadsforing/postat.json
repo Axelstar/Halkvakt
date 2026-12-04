@@ -2081,5 +2081,51 @@
       "instagram": "18117158684154818",
       "x": "2128517614578315413"
     }
+  ],
+  "2026-12-04": [
+    {
+      "pass": "live",
+      "namn": "2026-12-04-live-0407",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Delar av Jämtlands och Västernorrlands län:YELLOW",
+      "tid": "2026-12-04T03:07:48.852Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-04-live-0407.jpg",
+      "facebook": "1312515671952967_122117654445516187",
+      "instagram": "18117480269268961",
+      "x": "2128687763675594847"
+    },
+    {
+      "pass": "morgon",
+      "namn": "2026-12-04-morgon",
+      "typ": "forandring",
+      "nyckel": "forandring",
+      "tid": "2026-12-04T04:50:20.848Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-04-morgon.jpg",
+      "facebook": "1312515671952967_122117665731516187",
+      "instagram": "17867598666694054",
+      "x": "2128713548528280032"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-04-live-0637",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Delar av Jämtlands och Västerbottens län:YELLOW",
+      "tid": "2026-12-04T05:37:36.046Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-04-live-0637.jpg",
+      "facebook": "1312515671952967_122117675043516187",
+      "instagram": "18001830837110052",
+      "x": "2128725440260874264"
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-12-04-lunch",
+      "typ": "svep",
+      "nyckel": "svep:lunch",
+      "tid": "2026-12-04T10:50:24.524Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-04-lunch-01.jpg",
+      "facebook": "1312515671952967_122117714559516187",
+      "instagram": "18346176994279907",
+      "x": "2128804391142531200"
+    }
   ]
 }

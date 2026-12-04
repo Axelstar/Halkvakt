@@ -1,0 +1,33 @@
+# VÄG 6 · Manuell start, ja till resten: När appen används, men Ja på frågan och notiser på.
+appId: se.halkvakt.app
+tags: [del4]
+env: { VAG: vag6 }
+---
+- runFlow: delar/ny.yaml
+- runFlow: delar/valkomsten-kort.yaml
+- tapOn: "Kom igång"
+- runFlow: { file: delar/1a.yaml, env: { NR: "04" } }
+- tapOn: "Fortsätt"
+- runFlow: { file: delar/ios-plats.yaml, env: { NR: "05" } }
+- tapOn: "Tillåt (medan|när) appen används|Allow While Using App"
+- runFlow: { file: delar/1b.yaml, env: { NR: "06" } }
+- tapOn: "Fortsätt"
+- runFlow: { file: delar/ios-alltid.yaml, env: { NR: "07" } }
+- tapOn: "Behåll.*|Keep Only While Using"
+- runFlow: { file: delar/1d.yaml, env: { NR: "08" } }
+- tapOn: "Fortsätt utan Alltid"
+- runFlow: { file: delar/fragan.yaml, env: { NR: "09" } }
+- tapOn: "Ja, varna mig"
+- runFlow: { file: delar/ios-notiser.yaml, env: { NR: "10" } }
+- tapOn: "Tillåt|Allow"
+- runFlow: { file: delar/slut.yaml, env: { NR: "11", KOD: 4b, RUBRIK: "Redo när du startar", START: av, KOMMUN: pa, NOTIS: pa } }
+- tapOn: "Klar"
+- runFlow: { file: delar/startsidan.yaml, env: { NR: "12", START: manuell, SAKNAS: "plats" } }
+# Överst på sidan, så att ⓘ inte hamnar under klockan.
+- scrollUntilVisible: { element: "Planera resa|.*Platsen är avstängd för Halkvakt", direction: UP }
+- waitForAnimationToEnd
+- tapOn: "Läs mer"
+- runFlow: { file: delar/infoblad.yaml, env: { NR: "13", BLAD: sjalvstart, RUBRIK: "Vakten startar själv" } }
+- tapOn: "Gå till Inställningar"
+- runFlow: { file: delar/installningar.yaml, env: { NR: "14", START: Manuell, KOMMUN: pa, RESAN: pa, INT: pa } }
+- runFlow: { file: delar/integritet.yaml, env: { NR: "15", DELAR: ja } }

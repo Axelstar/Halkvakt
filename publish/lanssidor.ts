@@ -132,7 +132,7 @@ export const STRAK: Record<string, Strak> = {
   "umea": {"lan":"vasterbotten","fran":"Umeå","strak":[{"till":"Vännäs","delar":[["E 12","Vännäs - Umeå"]]},{"till":"Holmsund","delar":[["E 12","Umeå - Holmsund"]]},{"till":"Skellefteå","delar":[["E 4","Lövånger - Umeå"],["E 4","Skellefteå - Lövånger"]]},{"till":"Husum","delar":[["E 4","Umeå - Husum"]]},{"till":"Vindeln","delar":[["Väg 363","Långviksvallen - Umeå"],["Väg 363","Vindeln - Långviksvallen"]]}]},
   "skelleftea": {"lan":"vasterbotten","fran":"Skellefteå","strak":[{"till":"Umeå","delar":[["E 4","Skellefteå - Lövånger"],["E 4","Lövånger - Umeå"]]},{"till":"Jävre","delar":[["E 4","Jävre - Skellefteå"]]},{"till":"Boliden","delar":[["Väg 95","Boliden - Skellefteå"]]},{"till":"Burträsk","delar":[["Väg 364","Skellefteå - Burträsk"]]},{"till":"Skelleftehamn","delar":[["Väg 372","Skelleftehamn - Skellefteå"]]}]},
   "ostersund": {"lan":"jamtland","fran":"Östersund","strak":[{"till":"Krokom","delar":[["E 14","Krokom - Brunflo"]]},{"till":"Järpen","delar":[["E 14","Krokom - Brunflo"],["E 14","Järpen - Krokom"]]},{"till":"Bräcke","delar":[["E 14","Brunflo - Bräcke"]]},{"till":"Hallviken","delar":[["E 45","Hallviken - Östersund"]]},{"till":"Åsarna","delar":[["E 45","Brunflo - Åsarna"]]},{"till":"Stugun","delar":[["Väg 87","Östersund - Stugun"]]}]},
-  "sveg": {"lan":"jamtland","fran":"Sveg","strak":[{"till":"Hede","delar":[["Väg 84","Hede - Sveg"]]},{"till":"Ytterhogdal","delar":[["E 45","Ytterhogdal - Sveg"]]},{"till":"Kårböle","delar":[["Väg 84","Sveg - Kårböle"]]},{"till":"Åsarna","delar":[["E 45","Ytterhogdal - Sveg"],["E 45","Åsarna - Ytterhogdal"]]}]},
+  "sveg": {"lan":"jamtland","fran":"Sveg","strak":[{"till":"Hede","delar":[["Väg 84","Hede - Sveg"]]},{"till":"Ytterhogdal","delar":[["Väg 84","Sveg - Kårböle"],["E 45","Ytterhogdal - Älvros"]]},{"till":"Kårböle","delar":[["Väg 84","Sveg - Kårböle"]]},{"till":"Åsarna","delar":[["Väg 84","Sveg - Kårböle"],["E 45","Ytterhogdal - Älvros"],["E 45","Åsarna - Ytterhogdal"]]}]},
   "sundsvall": {"lan":"vasternorrland","fran":"Sundsvall","strak":[{"till":"Härnösand","delar":[["E 4","Härnösand - Sundsvall"]]},{"till":"Gnarp","delar":[["E 4","Sundsvall Trafikplats Skönsmon - Gnarp"]]},{"till":"Ånge","delar":[["E 14","Matfors - Sundsvall"],["E 14","Stöde - Matfors"],["E 14","Ånge - Stöde"]]},{"till":"Indal","delar":[["Väg 86","Indal - Sundsvall"]]}]},
   "ornskoldsvik": {"lan":"vasternorrland","fran":"Örnsköldsvik","strak":[{"till":"Husum","delar":[["E 4","Husum - Örnsköldsvik"]]},{"till":"Härnösand","delar":[["E 4","Örnsköldsvik - Docksta"],["E 4","Docksta - Gallsäter"],["E 4","Gallsäter - Härnösand"]]},{"till":"Sollefteå","delar":[["Väg 335","Örnsköldsvik - Grillom"],["Väg 335","Grillom - Sollefteå"]]}]},
   "harnosand": {"lan":"vasternorrland","fran":"Härnösand","strak":[{"till":"Sundsvall","delar":[["E 4","Härnösand - Sundsvall"]]},{"till":"Gallsäter","delar":[["E 4","Gallsäter - Härnösand"]]},{"till":"Örnsköldsvik","delar":[["E 4","Gallsäter - Härnösand"],["E 4","Docksta - Gallsäter"],["E 4","Örnsköldsvik - Docksta"]]}]},
@@ -548,6 +548,42 @@ function lsStrakRader(p: Strak, kod: number, d: { vaglag: LanSegment[] }): Strak
     return [{ fran: s.fran ?? p.fran ?? "", till: s.till, vagar: lsForstaVersal([...new Set(s.delar.map(([v]) => lsVagNamn(v)))].join("/")),
       halt: halt.length, delar: delar.length, var_: halt.map((x) => lsSegPlats(x).replace(/ - /g, "–")) }];
   });
+}
+
+/** Stråkvaktens not börjar så; vakthunden läser noten med samma ord (supabase/functions/vakthund/strakvakt.ts). */
+export const STRAK_NOT = "stråk saknar del: ";
+/** Stråkvaktens kvitto börjar så: "stråk prövade: 87 delar, 0 saknas". Vakthunden läser det med samma ord. */
+export const STRAK_KVITTO = "stråk prövade: ";
+/** STRÅKVAKTEN (DECISIONS #1036): en not för varje stråkdel som inte finns i dagens väglag, med samma uppslag som lsStrakRader.
+ *  Stråket hoppar tyst över en sådan del, och så försvann Sveg–Ytterhogdal 3/12, när Trafikverket bytte namn och gräns på
+ *  sträckorna kring Sveg. Vakthunden larmar på noten. Förslagen är upp till fyra sträckor i samma län som delar ett ortnamn med
+ *  den saknade, samma väg först: en ledtråd till den som rättar, ingen lagning (Sveg-lagningen krävde kartan).
+ *  Sist står alltid kvittot (4/12, Bengt: "laga stråkvaktens blinda fläck"): utan det kan vakthunden inte skilja en kartrunda där
+ *  varje del fanns från en där kontrollen aldrig kördes, för båda saknar noter. */
+export function lsStrakSaknas(vaglag: LanSegment[]): string[] {
+  const finns = new Set(vaglag.filter((x) => x.road).map((x) => `${x.lan}|${x.road}|${lsSegPlats(x)}`));
+  const saknas = new Map<string, { lan: string; kod: number | undefined; vag: string; plats: string; strak: string[] }>();
+  const provade = new Set<string>();
+  for (const [nyckel, p] of Object.entries(STRAK)) {
+    const lan = p.lan ?? nyckel, kod = LAN.find((l) => l.slug === lan)?.kod;
+    for (const s of p.strak) for (const [vag, plats] of s.delar) {
+      provade.add(`${lan}|${vag}|${plats}`);
+      if (finns.has(`${kod}|${vag}|${plats}`)) continue;
+      const post = saknas.get(`${lan}|${vag}|${plats}`) ?? { lan, kod, vag, plats, strak: [] };
+      post.strak.push(`${nyckel}: ${s.fran ?? p.fran ?? ""}–${s.till}`);
+      saknas.set(`${lan}|${vag}|${plats}`, post);
+    }
+  }
+  const andar = (plats: string) => plats.split(" - ").map((e) => e.trim());
+  const ord = (plats: string) => andar(plats).map((e) => e.split(/\s+/)[0]);
+  return [...[...saknas.values()].map((d) => {
+    const mina = ord(d.plats);
+    const forslag = [...finns].map((k) => k.split("|")).filter(([lan]) => lan === String(d.kod))
+      .flatMap(([, vag, plats]) => ord(plats).some((w) => mina.includes(w))
+        ? [{ t: `${vag} '${plats}'`, poang: (vag === d.vag ? 2 : 0) + (andar(plats).some((e) => andar(d.plats).includes(e)) ? 1 : 0) }] : [])
+      .sort((a, b) => b.poang - a.poang).slice(0, 4).map((f) => f.t);
+    return `${STRAK_NOT}${d.vag} '${d.plats}' (${d.lan}; ${d.strak.join(", ")}) — förslag: ${forslag.length ? forslag.join(", ") : "inga"}`;
+  }), `${STRAK_KVITTO}${provade.size} delar, ${saknas.size} saknas`];
 }
 const lsStrakBas = (p: Strak) => p.rubrik ? p.rubrik.replace(/ just nu$/, "").replace(/^Stråken/, "stråken") : `pendlarvägarna från ${p.fran}`;
 const lsStor = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

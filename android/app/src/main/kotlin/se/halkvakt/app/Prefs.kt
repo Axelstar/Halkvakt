@@ -75,7 +75,7 @@ object Prefs {
     fun history(ctx: Context): Flow<List<AlertEntry>> =
         ctx.dataStore.data.map { AlertHistory.decode(it[KEY_HISTORY] ?: "") }
 
-    /** Betatestet är borttaget (Axel 4/12, DECISIONS #BESLUTB). Det som det lämnade i telefonen tas bort en gång när appen öppnas:
+    /** Betatestet är borttaget (Axel 4/12, DECISIONS #1044). Det som det lämnade i telefonen tas bort en gång när appen öppnas:
      *  facitsvaren, missarna och brytaren. Raderna på servern rörs inte här (sql/120 gallrar dem 31/5 2027). */
     suspend fun stadaBetatestet(ctx: Context) {
         ctx.dataStore.edit { p ->

@@ -115,6 +115,20 @@ export const KARTAN: Beroende[] = [
     matar: "utskicket av notiser till iPhone ur push_utskick (app-push, DECISIONS #924)",
     brister: "notiserna når inte telefonerna; raden i push_utskick får antalet fallna och Apples svar. Varningarna i appen påverkas inte",
     bevakad: "", signal: "OKÄND" },
+  // Googles tjänst för notiser till Android (supabase/functions/app-push, DECISIONS #941, #1033): åtkomstnyckeln hämtas hos
+  // oauth2.googleapis.com, utskicket går till fcm.googleapis.com, och www.googleapis.com står bara som namnet på rättigheten
+  // (scope) i begäran om nyckeln och anropas aldrig.
+  { vard: "fcm.googleapis.com", roll: "verktyg",
+    matar: "utskicket av notiser till Android ur push_utskick (app-push, Firebase Cloud Messaging, DECISIONS #1033)",
+    brister: "notiserna når inte Android-telefonerna; raden i push_utskick får antalet fallna och Googles svar. Varningarna i appen och utskicket till iPhone påverkas inte",
+    bevakad: "", signal: "OKÄND" },
+  { vard: "oauth2.googleapis.com", roll: "verktyg",
+    matar: "åtkomstnyckeln för utskicket till Android, hämtad med tjänstekontots nyckel (app-push, DECISIONS #1033)",
+    brister: "Android-telefonerna hoppas över i utskicket, och svaret från app-push bär Googles fel (googleFel); utskicket till iPhone går som vanligt",
+    bevakad: "", signal: "OKÄND" },
+  { vard: "www.googleapis.com", roll: "verktyg",
+    matar: "namnet på rättigheten (scope) i begäran om Googles åtkomstnyckel; ingen hämtning görs härifrån (app-push)",
+    brister: "ingenting: adressen är ett namn i begäran och anropas inte", bevakad: "", signal: "OKÄND" },
   // Maestros installationsskript (.github/workflows/maestro.yml, DECISIONS #984). Hämtas bara när flödet körs med knappen.
   { vard: "get.maestro.mobile.dev", roll: "verktyg",
     matar: "verktyget som kör appens flöden i en iPhone-simulator (maestro.yml, DECISIONS #984)",

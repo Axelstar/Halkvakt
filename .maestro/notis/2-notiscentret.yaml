@@ -1,0 +1,10 @@
+# Notisprovet, del 2: appen ligger i bakgrunden och provnotisen har kommit. Notiscentret dras ned och fotas. Inget prövas
+# här: notisen ligger ibland i en hög under en notis från iOS, och i körning 47243657839 öppnades inte notiscentret alls.
+# Trycket på notisen är inte prövat: i notiscentret fällde det bara ut högen (47240345890), och bannern hann försvinna
+# före trycket (47249052207).
+appId: se.halkvakt.app
+---
+- swipe: { start: "20%,0%", end: "20%,85%", duration: 500 }
+- waitForAnimationToEnd
+- takeScreenshot: bilder/notis-03-notiscentret
+- pressKey: home

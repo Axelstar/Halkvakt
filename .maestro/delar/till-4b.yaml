@@ -1,0 +1,25 @@
+# Vägen till 4b i VÄG 2 (Manuellt på allt) utan bilder: grenarna från 4b börjar här. Varje skärm på vägen fotas i VÄG 2.
+appId: se.halkvakt.app
+---
+- runFlow: ny.yaml
+- extendedWaitUntil: { visible: "Kom igång", timeout: 40000 }
+- tapOn: "Kom igång"
+- scrollUntilVisible: { element: "Fortsätt", direction: DOWN }
+- tapOn: "Fortsätt"
+- extendedWaitUntil: { visible: ".*Halkvakt jämför din position med vägfaror i telefonen.*", timeout: 20000 }
+- tapOn: "Tillåt (medan|när) appen används|Allow While Using App"
+- extendedWaitUntil: { visible: "Bra. En ruta till: Alltid", timeout: 20000 }
+- scrollUntilVisible: { element: "Fortsätt", direction: DOWN }
+- tapOn: "Fortsätt"
+- extendedWaitUntil: { visible: ".*startar vakten av sig själv när du börjar köra.*", timeout: 20000 }
+- tapOn: "Behåll.*|Keep Only While Using"
+- extendedWaitUntil: { visible: "Du startar vakten", timeout: 20000 }
+- scrollUntilVisible: { element: "Fortsätt utan Alltid", direction: DOWN }
+- tapOn: "Fortsätt utan Alltid"
+- extendedWaitUntil: { visible: "Få en varning innan du kör", timeout: 20000 }
+- scrollUntilVisible: { element: "Inte nu", direction: DOWN }
+- tapOn: "Inte nu"
+- extendedWaitUntil: { visible: "Få varningar under körningen", timeout: 20000 }
+- scrollUntilVisible: { element: "Inte nu, bara rösten", direction: DOWN }
+- tapOn: "Inte nu, bara rösten"
+- extendedWaitUntil: { visible: "Redo när du startar", timeout: 20000 }

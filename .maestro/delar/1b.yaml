@@ -1,0 +1,10 @@
+appId: se.halkvakt.app
+---
+- extendedWaitUntil: { visible: "Bra. En ruta till: Alltid", timeout: 20000 }
+- assertVisible: "Steg 1 av 2"
+- assertVisible: ".*Med Alltid startar vakten själv när du kör.*"
+- assertVisible: ".*Ändra till Tillåt alltid.*Välj den.*"
+- assertVisible: "Behåll Bara medan den används"
+- assertVisible: ".*Din exakta position skickas aldrig till Halkvakt, även med Alltid.*"
+- scrollUntilVisible: { element: "Fortsätt", direction: DOWN }
+- takeScreenshot: bilder/${VAG}-${NR}-1b

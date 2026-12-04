@@ -1,0 +1,19 @@
+# Skärmen 3b (Notiser: På, Se varningen på skärmen). På tavlan nås den från 3c genom iPhonens Inställningar, som simulatorn
+# inte har för Halkvakt. Här nås samma skärm en annan väg: notiserna slås på från 4b, och sedan Inte nu på frågan.
+appId: se.halkvakt.app
+tags: [del2]
+env: { VAG: skarm-3b }
+---
+- runFlow: delar/till-4b.yaml
+- scrollUntilVisible: { element: "Slå på notiser →", direction: DOWN }
+- tapOn: "Slå på notiser →"
+- extendedWaitUntil: { visible: "Tillåt|Allow", timeout: 20000 }
+- tapOn: "Tillåt|Allow"
+- extendedWaitUntil: { visible: "Godkänn kommundata →", timeout: 20000 }
+- tapOn: "Godkänn kommundata →"
+- extendedWaitUntil: { visible: "Få en varning innan du kör", timeout: 20000 }
+- scrollUntilVisible: { element: "Inte nu", direction: DOWN }
+- tapOn: "Inte nu"
+- runFlow: { file: delar/3b.yaml, env: { NR: "01" } }
+- tapOn: "Fortsätt"
+- runFlow: { file: delar/slut.yaml, env: { NR: "02", KOD: 4b, RUBRIK: "Redo när du startar", START: av, KOMMUN: nejPa, NOTIS: pa } }

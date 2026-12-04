@@ -301,7 +301,7 @@ alltid_i_installningarna() {
   bakat 1; bakat 1; bakat 3
 }
 fragan() { skarm 2 "2 Få en varning innan du kör" "$1" "Få en varning innan du kör" "Ja, varna mig" "^Inte nu" "^Steg 2 av 2" "När det är halt i din kommun säger Halkvakt till före resan." "Gul varning för blixthalka i Göteborg"
-  # 12 months and the reason (Axel 4/12, DECISIONS #BESLUTB)
+  # 12 months and the reason (Axel 4/12, DECISIONS #1044)
   nedre 2 "2 Få en varning innan du kör" "Tas bort när du vill under Integritet, eller när du inte har använt appen på 12 månader" "~Halka är säsongsbunden. Med 90 dagar töms listan under sommaren"; }
 notisrutan() { system notisrutan "Android: notisrutan" "$1" "aviseringar"; }
 n3a() { skarm 3a "3a Notiserna" "$1" "Få varningar under körningen" "Slå på notiser" "^Inte nu, bara rösten" "^Steg 2 av 2" "Fartkamera om 500 meter. Gränsen är 80." "Halkvakt fungerar bäst med notiser."; }
@@ -388,7 +388,7 @@ inst() {
   [ "$7" = pa ] && l+=("^Kommundata på")
   nedre "$1" "$2" "${l[@]}"
   [ "$7" = pa ] || { [ -z "$(ui has "^Kommundata på")" ] && { echo "MISSING $RAD: Inställningar säger Kommundata på fast kommunen inte delas"; FEL=$((FEL+1)); }; }
-  # The beta test is gone (DECISIONS #BESLUTB): no row Betatest
+  # The beta test is gone (DECISIONS #1044): no row Betatest
   [ -z "$(ui has "Betatest")" ] && { echo "MISSING $RAD: Inställningar har raden Betatest"; FEL=$((FEL+1)); }
   # The page ends with the group Halkvakt: the block Löftet is gone (Axel 4/12, DECISIONS #1040). One sweep to the end, and a picture.
   svep; dump; STATUS=ok; [ -z "$(ui has "^Löftet")" ] && { STATUS="FINNS: Löftet"; echo "MISSING $RAD: Inställningar slutar med blocket Löftet"; FEL=$((FEL+1)); }

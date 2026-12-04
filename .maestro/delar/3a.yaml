@@ -1,0 +1,13 @@
+appId: se.halkvakt.app
+---
+# 3a (iOS har inte frågat, KNAPP Slå på notiser) och 3c (föraren har nekat, KNAPP Slå på i Inställningar).
+- extendedWaitUntil: { visible: "Få varningar under körningen", timeout: 20000 }
+- assertVisible: "Steg 2 av 2"
+- assertVisible: ".*Rösten varnar alltid. Med notiser syns varningen också som en banner.*"
+- assertVisible: ".*Fartkamera om 500 meter. Gränsen är 80.*"
+- takeScreenshot: bilder/${VAG}-${NR}-${KOD}
+- scrollUntilVisible: { element: "${KNAPP}", direction: DOWN }
+- assertVisible: "Rekommenderas"
+- assertVisible: "Halkvakt fungerar bäst med notiser."
+- assertVisible: "Inte nu, bara rösten"
+- takeScreenshot: bilder/${VAG}-${NR}-${KOD}-b

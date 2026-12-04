@@ -1,0 +1,15 @@
+appId: se.halkvakt.app
+---
+- extendedWaitUntil: { visible: "Nästan redo", timeout: 20000 }
+- assertVisible: "En sak kvar"
+- assertVisible: "En sak saknas. Utan platsen vet Halkvakt inte vad som ligger framför dig och kan inte varna."
+- assertVisible: "Det här saknas"
+- assertVisible: ".*Slå på den så kan vakten varna dig på vägen.*"
+- takeScreenshot: bilder/${VAG}-${NR}-4c
+- scrollUntilVisible: { element: "Gör det senare", direction: DOWN }
+- assertVisible: "Det här får du när platsen är på"
+- assertVisible: ".*Varnar för allt på vägen.*"
+- assertVisible: ".*Varningar inom kommunen.*"
+- assertVisible: "Slå på platsen"
+- assertNotVisible: "Klar"
+- takeScreenshot: bilder/${VAG}-${NR}-4c-b
