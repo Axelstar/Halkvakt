@@ -21921,3 +21921,37 @@ servern, och utan Android-rader med adress ändrar koden ingenting för någon).
 (förkastat: den hade visats också medan vakten går).
 
 **Stomdokument:** SYS utskicket av notiser till Android genom Google; BED §4.2
+
+## #1036 (4/12 2026) Stråkvakten: vakthunden larmar när en del av ett pendlarstråk saknas i dagens väglag, med förslag och utan lagning
+
+**Beslut** (Bengt 4/12: *"Bygg vakthunden (1) nu"*). Trafikverket bytte 3/12 (data 15.30 UTC) namn och gräns på sträckorna
+kring Sveg, och raden Sveg–Ytterhogdal försvann tyst ur rutan och länssidorna i omkring 17 timmar: båda kopiorna av `STRAK`
+hoppar över en del som inte finns, och bara tidningsgeneratorn i halkvakt-karta märkte det (rättat i halkvakt-karta PR 53 och
+PR #2064, i drift 4/12). Bengt frågade sedan om vakten bara larmar eller lagar själv. Claudes svar: larm med förslag, av skälen
+nedan. Det ändras om Bengt vill annat.
+
+**Vad.** (1) `publicera` skriver i varje kartrunda (:00 och :30) en not för varje stråkdel som saknas i dagens väglag
+(`lsStrakSaknas` i `publish/lanssidor.ts`, med samma uppslag som stråken själva). Noten nämner stråken som använder delen och
+upp till fyra förslag: sträckor i samma län som delar ett ortnamn med den saknade, samma väg först. (2) Vakthunden
+(`vakthund/strakvakt.ts`) larmar med etiketten `strakvakt`, tilldelat Bengt, när delen saknats i två kartrundor i rad. Den
+kommenterar bara när fynden ändras (#384) och stänger när den senaste kartrundan hittar alla delar. Driftvakthunden blir aldrig
+röd av den. Provet är `?strakprov=1`.
+
+**Varför inte lagning.** Uppmätt 4/12 i kartrepots historik (2 274 versioner av `data/strackor.json`, 17/10–4/12): Trafikverket
+har bytt namn en enda dag, 3/12, då 10 sträckor försvann, och ingen sträcka har saknats tillfälligt. Sveg-lagningen krävde
+kartan: gränsen flyttade från Sveg till Älvros, och biten emellan hamnade på väg 84. En automatisk namnmatchning hade valt fel
+eller för lite, och den hade ändrat vad sidorna säger utan att någon läst det.
+
+**Bevis.** Byggt i PR #2065 (3b1afbe2): `test/strakvakt.test.ts` 8 av 8, och fyra mutationer fälldes av var sitt prov. Det
+verkliga fallet: stråket `sveg` som det stod före PR #2064, mot dagens sträckor, ger en not, och förslagen bär de två delar som
+rättelsen valde (E 45 *Ytterhogdal - Älvros* och väg 84 *Sveg - Kårböle*). Med dagens stråk ger vakten 0 noter.
+
+**Inte bevisat.** Inget i drift: PR #2065 väntar på Bengts ord, och sedan driftsätts `vakthund` och `publicera`. Rutans fem
+egna stråk (Älvängen, Åre, Lidköping, Lysekil, Skillingaryd) finns bara i `ruta.html` och prövas inte. Det gör steg (2), att
+rutan läser `data/strak.json` i stället för sin egen kopia, som inte är beställt.
+
+**Alternativ.** Automatisk lagning (förkastad, se ovan). Larm redan på första kartrundan (förkastat: en halvtimme kostar lite,
+och en enstaka runda ska inte ge ett ärende). Larmet i driftvakthunden (förkastat: ett namnbyte hos Trafikverket är inget
+driftfel).
+
+**Stomdokument:** SYS publiceringens noter och vakthundens stråkvakt; BED §4.2
