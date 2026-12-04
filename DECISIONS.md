@@ -21921,3 +21921,47 @@ servern, och utan Android-rader med adress ändrar koden ingenting för någon).
 (förkastat: den hade visats också medan vakten går).
 
 **Stomdokument:** SYS utskicket av notiser till Android genom Google; BED §4.2
+
+## #1035 (4/12 2026) iPhone: felen Maestro visade mot tavlan Variant 2 rättas, fyra frågor väntar på Axel, och bygget laddas inte upp än
+
+**Beslut** (Axel 4/12, sedan han läst Maestros genomgång av 0.4.3 (89), kort #693: *"Okej det är en del fel, bör vi inte fixa
+till alla dem?"*). Felen som är rena skillnader mot Malins tavla Variant 2, utan ett beslut bakom, rättas i iPhone-appen i ett
+bygge, 0.4.3 (90). Bygget laddas inte upp till TestFlight förrän Axel har svarat på de fyra frågorna nedan: han vill ha få
+byggen, och svaren ska med i samma bygge.
+
+**Vad som ändrades.**
+1. *Texten klipptes med tre punkter.* Introduktionens sida (`Sida` i `OnboardingView.swift`) ger innehållet den höjd det
+   behöver (`fixedSize` på höjden). Förut fick innehållet precis skärmens höjd, och texterna gav vika för mellanrummet före
+   knappen. Det gällde rubrikerna *Få varningar under körningen* och *Se varningen på skärmen*, ingressen på *Nu slår vi på
+   vakten*, raderna i den tredje välkomstbilden och raden om farorna på slutskärmen. Exemplets banner får två rader.
+2. *Skärmen Platsen är klar är borta.* När platsen blir Alltid medan steget om platsen visas går introduktionen vidare, vare
+   sig svaret kom i iOS ruta eller i Inställningar. Den som redan har Alltid går från välkomsten direkt till nästa steg.
+3. *Sidan bakom iOS ruta om Alltid.* Felet var verkligt och inte simulatorns: väntan på en och en halv sekund läste
+   `scenePhase` ur vyn som den såg ut vid trycket, och det värdet var alltid aktivt, så sidan byttes till *Du startar vakten*
+   bakom rutan innan föraren hade svarat (synligt på varje bild av rutan i körning 47249052207, och på Axels inspelning 13/11
+   enligt kommentaren i koden). Nu läses appens läge (`UIApplication.shared.applicationState`) när tiden har gått.
+4. *Kvittot* efter ett ja till kommundatan står ovanför flikraden (`Kvitto`, visat av `RootView`).
+5. *Integritet utan flikrad.* Tavlans genomläsning säger uttryckligen att sidan saknar flikrad, och Inställningar, som är
+   ritad lika hög, har den; det läses som avsett och inte som en beskuren ritning. Själva ritningen är inte sedd i den här
+   sessionen.
+6. *Inställningar* har märket och namnet överst.
+7. *Startsidan utan plats:* en liten gul knapp i stället för länken med kugghjul, ingen *Du* i kartans förklaring utan
+   position, och mer luft under sista länken så att flikradens toning inte ligger över den.
+
+**Inte ändrat, väntar på Axels ord.** (a) Orden om iOS knappar i introduktionen: appen och tavlan säger *Tillåt när appen
+används* och *Behåll Endast när appen används*, iOS 26.2 säger *Tillåt medan appen används* och *Behåll Bara medan den
+används*; orden står nu på ett ställe (`IosKnappar` i `OnboardingView.swift`). (b) Länken *Låt vakten starta själv* på
+startsidan (DECISIONS #981), en rad i `VaktenView.swift`. (c) *Löftet* sist under Inställningar, ett block i
+`HalkvaktApp.swift`. (d) Om en notis från servern ska visas medan vakten går: iPhone visar den, Android inte (DECISIONS
+#923); med appen framme är det en rad i `EfterResanNotis.swift`, med appen i bakgrunden visar iOS notisen själv.
+
+**Vad appen skickar är oförändrat.** Ingen ändring rör vad som lämnar telefonen.
+
+**Bevis och gränser.** Maestros flöden går varje väg på tavlan i en simulator (kort #693) och fotar varje skärm; körningen på
+den här grenens huvud står i STATUS. En simulator visar texter, layout och flöde, inte självstart, riktiga notiser eller
+hur det känns på en telefon. Sidan bakom rutan om Alltid och radbrytningen bör ses på en telefon i bygget.
+
+**Alternativ.** Rätta också de fyra väntande sakerna nu (förkastat: Axel ska välja orden, och ett byte av ord som sedan
+ändras igen kostar ett bygge till). Ladda upp (90) direkt (förkastat: få byggen, ett bygge med allt).
+
+**Stomdokument:** APP introduktionen på iPhone, startsidan utan plats, Inställningar och Integritet; BED §4.2
