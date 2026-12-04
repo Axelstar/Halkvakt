@@ -32,7 +32,7 @@ Define success criteria. Loop until verified.
   facit answer the driver presses themselves — warning id + timestamp, i.e. roughly where and when —
   or a miss the driver marks themselves ("appen missade": nearest station id + timestamp + what it was,
   chosen after the trip; DECISIONS #267/#379) — and only for beta testers who turned the switch on (off by
-  default) — plus, since 1/11 (DECISIONS #772, Axel and Bengt), the anonymous counter: one word per event
+  default; the beta test is removed on Android from 0.4.3 (91), which sends neither, Axel 4/12, DECISIONS #BESLUTB) — plus, since 1/11 (DECISIONS #772, Axel and Bengt), the anonymous counter: one word per event
   (`{h, v, app, ver, k}` to `app-raknare`; the six areas since DECISIONS #787: the way in, active days, the guard session,
   the warnings, settings changed and what went wrong — the value list lives in `supabase/functions/app-raknare/index.ts`),
   counted as one row per day, app, app version, cohort (new or existing install), event and value — no id, no time finer
@@ -66,7 +66,7 @@ Define success criteria. Loop until verified.
   coordinates, never a trip; sent only while the car stands still; one row per id plus one row per municipality in the list, deleted by
   *Radera min data* or after 90 days. An App Store build neither asks nor sends (`Platsord.testbygge`). The same on Android from the build after
   0.4.3 (87) (Axel 3/12, variant 2, DECISIONS #1033), and ONLY in a test build: after the driver's yes, `{id, app, kommun, erbj, kommuner, varn, token}`
-  goes to `app-enhet` (the same list of at most ten codes, `varn`, the toggle *Varningar inom kommunen*, and, once the driver has allowed
+  goes to `app-enhet` (the same list of at most ten codes, kept on the phone for 12 months from 0.4.3 (91) (DECISIONS #BESLUTB), `varn`, the toggle *Varningar inom kommunen*, and, once the driver has allowed
   notifications, the address Google gives the app for sending a notification to that phone: Firebase Cloud Messaging, DECISIONS #941,
   #978; Firebase registers the app with Google only after the yes, and the app carries no Analytics). The gate is `BuildConfig.PLATSDELNING_TILLATEN`: false in a release build unless it is built
   with `-Phalkvakt.platsdelning=true`, so a Play production build neither asks nor sends; a debug build asks and shows the screens
