@@ -2081,5 +2081,18 @@
       "instagram": "18117158684154818",
       "x": "2128517614578315413"
     }
+  ],
+  "2026-12-04": [
+    {
+      "pass": "live",
+      "namn": "2026-12-04-live-0407",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Delar av Jämtlands och Västernorrlands län:YELLOW",
+      "tid": "2026-12-04T03:07:48.852Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-04-live-0407.jpg",
+      "facebook": "1312515671952967_122117654445516187",
+      "instagram": "18117480269268961",
+      "x": "2128687763675594847"
+    }
   ]
 }
