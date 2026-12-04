@@ -457,9 +457,12 @@ private fun Valkomstbilder() {
         2 -> MESTRADER.joinToString(" ") { "${it.first}. ${it.second}" }
         else -> "${Ord.BEDOMER_INGRESS} " + Ord.BEDOMER_RADER.joinToString(" ") { "${it.first}. ${it.second}" }
     }
+    val beskrivning = "${BILDTITLAR[bild]}. $syns"
     Column(Modifier.padding(top = 18.dp).fillMaxWidth()
         .pointerInput(Unit) { detectTapGestures { p -> bild = if (p.x < size.width / 3f) maxOf(bild - 1, 0) else (bild + 1) % antal } }
-        .clearAndSetSemantics { contentDescription = "${BILDTITLAR[bild]}. $syns"; onClick("Nästa bild") { bild = (bild + 1) % antal; true } },
+        // The title is read here, in the composition, as the description is: read inside the lambda it could change before the
+        // description did, and the dump on API 32 caught 0c's title over 0b's rows (introprov 4/12).
+        .clearAndSetSemantics { contentDescription = beskrivning; onClick("Nästa bild") { bild = (bild + 1) % antal; true } },
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(BILDTITLAR[bild], color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 34.sp,
             letterSpacing = (-0.025).em)

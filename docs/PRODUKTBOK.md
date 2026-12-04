@@ -846,6 +846,11 @@ den igen. Under kartan står raden *Du kör, du bedömer väglaget · Halkvakt �
 blad. I Planera resa säger omdömet *Ingen halka längs vägen.* i stället för *Lugnt hela vägen.*, och *Andra händelser längs
 vägen står nedan.* när annat står längs vägen.
 
+![0d Du kör, du bedömer väglaget](produktbok/android-v2-0d-du-bedomer.png) ![Rutan ihopfälld, efter en omstart](produktbok/android-v2-rutan-ihopfalld.png) ![Bladet Du kör, du bedömer väglaget](produktbok/android-v2-bladet-du-bedomer.png)
+
+(Välkomstens första bild, `android-v2-valkommen.png`, är bytt mot 0a utan rutan om ansvaret. Planera resas omdöme har ingen
+skärmbild: provets emulator bär ingen kartnyckel och räknar ingen väg.)
+
 ![Startsidan utan plats](produktbok/android-v2-startsidan-utan-plats.png) ![Startsidan med ungefärlig plats](produktbok/android-v2-startsidan-ungefarlig-plats.png)
 
 ![Inställningar med gruppen Notiser](produktbok/android-v2-installningar-notiser.png) ![Inställningar efter godkännandet](produktbok/android-v2-installningar-efterat.png) ![Integritet](produktbok/android-v2-integritet.png)
