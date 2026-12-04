@@ -22067,12 +22067,12 @@ eftersom den bygger på admins tal.
 
 **Stomdokument:** APP 9 sajtens väg till appen; BED §4.2
 
-## #1039 (4/12 2026) iPhone: felen Maestro visade mot tavlan Variant 2 rättas, med Axels fyra svar, i ett bygge, 0.4.3 (91)
+## #1039 (4/12 2026) iPhone: felen Maestro visade mot tavlan Variant 2 rättas, med Axels fyra svar, i ett bygge, 0.4.3 (92)
 
 **Beslut** (Axel 4/12, sedan han läst Maestros genomgång av 0.4.3 (89), kort #693: *"Okej det är en del fel, bör vi inte fixa
 till alla dem?"*). Felen som är rena skillnader mot Malins tavla Variant 2 rättas i iPhone-appen. Fyra saker väntade på
 Axels ord, och han svarade samma dag: på den första att hans egen iPhone säger *Tillåt medan appen används* (12.18), och
-*"Ja"* (12.19) till förslagen på de tre andra. Allt går ut som ett bygge, 0.4.3 (91); (90) laddades aldrig upp.
+*"Ja"* (12.19) till förslagen på de tre andra. Allt går ut som ett bygge, 0.4.3 (92); (90) och (91) laddades aldrig upp ((91) höjdes före en sista ändring av kommentarer i appens källkod, och byggnumret ska höjas efter den sista ändringen).
 
 **Vad som ändrades, mot tavlan.**
 1. *Texten klipptes med tre punkter.* Introduktionens sida (`Sida` i `OnboardingView.swift`) ger innehållet den höjd det
