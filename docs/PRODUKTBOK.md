@@ -538,7 +538,11 @@ vilken kommun du är i.* App Store-bygget och Android bär den gamla meningen ti
 > egen lista som börjar med det föraren skrev, med raden *{kommun} kommun, Sverige* under (*Åre* · *Åre kommun, Sverige*), och sedan
 > Apples förslag. Bär frågan å, ä eller ö tas Apples förslag bort som bara liknar den vikta stavningen (*Arendal*, *Arezzo* för
 > *Åre*). Apple söker bara i Sverige från iOS 18, och Apples rader står på svenska (*Sverige*, inte *Sweden*). Skärmbilder: Maestros
-> del4, `resor-2-sok-are` och `resor-3-sok-orebro`.
+> del4, körning 47396690894: *Åre* ger Åre · *Åre kommun, Sverige* först, utan Arendal och Arezzo.
+>
+> | Åre | Örebro |
+> | :-: | :-: |
+> | ![Åre](produktbok/ios-1050-sok-are.png) | ![Örebro](produktbok/ios-1050-sok-orebro.png) |
 
 | 0a | 0d | Rutan öppen (^) | Rutan hopfälld | Bladet bakom raden |
 |---|---|---|---|---|
