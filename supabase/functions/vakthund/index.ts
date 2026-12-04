@@ -47,9 +47,14 @@
 //
 // Och DATAVAKTERNA (kort #292, DECISIONS #452): publiceringens noter om karantänen, den långsamma vakten och de andra källorna —
 // en rad om vilka stationer som tystas, och ett driftlarm när samma källa varit oläsbar tre publiceringar i rad. Prov: ?datavaktprov=1
+//
+// Och STRÅKVAKTEN (DECISIONS #1036, kort #695): publiceringens not om pendlarstråkens delar som saknas i dagens väglag — Trafikverket
+// bytte namn och gräns på sträckorna kring Sveg 3/12, och raden Sveg–Ytterhogdal försvann tyst. Egen etikett och egen cykel, som
+// mätvakten, och aldrig driftvakthunden röd. Prov: ?strakprov=1 (öppnar ärendet; nästa varv stänger det).
 import postgres from "https://deno.land/x/postgresjs@v3.4.4/mod.js";
 import { skaTrycka, senasteTryck, FROSTTRYCK_MARK, GALLRING_DYGN, TRYCK_INTERVALL_D } from "./frosttryck.ts";
 import { I_RAD, INGEST_I_RAD, datavakter, ingestLarm, ingestRad, ingestSvar, noter, rad as datavaktRad } from "./datavakter.ts";
+import { STRAK_I_RAD, STRAK_NOT, strakLarm, strakNoter, strakRad } from "./strakvakt.ts";
 import { medOmprov, shaOrd, OMPROV_S } from "./omprov.ts";
 import { byggeLarm, byggeRad, type ByggeLage } from "./bygge.ts";
 import { cronLage, kadensTimmar, type CronJobb } from "./cronjobb.ts";
@@ -593,6 +598,39 @@ Deno.serve(async (req) => {
       if (l.ihallande.length) problem.push(`**Datavakterna kan inte läsa**: ${l.ihallande.join(", ")} — ${I_RAD} publiceringar i rad. ` +
         "Publiceringen går ut ändå (fail-soft), så en trasig givare kan tala igen (kort #292).");
     } catch (e) { rad.push(`datavakterna: publiceringens svar kunde inte läsas (${String(e).slice(0, 80)})`); }
+    // STRÅKVAKTEN (DECISIONS #1036, kort #695, ./strakvakt.ts): larmar när en stråkdel saknats i STRAK_I_RAD kartrundor i rad, med
+    // förslag på sträckor som kan ha ersatt den, och stänger när den senaste kartrundan hittar alla delar. Larmar vid förändring,
+    // inte vid tillstånd (DECISIONS #384), som mätvakten. Aldrig problem.push(): ett namnbyte hos Trafikverket är inget driftfel.
+    try {
+      const STRAKVAKT = "<!-- strakvakt -->";
+      const svar = await sql`SELECT content FROM net._http_response WHERE created > now() - interval '2 hours'
+        AND content LIKE '%"karta"%' AND content LIKE '%"segments"%' ORDER BY created DESC LIMIT 80`;
+      const rundor = svar.map((r: any) => strakNoter(r.content)).filter((n: string[] | null): n is string[] => n !== null);
+      if (new URL(req.url).searchParams.get("strakprov") === "1")
+        for (let i = 0; i < STRAK_I_RAD; i++) rundor[i] = [...(rundor[i] ?? []), `${STRAK_NOT}E 45 'Prov - Prov' (jamtland; strakprov) — förslag: inga`];
+      const larm = strakLarm(rundor);
+      rad.push(strakRad(larm, rundor));
+      const sKropp = `${STRAKVAKT}` + "\n" + `**Stråkvakten ${new Date().toISOString()}**` + "\n" + "\n" +
+        larm.map((n) => `- ❌ ${n.slice(STRAK_NOT.length)}`).join("\n") + "\n" + "\n" +
+        "Trafikverket har bytt namn eller gräns på en sträcka, och stråket räknas utan delen: en resa som bara går på den försvinner ur " +
+        "rutan och länssidorna. Rätta stråket i båda kopiorna, `STRAK` i `publish/lanssidor.ts` (bunta om och driftsätt `publicera`) och " +
+        "`ruta.html` i halkvakt-karta. Förslagen är sträckor i samma län som delar ett ortnamn med den saknade, samma väg först; välj med " +
+        "kartan (Sveg 3/12: gränsen flyttade och en bit hamnade på en annan väg, halkvakt-karta PR #53 och PR #2064). Rutans fem egna " +
+        "stråk (Älvängen, Åre, Lidköping, Lysekil, Skillingaryd) finns inte i Halkvakts kopia och prövas inte här.";
+      const minS = await enOppen("strakvakt", STRAKVAKT, rad);
+      const fyndrader = (kropp: string) => kropp.split("\n").filter((l) => l.startsWith("- ")).join("\n");
+      if (larm.length) {
+        if (minS) {
+          const tidigare = await gh(`/issues/${minS.number}/comments?per_page=100`);
+          const forra = tidigare.length ? tidigare[tidigare.length - 1].body : minS.body;
+          if (fyndrader(String(forra ?? "")) !== fyndrader(sKropp)) await gh(`/issues/${minS.number}/comments`, "POST", { body: sKropp });
+        }
+        else await gh(`/issues`, "POST", { title: "🛣️ Stråkvakten: en stråkdel saknas i dagens väglag", body: sKropp, labels: ["strakvakt"], assignees: ["895845"] });
+      } else if (minS && rundor.length && !rundor[0].length) {
+        await gh(`/issues/${minS.number}/comments`, "POST", { body: `${STRAKVAKT}` + "\n" + "Stänger — den senaste kartrundan hittade varje stråkdel." });
+        await gh(`/issues/${minS.number}`, "PATCH", { state: "closed" });
+      }
+    } catch (e) { rad.push(`stråkvakten: kunde inte köras (${String(e).slice(0, 80)})`); }
     // 6c. VÄGLAGSARKIVET (#124, 12/9): samma korskontroll som radarn. En operatörsklassning
     //     står tills den ändras, så ren ålder säger inget — men står arkivet stilla MEDAN
     //     en väsentlig andel stationer ligger under noll är antingen ingesten trasig eller
