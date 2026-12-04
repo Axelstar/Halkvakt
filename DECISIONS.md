@@ -22121,4 +22121,4 @@ telefon. Sidan bakom rutan om Alltid och radbrytningen bör ses på en telefon i
 tillägg för att stoppa notisen i bakgrunden (förkastat i det här bygget: leveransen blir osäker, och tillståndet är Apples
 att ge).
 
-**Stomdokument:** APP introduktionen på iPhone, startsidan, Inställningar, Integritet och notiserna från servern; BED §4.2
+**Stomdokument:** APP introduktionen på iPhone samt startsidan och Inställningar och Integritet och notiserna från servern; BED §4.2
