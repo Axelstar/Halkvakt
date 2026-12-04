@@ -692,6 +692,9 @@ notis från servern, aldrig medan vakten går. Servern skickar inte till Android
    kommer frågan direkt. Den som backar utan att välja Tillåt alltid får *Du startar vakten* med rutan *Låt vakten starta
    själv*, knappen *Öppna Inställningar* och länken *Fortsätt utan Alltid*. Väljs Tillåt alltid i telefonens inställningar går
    introduktionen vidare av sig själv. Ungefärlig plats ger *Exakt plats behövs*, ingen plats *Vakten kan inte varna*.
+   Båda har *Steg 1 av 2* i toppraden och säger vad som är fel i gult över rubriken (*Platsen är ungefärlig*, *Platsen är
+   av*), fyra steg under *Så gör du* (det tredje utan plats: *Välj Tillåt alltid eller Tillåt bara när appen används*) och
+   knappen *Öppna Inställningar*, som på brädan (rättat 4/12 efter introprovets första körning på hela brädan).
 3. *Steg 2 av 2*, frågan (bara testbygge, bara med exakt plats): *Få en varning innan du kör*, ett exempel på notisen, vad
    som sparas, *Ja, varna mig* och *Inte nu*. Efter ett ja visar Android sin notisruta direkt (Android 13 och senare).
 4. Notiserna: *Få varningar under körningen* med rutan *Rekommenderas* och knappen *Slå på notiser* (Androids ruta). Efter

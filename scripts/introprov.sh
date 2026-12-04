@@ -259,7 +259,7 @@ system() {
 }
 vanta_system() { local i; for i in 1 2 3 4 5 6 7 8; do dump; ui sys "$1" >/dev/null && return 0; sleep 1; done; echo "MISSING $RAD: Androids ruta eller sida '$1'"; FEL=$((FEL+1)); return 1; }
 bakat() { adb shell input keyevent 4; slang; sleep "${1:-2}"; }
-upp() { adb shell input swipe $((BR/2)) $((HO*45/100)) $((BR/2)) $((HO*90/100)) 300; sleep 1; adb shell input swipe $((BR/2)) $((HO*45/100)) $((BR/2)) $((HO*90/100)) 300; sleep 1; slang; }
+upp() { local i; for i in 1 2 3; do adb shell input swipe $((BR/2)) $((HO*40/100)) $((BR/2)) $((HO*88/100)) 250; sleep 1; done; slang; }
 # one slow sweep up the page, a quarter of the screen, slow enough not to fling
 svep() { adb shell input swipe $((BR/2)) $((HO*78/100)) $((BR/2)) $((HO*52/100)) 1000; sleep 1; }
 
