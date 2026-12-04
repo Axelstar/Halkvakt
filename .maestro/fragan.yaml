@@ -15,6 +15,21 @@ tags: [grund]
 - scrollUntilVisible: { element: "För bästa upplevelse", direction: DOWN }
 - assertVisible: "Dela din kommun. Varningar inom kommunen."
 - takeScreenshot: bilder/fragan-1-rutan
+# Rutan fälls ihop med ^ till en rad och öppnas med ett tryck på raden (DECISIONS #1046).
+- tapOn: "Fäll ihop rutan"
+- assertNotVisible: "Dela din kommun. Varningar inom kommunen."
+- assertVisible: "För bästa upplevelse"
+- takeScreenshot: bilder/fragan-1b-hopfalld
+- tapOn: "För bästa upplevelse"
+- assertVisible: "Dela din kommun. Varningar inom kommunen."
+# Raden under kartan öppnar välkomstens fjärde bild som ett blad (DECISIONS #1046).
+- scrollUntilVisible: { element: ".*Halkvakt är ett stöd, inte en garanti.*", direction: DOWN }
+- takeScreenshot: bilder/fragan-1c-bedomer-raden
+- tapOn: ".*Halkvakt är ett stöd, inte en garanti.*"
+- extendedWaitUntil: { visible: ".*Tyst är inte samma som fritt.*", timeout: 10000 }
+- takeScreenshot: bilder/fragan-1d-bedomer-bladet
+- swipe: { direction: DOWN }
+- scrollUntilVisible: { element: "För bästa upplevelse", direction: UP }
 - runFlow:
     when:
       visible: "Godkänn kommundata →"

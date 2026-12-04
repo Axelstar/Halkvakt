@@ -26,6 +26,7 @@ struct VaktenView: View {
     @State private var plats: (lon: Double, lat: Double)?
     @State private var valdFara: String?   // DECISIONS #922: faran föraren tryckt på
     @State private var info: Infoblad.Slag?   // bladet bakom ⓘ i rutan För bästa upplevelse
+    @State private var bedomer = false   // bladet Du kör, du bedömer väglaget (DECISIONS #1046)
     @Environment(\.scenePhase) private var fas
 
     var body: some View {
@@ -56,6 +57,19 @@ struct VaktenView: View {
         // Notisernas läge för rutan För bästa upplevelse: om igen när appen kommer fram och när bladet stängs.
         .task(id: "\(fas)\(delning.visaBladet)") { notiser = await HeadsUpService.shared.status() }
         .sheet(item: $info) { Infoblad(slag: $0, installningar: installningar) }
+        .sheet(isPresented: $bedomer) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(BedomerBild.titel).font(Typo.sans(28, .semibold)).tracking(-0.6).foregroundStyle(Brand.text)
+                        .accessibilityAddTraits(.isHeader)
+                    BedomerBild()
+                }
+                .padding(24)
+            }
+            .background(Brand.bg)
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
         // Kvittot efter ett ja i bladet står en kort stund.
         .task(id: delning.kvitto) {
             guard delning.kvitto else { return }
@@ -175,6 +189,23 @@ struct VaktenView: View {
                 Text(Platsord.lofte)
                     .font(Typo.sans(13)).foregroundStyle(Brand.faint).multilineTextAlignment(.center).padding(.top, 8)
             }
+            // Ansvaret under kartan, som på Malins tavla 4/12 (DECISIONS #1046): samma innehåll som välkomstens fjärde bild.
+            Button { bedomer = true } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(BedomerBild.titel).font(Typo.sans(17, .semibold)).foregroundStyle(Brand.text)
+                        Text("Halkvakt är ett stöd, inte en garanti").font(Typo.sans(14)).foregroundStyle(Brand.text2)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Brand.dim)
+                }
+                .padding(.horizontal, 18).padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressScale())
+            .padding(.top, 16)
         }
     }
 

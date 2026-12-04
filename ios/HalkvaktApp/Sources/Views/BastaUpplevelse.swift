@@ -30,6 +30,9 @@ struct BastaUpplevelse: View {
     let kommunblad: () -> Void
     let info: (Infoblad.Slag) -> Void
     let installningar: () -> Void
+    /// Hopfälld till en rad (Malins logik 4/12, DECISIONS #1046): öppen första gången efter introduktionen, och föraren fäller
+    /// ihop den med ^. Valet sparas i telefonen och gäller nästa gång appen öppnas; ett tryck på raden öppnar den igen.
+    @AppStorage("k.bastaHopfalld") private var hopfalld = false
 
     private var rader: [(fet: String, text: String)] {
         var r: [(fet: String, text: String)] = []
@@ -51,16 +54,27 @@ struct BastaUpplevelse: View {
                         .frame(width: 44, height: 44, alignment: .trailing)
                 }
                 .accessibilityLabel("Läs mer")
+                Button { withAnimation(.easeOut(duration: 0.2)) { hopfalld.toggle() } } label: {
+                    Image(systemName: hopfalld ? "chevron.down" : "chevron.up").font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Brand.yellow)
+                        .frame(width: 30, height: 30).background(Brand.yellow.opacity(0.15), in: Circle())
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(hopfalld ? "Visa rutan" : "Fäll ihop rutan")
             }
-            ForEach(rader.indices, id: \.self) { n in
-                Stycke(fet: rader[n].fet, text: rader[n].text)
-            }
-            Button {
-                if saknas.baraKommun { kommunblad() } else { installningar() }
-            } label: {
-                Text((saknas.baraKommun ? Foreresanord.godkann : "Gå till Inställningar") + " →")
-                    .font(Typo.sans(15, .semibold)).foregroundStyle(Brand.yellow)
-                    .frame(minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture { if hopfalld { withAnimation(.easeOut(duration: 0.2)) { hopfalld = false } } }
+            if !hopfalld {
+                ForEach(rader.indices, id: \.self) { n in
+                    Stycke(fet: rader[n].fet, text: rader[n].text)
+                }
+                Button {
+                    if saknas.baraKommun { kommunblad() } else { installningar() }
+                } label: {
+                    Text((saknas.baraKommun ? Foreresanord.godkann : "Gå till Inställningar") + " →")
+                        .font(Typo.sans(15, .semibold)).foregroundStyle(Brand.yellow)
+                        .frame(minHeight: 44, alignment: .leading)
+                }
             }
         }
         .padding(.leading, 20).padding(.trailing, 12).padding(.bottom, 6)
