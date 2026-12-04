@@ -444,6 +444,8 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: 
         // Löftet står i underrubriken när platsen eller läget saknas, annars här.
         if (laget) Text(Platsdelning.lofte, color = Muted2, fontFamily = Typo.sans, fontSize = 13.sp,
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+        // Under the map, as Malin's board draws it (DECISIONS #1047): the responsibility, with 0d's content behind it.
+        if (!kor) BedomerRad()
     }
 }
 

@@ -12,6 +12,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -33,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import se.halkvakt.app.BuildConfig
@@ -41,6 +44,7 @@ import se.halkvakt.app.Kommunvarning.Blad
 import se.halkvakt.app.MainActivity
 import se.halkvakt.app.Ord
 import se.halkvakt.app.Platsdelning
+import se.halkvakt.app.Prefs
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -160,16 +164,62 @@ fun BastaUpplevelse(activity: MainActivity, sjalvstart: Boolean, installningar: 
         Text(Ord.KVITTO, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 15.sp)
     }
     val visa = Kommunvarning.blad(saknas) ?: return
+    // Open the first time after the introduction; ^ folds it to one row, the choice is kept in the phone, and a tap on the row
+    // opens it again (Axel and Malin 4/12, DECISIONS #1047). Nothing missing: no box, open or folded (the return above).
+    val scope = rememberCoroutineScope()
+    // null until the store is read, so that a folded box does not flash open
+    val ihop = Prefs.bastaIhop(activity).map<Boolean, Boolean?> { it }.collectAsState(initial = null).value ?: return
+    val satt = { v: Boolean -> scope.launch { Prefs.setBastaIhop(activity, v) }; Unit }
     Column(Modifier.padding(top = 24.dp).fillMaxWidth().background(Brand.yellow.copy(alpha = .06f), RoundedCornerShape(18.dp))
-        .border(1.dp, Brand.yellow.copy(alpha = .6f), RoundedCornerShape(18.dp)).padding(start = 20.dp, end = 8.dp, bottom = 6.dp)) {
+        .border(1.dp, Brand.yellow.copy(alpha = .6f), RoundedCornerShape(18.dp))
+        .then(if (ihop) Modifier.clickable(role = Role.Button, onClickLabel = "Öppna") { satt(false) } else Modifier)
+        .padding(start = 20.dp, end = 8.dp, bottom = if (ihop) 0.dp else 6.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(Ord.BASTA_UPPLEVELSE, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Text(Ord.BASTA_UPPLEVELSE, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            // The ⓘ opens the sheet in both states.
             Box(Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = "Läs mer") { blad = visa }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.Info, contentDescription = "Läs mer", tint = Brand.yellow, modifier = Modifier.size(22.dp))
             }
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = if (ihop) "Öppna" else "Fäll ihop") { satt(!ihop) },
+                contentAlignment = Alignment.Center) {
+                Box(Modifier.size(28.dp).background(Brand.yellow.copy(alpha = .16f), androidx.compose.foundation.shape.CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    Icon(if (ihop) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
+                        contentDescription = if (ihop) "Öppna" else "Fäll ihop", tint = Brand.yellow, modifier = Modifier.size(20.dp))
+                }
+            }
         }
-        Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { saknas.forEach { Stycke(it.titel, it.text) } }
-        MonoLink("${Kommunvarning.lank(saknas)} →") { if (visa == Blad.KOMMUN) blad = visa else installningar() }
+        if (!ihop) {
+            Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { saknas.forEach { Stycke(it.titel, it.text) } }
+            MonoLink("${Kommunvarning.lank(saknas)} →") { if (visa == Blad.KOMMUN) blad = visa else installningar() }
+        }
+    }
+}
+
+/** The start page's row under the map (Malin's board 4/12, DECISIONS #1047): a tap opens 0d's content as a sheet. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BedomerRad() {
+    var oppen by rememberSaveable { mutableStateOf(false) }
+    Row(Modifier.padding(top = 20.dp).fillMaxWidth().background(Brand.panel, RoundedCornerShape(18.dp))
+        .clickable(role = Role.Button) { oppen = true }.padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(Ord.BEDOMER_RUBRIK, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            Text(Ord.BEDOMER_RAD, color = Text2, fontFamily = Typo.sans, fontSize = 14.sp)
+        }
+        Text("›", color = Brand.dim, fontFamily = Typo.sans, fontSize = 24.sp)
+    }
+    if (oppen) ModalBottomSheet(onDismissRequest = { oppen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Brand.panel) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(Ord.BEDOMER_RUBRIK, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 29.sp)
+            Text(Ord.BEDOMER_INGRESS, color = Text2, fontFamily = Typo.sans, fontSize = 15.sp, lineHeight = 22.sp)
+            BedomerRader()
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { MonoLink(Ord.STANG) { oppen = false } }
+        }
     }
 }
 

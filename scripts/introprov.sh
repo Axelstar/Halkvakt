@@ -65,12 +65,13 @@ tillfragan() { tap "Fortsätt"; sleep 3; systemtext platssidan; }
 alltid() { tap_any "Tillåt alltid" "Tillåt hela tiden" "Allow all the time"; }
 
 sidovagar() {
-# V: välkomstens tre bilder (DECISIONS #979, nya som på iPhone 3/12). De byts av sig själva efter 5,5 sekunder och stannar på
-# den sista; ett tryck byter bild.
-# Provet väntar in den sista, trycker sig till den första och ser den andra komma av sig själv. Ansvaret står i den första.
-ny V; sleep 12; har "Så får du ut mest av Halkvakt"; shot V3-mest; sleep 7; har "Så får du ut mest av Halkvakt"
-adb shell input tap 540 1000; har "Hör om halkan innan du är där"; har "Ett stöd, inte en garanti"; shot V1-halkan
-har "Planera resan, eller bara kör"; shot V2-resan
+# V: välkomstens fyra bilder (DECISIONS #979, nya som på iPhone 3/12, fyra 4/12 i DECISIONS #1047). De byts av sig själva efter
+# 6,5 sekunder och stannar på den sista; ett tryck på vänstra tredjedelen går tillbaka, ett tryck annars framåt.
+# Provet väntar in den sista, trycker sig till den första och ser den andra komma av sig själv. Ansvaret står i den fjärde.
+ny V; sleep 21; har "Du kör, du bedömer väglaget"; har "Tyst är inte samma som fritt"; shot V4-bedomer; sleep 8; har "Du kör, du bedömer väglaget"
+adb shell input tap 180 1000; har "Så får du ut mest av Halkvakt"; shot V3-mest-bakat
+adb shell input tap 540 1000; adb shell input tap 540 1000; har "Hör om halkan innan du är där"; shot V1-halkan
+sleep 5; har "Planera resan, eller bara kör"; shot V2-resan
 
 # A: ja till allt. Platsen, "Tillåt alltid" på Androids sida, rutorna om fysisk aktivitet och enheter i närheten, och sedan
 # direkt frågan om kommunen (sidan Platsen är klar är borta), Androids notisruta och slutskärmen med fyra bockar
@@ -270,10 +271,11 @@ nyrad() { RAD=$1; N=0; EX=1; adb shell pm clear $PKG >/dev/null; adb shell am st
 
 # ----- The screens, with the board's captions and words -----
 valkomsten() {
-  vanta "~Så får du ut mest av Halkvakt" 12 || true; adb shell input tap $((BR/2)) $((HO*52/100)); slang; sleep 1
-  skarm 0a "0a Välkommen" "Appen öppnas" "~Hör om halkan innan du är där" "~Ett stöd, inte en garanti" "~Ungefär 30 sekunder innan" "Kom igång" "^Välkommen"
-  skarm 0b "0b Planera, eller bara kör" "Efter 5,5 s eller ett tryck" "~Planera resan, eller bara kör" "~Vakten startar själv" "Kom igång"
-  skarm 0c "0c Så får du ut mest" "Efter 5,5 s eller ett tryck" "~Så får du ut mest av Halkvakt" "~Platsen: Alltid" "~Din kommun" "~Ljudet på" "Kom igång"
+  vanta "~Du kör, du bedömer väglaget" 25 || true; adb shell input tap $((BR/2)) $((HO*52/100)); slang; sleep 1
+  skarm 0a "0a Välkommen" "Appen öppnas" "~Hör om halkan innan du är där" "~Ungefär 30 sekunder innan" "Kom igång" "^Välkommen"
+  skarm 0b "0b Planera, eller bara kör" "Efter 6,5 s eller ett tryck" "~Planera resan, eller bara kör" "~Vakten startar själv" "Kom igång"
+  skarm 0c "0c Så får du ut mest" "Efter 6,5 s eller ett tryck" "~Så får du ut mest av Halkvakt" "~Platsen: Alltid" "~Din kommun" "~Ljudet på" "Kom igång"
+  skarm 0d "0d Du kör, du bedömer väglaget" "Efter 6,5 s eller ett tryck" "~Du kör, du bedömer väglaget" "~Halkvakt är ett stöd, inte en garanti." "~Trafikverkets rapporter" "~Vägväderstationer" "~Tyst är inte samma som fritt" "Kom igång"
 }
 p1a() { tryck "Kom igång"; skarm 1a "1a Nu slår vi på vakten" "Kom igång" "Nu slår vi på vakten" "Fortsätt" "^Steg 1 av 2" "Först platsen: vakten behöver veta var du är för att kunna varna." "Exakt" "När du använder appen"
   nedre 1a "1a Nu slår vi på vakten" "Bara den här gången" "Tillåt inte" "Sedan visar Android en sida till. Vi visar vad du väljer där också."; }
@@ -347,6 +349,18 @@ start() {
   else
     svep; saknar "För bästa upplevelse"; STATUS=ok; bild start "$titel" "svep" extra
   fi
+}
+# The box För bästa upplevelse folds to one row on ^, stays folded when the app is opened again, and opens on a tap on the row
+# (DECISIONS #1047). Then the row Du kör, du bedömer väglaget under the map, and its sheet.
+ihop_prov() {
+  local xy
+  tryck "Fäll ihop"; dump; STATUS=ok; kolla "För bästa upplevelse" "Läs mer" "Öppna"; saknar "^Gå till Inställningar →"; bild start-ihop "Start Rutan ihopfälld" "^"
+  adb shell am start -S -W -n $PKG/.MainActivity >/dev/null; sleep 4; slang; vanta "För bästa upplevelse" 10 || true
+  STATUS=ok; kolla "För bästa upplevelse" "Öppna"; saknar "^Gå till Inställningar →"; bild start-ihop "Start Rutan ihopfälld efter omstart" "Appen öppnas igen"
+  xy=$(ui xy "För bästa upplevelse"); adb shell input tap $((BR/10)) "${xy#* }"; slang; sleep 2; dump
+  STATUS=ok; kolla "^Gå till Inställningar →" "Fäll ihop"; bild start-oppen "Start Rutan öppen igen" "Raden"
+  tryck "Du kör, du bedömer väglaget"; dump; STATUS=ok; kolla "Halkvakt är ett stöd, inte en garanti. Den säger till när vi vet något om vägen framför dig." "Trafikverkets rapporter" "Tyst är inte samma som fritt"
+  bild bedomer "Info Du kör, du bedömer väglaget" "Raden under kartan"; tryck "Stäng"; upp
 }
 # blad KOD TITEL ATGARD RUBRIK KNAPP LANK [TEXT...]: a sheet from the bottom
 blad() {
@@ -458,7 +472,7 @@ rad_V4() { nyrad V4; borjan; med_alltid; fragan "Tillåt"; tryck "Inte nu"; n3a 
   slut 1 0 1 "Tillåt"; tryck "Klar"; start 1 "kommun" "Klar"; kommun_fran_startsidan; upp; tryck "INSTÄLLNINGAR"
   inst inst-efterat "Inst Inställningar efteråt" "Fliken Inställningar" auto on on pa; integ "Int Integritet efteråt" pa; }
 rad_V5() { nyrad V5; borjan; med_alltid; fragan "Tillåt"; tryck "Ja, varna mig"; notisrutan "Ja, varna mig"; tryck "Tillåt inte"; n3c "Tillåt inte"; tryck "Inte nu, bara rösten"
-  slut 1 1 0 "Inte nu, bara rösten"; tryck "Klar"; start 1 "notis" "Klar"; blad_i "${BLAD_2N[@]}"; tryck "Stäng"; tryck "INSTÄLLNINGAR"
+  slut 1 1 0 "Inte nu, bara rösten"; tryck "Klar"; start 1 "notis" "Klar"; blad_i "${BLAD_2N[@]}"; tryck "Stäng"; upp; ihop_prov; tryck "INSTÄLLNINGAR"
   inst inst "Inst Inställningar" "Stäng, sedan fliken Inställningar" auto tel tel pa; integ "Int Integritet" pa; }
 rad_V6() { nyrad V6; borjan; utan_alltid; tryck "Fortsätt utan Alltid"; fragan "Fortsätt utan Alltid"; tryck "Ja, varna mig"; notisrutan "Ja, varna mig"; tryck "Tillåt"; svans4 "Tillåt"; }
 rad_V7() { nyrad V7; valkomsten; p1a; platsrutan; tryck "Exakt"; tryck "Bara den här gången"; p1b "Exakt, Bara den här gången"; tryck "Fortsätt"

@@ -12,8 +12,18 @@ object Ord {
     fun lofte(platsdelning: Boolean) =
         if (platsdelning) "Din exakta position skickas aldrig till Halkvakt av sig själv." else "Din position skickas aldrig till Halkvakt av sig själv."
 
-    // ── Välkomsten (0a, 0b, 0c) ──
-    val BILDTITLAR = listOf("Hör om halkan innan du är där", "Planera resan, eller bara kör", "Så får du ut mest av Halkvakt")
+    // ── Välkomsten (0a, 0b, 0c, 0d; 0d is Malin's fourth picture 4/12, DECISIONS #1047) ──
+    val BILDTITLAR = listOf("Hör om halkan innan du är där", "Planera resan, eller bara kör", "Så får du ut mest av Halkvakt",
+        "Du kör, du bedömer väglaget")
+    /** 0d, and the sheet behind the start page's row with the same title. */
+    const val BEDOMER_RUBRIK = "Du kör, du bedömer väglaget"
+    const val BEDOMER_RAD = "Halkvakt är ett stöd, inte en garanti"
+    const val BEDOMER_INGRESS = "Halkvakt är ett stöd, inte en garanti. Den säger till när vi vet något om vägen framför dig."
+    val BEDOMER_RADER = listOf(
+        "Trafikverkets rapporter" to "Väglag, olyckor, vilt och fartkameror.",
+        "Vägväderstationer" to "Mäter hur kall vägbanan är. Kall och fuktig väg ger frysrisk.",
+        "Tyst är inte samma som fritt" to "På mindre vägar och mellan stationerna kan Halkvakt vara tyst. Kör alltid efter väglaget.",
+    )
     const val KOM_IGANG = "Kom igång"
     const val REPLIK = "Risk för halka på väg 40 framför dig."   // the engine's real line (DECISIONS #444)
     const val KORT_ETIKETT = "Halkvakt varnar"
@@ -23,8 +33,6 @@ object Ord {
         "Du väljer vad vi varnar för" to "Halka, olyckor, fartkameror, vilt och frysrisk.",
         "Ungefär 30 sekunder innan" to "När vakten är igång säger Halkvakt till ungefär 30 sekunder innan du är framme vid varningen.",
     )
-    const val STOD_RUBRIK = "Ett stöd, inte en garanti"
-    const val STOD_TEXT = "Varningarna bygger på Trafikverkets rapporter om väglag, olyckor och vilt, och på vägväderstationer som mäter hur kall vägbanan är. På mindre vägar och mellan stationerna kan Halkvakt vara tyst. Tyst betyder inte att vägen är fri från halka, så kör alltid efter väglaget."
     val RESRADER = listOf(
         Triple("Före resan", "Planera resan", "Se varningarna längs vägen innan du åker."),
         Triple("När du kör", "Vakten startar själv", "Slipp tänka på att starta appen. Vakten startar av sig själv om du har platsdelning Alltid."),

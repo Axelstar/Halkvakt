@@ -427,7 +427,7 @@ private fun NotisExempel(tid: String, text: String) {
     }
 }
 
-/* ---------- Välkomstens tre bilder (DECISIONS #979; nya 2/12 som på iPhone, DECISIONS #1019) ---------- */
+/* ---------- Välkomstens fyra bilder (DECISIONS #979; nya 2/12 som på iPhone, DECISIONS #1019; fyra 4/12, DECISIONS #1047) ---------- */
 
 private val BILDTITLAR = Ord.BILDTITLAR
 private val REPLIK = Ord.REPLIK
@@ -436,33 +436,38 @@ private val RESRADER = Ord.RESRADER
 private val RESSTEG = Ord.RESSTEG
 private val MESTRADER = Ord.mestrader(Platsdelning.tillaten)
 
-/** What Halkvakt does, Planera resa and the self-start, and what should be on. They move on by themselves after 5.5 seconds
- *  and stop at the last; a tap changes picture. With TalkBack the picture only changes on a tap.
+/** What Halkvakt does, Planera resa and the self-start, what should be on, and that the driver judges the road. They move on
+ *  by themselves after 6.5 seconds and stop at the last; a tap on the left third goes back a picture, a tap elsewhere forward
+ *  (Axel and Malin 4/12, DECISIONS #1047). With TalkBack the picture only changes on a tap.
  *  The line is the engine's real one (DECISIONS #444), and 30 seconds is the engine's lead (warnLeadS). */
 @Composable
 private fun Valkomstbilder() {
     val ctx = LocalContext.current
     val talkback = remember { ctx.getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled }
     var bild by rememberSaveable { mutableStateOf(0) }
-    LaunchedEffect(bild) { if (!talkback && bild < 2) { delay(5500); bild++ } }
+    val antal = BILDTITLAR.size
+    LaunchedEffect(bild) { if (!talkback && bild < antal - 1) { delay(6500); bild++ } }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        repeat(3) { Box(Modifier.weight(1f).height(3.dp).background(if (it <= bild) Brand.text else IntroSpar, CircleShape)) }
+        repeat(antal) { Box(Modifier.weight(1f).height(3.dp).background(if (it <= bild) Brand.text else IntroSpar, CircleShape)) }
     }
     // For TalkBack a picture is one element with what it shows, and a tap moves on.
     val syns = when (bild) {
-        0 -> "Exempel: $REPLIK " + HALKRADER.joinToString(" ") { "${it.first}. ${it.second}" } + " ${Ord.STOD_RUBRIK}. ${Ord.STOD_TEXT}"
+        0 -> "Exempel: $REPLIK " + HALKRADER.joinToString(" ") { "${it.first}. ${it.second}" }
         1 -> RESRADER.joinToString(" ") { "${it.first}: ${it.second}. ${it.third}" }
-        else -> MESTRADER.joinToString(" ") { "${it.first}. ${it.second}" }
+        2 -> MESTRADER.joinToString(" ") { "${it.first}. ${it.second}" }
+        else -> "${Ord.BEDOMER_INGRESS} " + Ord.BEDOMER_RADER.joinToString(" ") { "${it.first}. ${it.second}" }
     }
-    Column(Modifier.padding(top = 18.dp).fillMaxWidth().pointerInput(Unit) { detectTapGestures { bild = (bild + 1) % 3 } }
-        .clearAndSetSemantics { contentDescription = "${BILDTITLAR[bild]}. $syns"; onClick("Nästa bild") { bild = (bild + 1) % 3; true } },
+    Column(Modifier.padding(top = 18.dp).fillMaxWidth()
+        .pointerInput(Unit) { detectTapGestures { p -> bild = if (p.x < size.width / 3f) maxOf(bild - 1, 0) else (bild + 1) % antal } }
+        .clearAndSetSemantics { contentDescription = "${BILDTITLAR[bild]}. $syns"; onClick("Nästa bild") { bild = (bild + 1) % antal; true } },
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(BILDTITLAR[bild], color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 34.sp,
             letterSpacing = (-0.025).em)
         when (bild) {
             0 -> HalkBild()
             1 -> ResBild()
-            else -> MestBild()
+            2 -> MestBild()
+            else -> BedomerBild()
         }
     }
 }
@@ -492,12 +497,14 @@ private fun HalkBild() {
             StegRad({ Nummer(n + 1) }, titel, text, divider = n < HALKRADER.size - 1, under = if (n == 1) ({ FemIkoner(34.dp) }) else null)
         }
     }
-    // Ansvaret (kort #648, DECISIONS #899), en gång, innan vakten används: var Halkvakt varnar och att tyst inte är fri väg.
-    Column(Modifier.fillMaxWidth().background(Brand.panel, RoundedCornerShape(18.dp)).border(1.dp, IntroLinje, RoundedCornerShape(18.dp))
-        .padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(Ord.STOD_RUBRIK, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-        Brodtext(Ord.STOD_TEXT, IntroText2)
-    }
+}
+
+/** Picture 4 (0d): the responsibility (kort #648, DECISIONS #899), once, before the guard is used: where Halkvakt's warnings
+ *  come from and that silence is not a clear road. It moved here from picture 1 (DECISIONS #1047). */
+@Composable
+private fun BedomerBild() {
+    Text(Ord.BEDOMER_INGRESS, color = IntroText2, fontFamily = Typo.sans, fontSize = 16.sp, lineHeight = 22.sp)
+    BedomerRader()
 }
 
 /** Picture 2: before the trip (Planera resa) and when you drive (the self-start). */
@@ -622,6 +629,20 @@ private fun ExempelBanner(blek: Boolean = false) {
             // The card's countdown, as on the board: 72 % left.
             Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(3.dp).background(IntroSpar, CircleShape)) {
                 Box(Modifier.fillMaxWidth(.72f).height(3.dp).background(if (blek) Brand.dim else Brand.yellow, CircleShape))
+            }
+        }
+    }
+}
+
+/** 0d's three rows, also in the sheet behind the start page's row Du kör, du bedömer väglaget. */
+@Composable
+fun BedomerRader() {
+    Column(Modifier.fillMaxWidth().background(Brand.panel, RoundedCornerShape(18.dp)).padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Ord.BEDOMER_RADER.forEach { (titel, text) ->
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(titel, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Text(text, color = IntroText2, fontFamily = Typo.sans, fontSize = 14.sp, lineHeight = 20.sp)
             }
         }
     }

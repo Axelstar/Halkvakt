@@ -22345,3 +22345,30 @@ till någon, men en ny ritning att underhålla; Axel valde Googles). Ingen karta
 0.4.3 (94).
 
 **Stomdokument:** APP startsidan utan plats; SYS det som går till Google; BED §4.2
+
+## #1047 (4/12 2026) Android: välkomstens fjärde bild och tryck bakåt, rutan som fälls ihop, omdömet om halkan i Planera resa och sökningen på å, ä och ö (kort #691)
+
+**Beslut (Axel och Malin 4/12 kl. 16.39, genom samordnaren; samma som iPhone i DECISIONS #1046), i samma bygge som DECISIONS #1045:**
+1. **Välkomsten har fyra bilder** som Malins bräda: 0a utan rutan om ansvaret, 0b, 0c och den nya **0d *Du kör, du bedömer
+   väglaget*** (*Halkvakt är ett stöd, inte en garanti. Den säger till när vi vet något om vägen framför dig.* och raderna
+   *Trafikverkets rapporter*, *Vägväderstationer* och *Tyst är inte samma som fritt*). Bilderna byts efter **6,5 s** (förut 5,5).
+   Ett tryck på **vänstra tredjedelen** går tillbaka en bild, ett tryck annars framåt. 0b:s mittruta säger fortfarande Androids
+   självstart (*Telefonen märker att du åker bil*), inte *Bilen når 30 km/h* (Axel 3/12).
+2. **Rutan *För bästa upplevelse* fälls ihop** som brädans logik: öppen första gången efter introduktionen, ^ fäller den till en
+   rad, valet sparas i telefonen (`Prefs.bastaIhop`) och står kvar när appen öppnas igen, ett tryck på raden öppnar den, ⓘ öppnar
+   bladet i båda lägena, och när inget saknas är rutan borta. Under kartan står raden *Du kör, du bedömer väglaget · Halkvakt är
+   ett stöd, inte en garanti*, som öppnar 0d:s innehåll i ett blad.
+3. **Planera resas omdöme handlar bara om halkan.** *Lugnt hela vägen.* stod över en olycka på vägen; utan halka heter det nu
+   *Ingen halka längs vägen.*, och när annat står längs vägen står *Andra händelser längs vägen står nedan.* under omdömet, i alla
+   omdömets lägen (`Resstrackor.dom`, `ANDRA_NEDAN`).
+4. **Sökningen på *Åre*.** Androids sökning skickar orden som de skrivs, i UTF-8, till Googles Places-tjänst och viker inte å, ä
+   eller ö (enhetsprovet `sokningenBehallerAAO`). Ingen fråga mot Google har gått härifrån (testbygget bär ingen nyckel), så
+   Malins prov på iPhone är inte upprepat på en Android-telefon.
+
+**Alternativ.** Låta 0a behålla rutan om ansvaret (förkastat: brädan flyttar den till 0d). Spara rutans läge bara i minnet (då
+öppnas den igen vid varje start, mot brädans steg 3).
+
+**Bevis.** Introprovet (alla delar) med de fyra bilderna, trycket bakåt, rutan ihopfälld före och efter en omstart och bladet
+bakom raden; enhetsproven i `:engine:test` och `:app:testDebugUnitTest`. Android 0.4.3 (94).
+
+**Stomdokument:** APP välkomsten och startsidan och Planera resa; BED §4.2

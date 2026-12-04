@@ -837,6 +837,15 @@ med en gul prick för varje halksträcka och raden *Kartan kommer från Google*,
 på en telefon med Google Play-tjänster. Ingen skärmbild än: provets emulator ritar ingen Google-karta (testbygget bär ingen
 kartnyckel), så bilden tas på en telefon.
 
+**Samma bygge (DECISIONS #1047, Axel och Malin 4/12).** Välkomsten har fyra bilder: *Hör om halkan innan du är där* (utan rutan
+om ansvaret), *Planera resan, eller bara kör*, *Så får du ut mest av Halkvakt* och *Du kör, du bedömer väglaget* (*Halkvakt är
+ett stöd, inte en garanti. Den säger till när vi vet något om vägen framför dig.*, *Trafikverkets rapporter*, *Vägväderstationer*,
+*Tyst är inte samma som fritt*). De byts efter 6,5 s; ett tryck till vänster går tillbaka, annars framåt. Rutan *För bästa
+upplevelse* har ^ till höger: den fälls ihop till en rad och står så också nästa gång appen öppnas, och ett tryck på raden öppnar
+den igen. Under kartan står raden *Du kör, du bedömer väglaget · Halkvakt är ett stöd, inte en garanti*, med 0d:s innehåll i ett
+blad. I Planera resa säger omdömet *Ingen halka längs vägen.* i stället för *Lugnt hela vägen.*, och *Andra händelser längs
+vägen står nedan.* när annat står längs vägen.
+
 ![Startsidan utan plats](produktbok/android-v2-startsidan-utan-plats.png) ![Startsidan med ungefärlig plats](produktbok/android-v2-startsidan-ungefarlig-plats.png)
 
 ![Inställningar med gruppen Notiser](produktbok/android-v2-installningar-notiser.png) ![Inställningar efter godkännandet](produktbok/android-v2-installningar-efterat.png) ![Integritet](produktbok/android-v2-integritet.png)
