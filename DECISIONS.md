@@ -21955,6 +21955,11 @@ medan jag kör?* och varningssidans ruta (förslagets 3b).
 livekartan (utan minne, 6b) och skärmbilderna när 0.4.3 finns i båda butikerna. Varje steg går i drift för sig. Klick per 100
 besök läses i admin före och efter, och Web Referrer läses före bandets driftsättning.
 
+**7. Inget publiceras förrän 0.4.3 har gått igenom på App Store** (Bengt 4/12: *"Kom ihåg att vi publicerar inte förrän 043 har
+gått igenom på App Store"*). Det gäller varje steg: ingen sammanslagning och ingen driftsättning som ändrar halkvakt.se förrän
+App Store visar 0.4.3. PR:erna står som utkast till dess. En sammanslagning räcker för att bandet ska gå ut: nästa driftsättning
+av `publicera`, av vilket skäl som helst, tar med det, och besok.js i kartrepot är ute så fort det är sammanslaget.
+
 **Alternativ.** En stor knapp redan nu (inte nu: det ändrar regeln från 13/11 utan Axels svar och blandar två ändringar i samma
 mätning). Bandet bara på hala dagar (förkastat i förslaget: en torr dag stod appen bara längst ner). Bandet efter kartan på
 ortsidan, där rutan stod (förkastat: knappen hamnar under första skärmen).
