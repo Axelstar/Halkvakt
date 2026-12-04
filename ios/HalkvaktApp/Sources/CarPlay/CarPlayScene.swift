@@ -51,11 +51,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let p = Prefs.shared
         let fav = Favoriter.shared
         let rapporten = Rapporten.shared
-        // Provkörningen (bara TestFlight) står i vaktens ställe medan den pågår.
-        let prov = Provkorning.shared
-        let pa = g.running || prov.aktiv
-        let plats = prov.aktiv ? prov.plats : g.lastLoc
-        let faror = prov.aktiv ? prov.faror : g.hazards
+        let pa = g.running
+        let plats = g.lastLoc
+        let faror = g.hazards
         let nara = plats.map { Nearby.nearest(faror.filter { !Self.arKamera($0) }, lon: $0.lon, lat: $0.lat, n: 3) } ?? []
 
         // Överst: det närmaste som rubrik när vakten är på. Raden startar vakten när den är av. Att stänga av har en egen rad
@@ -68,10 +66,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         } else if let forst = nara.first {
             rubrik = "\(forst.rubrik) \(Nearby.distText(forst.distM)) bort"
             // Det närmaste fågelvägen behöver inte ligga på förarens väg: raden lovar ingen varning (DECISIONS #991).
-            under = prov.aktiv ? "Provkörning pågår" : "Vakten är på"
+            under = "Vakten är på"
         } else {
             rubrik = plats == nil ? "Vakten är på" : "Inget rapporterat nära dig"
-            under = prov.aktiv ? "Provkörning pågår" : (plats == nil ? "Väntar på platsen" : "Vakten är på och säger till")
+            under = plats == nil ? "Väntar på platsen" : "Vakten är på och säger till"
         }
         let status = CPListItem(text: rubrik, detailText: under,
                                 image: UIImage(systemName: pa ? "checkmark.shield.fill" : "shield"))
@@ -83,10 +81,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 }
             }
         }
-        let stang = CPListItem(text: prov.aktiv ? "Avbryt provkörningen" : "Stäng av vakten", detailText: nil, image: UIImage(systemName: "power"))
+        let stang = CPListItem(text: "Stäng av vakten", detailText: nil, image: UIImage(systemName: "power"))
         stang.handler = { _, klar in
             Task { @MainActor in
-                if Provkorning.shared.aktiv { Provkorning.shared.stoppa() } else { GuardManager.shared.stop() }
+                GuardManager.shared.stop()
                 klar()
             }
         }
@@ -98,7 +96,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         } : []
 
         var sagt: [CPListItem] = []
-        if let senast = prov.aktiv ? prov.sagt.last.map({ ($0.text, $0.t) }) : p.lastSaidText.flatMap({ text in p.lastSaidAt.map { (text, $0) } }),
+        if let senast = p.lastSaidText.flatMap({ text in p.lastSaidAt.map { (text, $0) } }),
            Date.now.timeIntervalSince(senast.1) < 3600 {
             sagt.append(CPListItem(text: senast.0, detailText: senast.1.klockslag, image: UIImage(systemName: "speaker.wave.2.fill")))
         }

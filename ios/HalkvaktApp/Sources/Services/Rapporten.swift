@@ -50,12 +50,11 @@ final class Rapporten {
     private func ladda() async {
         let rutter = Favoriter.shared.rutter
         guard !rutter.isEmpty else { return }
-        let betatest = Prefs.shared.facitOn
         do {
             async let dok = SnapshotRepo.dokument()
             async let fil = RapportRepo.hamta()
             let (d, f) = try await (dok, fil)
-            guard let u = await Self.rakna(rutter, stat: d.stat, live: d.live, snabb: f.snabb, lang: f.lang, nu: .now, betatest: betatest) else {
+            guard let u = await Self.rakna(rutter, stat: d.stat, live: d.live, snabb: f.snabb, lang: f.lang, nu: .now) else {
                 gickInte = true
                 return
             }
@@ -87,13 +86,12 @@ final class Rapporten {
     /// Samma hämtning och samma räkning som för en sparad resa. Vägen kommer som data och sparas inte här. Nil när hämtningen
     /// eller läsningen inte gick.
     func planerad(_ punkter: [[Double]]) async -> Planerad? {
-        let betatest = Prefs.shared.facitOn
         let resa = [SparadRutt(id: "planerad", namn: "", sparad: "", punkter: punkter)]
         do {
             async let dok = SnapshotRepo.dokument()
             async let fil = RapportRepo.hamta()
             let (d, f) = try await (dok, fil)
-            guard let u = await Self.rakna(resa, stat: d.stat, live: d.live, snabb: f.snabb, lang: f.lang, nu: .now, betatest: betatest),
+            guard let u = await Self.rakna(resa, stat: d.stat, live: d.live, snabb: f.snabb, lang: f.lang, nu: .now),
                   let r = u.resor["planerad"] else { return nil }
             return Planerad(rader: r.dit, kandidat: r.kandidatDit, kollat: .now, lagesfil: u.lagesfil, rapportfil: u.rapportfil,
                             gammaltVaglag: u.gammaltVaglag, gamlaOlyckor: u.gamlaOlyckor)
@@ -126,10 +124,10 @@ final class Rapporten {
     }
 
     nonisolated private static func rakna(_ rutter: [SparadRutt], stat: [String: Any], live: [String: Any], snabb: [String: Any],
-                                          lang: [String: Any], nu: Date, betatest: Bool) async -> Utfall? {
+                                          lang: [String: Any], nu: Date) async -> Utfall? {
         guard let fil = ResansRapport.lasRapportfil(snabb) else { return nil }
-        // Efterhalkans spärr (#676, #677): utan Betatest räknas S3 inte fram i rapporten, som rösten tiger om den (SnapshotRepo).
-        let lage = betatest ? ResansRapport.lasLage(live) : ResansRapport.utanEfterhalka(ResansRapport.lasLage(live))
+        // Efterhalkans spärr (#676, #677, DECISIONS #1041): S3 räknas inte fram i rapporten när rösten tiger om den (SnapshotRepo).
+        let lage = SnapshotRepo.efterhalka ? ResansRapport.lasLage(live) : ResansRapport.utanEfterhalka(ResansRapport.lasLage(live))
         let kameror = ResansRapport.lasKameror(stat), linjer = ResansRapport.lasLinjer(lang)
         let tid = { (s: String?) in s.flatMap { ISO8601DateFormatter.withFraction.date(from: $0) ?? ISO8601DateFormatter().date(from: $0) } }
         let lagesTid = tid(live["generated_at"] as? String), rapportTid = tid(fil.generatedAt)

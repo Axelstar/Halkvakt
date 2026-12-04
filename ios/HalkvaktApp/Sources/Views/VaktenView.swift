@@ -18,7 +18,6 @@ struct VaktenView: View {
     @State private var prefs = Prefs.shared
     @State private var fav = Favoriter.shared
     @State private var tipsatt = false
-    @State private var facitNu: String?   // kort #999: varningen som besvarades medan skärmen visades
     // Kort #659: kartan Nära dig, Planera en resa och den planerade resan med avresetid.
     @State private var plan = Resplan.shared
     @State private var delning = Platsdelning.shared
@@ -27,6 +26,7 @@ struct VaktenView: View {
     @State private var plats: (lon: Double, lat: Double)?
     @State private var valdFara: String?   // DECISIONS #922: faran föraren tryckt på
     @State private var info: Infoblad.Slag?   // bladet bakom ⓘ i rutan För bästa upplevelse
+    @State private var bedomer = false   // bladet Du kör, du bedömer väglaget (DECISIONS #1046)
     @Environment(\.scenePhase) private var fas
 
     var body: some View {
@@ -57,18 +57,30 @@ struct VaktenView: View {
         // Notisernas läge för rutan För bästa upplevelse: om igen när appen kommer fram och när bladet stängs.
         .task(id: "\(fas)\(delning.visaBladet)") { notiser = await HeadsUpService.shared.status() }
         .sheet(item: $info) { Infoblad(slag: $0, installningar: installningar) }
+        .sheet(isPresented: $bedomer) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(BedomerBild.titel).font(Typo.sans(28, .semibold)).tracking(-0.6).foregroundStyle(Brand.text)
+                        .accessibilityAddTraits(.isHeader)
+                    BedomerBild()
+                }
+                .padding(24)
+            }
+            .background(Brand.bg)
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
         // Kvittot efter ett ja i bladet står en kort stund.
         .task(id: delning.kvitto) {
             guard delning.kvitto else { return }
             try? await Task.sleep(for: .seconds(5))
             delning.kvitto = false
         }
-        .onDisappear { if tipsatt { prefs.tipsaDold = true }; facitNu = nil }
+        .onDisappear { if tipsatt { prefs.tipsaDold = true } }
         .onChange(of: fas) { _, ny in if ny != .active, tipsatt { prefs.tipsaDold = true } }
     }
 
     private var innehall: some View {
-        let resa = efterResan
         let tur = senasteTuren
         // Lampan (DECISIONS #981): grön när inget är rapporterat nära, gul när något är det eller platsen saknas.
         let lugnt = harPlats != nil && naraFaror.isEmpty
@@ -76,14 +88,6 @@ struct VaktenView: View {
         return VStack(spacing: 0) {
             BrandHeader(trailing: guardM.snapshotInfo == nil ? "Hämtar" : farskt ? "Live" : "Gammalt läge",
                         trailingColor: guardM.snapshotInfo == nil || !farskt ? Brand.faint : lugnt ? Brand.green : Brand.yellow)
-
-            // Kort #203: frågan om resan står överst, före allt annat — den som öppnar appen efter
-            // en körning ska se den utan att leta. Försvinner när allt är besvarat, och efter ett dygn.
-            // Designen v2 visar inte betatestets kort; det står kvar här för betatestarna (DECISIONS #267, #444).
-            if let resa {
-                EfterResanKort(varningar: resa.obes, missar: prefs.missar.filter { $0.t >= resa.sedan }, sedan: resa.sedan)
-                    .padding(.top, 14)
-            }
 
             // Favoriter 2a (DECISIONS #817): dagens resor pekar till Favoriter, där namnet skrivs; med brytaren av erbjuds den
             // efter en lång resa, en gång.
@@ -185,17 +189,23 @@ struct VaktenView: View {
                 Text(Platsord.lofte)
                     .font(Typo.sans(13)).foregroundStyle(Brand.faint).multilineTextAlignment(.center).padding(.top, 8)
             }
-
-            // S4 (DECISIONS #210): facitknapparna hör hemma där "Senast sagt" faktiskt visas — här, inte i
-            // LastSaidCard som ingen vy använder sedan skinnet v3. Bara betatestare, bara på en varning med id.
-            // Inte medan kortet Efter resan visas: det bär samma varning med samma knappar (kort #279).
-            // Kort #999: en besvarad varning frågas inte om igen. Raden står kvar med Tack medan föraren är kvar på skärmen
-            // (svaret går att ändra), och är borta nästa gång Redo. visas (Axels skärminspelning 11/11: "It always just stays").
-            if resa == nil, prefs.facitOn, let text = prefs.lastSaidText, let id = prefs.lastSaidId, let at = prefs.lastSaidAt,
-               Date.now.timeIntervalSince(at) < Facit.maxAge,   // äldre än så tar servern inte emot
-               Facit.answerFor(prefs.facit, id: id, t: at) == nil || facitNu == "\(id)@\(at.timeIntervalSince1970)" {
-                FacitRow(id: id, at: at, text: text) { facitNu = "\(id)@\(at.timeIntervalSince1970)" }.padding(.top, 10)
+            // Ansvaret under kartan, som på Malins tavla 4/12 (DECISIONS #1046): samma innehåll som välkomstens fjärde bild.
+            Button { bedomer = true } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(BedomerBild.titel).font(Typo.sans(17, .semibold)).foregroundStyle(Brand.text)
+                        Text("Halkvakt är ett stöd, inte en garanti").font(Typo.sans(14)).foregroundStyle(Brand.text2)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Brand.dim)
+                }
+                .padding(.horizontal, 18).padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
+                .contentShape(Rectangle())
             }
+            .buttonStyle(PressScale())
+            .padding(.top, 16)
         }
     }
 
@@ -442,14 +452,6 @@ struct VaktenView: View {
         }
     }
 
-    /// Resans obesvarade varningar och resans start — nil när kortet Efter resan inte ska visas.
-    private var efterResan: (obes: [AlertEntry], sedan: Date)? {
-        guard prefs.facitOn, let sedan = prefs.tripStart else { return nil }
-        let obes = Resan.obesvarade(prefs.history, prefs.facit, sedan: sedan)
-        let omarkerade = Missar.omarkerade(prefs.missar, sedan: sedan)   // #203 lager 2
-        return Resan.fragaKvar(sedan: sedan, nu: .now, obesvarade: obes.count + omarkerade.count) ? (obes: obes, sedan: sedan) : nil
-    }
-
     private var wakes: Bool { prefs.autoWake && guardM.authStatus == .authorizedAlways }
     /// Det som saknas i rutan För bästa upplevelse. Kommunen räknas bara där frågan om den ställs.
     private var saknas: Saknas {
@@ -460,7 +462,7 @@ struct VaktenView: View {
 
     private var subtitle: String {
         // "skickas aldrig till Halkvakt av sig själv" — samma ord som Android, introduktionen och produktboken (DECISIONS #900, fråga 9):
-        // "lämnar inte telefonen" (#320) blev osant med kartan från Apple (0.4.1), och "av sig själv" står kvar för betatestets facitsvar.
+        // "lämnar inte telefonen" (#320) blev osant med kartan från Apple (0.4.1), och "av sig själv" står kvar för platsdelningen (efter förarens ja).
         (wakes ? "Vakten startar själv när du kör. " : "") + Platsord.lofte
     }
 }

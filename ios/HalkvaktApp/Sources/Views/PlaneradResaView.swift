@@ -210,6 +210,10 @@ struct PlaneradResaView: View {
             Text(r.gammaltVaglag ? "Väglaget är för gammalt." : Resstrackor.dom(strackor))
                 .font(Typo.sans(26, .semibold)).tracking(-0.5).foregroundStyle(Brand.text)
                 .accessibilityAddTraits(.isHeader)
+            // Omdömet gäller halkan; står annat längs vägen pekar kortet dit (DECISIONS #1046).
+            if !r.gammaltVaglag, r.rader.contains(where: { Self.andraSlag.contains($0.slag) }) {
+                Text("Andra händelser längs vägen står nedan.").font(Typo.sans(15)).lineSpacing(4).foregroundStyle(Brand.text2)
+            }
             if r.gammaltVaglag {
                 Text("Väglaget är äldre än 45 minuter och visas inte som läget just nu. Dra nedåt för att hämta igen.")
                     .font(Typo.sans(15)).lineSpacing(4).foregroundStyle(Brand.text2)
@@ -343,6 +347,8 @@ struct PlaneradResaView: View {
 
     /// Det som kan göra en annan väg värd att se efter: olycka, hinder, halka, kö och omledning.
     private static let tipsSlag: Set<RapportSlag> = [.olycka, .hinder, .halka, .ko, .omledning]
+    /// Händelser längs vägen som omdömet om halkan inte tar med (DECISIONS #1046). Restider, kameror, fartgränser och färjor räknas inte.
+    private static let andraSlag: Set<RapportSlag> = [.olycka, .hinder, .vilt, .ko, .vagarbete, .omledning, .smhi]
 
     /// Öppnar resans mål i förarens kartapp, som visar vägarna dit. Målet går då till den appen, på förarens tryck.
     /// Vakten startar i samma tryck (Axel 14/11, DECISIONS #875), så att rösten är med när föraren kör efter kartappen.

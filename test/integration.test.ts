@@ -6267,3 +6267,32 @@ test("#960 var på sträckan: delarna per hal sträcka, olyckorna på hala strä
     await pool.end();
   }
 });
+
+// DECISIONS #1041 (sql/155): platsdelningens gallring efter 365 dygn i stället för 90, på en databas där 130, 153 och 154 är körda
+// före, som i driften. En installation som hörde av sig för 200 dygn sedan och en kommun som sågs för 200 dygn sedan står kvar;
+// det som är äldre än 365 dygn går, och med installationen dess lista.
+test("#1041 platsdelningen: gallringen efter 365 dygn (sql/155 efter 130, 153 och 154)", { skip: !url }, async () => {
+  const pg = (await import("pg")).default;
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const q = (s: string, p: unknown[] = []) => pool.query(s, p);
+  try {
+    for (const f of ["130_app_enhet.sql", "153_app_enhet_kommuner.sql", "154_app_enhet_kommunvarning.sql", "155_app_enhet_12_manader.sql"])
+      await q(readFileSync(new URL(`../sql/${f}`, import.meta.url), "utf8"));
+    await q("DELETE FROM app_enhet WHERE kommun = '9999'");
+    const ny = "00000000-0000-4000-8000-000000000155", gammal = "00000000-0000-4000-8000-000000000156";
+    await q(`INSERT INTO app_enhet (id, app, kommun, uppdaterad) VALUES ($1, 'ios', '9999', now() - interval '200 days'),
+                                                                      ($2, 'ios', '9999', now() - interval '366 days')`, [ny, gammal]);
+    await q(`INSERT INTO app_enhet_kommun (id, kommun, sedd) VALUES
+      ($1, '9999', (now() AT TIME ZONE 'UTC')::date - 200), ($1, '9998', (now() AT TIME ZONE 'UTC')::date - 366),
+      ($2, '9999', (now() AT TIME ZONE 'UTC')::date - 10)`, [ny, gammal]);
+    assert.equal((await q("SELECT gallra_app_enhet() AS n")).rows[0].n, 1, "#1041: bara installationen som tigit i 366 dygn");
+    assert.deepEqual((await q("SELECT id::text, kommun FROM app_enhet_kommun WHERE id IN ($1, $2) ORDER BY 1, 2", [ny, gammal])).rows,
+      [{ id: ny, kommun: "9999" }], "#1041: kommunen från 200 dygn står kvar, den från 366 dygn och den gallrade installationens lista går");
+    assert.equal((await q("SELECT gallra_app_enhet() AS n")).rows[0].n, 0, "#1041: en andra körning tar inget");
+    assert.ok((await q("SELECT proconfig FROM pg_proc WHERE proname = 'gallra_app_enhet'")).rows[0].proconfig.join().includes("search_path"),
+      "#1041: funktionen behåller sin fasta sökväg (#784)");
+  } finally {
+    await q("DELETE FROM app_enhet WHERE kommun = '9999'").catch(() => {});
+    await pool.end();
+  }
+});

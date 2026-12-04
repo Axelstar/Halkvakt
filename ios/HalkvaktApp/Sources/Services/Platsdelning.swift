@@ -2,7 +2,7 @@
 //
 // VAD SOM LÄMNAR TELEFONEN, och bara efter förarens ja: {id, app, kommun, erbj, token, kommuner, varn} till app-enhet. id är slumpat
 // här i appen, kommun är koden för kommunen telefonen senast var i, räknad i telefonen ur Kommunkarta, och kommuner (DECISIONS
-// #1031) är koderna för de kommuner telefonen stått i de senaste 90 dagarna, högst tio. Bara koder: ingen dag, ingen tid och
+// #1031) är koderna för de kommuner telefonen stått i de senaste 12 månaderna (365 dagar, DECISIONS #1041), högst tio. Bara koder: ingen dag, ingen tid och
 // ingen ordning skickas. Aldrig koordinater, aldrig en resa. varn (DECISIONS #1032) är reglaget Varningar inom kommunen: är det
 // av skickar servern ingen notis om kommunen hit, fast kommunen fortfarande delas.
 // token är notisadressen Apple ger appen på den här telefonen (DECISIONS #924), och den följer bara med när föraren också har
@@ -43,9 +43,13 @@ final class Platsdelning {
     static let tillaten = Platsord.testbygge
 
     enum Svar: String { case ja, nej }
-    /// Frågans version. 2 = kommunlistan och 90 dagar (#1031). Ett ja till en äldre version gäller inte listan.
+    /// Frågans version. 2 = kommunlistan (#1031). Ett ja till en äldre version gäller inte listan. Inte höjd för 12 månader
+    /// (Axel 4/12, DECISIONS #1041): ingen tillfrågas igen.
     static let version = 2
-    static let dagar = 90.0
+    /// Listans fönster: 12 månader, räknat som 365 dagar som på servern (sql/155). Halka är säsongsbunden. Med 90 dagar töms
+    /// listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från en
+    /// vinter till nästa.
+    static let dagar = 365.0
     static let maxKommuner = 10
 
     /// En kommun telefonen har stått i, och när den senast gjorde det. Listan visas under Din data.
@@ -162,7 +166,7 @@ final class Platsdelning {
     }
 
     /// Räknar kommunen ur senast kända position och skickar raden om den är ny, ändrad eller äldre än ett dygn.
-    /// Ett dygn: servern gallrar en rad som inte hört av sig på 90 dygn (sql/153).
+    /// Ett dygn: servern gallrar en rad som inte hört av sig på 365 dygn (sql/155).
     func uppdatera() {
         // Ett nej från den som har en rad sedan förut (ett ja i ett äldre bygge): raden tas bort, och försöket görs om tills det går.
         if Self.tillaten, svar == .nej, id != nil, !GuardManager.shared.running {
@@ -186,7 +190,7 @@ final class Platsdelning {
         if andrad || gammal { Task { await skicka() } }
     }
 
-    /// För in kommunen i listan med tiden nu, tar bort dem som är äldre än 90 dagar och behåller de tio senaste.
+    /// För in kommunen i listan med tiden nu, tar bort dem som är äldre än 365 dagar och behåller de tio senaste.
     /// Sant när listans koder har ändrats, så att raden skickas om.
     private func notera(_ kod: String, _ namn: String, nu: Date = .now) -> Bool {
         let forut = Set(kommuner.map(\.k))
