@@ -1,5 +1,5 @@
 # Startsidan och fliken Resor (DECISIONS #981, #982, #984). Startar med fotostudions argument, som hoppar över
-# introduktionen och frågan om varningen före resan. Sökningen provas inte här: den går mot Apple och levande data.
+# introduktionen och frågan om varningen före resan. Apples förslag provas inte här (levande data); orterna ur appens lista sist.
 appId: se.halkvakt.app
 tags: [grund]
 ---
@@ -20,3 +20,15 @@ tags: [grund]
 - assertVisible: "Sök adress eller ort"
 - takeScreenshot: bilder/resor-1-fran-startsidan
 - assertVisible: "Fråga om jag vill spara resan"
+# Svenska ortnamn (DECISIONS #1050): "Åre" ska ge Åre ur appens lista över tätorter, före Apples förslag, och inte Arendal eller
+# Arezzo. Orterna ur listan kräver inget nät; Apples förslag gör det, så bara frånvaron av de vikta namnen prövas här.
+- tapOn: "Sök adress eller ort"
+- inputText: "Åre"
+- extendedWaitUntil: { visible: "Åre kommun, Sverige", timeout: 15000 }
+- assertNotVisible: "Arendal"
+- assertNotVisible: "Arezzo"
+- takeScreenshot: bilder/resor-2-sok-are
+- eraseText: 5
+- inputText: "Örebro"
+- extendedWaitUntil: { visible: "Örebro kommun, Sverige", timeout: 15000 }
+- takeScreenshot: bilder/resor-3-sok-orebro

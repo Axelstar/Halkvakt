@@ -22533,6 +22533,37 @@ utan mastbyte), så den gamla regelns tider är i verkligheten längre än här.
 - Mindre staket (100 m): Apples verkliga minsta radie är 100–500 m, så det ger lite.
 
 **Stomdokument:** APP 5, APP 4; BED §4.2
+## #1050 (4/12 2026) Planera resa på iPhone: svenska orter under sina riktiga namn, Sverige som sökområde och förslagen på svenska
+
+**Beslut** (Axel 4/12 19.06, via sessionen som laddade upp 0.4.3 (94)): på Axels iPhone gav sökningen "Åre" i Planera resa Arendal
+(Norge), Arezzo (Italien), Arena 305, Arenagatan två gånger och Malmö Arena, men inte Åre. Apples förslag (MKLocalSearchCompleter)
+viker å, ä och ö till a och o och tar det närmaste föraren först, så omsorteringen i #1046 hade inget att flytta fram. Tre ändringar
+i nästa bygge, i en egen PR:
+1. **Sverige som sökområde.** Området var redan Sverige med marginal (62° N, 16° Ö, 15 × 15 grader) men bara som en preferens. Nu
+   55,3–69,1° N och 10,9–24,2° Ö, och från iOS 18 `regionPriority = .required`, så att Apple håller sig inom det. Arendal (8,8° Ö)
+   och Arezzo ligger utanför.
+2. **Tätorterna ur appens egen lista först.** SCB:s 2 017 tätorter 2023 (`data/orter/tatorter.json`, CC0, utan lägen; samma fil i
+   appen) med namn, kommun och befolkning. De som börjar med det föraren skrev står först, högst tre: namnet som det står först,
+   sedan efter storlek. Å, ä och ö är egna bokstäver: "Are" ger inte Åre. En vald ort slås upp hos Apple som en sökning på
+   *namn, kommun kommun, Sverige* (`Ortsok`, i motorpaketet med prov).
+3. **Apples vikta förslag bort.** Bär frågan å, ä eller ö och har listan en träff tas Apples förslag bort vars namn eller rad under inte
+   bär frågan som den är skriven, och ett förslag med samma namn som en visad ort i Sverige står inte två gånger.
+4. **Förslagen på svenska.** Apple skrev "Municipality, Norway" och "Sweden" fast telefonen är svensk: MapKit skriver på appens språk,
+   och appen var inte märkt som svensk. `developmentLanguage: sv` och `CFBundleLocalizations: [sv]` i project.yml.
+
+**Integriteten är oförändrad.** Sökorden går till Apple som förut när föraren skriver; listan finns i telefonen, och en vald ort
+skickar en sökning med namnet till Apple och sedan förarens plats och målet för vägen, som en sökt adress gjorde. Raden i CLAUDE.md
+stämmer utan ändring.
+
+**Prov:** `OrtsokTests` (Swift Testing) med Åre, Älvsbyn, Örebro, Ängelholm, Malmö och Göteborg mot den riktiga listan och mot Apples
+förslag från Axels iPhone; Maestro skriver "Åre" och "Örebro" i Planera resa (resor.yaml).
+
+**Alternativ.**
+- Bara regionPriority: hjälper inte före iOS 18, och Apple kan fortfarande vika å.
+- Kommunernas namn ur Kommunkarta: 290 namn, tätorterna täcker dem och fler orter; listan behöver inga gränser.
+- Lantmäteriets ortnamn: större fil, och tätorterna räcker för att hitta en ort.
+
+**Stomdokument:** APP 4
 
 ## #1051 (4/12 2026) Android: självstartens vippa ser aldrig påslagen ut när telefonen saknar något, rutans Gå till Inställningar öppnar telefonens sida för appen, och sökningen har Sverige som ram (kort #691)
 
