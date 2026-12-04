@@ -22634,3 +22634,21 @@ ord före inlämningen (karta-repots PR #57).
 publika släppet sedan 0.4.3 (95), DECISIONS #1053).
 
 **Stomdokument:** APP platsdelningen; SYS det som skickas; BED §4.2
+
+## #1056 (4/12 2026) Tipsa en vän efter en dag med många varningar: en notis som telefonen gör själv (kort #704)
+
+**Beslut (Axel 4/12 22.42, *"Notifications, lets do it"*, på Claudes förslag samma kväll):** nästa släpp efter 0.4.3 får en lokal notis
+i båda apparna. Telefonen räknar dagens varningar själv, bara riktiga faror och aldrig kandidatens betavarning (K). När vaktpasset är
+slut och bilen står still, aldrig under körning (DECISIONS #923), och dagen har gett minst fyra varningar, visar appen *"Halkvakt varnade
+dig 4 gånger i dag. Tipsa en vän som kör samma vägar."* Ett tryck öppnar telefonens delningsark med `halkvakt.se/app`. Högst en gång i
+veckan, aldrig efter att föraren har delat, och ett reglage i Inställningar stänger av den. Notisen görs i telefonen: ingenting per
+telefon går till servern, och `app-push` rörs inte. Hör ihop med #997 (DECISIONS #829). Om räknaren ska bära *tips visat* och *tips
+delat* (`app-raknare`, aggregat utan id) avgörs när bygget görs; i så fall ändras produktens löfte i CLAUDE.md, integritet.html och
+Play-formuläret i samma commit. Inget byggs före 0.4.3 är inlämnad.
+
+**Alternativ.** Notisen från servern (`app-push`) efter varje telefons varningar (förkastat: servern skulle få veta varningarna per
+telefon med id, vilket bryter löftet att ingen körning lämnar telefonen av sig själv, och kräver nya ord på integritetssidan, i
+Play-formuläret och i App Store). Ingen notis, bara raderna i Inställningar (#997) (förkastat: Axel vill nå föraren när appen just
+har gjort nytta).
+
+**Stomdokument:** APP 4; BED §4.2
