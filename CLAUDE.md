@@ -56,6 +56,10 @@ Define success criteria. Loop until verified.
   And the start page on Android shows Google's map of the area around the driver from the same build (Axel 29/11, DECISIONS
   #1000), as the iPhone start page shows Apple's: the map fetches map tiles from Google for the area shown without the driver
   pressing anything, when the app is open, location is allowed and the guard is not running. Never to Halkvakt.
+  From 0.4.3 (94) (Axel 4/12, DECISIONS #1045) the Android start page also shows Google's map when location is NOT allowed (or only
+  approximate): then it is always the same fixed view of the whole of Sweden, with the halka stretches every phone downloads, and
+  the map fetches tiles from Google for that fixed view without the driver pressing anything. No position is read for it, and the
+  view is never worked out from the device. Never to Halkvakt.
   One more exception since 20/11 (Axel and Bengt, DECISIONS #917, #918), on iPhone and ONLY in TestFlight builds until the words are
   changed everywhere: after the driver's yes on its own screen, `{id, app, kommun, erbj, token, kommuner, varn}` goes to `app-enhet` — a random id made in the
   app, the code of the municipality the phone was last in (worked out on the phone, `Kommunkarta`), the choice about offers, and, once the driver has allowed notifications,

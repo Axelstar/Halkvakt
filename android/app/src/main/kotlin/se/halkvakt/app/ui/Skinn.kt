@@ -387,10 +387,22 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: 
         Spacer(Modifier.height(32.dp))
         // Knapparna följer vad föraren har valt för platsen (DECISIONS #981). Ingen plats: vägen in i inställningarna, utan
         // knappar som inte kan göra något. Självstart: bara Planera resa. Annars båda, med länken till självstarten.
+        // Utan Google Play-tjänster (en del telefoner, och emulatorn) ritar Googles kartvy sin egen engelska text i stället för
+        // en karta. Då visas ingen karta alls.
+        val harPlay = remember {
+            com.google.android.gms.common.GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(ctx) ==
+                com.google.android.gms.common.ConnectionResult.SUCCESS
+        }
         if (nekad) {
             PlatsenAv(activity, ungefarlig, installningar)
-            // Under the card, as on iPhone and on the board. The board also draws the map here, without a position; Android's
-            // map is Google's, and it is only fetched where the location is allowed (CLAUDE.md, DECISIONS #1000), so it waits.
+            // The board's map without a position (Axel 4/12: "Jag antar vi använder google karta om det är det som fungerar",
+            // DECISIONS #1045): the country's fixed view with the halka, never the device's position or an area worked out from it.
+            if (harPlay) {
+                Spacer(Modifier.height(16.dp))
+                Landskarta(faror)
+                MonoLabel("Kartan kommer från Google", Brand.faint, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp))
+            }
+            // Under the map, as on iPhone and on the board.
             MonoLabel(Ord.HALKAN_I_LANDET, modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp, start = 4.dp))
             Text(Ord.HALKAN_I_LANDET_TEXT, color = Text2, fontFamily = Typo.sans, fontSize = 14.sp, lineHeight = 20.sp,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp))
@@ -417,12 +429,6 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: 
         // ett gammalt läge och inte medan vakten går (kartan hämtade annars bilder längs den körda vägen, DECISIONS #991).
         // Kartbilderna kommer från Google (DECISIONS #1000); listan hämtar ingenting. Utan något nära har rubriken redan sagt
         // det, och kartan står då ensam och högre, som på iPhone.
-        // Utan Google Play-tjänster (en del telefoner, och emulatorn) ritar Googles kartvy sin egen engelska text i stället för
-        // en karta. Då visas ingen karta alls.
-        val harPlay = remember {
-            com.google.android.gms.common.GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(ctx) ==
-                com.google.android.gms.common.ConnectionResult.SUCCESS
-        }
         if (laget && !kor && harPlay) plats?.let {
             Spacer(Modifier.height(28.dp))
             Narakarta(faror, it, if (nara.isEmpty()) 236.dp else 170.dp)

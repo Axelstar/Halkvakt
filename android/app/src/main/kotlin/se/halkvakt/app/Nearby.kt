@@ -48,6 +48,16 @@ object Nearby {
         return (Math.ceil(1.5 * narmastM / 5_000.0) * 5_000.0).coerceIn(10_000.0, MAX_M)
     }
 
+    /** Kartan på startsidan utan plats (Axel 4/12, DECISIONS #1045): ett fast utsnitt över hela landet, samma som iPhone
+     *  (mitt 62,5° N 16,5° Ö, 16 grader åt varje håll), och bara halksträckorna. Ingen position och inget utsnitt som räknas ur
+     *  telefonen: argumentet är bara läget som alla får. */
+    fun landetsKartbild(hazards: List<Hazard>): Kartbild {
+        val halka = hazards.filterIsInstance<SegmentHazard>().filter { it.kind == HazardKind.SLIPPERY_SEGMENT && it.line.isNotEmpty() }
+            .take(400).map { it.line[it.line.size / 2] }
+        return Kartbild(halka, emptyList(), emptyList(), LANDET_SYD, LANDET_VAST, LANDET_NORD, LANDET_OST)
+    }
+    const val LANDET_SYD = 54.5; const val LANDET_NORD = 70.5; const val LANDET_VAST = 8.5; const val LANDET_OST = 24.5
+
     /** Kartans innehåll och utsnitt omkring [lon], [lat]. Samma urval som listan: inte kandidaten, inte småvägsrösten, inte
      *  fartkamerorna, och frysrisken bara när den uppfyller röstens regel. Högst 60 märken av varje slag. Mitten flyttas en bit
      *  mot landets mitt, så att Sverige fyller bilden (DECISIONS #981 punkt 2). */

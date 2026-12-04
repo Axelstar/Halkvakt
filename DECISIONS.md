@@ -22320,3 +22320,28 @@ Fråga dem som sagt ja till 90 dagar igen (förkastat av Axel 12.43).
 i android.yml på grenen (körningen står i STATUS). Inte provat på en telefon.
 
 **Stomdokument:** APP Android och det som skickas; SYS platsdelningen; MAT Mätningen och förarsvaren; BED §4.2
+
+## #1045 (4/12 2026) Androids startsida utan plats: Googles karta i brädans fasta utsnitt, utan position (kort #691)
+
+**Beslut (Axel 4/12 kl. 16.33):** *"Jag antar vi använder google karta om det är det som fungerar"* — svaret på frågan i
+DECISIONS #1044 om kartan utan position på startsidan utan plats, som brädan ritar och som inte var byggd.
+
+**Vad.** När platsen inte är tillåten, eller bara ungefärlig, visar Androids startsida Googles karta (samma kartvy som med plats,
+DECISIONS #1000) över ett fast utsnitt av hela Sverige, mitt 62,5° N 16,5° Ö och 16 grader åt varje håll, som iPhone-brädan.
+Kartan bär bara halksträckorna ur den snapshot alla telefoner laddar ned (högst 400 prickar), ingen prick för föraren och
+ingen lista *Nära dig*. Ingen position läses för den, och utsnittet räknas aldrig ur telefonen (`Nearby.landetsKartbild`,
+`Landskarta`). Raden *Kartan kommer från Google* står under. Utan Google Play-tjänster visas ingen karta, som förut.
+
+**Vad som går till Google.** Kartan hämtar kartbilder för det fasta utsnittet utan att föraren trycker på något, när appen är
+öppen och platsen inte tillåten. Utsnittet är detsamma för alla, så Google får inget som säger var föraren är. Aldrig till
+Halkvakt. Produktens löfte i CLAUDE.md säger det; formuläret Datasäkerhet ändras inte (ingen ny datatyp och inget nytt syfte,
+`docs/PLAY-DATASAFETY.md`); integritet.html i kartrepot behöver en mening, som iPhone-sessionen skriver i sin PR.
+
+**Alternativ.** En egen ritad Sverigekarta utan kartbilder, som den planerade resan hade i iPhone 0.4.1 (68)–(70) (inget går
+till någon, men en ny ritning att underhålla; Axel valde Googles). Ingen karta (som i #1043; brädan ritar en).
+
+**Bevis.** Enhetsprovet `landetsKartaArFastOchBaraHalka` och introprovet, som prövar att startsidan utan plats aldrig visar
+*Nära dig*; kartan själv ritas inte i provets emulator (ingen kartnyckel i testbygget) och skrivs där som en avvikelse. Android
+0.4.3 (94).
+
+**Stomdokument:** APP startsidan utan plats; SYS det som går till Google; BED §4.2

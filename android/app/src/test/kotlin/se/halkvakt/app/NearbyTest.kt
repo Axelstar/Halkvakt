@@ -77,4 +77,13 @@ class NearbyTest {
         assertTrue(b.syd < 55.6 && 55.6 < b.nord && b.vast < 13.0 && 13.0 < b.ost)
         assertTrue(55.65 in b.syd..b.nord && 13.05 in b.vast..b.ost)       // den närmaste faran ligger i bild
     }
+
+    /** Startsidan utan plats (DECISIONS #1045): landets fasta utsnitt, bara halkan, och inget som beror på var telefonen är. */
+    @Test fun landetsKartaArFastOchBaraHalka() {
+        val b = Nearby.landetsKartbild(listOf(cam, ice, seg, far))
+        assertEquals(listOf(Nearby.LANDET_SYD, Nearby.LANDET_VAST, Nearby.LANDET_NORD, Nearby.LANDET_OST), listOf(b.syd, b.vast, b.nord, b.ost))
+        assertEquals(1, b.halka.size, "bara halksträckan"); assertTrue(b.frysrisk.isEmpty() && b.ovrigt.isEmpty())
+        val tom = Nearby.landetsKartbild(emptyList())
+        assertEquals(listOf(b.syd, b.vast, b.nord, b.ost), listOf(tom.syd, tom.vast, tom.nord, tom.ost), "utsnittet beror inte på läget")
+    }
 }

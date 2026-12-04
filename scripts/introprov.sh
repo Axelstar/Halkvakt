@@ -472,9 +472,11 @@ rad_V8() { nyrad V8; valkomsten; p1a; platsrutan; tryck "Tillåt inte"; p1e "Til
   nastan "Tillåt" "Platsen"; tryck "Gör det senare"
   skarm start "Start Startsidan" "Gör det senare" "Vakten kan inte varna" "Utan platsen vet Halkvakt inte vad som ligger framför dig." "^Vakten"
   nedre start "Start Startsidan" "Platsen är avstängd för Halkvakt" "Vakten behöver din position i telefonen för att kunna varna. Slå på Plats → Tillåt bara när appen används eller Tillåt alltid." "Öppna Inställningar" "Läs mer" "^Halkan i landet just nu" "Slå på platsen för att se vad som finns nära dig." "^Slå på platsen"
-  # On the board and not in the app: the map without a position above the country's halka. Android's map is Google's and is only
-  # fetched where the location is allowed (CLAUDE.md), so it waits for a decision: a difference, not a failure (kort #691).
+  # The map without a position (Axel 4/12, DECISIONS #1045): the country's fixed view, drawn only where Google Play services are
+  # there. The emulator image has neither them nor the Maps key, so here the map is missing: written down, not a failure.
   avviker start "Start Startsidan" "^Kartan kommer från Google"
+  # Without the location the page never shows a position: no list Nära dig, no heading with a distance
+  [ -z "$(ui has "^Nära dig just nu")" ] && { echo "MISSING $RAD: startsidan utan plats visar Nära dig"; FEL=$((FEL+1)); }
   svep; dump; STATUS=ok; bild start "Start Startsidan" "svep" extra
   blad_i "${BLAD_PLATS[@]}"; tryck "Gå till Inställningar"; inst inst "Inst Inställningar" "Gå till Inställningar" av plats plats -; integ "Int Integritet" av; }
 rad_G8() { nyrad G8; tryck "Kom igång"; tryck "Fortsätt"; vanta_system "plats"; tryck "Tillåt inte"; p1e "Som Väg 8 fram hit"; tryck "Öppna Inställningar"

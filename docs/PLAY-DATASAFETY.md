@@ -120,6 +120,14 @@ får veta ungefär vilket område föraren är i. Förarens exakta position skic
 inte påslagen), och ingenting går till Halkvakt. Formuläret anger redan plats till Google för Planera resa; skillnaden är att
 det nu sker utan ett tryck, så svaret *Optional* för platsen behöver läsas om av Axel.
 
+## Kartan på startsidan utan plats (DECISIONS #1045, 4/12): formuläret ändras inte
+
+Från Android 0.4.3 (94) visar startsidan Googles karta också när platsen inte är tillåten: alltid samma fasta utsnitt över hela
+Sverige, med halksträckorna som alla telefoner laddar ned. Kartan hämtar kartbilder från Google för det fasta utsnittet utan att
+föraren trycker på något. Ingen position läses för den, och utsnittet räknas aldrig ur telefonen, så Google får inget som säger var
+föraren är. Det är ingen ny datatyp och inget nytt syfte: **svaren i formuläret är desamma**, och stegen i
+`play-datasakerhet-steg.md` ändras inte.
+
 ## Planera resa, rad för rad i formuläret (DECISIONS #943, 21/11) — ⚠ fylls i av Axel innan 0.4.1 (72) släpps
 
 Google räknar det som lämnar enheten genom appen, också genom ett bibliotek som Googles karta. Förslag till svar:

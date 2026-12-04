@@ -830,6 +830,13 @@ vägdata sker lokalt i appen. Inget konto. Ett undantag, bara om du själv säge
 är i."* Efterhalkan (*Halkvakt tror: frysrisk framöver*) talar inte. Avsnitten om facitknappen, Efter resan och Betatest längre
 ned beskriver Android före (93).
 
+**Android 0.4.3 (94) (DECISIONS #1045, Axel 4/12; byggt i grenen, inte släppt): kartan på startsidan utan plats.** Under rutan
+*Platsen är avstängd för Halkvakt* (eller *Platsen är ungefärlig*) står Googles karta över hela Sverige, alltid samma utsnitt,
+med en gul prick för varje halksträcka och raden *Kartan kommer från Google*, och under den *Halkan i landet just nu* och länken
+*Slå på platsen*. Ingen prick för föraren och ingen lista *Nära dig*: appen läser ingen position för kartan. Kartan visas bara
+på en telefon med Google Play-tjänster. Ingen skärmbild än: provets emulator ritar ingen Google-karta (testbygget bär ingen
+kartnyckel), så bilden tas på en telefon.
+
 ![Startsidan utan plats](produktbok/android-v2-startsidan-utan-plats.png) ![Startsidan med ungefärlig plats](produktbok/android-v2-startsidan-ungefarlig-plats.png)
 
 ![Inställningar med gruppen Notiser](produktbok/android-v2-installningar-notiser.png) ![Inställningar efter godkännandet](produktbok/android-v2-installningar-efterat.png) ![Integritet](produktbok/android-v2-integritet.png)
