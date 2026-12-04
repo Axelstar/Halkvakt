@@ -46,7 +46,7 @@ fara med koordinat och `t` säger när — **ett svar är alltså ungefär en pl
 i appens Om-avsnitt och i produktboken (Axels krav, DECISIONS #196), och knappen är AV tills testaren slår på
 den själv.
 
-**Betatestet borttaget (DECISIONS #1041, 4/12).** Stycket ovan och det här är historik: från iPhone 0.4.3 (93) finns varken
+**Betatestet borttaget (DECISIONS #1041, 4/12).** Stycket ovan och det här är historik: från iPhone 0.4.3 (94) finns varken
 brytaren, facitsvaren eller missarna, och Android-sessionen tar bort dem i sitt bygge.
 **Betatest bara för testare (DECISIONS #681, 22/10).** Från iOS 0.3.13 (33) syns Betatest och facitfrågan bara i TestFlight och i
 utvecklarbyggen, och i ett App Store-bygge gäller inte en brytare som slagits på i en äldre version (`Prefs.betatestTillaten`).

@@ -22151,7 +22151,7 @@ att ge).
   körlistan B6), nyttans nivå 3 (#895), säsongsfacit §11.6 (#904, #913), uppföljningens del *facitsvaren* (#883), KB-D1–D4 och
   körlistan C6. Var och en blir en fråga till Bengt i bedömningens §4.2 och en not på körlistans rad; inget stryks.
 
-**Vad som ändras i det appen skickar.** Facitsvaren och missarna till `facit-svar` skickas inte längre från iPhone (från 0.4.3 (93)).
+**Vad som ändras i det appen skickar.** Facitsvaren och missarna till `facit-svar` skickas inte längre från iPhone (från 0.4.3 (94)).
 Platsdelningens lista bär kommunerna från de senaste 12 månaderna i stället för 90 dagar; fälten är desamma. Produktinvarianten i
 CLAUDE.md, `docs/PLAY-DATASAFETY.md`, App Store-anteckningarna (`marknadsforing/butik/appstore-ios.md`), produktboken och
 integritetspolicyn (karta-repot, en PR som Axel publicerar efter releasen) ändras med beslutet. Android tar bort betatestet i sin egen

@@ -24,7 +24,7 @@ grundläget — pratar den, betyder det något.
 
 ## Så ser den ut
 
-> **4/12 2026 (DECISIONS #1041): betatestet är borttaget ur iPhone-appen från 0.4.3 (93)** — sidan *Betatest* med *Mätningen*,
+> **4/12 2026 (DECISIONS #1041): betatestet är borttaget ur iPhone-appen från 0.4.3 (94)** — sidan *Betatest* med *Mätningen*,
 > *Provkörning* och *Felsökning*, facitknapparna *Stämde*/*Stämde inte*, kortet och notisen *Efter resan*, *Appen missade något* och
 > Siri-fraserna. Det som står om dem nedan är historik. Android tar bort dem i sin egen session. Bilderna av Inställningar och
 > Integritet efter borttagningen står nedan.
@@ -37,7 +37,7 @@ grundläget — pratar den, betyder det något.
 |---|---|
 | ![Inställningar längre ner](produktbok/ios-1041-installningar-c.png) | ![Integritet](produktbok/ios-1041-integritet.png) |
 
-*(iPhone 0.4.3 (93) i simulatorn, Maestro-körningen 47355997730, delen del2 (grenarna från 4b), 4/12.)*
+*(iPhone 0.4.3 (94) i simulatorn, Maestro-körningen 47355997730, delen del2 (grenarna från 4b), 4/12.)*
 
 | Redo — med betatestets *Efter resan* överst | Inställningar | Varna för |
 |---|---|---|
@@ -534,7 +534,7 @@ vilken kommun du är i.* App Store-bygget och Android bär den gamla meningen ti
 > säger *Ingen halka längs vägen.* och, med andra händelser längs vägen, *Andra händelser längs vägen står nedan.* Sökningen ställer
 > förslag som börjar med det föraren skrev, med å, ä och ö, först (*Åre* före *Arendal*).
 
-> Från 0.4.3 (93) (DECISIONS #1041) säger Integritet *Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken
+> Från 0.4.3 (94) (DECISIONS #1041) säger Integritet *Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken
 > kommun du är i.*, och frågan och bladet säger 12 månader med skälet: *Halka är säsongsbunden. Med 90 dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från en vinter till nästa.*
 
 Ombyggd 13/11 (DECISIONS #851) och 28/11 (DECISIONS #979, byggd i grenen för 0.4.3, inte släppt): en välkomst i tre bilder,
@@ -650,7 +650,7 @@ vilken kommun du är i.* App Store-bygget och Android bär den gamla meningen ti
 
 ## Första gången — introduktionen (iOS)
 
-> Från 0.4.3 (93) (DECISIONS #1041) säger Integritet *Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken
+> Från 0.4.3 (94) (DECISIONS #1041) säger Integritet *Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken
 > kommun du är i.*, och frågan och bladet säger 12 månader med skälet: *Halka är säsongsbunden. Med 90 dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från en vinter till nästa.*
 
 Ombyggd 13/11 (DECISIONS #851) och 28/11 (DECISIONS #979, byggd i grenen för 0.4.3, inte släppt): en välkomst i tre bilder,
@@ -1377,7 +1377,7 @@ du var just då."* (Axels villkor för ja:et, DECISIONS #267.)
 | 0.4.0 (44) | 11/11 | **En besvarad varning frågas inte om igen** (kort #999): *Stämde / Stämde inte* står kvar med *Tack* medan startskärmen visas och är borta nästa gång den visas. Gäller båda apparna. |
 | 0.4.0 (48) | 13/11 | **Nya introduktionen** (kort #651, DECISIONS #851): sex steg i stället för fyra sidor. Före varje ruta från iOS står vilken knapp som ska väljas, och varje svar har sitt eget läge. Alla fem varningarna visas, med fartkamerorna i rubriken. *Testa rösten* finns bara i Inställningar. Bara iPhone. Första iPhone-bygget med **småvägsrösten** i koden (DECISIONS #828, #844, #846); den tiger tills brytarna på servern slås på. |
 | 0.4.0 (49) | 13/11 | **Utan CarPlay** (DECISIONS #858): bygget till granskningen har CarPlay avslaget. Rösten hörs som förut; varningen visas inte på bilens skärm, och vakten startar inte av att Halkvakt öppnas där. Dessutom står sidan om *Alltid* i introduktionen kvar bakom iOS ruta tills den är besvarad. |
-| 0.4.3 (93) | 4/12 | **Betatestet bort och kommunlistan 12 månader** (DECISIONS #1041): sidan Betatest med Mätningen, Provkörning och Felsökning, facitknapparna, *Efter resan*, *Appen missade något* och Siri-fraserna *Stämde inte*, *Appen missade* och *Halt här* är borta; Integritet säger *Ett undantag … platsdelningen*; frågan och bladet säger 12 månader med skälet; efterhalkan (S3) av för alla. |
+| 0.4.3 (94) | 4/12 | **Betatestet bort och kommunlistan 12 månader** (DECISIONS #1041): sidan Betatest med Mätningen, Provkörning och Felsökning, facitknapparna, *Efter resan*, *Appen missade något* och Siri-fraserna *Stämde inte*, *Appen missade* och *Halt här* är borta; Integritet säger *Ett undantag … platsdelningen*; frågan och bladet säger 12 månader med skälet; efterhalkan (S3) av för alla. |
 | Android 0.4.0 (49) | 13/11 | **Introduktionen i Android** (kort #652, DECISIONS #862): sju skärmar i fem steg, med självstarten som eget steg och ett läge per svar i Androids rutor. Raden *Visa introduktionen igen* i Inställningar. Räknaren säger `onboarding_klar` en gång, som iPhone. |
 | Android (CI) | 16/9 → | Facitknappen och betatest-brytaren (S4, DECISIONS #202), Efter resan (20/9), viltvarningen på Trafikverkets djur (22/9), omladdningsloopen lagad och reglaget (26/9), missarna (26/9). **0.3.9 (18)**, samma nummer som iOS (DECISIONS #377). |
 

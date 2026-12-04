@@ -137,7 +137,7 @@ Trafikverkets data, din telefon. Din position skickas aldrig till Halkvakt av si
 >
 > ANONYMOUS COUNTER (since 0.3.15, unchanged): one word per event, stored as one row per day, app version, event and value. No identifier, no time finer than the day, no position. Declared in App Privacy and described in halkvakt.se/integritet.html.
 >
-> (Removed in 0.4.3 (93), DECISIONS #1041: the "Betatest" switch no longer exists in any build.)
+> (Removed in 0.4.3 (94), DECISIONS #1041: the "Betatest" switch no longer exists in any build.)
 >
 > EARLIER FEATURES (unchanged): (1) "Halkvakt tror" (beta): a modelled slippery-road warning, spoken only when the modelled road surface is at or below 0 °C and moisture is measured nearby; it cannot appear in Cupertino. (2) Favoriter tab: "Erbjud att spara resor" is off by default. Saved routes are stored only on the device, excluded from iCloud backup, never transmitted, and deleted with one tap. A route's report downloads one public file of Trafikverket's current situations (the same for every user, no route or position in the request) and matches it on the device.
 >
