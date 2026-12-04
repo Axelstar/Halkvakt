@@ -1,0 +1,19 @@
+# Självstartsprovet, del 3: efter körningen hämtas appen fram och självstartsloggen under Om Halkvakt fotas.
+appId: se.halkvakt.app
+---
+- launchApp: { stopApp: false, permissions: { notifications: unset } }
+- takeScreenshot: bilder/sjalvstart-03-appen-efter-korningen
+- tapOn: { point: "77%,92%" }   # fliken Inställningar
+# Körning 47403029241: trycket landade inte, och Om Halkvakt hittades i den dolda fliken. Fliken prövas, som i fragan.yaml.
+- runFlow:
+    when:
+      notVisible: { text: "Inställningar", selected: true }
+    commands:
+      - tapOn: "INSTÄLLNINGAR"
+- extendedWaitUntil: { visible: { text: "Inställningar", selected: true }, timeout: 15000 }
+- scrollUntilVisible: { element: "Om Halkvakt", direction: DOWN, timeout: 25000 }
+- tapOn: "Om Halkvakt"
+- scrollUntilVisible: { element: "SJÄLVSTARTEN|Självstarten", direction: DOWN, timeout: 25000 }
+- takeScreenshot: bilder/sjalvstart-04-loggen
+- scrollUntilVisible: { element: "KOPIERA LOGGEN|Kopiera loggen", direction: DOWN, timeout: 25000 }
+- takeScreenshot: bilder/sjalvstart-05-loggen-slut

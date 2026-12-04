@@ -56,7 +56,8 @@ struct VaktenView: View {
         }
         // Notisernas läge för rutan För bästa upplevelse: om igen när appen kommer fram och när bladet stängs.
         .task(id: "\(fas)\(delning.visaBladet)") { notiser = await HeadsUpService.shared.status() }
-        .sheet(item: $info) { Infoblad(slag: $0, installningar: installningar) }
+        .sheet(item: $info) { Infoblad(slag: $0, knapp: saknas.tillIPhone ? "Öppna inställningar" : "Gå till Inställningar",
+                                       installningar: bastaInstallningar) }
         .sheet(isPresented: $bedomer) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -167,7 +168,7 @@ struct VaktenView: View {
             if !nekad {
                 // Medan kvittot står (ovanför flikraden, RootView) visas ingen ruta.
                 if !delning.kvitto, notiser != nil, !saknas.inget {
-                    BastaUpplevelse(saknas: saknas, kommunblad: { delning.visaBladet = true }, info: { info = $0 }, installningar: installningar)
+                    BastaUpplevelse(saknas: saknas, kommunblad: { delning.visaBladet = true }, info: { info = $0 }, installningar: bastaInstallningar)
                         .padding(.top, 20)
                 }
             }
@@ -457,7 +458,18 @@ struct VaktenView: View {
     private var saknas: Saknas {
         Saknas(alltid: guardM.authStatus != .authorizedAlways,
                notiser: notiser.map { ![.authorized, .provisional, .ephemeral].contains($0) } ?? false,
-               kommun: Platsdelning.tillaten && delning.svar != .ja)
+               kommun: Platsdelning.tillaten && delning.svar != .ja,
+               notiserNekade: notiser == .denied)
+    }
+
+    /// Länken i rutan och knappen i bladet (DECISIONS #1049): platsen Alltid och nekade notiser slås på i iPhonens Inställningar,
+    /// så dit går länken direkt; annars till appens flik Inställningar.
+    private func bastaInstallningar() {
+        if saknas.tillIPhone, let u = URL(string: UIApplication.openSettingsURLString) {
+            UIApplication.shared.open(u)
+        } else {
+            installningar()
+        }
     }
 
     private var subtitle: String {

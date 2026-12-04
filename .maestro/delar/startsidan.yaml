@@ -63,10 +63,16 @@ appId: se.halkvakt.app
     when: { true: "${SAKNAS == 'kommun'}" }
     commands:
       - assertVisible: "Godkänn kommundata →"
+# Platsen Alltid saknas: länken öppnar iPhonens Inställningar (DECISIONS #1049). Bara notiserna: iPhonens om iOS har frågat och
+# fått nej, annars appens flik.
 - runFlow:
-    when: { true: "${SAKNAS != '' && SAKNAS != 'kommun'}" }
+    when: { true: "${SAKNAS.includes('plats')}" }
     commands:
-      - assertVisible: "Gå till Inställningar →"
+      - assertVisible: "Öppna inställningar →"
+- runFlow:
+    when: { true: "${SAKNAS != '' && SAKNAS != 'kommun' && !SAKNAS.includes('plats')}" }
+    commands:
+      - assertVisible: "(Gå till Inställningar|Öppna inställningar) →"
 - takeScreenshot: bilder/${VAG}-${NR}-start
 - scrollUntilVisible: { element: "Kartan kommer från Apple", direction: DOWN }
 - runFlow:

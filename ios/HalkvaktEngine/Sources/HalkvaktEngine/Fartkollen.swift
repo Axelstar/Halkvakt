@@ -28,12 +28,15 @@ public struct Fartkollen {
     private var startedT: TimeInterval?
     private var fast = 0
     private let windowS: TimeInterval
+    /// For the self-start log (Sjalvstartslogg): the last probe's fixes, the exact ones among them and its longest row at car
+    /// speed. Kept after the probe ends, zeroed when the next begins. They do not change the rule.
+    public private(set) var lagen = 0, exakta = 0, bastaRad = 0
 
     /// `maxS` is only given by the simulation that compares windows (SjalvstartSimTests); the app uses the default.
     public init(maxS: TimeInterval = Fartkollen.maxS) { windowS = maxS }
 
     /// iOS woke the app while the guard is off.
-    public mutating func begin(t: TimeInterval) { active = true; startedT = t; fast = 0 }
+    public mutating func begin(t: TimeInterval) { active = true; startedT = t; fast = 0; lagen = 0; exakta = 0; bastaRad = 0 }
 
     /// The guard was started (by hand or by the probe) or stopped: the probe is over.
     public mutating func end() { active = false; startedT = nil; fast = 0 }
@@ -44,8 +47,11 @@ public struct Fartkollen {
     public mutating func onFix(t: TimeInterval, kmh: Double?, altitudeM: Double? = nil) -> Outcome {
         guard active, let t0 = startedT else { return .waiting }
         let cfg = EngineConfig()
+        lagen += 1
+        if kmh != nil { exakta += 1 }
         if (kmh ?? 0) > cfg.maxSpeedKmh || (altitudeM ?? 0) > cfg.maxAltitudeM { end(); return .sleep }
         if let kmh { fast = kmh >= Self.startKmh ? fast + 1 : 0 }
+        bastaRad = Swift.max(bastaRad, fast)
         if fast >= Self.startFixes { end(); return .startGuard }
         if t - t0 > windowS { end(); return .sleep }
         return .waiting

@@ -59,8 +59,8 @@ Define success criteria. Loop until verified.
   approximate): then it is always the same fixed view of the whole of Sweden, with the halka stretches every phone downloads, and
   the map fetches tiles from Google for that fixed view without the driver pressing anything. No position is read for it, and the
   view is never worked out from the device. Never to Halkvakt.
-  One more exception since 20/11 (Axel and Bengt, DECISIONS #917, #918), on iPhone and ONLY in TestFlight builds until the words are
-  changed everywhere: after the driver's yes on its own screen, `{id, app, kommun, erbj, token, kommuner, varn}` goes to `app-enhet` — a random id made in the
+  One more exception since 20/11 (Axel and Bengt, DECISIONS #917, #918), on iPhone, first only in TestFlight builds and from
+  the build after 0.4.3 (94) in App Store builds too (Axel 4/12, DECISIONS #1054): after the driver's yes on its own screen, `{id, app, kommun, erbj, token, kommuner, varn}` goes to `app-enhet` — a random id made in the
   app, the code of the municipality the phone was last in (worked out on the phone, `Kommunkarta`), the choice about offers, and, once the driver has allowed notifications,
   the address Apple gives the app for sending a notification to that phone (DECISIONS #924). Since 2/12 (Axel, DECISIONS #1031) also
   `kommuner`: the codes of the municipalities the phone has stood in during the last 12 months (365 days, DECISIONS #1041:
@@ -68,7 +68,7 @@ Define success criteria. Loop until verified.
   no order; the server sets the day), and only after a yes to the question that says so. Since 3/12 (Axel and Malin, DECISIONS #1032) also
   `varn`: whether the driver's switch *Varningar inom kommunen* is on, true or false, so that the server sends no municipality notice when it is off. Never
   coordinates, never a trip; sent only while the car stands still; one row per id plus one row per municipality in the list, deleted by
-  *Radera min data* or after 12 months (365 days, sql/155). An App Store build neither asks nor sends (`Platsord.testbygge`). The same on Android from the build after
+  *Radera min data* or after 12 months (365 days, sql/155). `Platsdelning.tillaten` is true in every build; `Platsord.testbygge` now only keeps the self-start log to TestFlight. The same on Android from the build after
   0.4.3 (87) (Axel 3/12, variant 2, DECISIONS #1033), first only in a test build and from 0.4.3 (95) in the public release too (Axel 4/12 19.30, DECISIONS #1053): after the driver's yes, `{id, app, kommun, erbj, kommuner, varn, token}`
   goes to `app-enhet` (the same list of at most ten codes, kept on the phone for 12 months from 0.4.3 (93) (DECISIONS #1044), `varn`, the toggle *Varningar inom kommunen*, and, once the driver has allowed
   notifications, the address Google gives the app for sending a notification to that phone: Firebase Cloud Messaging, DECISIONS #941,

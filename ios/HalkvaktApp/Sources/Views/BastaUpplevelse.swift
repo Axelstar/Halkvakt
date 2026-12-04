@@ -1,7 +1,9 @@
 // Rutan För bästa upplevelse på startsidan och bladen bakom dess ⓘ (DECISIONS #1032, Malins tavla Variant 2). Rutan visar det
 // som saknas: platsen Alltid, notiserna och, där frågan om kommunen ställs (Platsdelning.tillaten), kommunen. Saknas inget
-// visas ingen ruta. Saknas bara kommunen leder länken och ⓘ till bladet Varningar inom din kommun (ForeResanBlad); annars leder
-// länken till fliken Inställningar, där varje sak har sin rad.
+// visas ingen ruta. Saknas bara kommunen leder länken och ⓘ till bladet Varningar inom din kommun (ForeResanBlad). Saknas platsen
+// Alltid eller notiser som föraren har nekat, sådant som bara går att slå på i iPhonens Inställningar, öppnar länken iPhonens
+// Inställningar för Halkvakt direkt och heter Öppna inställningar (Axel 4/12 19.04, DECISIONS #1049; avviker från Malins tavla, där
+// länken leder till appens flik). Annars leder den till fliken Inställningar, där varje sak har sin rad.
 import SwiftUI
 
 /// Det som saknas för självstart, notiser och varningar inom kommunen.
@@ -9,9 +11,15 @@ struct Saknas: Equatable {
     var alltid = false
     var notiser = false
     var kommun = false
+    /// Notiserna är nekade (iOS har frågat): de slås bara på i iPhonens Inställningar. Har iOS aldrig frågat frågar appens reglage.
+    var notiserNekade = false
 
     var inget: Bool { !alltid && !notiser && !kommun }
     var baraKommun: Bool { kommun && !alltid && !notiser }
+    /// Det som saknas slås på i iPhonens Inställningar för Halkvakt, inte i appen.
+    var tillIPhone: Bool { alltid || (notiser && notiserNekade) }
+    /// Länkens ord: ärligt om vart den leder.
+    var knapp: String { baraKommun ? Foreresanord.godkann : tillIPhone ? "Öppna inställningar" : "Gå till Inställningar" }
 
     /// Bladet bakom ⓘ, som på Malins tavla. Saknas platsen Alltid handlar bladet alltid om självstarten.
     /// nil när bara kommunen saknas: då öppnas bladet Varningar inom din kommun.
@@ -71,7 +79,7 @@ struct BastaUpplevelse: View {
                 Button {
                     if saknas.baraKommun { kommunblad() } else { installningar() }
                 } label: {
-                    Text((saknas.baraKommun ? Foreresanord.godkann : "Gå till Inställningar") + " →")
+                    Text(saknas.knapp + " →")
                         .font(Typo.sans(15, .semibold)).foregroundStyle(Brand.yellow)
                         .frame(minHeight: 44, alignment: .leading)
                 }

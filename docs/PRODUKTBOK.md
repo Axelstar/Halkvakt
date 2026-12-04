@@ -281,6 +281,39 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
   och Malmö och gatorna i Stockholms stad, att de flesta mindre vägar, kommunala gator och enskilda vägar saknas, att is utan
   regn eller snö bara varnas där den rapporterats eller mäts, och att tyst inte betyder säker väg; därefter källraden
   (#898) och versionen. Raden *mellan stationerna är vägen oövervakad* är borta.
+  **Bara i testbyggen (TestFlight), från bygget efter 0.4.3 (94) när PR:en för DECISIONS #1049 är ihopslagen:** under versionen
+  *SJÄLVSTARTEN* med texten *"Vad som väckte appen, om farten räckte och när vakten startade. Bara i testbyggen. Ingen position.
+  Stannar i telefonen och skickas aldrig."*, självstartsloggen rad för rad (klockslag, till exempel *vaknade · staket*,
+  *ingen bilfart · staket · prov 91 s · 60 lägen, 52 exakta, bästa rad 3*, *staket lagt · efter prov*, *startade · staket · prov 41 s*)
+  och länken *KOPIERA LOGGEN*. Utan rader: *Inget ännu.* Ett App Store-bygge visar och sparar ingenting. Samma bygge lägger
+  staketet om efter en väckning som inte startade vakten (kort #700); föraren ser det bara som en tidigare självstart.
+  *Skärmbild saknas:* tas i simulatorn när macOS-löparna är lediga (Maestro).
+- **Från bygget efter 0.4.3 (94), samma PR (DECISIONS #1049 punkt 5 och 6, Axel 4/12 19.04):** under *Inställningar → Start* står
+  reglaget *Vaknar själv när du kör* av och låst när platsen inte är Alltid, med raden *Kräver platsen Alltid* och länken
+  *ÖPPNA INSTÄLLNINGAR*, som öppnar iPhonens Inställningar för Halkvakt; raden Start säger *Manuell* (eller *Av*) samtidigt. Förut
+  var reglaget grönt fast raden sa Manuell. Med Alltid är reglaget som förut, med förarens eget val. I rutan *För bästa upplevelse*
+  på startsidan och i bladet bakom dess ⓘ heter länken *Öppna inställningar →* (bladet: knappen *Öppna inställningar*) och öppnar
+  iPhonens Inställningar för Halkvakt när platsen Alltid saknas eller notiserna är nekade; saknas bara kommunen är länken
+  *Godkänn kommundata* som förut, och har iOS aldrig frågat om notiserna leder *Gå till Inställningar* till appens flik. Avviker
+  från Malins tavla Variant 2. Skärmbilder: Maestros delar del1–del4 (`*-start-undersida`, `*-ios-installningar`, `*-start`).
+- **Samma bygge (DECISIONS #1049 punkt 7, Axel 4/12 19.27): frågan *Varning före resan?*** efter Malins nyare tavla. *STEG 2 AV 2*,
+  rubriken *När det är halt i din kommun säger Halkvakt till*, *EXEMPEL PÅ NOTIS* (Halkvakt · 06.40 · *Gul varning för blixthalka i
+  Göteborg*), rutan *"Vi sparar kommunerna där telefonen har stått de senaste 12 månaderna, kopplade till ett slumpat nummer. Halka
+  är säsongsbunden, så listan följer med från en vinter till nästa. Aldrig din exakta position, och vi vet inte vem du är. Tas bort
+  när du vill under Integritet."*, under den i liten text *"Vi sparar också en kod som gör att notisen hittar den här telefonen.
+  Lagerlöf Labs HB ansvarar för uppgifterna."*, länken *Läs mer i vår integritetspolicy.* och knapparna *Ja, varna mig* och
+  *INTE NU*. Raden om testbygget är borta. Bladet *Varningar inom din kommun* (*Det här sparar vi.*) och *Integritet → Dela min
+  kommun* bär samma ord om vad som sparas. Skärmbilder: Maestros `*-2` och `*-2-b` (fragan.yaml) och `*-kommunblad`.
+- **Samma bygge (DECISIONS #1054, Axel 4/12): frågan står också i App Store-bygget.** Den som laddar ner Halkvakt från App
+  Store får skärm 2 och rutan *För bästa upplevelse* som TestFlight-testarna, och löftet *Din exakta position skickas aldrig till
+  Halkvakt av sig själv.* står i alla byggen. Självstartsloggen under *Om Halkvakt* syns bara i TestFlight. Skärmbilderna nedan gäller
+  båda byggena.
+
+| Start utan Alltid | Start med Alltid | Rutan: Öppna inställningar | Frågan | Bladet |
+| :-: | :-: | :-: | :-: | :-: |
+| ![Start utan Alltid](produktbok/ios-1049-start-utan-alltid.png) | ![Start med Alltid](produktbok/ios-1049-start-med-alltid.png) | ![Rutan](produktbok/ios-1049-rutan-oppna-installningar.png) | ![Frågan](produktbok/ios-1049-fragan.png) | ![Bladet](produktbok/ios-1049-kommunbladet.png) |
+
+*Bilderna ur Maestros del2–del4, körning 47403036187 (gröna).*
 
 Under panelerna: *LÖFTET — Din position skickas aldrig till Halkvakt av sig själv.* Från 0.4.3 (92) står löftet inte här utan under Integritet (DECISIONS #1039).
 
@@ -533,6 +566,16 @@ vilken kommun du är i.* App Store-bygget och Android bär den gamla meningen ti
 > raden; valet sparas. Under kartan står raden *Du kör, du bedömer väglaget · Halkvakt är ett stöd, inte en garanti*. Planera resa
 > säger *Ingen halka längs vägen.* och, med andra händelser längs vägen, *Andra händelser längs vägen står nedan.* Sökningen ställer
 > förslag som börjar med det föraren skrev, med å, ä och ö, först (*Åre* före *Arendal*).
+>
+> **Från bygget efter 0.4.3 (94) (DECISIONS #1050, kort #701):** *Planera resa* visar först upp till tre svenska tätorter ur appens
+> egen lista som börjar med det föraren skrev, med raden *{kommun} kommun, Sverige* under (*Åre* · *Åre kommun, Sverige*), och sedan
+> Apples förslag. Bär frågan å, ä eller ö tas Apples förslag bort som bara liknar den vikta stavningen (*Arendal*, *Arezzo* för
+> *Åre*). Apple söker bara i Sverige från iOS 18, och Apples rader står på svenska (*Sverige*, inte *Sweden*). Skärmbilder: Maestros
+> del4, körning 47396690894: *Åre* ger Åre · *Åre kommun, Sverige* först, utan Arendal och Arezzo.
+>
+> | Åre | Örebro |
+> | :-: | :-: |
+> | ![Åre](produktbok/ios-1050-sok-are.png) | ![Örebro](produktbok/ios-1050-sok-orebro.png) |
 
 | 0a | 0d | Rutan öppen (^) | Rutan hopfälld | Bladet bakom raden |
 |---|---|---|---|---|

@@ -22474,6 +22474,97 @@ svar. En hög percentil ger gränsen åt utliggarna när de redan finns i popula
 
 **Stomdokument:** FAV 7 köer och restider; BED §4.2
 
+## #1049 (4/12 2026) iPhone: staketet läggs om efter varje väckning som inte startar vakten, och självstartsloggen i testbyggen; reglaget och rutan leder till iPhonens Inställningar när platsen inte är Alltid
+
+**Beslut** (Axel 4/12 17.31: *"jag tror vi måste göra detta"*, på utredningen av Bengts mätning samma dag: på samma körning startade
+Androids vakt själv efter ungefär en minut och iPhonens efter ungefär femton). R1 och loggen byggs. Ingen ny behörighet och ingen
+rörelsesensor (R2 väntar på vad loggen visar och på Axels och Bengts beslut).
+1. **Staketet läggs om.** Efter varje väckning som inte startar vakten (ett prov utan bilfart, eller en väckning som stoppregeln
+   avböjer) läggs ett nytt staket på 150 m där telefonen är, högst tre på 30 minuter (`Staketet` i motorpaketet; tiderna sparas så
+   att taket håller när iOS startar om appen). Staketets väckning hoppar över vilan på fem minuter, eftersom den kommer först när
+   telefonen lämnat platsen där provet slutade; vilan står kvar för betydande förflyttning. Stoppregeln (tio minuter efter ett stopp
+   för hand) gäller som förut. Ett staket läggs bara runt en färsk position (högst två minuter) som är exaktare än 150 m.
+2. **Ett staket när appen startar och inget finns** (fall C: appen dog under förra resan, eller vakten startade aldrig).
+3. **Fartregeln är oförändrad** (30 km/h fem lägen i rad inom 90 s, DECISIONS #969).
+4. **Självstartsloggen**, bara i testbyggen (`Platsord.testbygge`) och bara i telefonen: när iOS startade appen för platsen, vad som
+   väckte den (staketet eller betydande förflyttning), om farten räckte (provets lägen, exakta lägen och längsta rad på bilfart),
+   hur länge provet tog, varför en väckning avböjdes, när ett staket lades eller inte och varför, och om iOS vägrade staketet
+   (`monitoringDidFailFor`, som förut inte syntes). Ingen position, ingen fartserie, ingen sträcka. Filen
+   `Application Support/sjalvstart.json` undantas från säkerhetskopian, högst 80 rader, och skickas aldrig. Under *Om Halkvakt*
+   med en knapp som kopierar den, eftersom sidan Betatest tas bort (PR #2078).
+5. **Reglaget Vaknar själv när du kör följer platsen** (Axel 4/12 19.04, efter sin iPhone med 0.4.3 (94), platsen inte på Alltid och
+   notiserna av: raden Start sa *Manuell* medan reglaget på undersidan Start var grönt). Utan Alltid står reglaget av och låst, med
+   raden *Kräver platsen Alltid* och länken *Öppna inställningar*, som öppnar iPhonens Inställningar för Halkvakt. Förarens val står
+   kvar (`prefs.autoWake`), så reglaget är på igen av sig självt när platsen blir Alltid. Raden Start och undersidan säger alltid
+   samma sak.
+6. **Rutan För bästa upplevelse och bladet bakom dess ⓘ öppnar iPhonens Inställningar** (Axel 4/12 19.04) när det som saknas bara
+   går att slå på där: platsen Alltid, eller notiser som iOS har frågat om och fått nej på. Då heter länken *Öppna inställningar*.
+   Saknas bara kommunen öppnas bladet om kommunen som förut, och har iOS aldrig frågat om notiserna leder länken till appens flik
+   Inställningar, där reglaget frågar. **Avviker från Malins tavla Variant 2**, där länken leder till appens flik. Malin ska få
+   veta det.
+7. **Frågan Varning före resan? efter Malins nyare tavla** (Axel 4/12 19.27). Steg 2 av 2 har rubriken *När det är halt i din kommun
+   säger Halkvakt till*, *Exempel på notis* med notisen (Halkvakt, 06.40, *Gul varning för blixthalka i Göteborg*), och en ruta med
+   Axels ord, som ersätter tavlans (de stämde inte: kommunerna sparas där telefonen har stått, inte bara när vakten startar): *"Vi
+   sparar kommunerna där telefonen har stått de senaste 12 månaderna, kopplade till ett slumpat nummer. Halka är säsongsbunden, så
+   listan följer med från en vinter till nästa. Aldrig din exakta position, och vi vet inte vem du är. Tas bort när du vill under
+   Integritet."* Under rutan i liten text *"Vi sparar också en kod som gör att notisen hittar den här telefonen. Lagerlöf Labs HB
+   ansvarar för uppgifterna."*: utan den vore skärmen osann om vad som sparas efter ett ja till notiserna (notiskoden, #924). Sedan
+   *Läs mer i vår integritetspolicy.* med länken, och *Ja, varna mig* och *Inte nu*. Raden *Testbygge: notiserna är inte påslagna
+   än.* är borta. Samma ord om vad som sparas i bladet *Varningar inom din kommun* (*Det här sparar vi.*) och under *Integritet →
+   Dela min kommun*.
+
+**Simuleringen** (`SjalvstartSimTests`, bästa fall: iOS rapporterar utträdet direkt): kön, den långsamma utfarten och gårdsvägen
+startar efter 507, 441 och 442 s med den gamla regeln och 312, 254 och 216 s med den nya. Med utträdet tre minuter sent: 504 mot 430 s
+(utfarten) och 492 mot 418 s (gårdsvägen med staketet på 500 m). Resor som startar vid första väckningen är oförändrade. Cykel och
+promenad startar inte; taket ger högst tre prov till per halvtimme (promenaden 460 → 552 s GPS, pendlarcykeln 460 → 644 s), alltså
+högst 4,5 minuter, mot batteribudgeten 8 %/h. Tre mutationer av regeln (vilan också för staketet, inget nytt staket, inget tak)
+fälls var och en av simuleringen och av `StaketetTests`. Modellen räknar betydande förflyttning optimistiskt (500 m efter vilan,
+utan mastbyte), så den gamla regelns tider är i verkligheten längre än här.
+
+**Förväntad fördröjning i bil:** iOS utträde (1–5 min enligt Apple) plus provet. Ett misslyckat första prov kostar ett utträde till,
+200–400 m längre fram, i stället för betydande förflyttning med vila och mastbyte. Typiskt 2–5 min; fältprovet avgör.
+
+**Fältprovet** (det som avgör): Bengt och Axel kör omkring tio avfärder var, med båda telefonerna i bilen, noterar klockslaget när de
+åker och läser loggen. Målet: median högst 2 min från avfärd till start, ingen över 5 min. Batteriet får inte bli sämre än i dag.
+
+**Alternativ.**
+- R2, rörelsesensorn som domare: kräver behörigheten *Rörelse och träning* och ett steg i introduktionen; väntar på loggen.
+- Ett längre fönster utan sensor (300 s): prövat i simuleringen 26/11, dubblar promenadens GPS-tid.
+- Mindre staket (100 m): Apples verkliga minsta radie är 100–500 m, så det ger lite.
+
+**Stomdokument:** APP 5, APP 4; BED §4.2
+## #1050 (4/12 2026) Planera resa på iPhone: svenska orter under sina riktiga namn, Sverige som sökområde och förslagen på svenska
+
+**Beslut** (Axel 4/12 19.06, via sessionen som laddade upp 0.4.3 (94)): på Axels iPhone gav sökningen "Åre" i Planera resa Arendal
+(Norge), Arezzo (Italien), Arena 305, Arenagatan två gånger och Malmö Arena, men inte Åre. Apples förslag (MKLocalSearchCompleter)
+viker å, ä och ö till a och o och tar det närmaste föraren först, så omsorteringen i #1046 hade inget att flytta fram. Tre ändringar
+i nästa bygge, i en egen PR:
+1. **Sverige som sökområde.** Området var redan Sverige med marginal (62° N, 16° Ö, 15 × 15 grader) men bara som en preferens. Nu
+   55,3–69,1° N och 10,9–24,2° Ö, och från iOS 18 `regionPriority = .required`, så att Apple håller sig inom det. Arendal (8,8° Ö)
+   och Arezzo ligger utanför.
+2. **Tätorterna ur appens egen lista först.** SCB:s 2 017 tätorter 2023 (`data/orter/tatorter.json`, CC0, utan lägen; samma fil i
+   appen) med namn, kommun och befolkning. De som börjar med det föraren skrev står först, högst tre: namnet som det står först,
+   sedan efter storlek. Å, ä och ö är egna bokstäver: "Are" ger inte Åre. En vald ort slås upp hos Apple som en sökning på
+   *namn, kommun kommun, Sverige* (`Ortsok`, i motorpaketet med prov).
+3. **Apples vikta förslag bort.** Bär frågan å, ä eller ö och har listan en träff tas Apples förslag bort vars namn eller rad under inte
+   bär frågan som den är skriven, och ett förslag med samma namn som en visad ort i Sverige står inte två gånger.
+4. **Förslagen på svenska.** Apple skrev "Municipality, Norway" och "Sweden" fast telefonen är svensk: MapKit skriver på appens språk,
+   och appen var inte märkt som svensk. `developmentLanguage: sv` och `CFBundleLocalizations: [sv]` i project.yml.
+
+**Integriteten är oförändrad.** Sökorden går till Apple som förut när föraren skriver; listan finns i telefonen, och en vald ort
+skickar en sökning med namnet till Apple och sedan förarens plats och målet för vägen, som en sökt adress gjorde. Raden i CLAUDE.md
+stämmer utan ändring.
+
+**Prov:** `OrtsokTests` (Swift Testing) med Åre, Älvsbyn, Örebro, Ängelholm, Malmö och Göteborg mot den riktiga listan och mot Apples
+förslag från Axels iPhone; Maestro skriver "Åre" och "Örebro" i Planera resa (resor.yaml).
+
+**Alternativ.**
+- Bara regionPriority: hjälper inte före iOS 18, och Apple kan fortfarande vika å.
+- Kommunernas namn ur Kommunkarta: 290 namn, tätorterna täcker dem och fler orter; listan behöver inga gränser.
+- Lantmäteriets ortnamn: större fil, och tätorterna räcker för att hitta en ort.
+
+**Stomdokument:** APP 4
+
 ## #1051 (4/12 2026) Android: självstartens vippa ser aldrig påslagen ut när telefonen saknar något, rutans Gå till Inställningar öppnar telefonens sida för appen, och sökningen har Sverige som ram (kort #691)
 
 **Beslut (Axel 4/12 kl. 19.04, genom samordnaren, sett på iPhone 0.4.3 (94); samma på Android).** Avviker från Malins bräda.
@@ -22528,6 +22619,21 @@ flödet, och ett bygge utan valet skulle tyst sakna frågan).
 
 **Stomdokument:** APP platsdelningen; SYS det som skickas; BED §4.2
 
+
+## #1054 (4/12 2026) iPhone: kommunfrågan står också i App Store-bygget, och CarPlay är med i nästa bygge
+
+**Beslut (Axel 4/12, *"Ok"* på frågan om kommunfrågan i App Store-bygget och *"Med"* om CarPlay; *"Starta iphone bygget"* kl. 21.28):**
+`Platsdelning.tillaten` är sant i alla byggen, så ett App Store-bygge ställer frågan *Varning före resan?* och skickar efter förarens ja
+det TestFlight skickar (DECISIONS #917, #918, #924, #1031, #1032, #1041). Löftet är samma mening i alla byggen: *"Din exakta position
+skickas aldrig till Halkvakt av sig själv."* Välkomstbilden om notiser före resan och rutan i introduktionen följer frågan, inte
+TestFlight. `Platsord.testbygge` styr nu bara självstartsloggen (DECISIONS #1049 p. 4), som stannar i testbyggen. CarPlay står på
+(DECISIONS #921), oförändrat. Produktens löfte i CLAUDE.md ändras i samma commit; integritetssidan på halkvakt.se publiceras på Axels
+ord före inlämningen (karta-repots PR #57).
+
+**Alternativ.** Hålla frågan kvar i TestFlight ett bygge till (förkastat: Axel vill släppa allt nu, och Android har frågan i det
+publika släppet sedan 0.4.3 (95), DECISIONS #1053).
+
+**Stomdokument:** APP platsdelningen; SYS det som skickas; BED §4.2
 ## #1055 (4/12 2026) Android: kommunvarningen visas innan FCM-tjänsten returnerar, och kanalen har hög vikt (kort #691)
 
 **Beslut (Claude på Axels uppdrag 4/12 kl. 21.45, *"Den gör inget då skärmen är stängd"*):** fyra provnotiser (push_utskick 11–14)

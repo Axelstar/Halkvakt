@@ -82,18 +82,22 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
     private var ejbilSparad = UserDefaults.standard.object(forKey: "k.ejbil.sedan") as? Double
     /// Den här körningen startades av självväckningen (för kvittots körtid).
     private var autoWoke = false
-    /// Vila efter misslyckat prov — annars kan en sen positionsleverans starta nästa direkt.
+    /// Vila efter misslyckat prov — annars kan en sen positionsleverans starta nästa direkt. Gäller bara betydande förflyttning
+    /// sedan 4/12 (Staketet.avbojer): staketets väckning kommer först när telefonen lämnat platsen där provet slutade.
     private var lastProbeFailedAt: Date?
+    /// Det som väckte provet som pågår, och när (självstartsloggen).
+    private var vackning: Vackning?
+    private var provBorjade: Date?
+    /// Startades vakten från bilens skärm (självstartsloggen).
+    private var franCarPlay = false
     // En RESA håller ihop över pauser (Bengt, Bodenresan 1/9): vakten somnar vid en kvarts
     // stillastående och vaknar när bilen rullar igen — men tid och sträcka ska inte nollas
     // vid varje macka. Vaknar vi inom 3 h fortsätter samma resa; efter det är det en ny.
     private static let sameTripWithin: TimeInterval = 3 * 3600
     private var tripEndedAt: Date?
     private var tripPausedSeconds: TimeInterval = 0
-    private static let probeCooldownS: TimeInterval = 5 * 60
-    /// Manuellt stopp mitt i körning får inte följas av en självstart sekunden efter.
+    /// Manuellt stopp mitt i körning får inte följas av en självstart sekunden efter (Staketet.efterStoppS, 10 min).
     private var manualStoppedAt: Date?
-    private static let noProbeAfterManualStopS: TimeInterval = 10 * 60
 
     // Parkeringsstaketet (DECISIONS #41): när vakten stoppar vet vi var bilen står. En
     // cirkel på 150 m runt platsen; iOS väcker oss när telefonen lämnar den — på ett par
@@ -102,6 +106,12 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
     // som reserv för första resan efter installation, när ingen parkering är känd.
     private static let parkingRadiusM: CLLocationDistance = 150
     nonisolated private static let parkingRegionId = "halkvakt.parkering"   // läses från CoreLocations tråd
+    // Staketet läggs om (R1 i utredningen 4/12, Axel 4/12): efter varje väckning som inte startar vakten läggs ett nytt staket där
+    // telefonen är, högst tre på 30 minuter (Staketet, i motorpaketet med prov). Tiderna överlever en omstart av appen, eftersom
+    // iOS startar om appen i bakgrunden vid varje väckning. De säger inget om var telefonen var.
+    private var staket = Staketet(lagda: UserDefaults.standard.array(forKey: "k.staket.nya") as? [Double] ?? [])
+    /// Ett staket läggs bara runt en färsk position som är exaktare än staketet självt; annars tar betydande förflyttning över.
+    private static let staketPositionS: TimeInterval = 120
 
     override private init() {
         super.init()
@@ -233,13 +243,32 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
         }
         manager.startMonitoringSignificantLocationChanges()
         print("[Vakten] självväckning på")
+        // Fall C i utredningen: inget staket (appen dog under förra resan, eller vakten startade aldrig) ⇒ ett här och nu.
+        if !running, !manager.monitoredRegions.contains(where: { $0.identifier == Self.parkingRegionId }) {
+            nyttStaket("vid start av appen", raknas: false)
+        }
     }
 
     /// Väckt av iOS utan att vakten kör: prova om vi är i en bil.
-    private func beginProbe() {
+    private func beginProbe(_ vag: Vackning) {
         guard !running, !fartkoll.active, Prefs.shared.autoWake else { return }
-        if let t = manualStoppedAt, Date.now.timeIntervalSince(t) < Self.noProbeAfterManualStopS { return }
-        if let t = lastProbeFailedAt, Date.now.timeIntervalSince(t) < Self.probeCooldownS { return }
+        let logg = Sjalvstartsloggen.shared
+        let lvag: Sjalvstartslogg.Vag = vag == .staket ? .staket : .forflyttning
+        logg.lagg(.vaknade, vag: lvag)
+        switch Staketet.avbojer(vag, t: Date.now.timeIntervalSince1970, stoppadForHand: manualStoppedAt?.timeIntervalSince1970,
+                                misslyckat: lastProbeFailedAt?.timeIntervalSince1970) {
+        case .stoppadForHand?:
+            logg.lagg(.avbojd, vag: lvag, orsak: "stoppad för hand")
+            nyttStaket("efter avböjd")   // fall B: staketet förbrukas inte av stoppregeln
+            return
+        case .vila?:
+            // Provet som misslyckades för under fem minuter sedan lade redan ett staket.
+            logg.lagg(.avbojd, vag: lvag, orsak: "vila")
+            return
+        case nil: break
+        }
+        vackning = vag
+        provBorjade = .now
         fartkoll.begin(t: Date.now.timeIntervalSince1970)
         manager.allowsBackgroundLocationUpdates = true
         manager.startUpdatingLocation()
@@ -248,6 +277,11 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
 
     private func endProbe(startGuard: Bool) {
         fartkoll.end()
+        let provS = provBorjade.map { Int(Date.now.timeIntervalSince($0).rounded()) }
+        let lvag: Sjalvstartslogg.Vag = vackning == .staket ? .staket : .forflyttning
+        Sjalvstartsloggen.shared.lagg(startGuard ? .startade : .ingenBilfart, vag: lvag, provS: provS, prov: fartkoll)
+        vackning = nil
+        provBorjade = nil
         if startGuard {
             print("[Vakten] bilfart — startar själv")
             Prefs.shared.lastAutoWakeAt = .now      // kvittot: vaknade själv
@@ -259,6 +293,7 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
             lastProbeFailedAt = .now
             if !running { manager.stopUpdatingLocation() }   // kort #359: aldrig under en vakt som kör
             print("[Vakten] ingen bilfart — somnar om")
+            nyttStaket("efter prov")
         }
     }
 
@@ -267,10 +302,11 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
     /// mitt i körningen vore fel. Inte om föraren stoppade vakten för hand nyss, och inte om självstarten är avslagen.
     func startFranCarPlay() {
         guard !running, Prefs.shared.autoWake else { return }
-        if let t = manualStoppedAt, Date.now.timeIntervalSince(t) < Self.noProbeAfterManualStopS { return }
+        if let t = manualStoppedAt, Date.now.timeIntervalSince(t) < Staketet.efterStoppS { return }
         let s = manager.authorizationStatus
         guard s == .authorizedAlways || s == .authorizedWhenInUse else { return }
         startRequested = true
+        franCarPlay = true
         start()
     }
 
@@ -281,6 +317,8 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
         // #772, #787: ett ord i kön, skickas när vakten stannar. Intentet skriver sitt kvitto sekunden före start.
         let viaIntent = Prefs.shared.lastIntentStartAt.map { Date.now.timeIntervalSince($0) < 10 } ?? false
         Raknare.vaktStartad(autoWoke ? .sjalv : viaIntent ? .intent : .knapp)
+        if !autoWoke { Sjalvstartsloggen.shared.lagg(.startade, vag: franCarPlay ? .carplay : viaIntent ? .genvag : .knapp) }
+        franCarPlay = false
         // Kort #359: startas vakten för hand medan självväckningens fartkoll pågår måste kollen ta slut här. Annars gick varje
         // position till kollen, och när den gav upp efter 90 s stängde den positionen under en vakt som stod igång.
         fartkoll.end()
@@ -317,9 +355,42 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
     }
 
     /// Lägg staketet runt bilens sista kända plats. Byter ut det förra — bara ett åt gången.
-    private func fenceParking() {
-        guard Prefs.shared.autoWake, manager.authorizationStatus == .authorizedAlways,
-              let p = prevLoc ?? manager.location else { return }
+    private func fenceParking(_ orsak: String) {
+        // Självstartsloggen säger varför inget staket lades (simulatorn 4/12, körning 47393786421: stoppet lade inget staket och
+        // loggen sa inget).
+        guard Prefs.shared.autoWake else { return Sjalvstartsloggen.shared.lagg(.staketInte, orsak: "\(orsak), självstarten av") }
+        guard manager.authorizationStatus == .authorizedAlways else {
+            return Sjalvstartsloggen.shared.lagg(.staketInte, orsak: "\(orsak), platsen inte Alltid")
+        }
+        // Simulatorn 4/12 (körning 47403029241): varken ett exakt läge eller manager.location fanns vid stoppet. Då räcker det
+        // senaste läget vakten fick, vilket som helst: staketet är 150 m och iOS egen precision 100–500 m.
+        let sista = lastLoc.map { CLLocation(latitude: $0.lat, longitude: $0.lon) }
+        guard let p = prevLoc ?? manager.location ?? sista else {
+            return Sjalvstartsloggen.shared.lagg(.staketInte, orsak: "\(orsak), ingen position")
+        }
+        laggStaket(runt: p, orsak)
+    }
+
+    /// Ett nytt staket där telefonen är nu, efter en väckning som inte startade vakten (`raknas`: inom taket) eller när appen
+    /// startar utan staket. Bara runt en färsk och exakt position: ett staket runt en gammal plats väcker aldrig.
+    private func nyttStaket(_ orsak: String, raknas: Bool = true) {
+        guard Prefs.shared.autoWake, manager.authorizationStatus == .authorizedAlways else { return }
+        guard let p = manager.location, Date.now.timeIntervalSince(p.timestamp) <= Self.staketPositionS,
+              p.horizontalAccuracy >= 0, p.horizontalAccuracy <= Self.parkingRadiusM else {
+            Sjalvstartsloggen.shared.lagg(.staketInte, orsak: "\(orsak), ingen färsk position")
+            return
+        }
+        if raknas {
+            guard staket.nytt(t: Date.now.timeIntervalSince1970) else {
+                Sjalvstartsloggen.shared.lagg(.staketInte, orsak: "\(orsak), taket \(Staketet.nyaMax) på 30 min")
+                return
+            }
+            UserDefaults.standard.set(staket.lagda, forKey: "k.staket.nya")
+        }
+        laggStaket(runt: p, orsak)
+    }
+
+    private func laggStaket(runt p: CLLocation, _ orsak: String) {
         for r in manager.monitoredRegions where r.identifier == Self.parkingRegionId {
             manager.stopMonitoring(for: r)
         }
@@ -328,14 +399,22 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
         region.notifyOnExit = true
         manager.startMonitoring(for: region)
         print("[Vakten] parkeringsstaket lagt, 150 m")
+        Sjalvstartsloggen.shared.lagg(.staketLagt, orsak: orsak)
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didExitRegion region: CLRegion) {
         guard region.identifier == Self.parkingRegionId else { return }
         Task { @MainActor in
             print("[Vakten] lämnade parkeringen — provar farten")
-            self.beginProbe()
+            self.beginProbe(.staket)
         }
+    }
+
+    /// iOS vägrade lägga staketet (utredningen 4/12: förut syntes det ingenstans).
+    nonisolated func locationManager(_ manager: CLLocationManager, monitoringDidFailFor region: CLRegion?, withError error: Error) {
+        guard region?.identifier == Self.parkingRegionId else { return }
+        let kod = (error as? CLError)?.code.rawValue ?? -1
+        Task { @MainActor in Sjalvstartsloggen.shared.lagg(.staketFel, orsak: "CLError \(kod)") }
     }
 
     /// `parkerad`: självstoppet efter en kvart stillastående (räknaren, #787); annars knappen eller intentet.
@@ -363,7 +442,7 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
         currentWarning = nil
         if korde { Platsdelning.shared.uppdatera() }   // #917: kommunen där resan slutade, bara efter ett ja
         if korde { Platsdelning.shared.resanSlut() }   // #979 fall 2: frågan som notis, en gång, till den som inte sett bladet
-        fenceParking()   // nästa resa börjar här
+        fenceParking(parkerad ? "vid självstopp" : "vid stopp")   // nästa resa börjar här
     }
 
     // MARK: - CLLocationManagerDelegate
@@ -431,7 +510,7 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
         }
         // Väckt av betydande förflyttning medan vakten är av ⇒ prova.
         if !running, manager.authorizationStatus == .authorizedAlways, Prefs.shared.autoWake {
-            beginProbe()
+            beginProbe(.forflyttning)
             return
         }
 

@@ -3,7 +3,8 @@ name: maestro
 # före ett bygge, inte vid varje ändring. Inga hemligheter: appen byggs för simulatorn utan signering, som ett utvecklarbygge
 # (DEBUG), så räknaren och platsdelningens sändning är avstängda eller går mot ingenting som räknas (CLAUDE.md, #772).
 # Flödena går i fem delar bredvid varandra (kort #693): fyra delar med tavlans vägar och grenar (taggarna del1–del4 i flödena;
-# del4 tar också de tre äldre flödena, taggen grund) och notisprovet (.maestro/notis/kor.sh). Simulatorn ställs på svenska,
+# del4 tar också de tre äldre flödena, taggen grund) och notisprovet (.maestro/notis/kor.sh). Självstartsprovet
+# (.maestro/sjalvstart/kor.sh, kort #700) är en sjätte del, sjalvstart, som bara körs när den väljs. Simulatorn ställs på svenska,
 # som förarnas telefoner, så att iOS egna rutor och Inställningar visas som föraren ser dem.
 on:
   workflow_dispatch:
@@ -90,6 +91,11 @@ jobs:
           export MAESTRO_DRIVER_STARTUP_TIMEOUT=300000
           if [ "${{ matrix.del }}" = "notis" ]; then
             bash ../.maestro/notis/kor.sh "$UDID" 2>&1 | tee maestro.log
+            exit "${PIPESTATUS[0]}"
+          fi
+          # Självstartsprovet (kort #700): en påhittad bilresa; körs bara när delen väljs, med delar ["sjalvstart"].
+          if [ "${{ matrix.del }}" = "sjalvstart" ]; then
+            bash ../.maestro/sjalvstart/kor.sh "$UDID" 2>&1 | tee maestro.log
             exit "${PIPESTATUS[0]}"
           fi
           TAGGAR="${{ matrix.del }}"; [ "$TAGGAR" = "del4" ] && TAGGAR="del4,grund"
