@@ -683,6 +683,10 @@ kan inte varna.*, rutan *Platsen är ungefärlig* med *Vakten behöver din exakt
 Plats → Använd exakt plats.* och *Öppna Inställningar*, utan *Starta vakten*. Telefonens översta rad (klockan, batteriet) har
 ljusa tecken på varje skärm och mörka på det gula varningskortet. På notissteget med notiserna på har exempelbannern *6 s* och
 ett streck som räknar ned. Under Integritet visas *Ditt nummer* som tolv tecken i tre grupper, till exempel *6E76-0155-9D7E*.
+**Samma dag, Axels svar (DECISIONS #1040):** på Androids startsida med manuell start står *▶ Starta vakten* och *Planera resa*
+bredvid varandra och länken *LÅT VAKTEN STARTA SJÄLV* är borta; rutan *För bästa upplevelse* under dem leder till
+självstarten. Inställningar slutar med gruppen *Halkvakt*: blocket *LÖFTET* under den är borta, och löftet står på sidan
+Integritet som förut.
 
 ![Startsidan utan plats](produktbok/android-v2-startsidan-utan-plats.png) ![Startsidan med ungefärlig plats](produktbok/android-v2-startsidan-ungefarlig-plats.png)
 

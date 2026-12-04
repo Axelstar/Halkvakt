@@ -254,6 +254,6 @@ fun Kommundata(activity: MainActivity, kort: @Composable () -> Unit) {
     }
     Spacer(Modifier.height(24.dp)); kort()
     Box(Modifier.fillMaxWidth().padding(top = 20.dp), contentAlignment = Alignment.Center) {
-        NeutralPill(if (raderar) Ord.RADERAR else Ord.RADERA, radera)
+        NeutralPill(if (raderar) Ord.RADERAR else Ord.RADERA, onClick = radera)
     }
 }

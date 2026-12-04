@@ -165,8 +165,8 @@ fun YellowPill(title: String, color: Color = Brand.yellow, play: Boolean = false
 }
 
 @Composable
-fun NeutralPill(title: String, onClick: () -> Unit) {
-    Box(Modifier.size(220.dp, 56.dp).background(Brand.panel, RoundedCornerShape(28.dp)).border(1.dp, TrackOff, RoundedCornerShape(28.dp))
+fun NeutralPill(title: String, modifier: Modifier = Modifier.size(220.dp, 56.dp), onClick: () -> Unit) {
+    Box(modifier.background(Brand.panel, RoundedCornerShape(28.dp)).border(1.dp, TrackOff, RoundedCornerShape(28.dp))
         .clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
         Text(title, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
     }
@@ -408,12 +408,12 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: 
             MonoLink("Starta vakten nu") { activity.onToggle() }
         }
         else {
-            YellowPill("Starta vakten", play = true) { activity.onToggle() }
-            Spacer(Modifier.height(12.dp))
-            NeutralPill("Planera resa", planera)   // kort #659
-            // Samma trappa som vippan under Inställningar, Start. Är vippan redan på saknas en behörighet: den slås på i
-            // appens inställningar, och ett tryck på trappan hade slagit av vippan.
-            MonoLink("Låt vakten starta själv") { if (autostart) activity.openAppSettings() else activity.onAutostartToggle() }
+            // Side by side, as the board draws them, and without the link Låt vakten starta själv (Axel 4/12, DECISIONS #1040,
+            // which takes back that part of #981): the way to the self-start is the box För bästa upplevelse under them.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                YellowPill("Starta vakten", play = true, modifier = Modifier.weight(1f).height(54.dp)) { activity.onToggle() }
+                NeutralPill("Planera resa", Modifier.weight(1f).height(54.dp), planera)   // kort #659
+            }
         }
         Problemrader(activity)
         // Variant 2 (3/12): what is missing for the best experience, between the buttons and the map. Not without the location:
@@ -690,10 +690,7 @@ private fun SettingsRoot(activity: MainActivity, onIntro: (() -> Unit)?, open: (
             NavRow("Tyck till") { if (!Tipsa.tyckTill(ctx)) ingenMejl = true }
             NavRow("Betygsätt Halkvakt", divider = false) { Tipsa.betyg(ctx) }
         }
-        Column(Modifier.padding(top = 24.dp, start = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            MonoLabel("Löftet")
-            Text(Platsdelning.lofte, color = Text2, fontFamily = Typo.sans, fontSize = 15.sp)
-        }
+        // The block Löftet that ended the page is gone (Axel 4/12, DECISIONS #1040): the promise stands under Integritet.
     }
 }
 

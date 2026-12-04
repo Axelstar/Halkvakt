@@ -168,6 +168,9 @@ def has(w):
     if w.startswith('reglage:'):
         namn, lage = w[8:].rsplit('=', 1)
         return any(v == (lage == 'på') for k, v in toggles().items() if k == namn or k.startswith(namn + ','))
+    if w.startswith('rad:'):   # rad:A=B: the two texts stand side by side
+        a, b = w[4:].split('=', 1); ya = [int(centre(n).split()[1]) for n in nodes if a in strs(n)]; yb = [int(centre(n).split()[1]) for n in nodes if b in strs(n)]
+        return bool(ya and yb) and abs(ya[0] - yb[0]) < 30
     if w.startswith('~'): return w[1:] in html.unescape(s)
     if w.startswith('^'): return any(w[1:].lower() == x.lower() for n in nodes for x in strs(n))
     return any(w == x for n in nodes for x in strs(n))
@@ -330,7 +333,9 @@ start() {
   local l=() s lank="^Gå till Inställningar →" titel="${4:-Start Startsidan}"
   if [ "$1" = 1 ]; then skarm start "$titel" "$3" "Planera resa" "^Starta vakten nu" "^Vakten"
     [ -z "$(ui has "Starta vakten")" ] && { echo "MISSING $RAD: startsidan har Starta vakten fast självstarten är på"; FEL=$((FEL+1)); }
-  else skarm start "$titel" "$3" "Starta vakten" "Planera resa" "^Vakten"; fi
+  else skarm start "$titel" "$3" "Starta vakten" "Planera resa" "rad:Starta vakten=Planera resa" "^Vakten"
+    # Axel 4/12 (DECISIONS #1040): the two buttons side by side, and no link under them
+    [ -z "$(ui has "^Låt vakten starta själv")" ] && { echo "MISSING $RAD: startsidan har länken Låt vakten starta själv"; FEL=$((FEL+1)); }; fi
   if [ -n "$2" ]; then
     [ "$2" = kommun ] && lank="^Godkänn kommundata →"
     l=("För bästa upplevelse" "Läs mer")
@@ -380,6 +385,9 @@ inst() {
   [ "$7" = pa ] && l+=("^Kommundata på")
   nedre "$1" "$2" "${l[@]}"
   [ "$7" = pa ] || { [ -z "$(ui has "^Kommundata på")" ] && { echo "MISSING $RAD: Inställningar säger Kommundata på fast kommunen inte delas"; FEL=$((FEL+1)); }; }
+  # The page ends with the group Halkvakt: the block Löftet is gone (Axel 4/12, DECISIONS #1040). One sweep to the end, and a picture.
+  svep; dump; STATUS=ok; [ -z "$(ui has "^Löftet")" ] && { STATUS="FINNS: Löftet"; echo "MISSING $RAD: Inställningar slutar med blocket Löftet"; FEL=$((FEL+1)); }
+  kolla "Betygsätt Halkvakt" || true; bild "$1" "$2" "svep" extra
 }
 # integ TITEL pa|av: the page Integritet, to its end
 integ() {

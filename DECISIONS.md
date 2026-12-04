@@ -21994,3 +21994,21 @@ med ungefärlig plats, 3b), `IntroTest.numretVisasSomPaBradan`, och fotostudions
 Inte provat på en telefon.
 
 **Stomdokument:** APP Android: introduktionen och startsidan med Inställningar och Integritet; BED §4.2
+
+## #1040 (4/12 2026) Androids startsida med manuell start: knapparna bredvid varandra utan länken, och Inställningar utan blocket Löftet (kort #691)
+
+**Beslut (Axel 4/12 kl. 12.19, på frågorna (2) och (3) under DECISIONS #1039).** (a) På Androids startsida med manuell start
+står *Starta vakten* och *Planera resa* bredvid varandra, som brädan ritar dem, och länken *Låt vakten starta själv* under dem
+är borta. **Det tar tillbaka den delen av DECISIONS #981 för Android**, som hade knapparna under varandra med länken. Vägen
+till självstarten är rutan *För bästa upplevelse* under knapparna (*Plats: Alltid.*) och raden *Start* under Inställningar.
+(b) Blocket *Löftet* sist under Inställningar är borta. Löftet står kvar oförändrat på sidan Integritet. Axel sa också att
+ingen notis från servern visas medan vakten går, som Android redan gör; det ändrar ingenting.
+
+**Alternativ.** Behålla länken och bara lägga knapparna bredvid varandra (förkastat av Axel: brädan har ingen länk). Flytta
+löftet till en rad under Inställningar (inte aktuellt: det står under Integritet, dit raden *Integritet* leder).
+
+**Bevis.** Introprovet prövar på varje rad med manuell start att de två knapparna står på samma rad och att länken inte
+finns, och på varje rad att Inställningar slutar med gruppen *Halkvakt* utan *Löftet* (android.yml på grenen; körningen står
+i STATUS). Inte provat på en telefon. iPhone är inte ändrad.
+
+**Stomdokument:** APP Android: introduktionen och startsidan med Inställningar och Integritet; BED §4.2
