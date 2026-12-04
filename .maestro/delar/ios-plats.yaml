@@ -4,5 +4,5 @@ appId: se.halkvakt.app
 - extendedWaitUntil: { visible: ".*Halkvakt jämför din position med vägfaror i telefonen.*", timeout: 20000 }
 - assertVisible: "Tillåt en gång|Allow Once"
 - assertVisible: "Tillåt inte|Don.t Allow"
-- assertVisible: "Tillåt när appen används|Allow While Using App"
+- assertVisible: "Tillåt (medan|när) appen används|Allow While Using App"
 - takeScreenshot: bilder/${VAG}-${NR}-ios-plats

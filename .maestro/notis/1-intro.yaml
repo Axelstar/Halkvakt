@@ -7,12 +7,12 @@ appId: se.halkvakt.app
 - scrollUntilVisible: { element: "Fortsätt", direction: DOWN }
 - tapOn: "Fortsätt"
 - extendedWaitUntil: { visible: ".*Halkvakt jämför din position med vägfaror i telefonen.*", timeout: 20000 }
-- tapOn: "Tillåt när appen används|Allow While Using App"
+- tapOn: "Tillåt (medan|när) appen används|Allow While Using App"
 - extendedWaitUntil: { visible: "Bra. En ruta till: Alltid", timeout: 20000 }
 - scrollUntilVisible: { element: "Fortsätt", direction: DOWN }
 - tapOn: "Fortsätt"
 - extendedWaitUntil: { visible: ".*startar vakten av sig själv när du börjar köra.*", timeout: 20000 }
-- tapOn: "Ändra till Tillåt alltid|Change to Always Allow"
+- tapOn: "Ändra till.*|Byt till.*|.*Tillåt alltid|Change to Always Allow"
 - extendedWaitUntil: { visible: "Platsen är klar|Få en varning innan du kör", timeout: 20000 }
 - runFlow:
     when: { visible: "Platsen är klar" }

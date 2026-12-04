@@ -9,11 +9,11 @@ env: { VAG: vag5 }
 - runFlow: { file: delar/1a.yaml, env: { NR: "04" } }
 - tapOn: "Fortsätt"
 - runFlow: { file: delar/ios-plats.yaml, env: { NR: "05" } }
-- tapOn: "Tillåt när appen används|Allow While Using App"
+- tapOn: "Tillåt (medan|när) appen används|Allow While Using App"
 - runFlow: { file: delar/1b.yaml, env: { NR: "06" } }
 - tapOn: "Fortsätt"
 - runFlow: { file: delar/ios-alltid.yaml, env: { NR: "07" } }
-- tapOn: "Ändra till Tillåt alltid|Change to Always Allow"
+- tapOn: "Ändra till.*|Byt till.*|.*Tillåt alltid|Change to Always Allow"
 - runFlow: { file: delar/platsen-klar.yaml, env: { NR: "08" } }
 - runFlow: { file: delar/fragan.yaml, env: { NR: "09" } }
 - tapOn: "Ja, varna mig"

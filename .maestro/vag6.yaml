@@ -9,11 +9,11 @@ env: { VAG: vag6 }
 - runFlow: { file: delar/1a.yaml, env: { NR: "04" } }
 - tapOn: "Fortsätt"
 - runFlow: { file: delar/ios-plats.yaml, env: { NR: "05" } }
-- tapOn: "Tillåt när appen används|Allow While Using App"
+- tapOn: "Tillåt (medan|när) appen används|Allow While Using App"
 - runFlow: { file: delar/1b.yaml, env: { NR: "06" } }
 - tapOn: "Fortsätt"
 - runFlow: { file: delar/ios-alltid.yaml, env: { NR: "07" } }
-- tapOn: "Behåll Endast när appen används|Keep Only While Using"
+- tapOn: "Behåll.*|Keep Only While Using"
 - runFlow: { file: delar/1d.yaml, env: { NR: "08" } }
 - tapOn: "Fortsätt utan Alltid"
 - runFlow: { file: delar/fragan.yaml, env: { NR: "09" } }

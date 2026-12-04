@@ -14,6 +14,7 @@ appId: se.halkvakt.app
 - takeScreenshot: bilder/${VAG}-02-0b
 - assertVisible: ".*Planera resan, eller bara kör.*Vakten startar av sig själv om du har platsdelning Alltid.*"
 - tapOn: { point: "50%,22%", waitToSettleTimeoutMs: 600 }
+- assertVisible: ".*Så får du ut mest av Halkvakt.*"
 - tapOn: { point: "50%,22%", waitToSettleTimeoutMs: 600 }
 - swipe: { start: "50%,80%", end: "50%,15%", duration: 300 }
 - takeScreenshot: bilder/${VAG}-01-0a-b
