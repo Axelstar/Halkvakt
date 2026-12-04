@@ -1824,6 +1824,9 @@ const LS_VARN_STIL = `<style>.varnade{display:grid;gap:14px;margin:22px 0 0}.var
 const LS_VARN_FRAGOR = [
   { fraga: "Betyder en varning för snöfall att vägen är hal?", svar: "Inte alltid. SMHI varnar för vad vädret kan ställa till med i ett område under en period. Trafikverket rapporterar hur varje vägavsnitt är just nu. Därför visar sidan båda bredvid varandra." },
   { fraga: "Var ser jag om det är halt där SMHI varnar?", svar: "Här på sidan, län för län: halka eller vinterväglag enligt Trafikverket och vägbanans temperatur vid mätstationerna. Varje län har också en egen sida med vägarna en och en." },
+  // 5/12 (Axel, Search Console 6/11–3/12: "måttlig varning för snöfall och is" 2 637 visningar, 4 klick): orden kommer från hur
+  // appar och sökmotorer visar SMHI:s varningar, inte från SMHI, som säger gul, orange och röd.
+  { fraga: "Vad betyder måttlig eller allvarlig varning för snöfall och is?", svar: "Så visas SMHI:s varningar ibland i väderappar och i sökresultat. Hos SMHI heter nivåerna gul, orange och röd varning, och röd är den allvarligaste. Redan en gul varning betyder att vädret kan få konsekvenser. Om vägen faktiskt är hal ser du län för län här på sidan, med Trafikverkets väglag." },
   { fraga: "Gör Halkvakt en egen prognos på den här sidan?", svar: "Nej. Varningen är SMHI:s, med SMHI:s ord, och vägläget är Trafikverkets. Sidan skrivs om var 30:e minut." },
 ];
 
@@ -1862,7 +1865,7 @@ function lsVarningssida(varn: Vagvarning[], lagen: Map<number, LanLage>, now: Da
     return `<article class="varn">${huvud}${lan || '<div class="lankar"><a href="../lan/">Läget i alla län</a></div>'}</article>`;
   }).join("\n");
   const innehall = `<p class="dim">Uppdaterad ${lsTid(now)} · SMHI och Trafikverket</p>
-<h1>Halkvarning just nu</h1>
+<h1>Halkvarning just nu: varning för snöfall och is</h1>
 <p class="svar">${lsEsc(svar)}</p>
 <p class="dim">Varningen är SMHI:s, med SMHI:s ord. Vägläget och vägbanans temperatur är Trafikverkets. Halkvakt lägger inte till någon egen prognos här. Vägarna gäller hela länet.</p>
 ${kort ? `<div class="varnade">\n${kort}\n</div>\n` : ""}<h2>Varningen och vägen är två olika saker</h2>
@@ -1881,7 +1884,7 @@ ${kort ? `<div class="varnade">\n${kort}\n</div>\n` : ""}<h2>Varningen och väge
 ${lsFragorHtml(LS_VARN_FRAGOR)}
 <nav><h2>Länen</h2><p>${LAN.map((l) => `<a href="../lan/${l.slug}/">${lsEsc(l.kort)}</a>`).join(" · ")}</p></nav>`;
   return lsSkal({
-    titel: "Halkvarning idag: SMHI:s varningar för snöfall och is och väglaget län för län | Halkvakt",
+    titel: "Halkvarning idag: varning för snöfall och is från SMHI, län för län | Halkvakt",
     beskrivning, adress: `${SIDBAS}/varningar/`, rot: "../", innehall, now, ct: "varningar", smhi: true,
     extra: LS_VARN_STIL + lsFragorLd(LS_VARN_FRAGOR),
     kallor: "Halkvakt är ett stöd, inte en garanti. Källor: SMHI:s öppna data om vädervarningar och Trafikverkets öppna data (CC0) om väglag, vägväderstationer och olyckor. Sidan skrivs om var 30:e minut. Fristående från myndigheterna.",
