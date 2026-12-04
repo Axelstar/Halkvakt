@@ -22211,6 +22211,214 @@ TravelTimeRoute lagras inte där, så mätningen gör samma prov på fältet.
 - Fråga Trafikverket om en ersättare: lagningen fungerar oavsett svaret (KONTAKTREGELN, #538).
 
 **Stomdokument:** FAV 7 köer och restider; SYS vakthunden; BED §4.2
+## #1033 (3/12 2026) Variant 2 på Android: introduktionen, kommunvarningarna och platsdelningen bakom en byggflagga (kort #691)
+
+**Beslut** (Axel 3/12 21:19 om Malins tavla *Variant 2 · varje val från början till slut*: *"Detta är så vi vill att iOS ska se ut."*,
+och 21:21 *"Ja kör"*: iPhone före Android; Malin 3/12 om kommunvarningarna med ett tryck: *"Jättebra, vi kör på detta"*). Android
+byggs som iPhone (DECISIONS #1032), med Androids egna steg. Byggt av Claude natten 3–4/12 medan Axel var borta; det som tavlan
+lämnade öppet avgjordes så här, och står som frågor i bedömningens §4.2. PR #2054 slås inte ihop: Androids släpp är inte godkänt.
+
+**1. Spärren.** Bara ett testbygge frågar om kommunen. Android kan inte se ett testspår i Google Play (som #681), så spärren är
+en byggflagga: `BuildConfig.PLATSDELNING_TILLATEN` är falsk i ett release-bygge om det inte byggs med
+`-Phalkvakt.platsdelning=true`, och `android.yml` bygger produktionens AAB utan flaggan. Flaggan är av om inget sägs, till
+skillnad från betatestets, så att ett bygge som någon glömmer att märka inte frågar. Ett debug-bygge frågar och visar
+skärmarna men skickar ingenting, som iPhones utvecklarbygge och som räknaren: emulatorn i CI kör debug-bygget med platsen
+beviljad (skill §5). APK:n som Axel och Malin tittar på är ett debug-bygge, och raden *Skickad* säger att det inte skickar.
+
+**2. Vad ett testbygge skickar.** `{id, app, kommun, erbj, kommuner, varn, token}` till `app-enhet`, efter förarens ja och bara
+när bilen står (appen öppnas, vakten stannar, föraren svarar), högst en gång per dygn om inget ändrats. `varn` är serverns fält
+för reglaget (DECISIONS #1032); ett anrop med fältet avvisas av en server som inte har #1032 driftsatt, så ett Android-testbygge
+byggs först efter den driftsättningen. `token` är notisadressen från Google och följer bara med när föraren har tillåtit notiser.
+
+**3. Notiser från servern: appens del är byggd, serverns är en egen PR.** Axel 3/12 kväll: *"Detta har vi satt upp i firebase och
+alla nycklar är inne"*. Appen bär `firebase-messaging` (inget Analytics) och tjänsten `Kommunnotistjanst`. Kraven i DECISIONS
+#978 hålls så här: Firebases automatiska start är avstängd i manifestet, så ingen adress hämtas förrän föraren har sagt ja
+och tillåtit notiser; *Radera min data* tar bort adressen hos Google och raden hos oss. Servern skickar bara data (`slag`,
+`rubrik`, `text`), och appen visar notisen själv: aldrig medan vakten går (DECISIONS #923), och inte om reglaget har stängts
+sedan servern senast hörde. Firebases inställningsfil skrivs av `android.yml` ur hemligheten `GOOGLE_SERVICES_JSON`
+(DECISIONS #941) och står aldrig i repot; `scripts/firebasefil.py` skriver bara ut ja eller nej. Utan filen byggs appen utan
+Firebase. Sessionen kan inte lista hemligheternas namn (GitHubs sökväg är spärrad i proxyn), så att hemligheten finns under
+just det namnet bevisas av byggets logg, inte av en läsning. `app-push` skickar bara över Apple i dag: vägen över Google
+(nyckeln `FCM_SERVICE_ACCOUNT` hos Supabase, DECISIONS #941) läggs i en egen PR och driftsätts på Axels ord. Tills dess säger
+frågan *Testbygge: notiserna är inte påslagna än.*
+
+**Testbygget som APK.** `android.yml` med valet `platsdelning: true` bygger också release-bygget som en signerad APK
+(`halkvakt-test-apk`), att lägga på en telefon för hand. Det är det bygget som skickar kommunen och tar emot notiser.
+
+**4. Reglerna för kommunvarningarna** är Malins (tre lägen: notiser i telefonen, kommunen delas, reglaget), i `Kommunvarning.kt`
+med ett prov per rad i tabellen. *Dela min kommun* av är detsamma som *Radera min data*: svaret blir nej, raden tas bort på
+servern och allt om den i telefonen, som iPhone-bygget gör med ett nej efter ett ja. Når appen inte servern står numret kvar
+och raden tas bort nästa gång appen öppnas; under tiden skickas ingenting. Reglaget på *Dela min kommun* öppnar bladet med
+samtycket när det slås på, så att det finns en enda väg till ett ja.
+
+**5. Där Android avviker från tavlan, med skälen.**
+- *Självstarten.* Tavlan säger att telefonen väcker appen och att vakten startar *"i bilfart, över 30 km/h"*. Androids
+  självstart är rörelseigenkänningen och bilens Bluetooth (`Autostart.kt`), utan någon fartgräns på 30 km/h, så bladen säger
+  *"telefonen märker att du åker bil, eller att bilens Bluetooth kopplas"* och välkomstens bricka *"Telefonen märker att du åker
+  bil"*. En text får inte säga mer än koden gör.
+- *Notisrutan.* Har Android aldrig frågat om notiser visas Androids egen ruta, och under knappen står *"I nästa steg frågar
+  Android om notiser. Välj Tillåt."*; telefonens inställningar öppnas först efter ett nej. Tavlan ritar inställningarna också
+  för den som aldrig fått frågan (tillägg 1 punkt 37).
+- *Knapparna står fast nederst* på introduktionens sidor, som i dagens Android-app; tavlan ritar dem sist i det som rullar.
+- *Platsen:* sidan *Bra. En sida till: Alltid* med stycket Google Play kräver, *Exakt plats behövs* för ungefärlig plats, och
+  stegen *Välj Behörigheter, sedan Plats* i rutan *Låt vakten starta själv*. Sidan *Platsen är klar* är borta.
+- *Din data* visar alla sparade kommuner på raden *Kommun*, inte bara den senaste: det som visas ska vara det som är sparat.
+- *Startsidan utan plats* har tavlans kort *Platsen är avstängd för Halkvakt* och bladet *Därför behövs platsen*; kartan utan
+  prick och *Halkan i landet just nu* är inte byggda, och ikonerna i rutans rader inte heller.
+
+**6. Orden bor i `Ord.kt`.** Appen har ingen `strings.xml` (regeln i CLAUDE.md har aldrig byggts på Android); texterna i
+variant 2 är samlade i en fil så att Axel, Malin och Harald kan rätta dem utan att skärmarna byggs om.
+
+**Alternativ.** En egen byggtyp för internt test (förkastad: mer i Gradle för samma verkan som en flagga). Låta debug-bygget
+skicka, så att APK:n visar hela kedjan (förkastad: emulatorn i CI hade skrivit rader i `app_enhet`). Skicka reglaget genom att
+utelämna notisadressen (förkastad när iPhone-PR:en gav servern fältet `varn`). Låta servern skicka en färdig notis som Android
+visar själv (förkastad: då hade den visats också medan vakten går).
+
+**Bevis.** `IntroTest`, `KommunvarningTest` och `PlatsdelningTest` (android.yml på grenen, byggjobbet); debug-APK:n som artefakt
+i samma körning; introprovet går vägarna på en svensk emulator med Android 14. Inte provat på en telefon.
+
+**Stomdokument:** APP Android: introduktionen och startsidan med Inställningar och Integritet; BED §4.2
+
+## #1043 (4/12 2026) Android variant 2 efter introprovet: startsidan utan exakt plats, telefonens översta rad och numret (kort #691)
+
+**Beslut (Axel 4/12 om felen i introprovets rapport: *"Okej det är en del fel, bör vi inte fixa till alla dem?"*).** Fem
+saker ändras i Android-appen på grenen `claude/android-variant-2` (PR #2054, utkast):
+1. **Startsidan utan plats** får brädans avsnitt under rutan: *Halkan i landet just nu*, *Slå på platsen för att se vad som
+   finns nära dig.* och länken *Slå på platsen*, som öppnar appens sida i telefonens inställningar. Samma ord som på iPhone.
+   **Brädans karta utan position byggs inte:** Androids karta är Googles, och den hämtas bara där platsen är tillåten
+   (CLAUDE.md, DECISIONS #1000). En karta utan plats vore en ny hämtning från Google och kräver löftets rad,
+   Play Data Safety och integritet.html i samma commit. Det väntar på Axels ord.
+2. **Startsidan med ungefärlig plats** sa *Redo.* med *Starta vakten*, fast vakten inte kan varna. Den säger nu *Exakt plats
+   behövs* med rutan *Platsen är ungefärlig* (*Slå på Plats → Använd exakt plats.*), knappen *Öppna Inställningar* och samma
+   avsnitt under. Brädan ritar ingen startsida för ungefärlig plats; orden är tagna ur 1f.
+3. **Telefonens översta rad** har alltid ljusa tecken i appen, och mörka medan det gula varningskortet visas. Förut följde
+   raden telefonens tema, så klockan och batteriet ritades mörka på appens mörka bakgrund på en telefon med ljust tema.
+   Felet finns på main också och rättas där när grenen slås ihop.
+4. **3b:s exempelbanner** har brädans *6 s* och strecket.
+5. **Ditt nummer** under Integritet visas som på brädan (*7F3A-92C1-0B4E*): de tolv första tecknen av id:t, versaler, i tre
+   grupper. Raden på servern bär hela id:t, så den som får ett mejl med numret söker på id:ts början. iPhone visar hela id:t.
+
+Inte ändrat, väntar på Axels svar: knapparna under varandra med länken *Låt vakten starta själv* på startsidan med manuell
+start (DECISIONS #981 mot brädan), och blocket *Löftet* sist under Inställningar.
+
+**Brädan rättad där den hade fel** (introprovet på Android 14): Androids egna rutor och sidor har telefonens riktiga ord
+(*Behörighet till Plats*, *Appinformation*, *Vill du ge Halkvakt behörighet att skicka aviseringar?* med flera), sidan
+*Appbehörigheter* står i varje gren in i telefonens inställningar, och Väg 7 visar Androids sida efter *Bara den här gången*.
+
+**Alternativ.** Googles karta över landet utan plats (väntar, se 1). Behandla ungefärlig plats som exakt på startsidan och
+låta *Starta vakten* be om exakt plats (förkastat: sidan sa *Redo.* fast vakten inte kan varna). Visa hela id:t som på iPhone
+(förkastat här: brädan ritar den korta formen; frågan om iPhone ska följa står i bedömningen).
+
+**Bevis.** Körning 47301425788 på 9d36c2b: introprovets sex delar gröna med de nya skärmarna prövade (startsidan utan plats,
+med ungefärlig plats, 3b), `IntroTest.numretVisasSomPaBradan`, och fotostudions bild av betakortet med mörka tecken på gult.
+Inte provat på en telefon.
+
+**Stomdokument:** APP Android: introduktionen och startsidan med Inställningar och Integritet; BED §4.2
+
+## #1040 (4/12 2026) Androids startsida med manuell start: knapparna bredvid varandra utan länken, och Inställningar utan blocket Löftet (kort #691)
+
+**Beslut (Axel 4/12 kl. 12.19, på frågorna (2) och (3) under DECISIONS #1043).** (a) På Androids startsida med manuell start
+står *Starta vakten* och *Planera resa* bredvid varandra, som brädan ritar dem, och länken *Låt vakten starta själv* under dem
+är borta. **Det tar tillbaka den delen av DECISIONS #981 för Android**, som hade knapparna under varandra med länken. Vägen
+till självstarten är rutan *För bästa upplevelse* under knapparna (*Plats: Alltid.*) och raden *Start* under Inställningar.
+(b) Blocket *Löftet* sist under Inställningar är borta. Löftet står kvar oförändrat på sidan Integritet. Axel sa också att
+ingen notis från servern visas medan vakten går, som Android redan gör; det ändrar ingenting.
+
+**Alternativ.** Behålla länken och bara lägga knapparna bredvid varandra (förkastat av Axel: brädan har ingen länk). Flytta
+löftet till en rad under Inställningar (inte aktuellt: det står under Integritet, dit raden *Integritet* leder).
+
+**Bevis.** Introprovet prövar på varje rad med manuell start att de två knapparna står på samma rad och att länken inte
+finns, och på varje rad att Inställningar slutar med gruppen *Halkvakt* utan *Löftet* (android.yml på grenen; körningen står
+i STATUS). Inte provat på en telefon. iPhone är inte ändrad.
+
+**Stomdokument:** APP Android: introduktionen och startsidan med Inställningar och Integritet; BED §4.2
+
+## #1044 (4/12 2026) Android: kommunlistan 12 månader och betatestet borttaget, bygget till Google Plays interna test med kommunfrågan på (kort #691)
+
+**Beslut (Axel 4/12 kl. 12.42–12.49; samma beslut för iPhone och servern i PR #2078, DECISIONS #1041).**
+1. **Kommundata sparas 12 månader i stället för 90 dagar** (12.42), med skälet där tiden står: *"Halka är säsongsbunden. Med 90
+   dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med
+   från en vinter till nästa."* I Android-appen: `Platsdelning.DAGAR = 365`, frågan *Få en varning innan du kör* och bladet
+   *Varningar inom din kommun* säger 12 månader, och skälet står under frågan och som stycket *Därför 12 månader.* i bladet.
+   **Ingen frågas igen** (12.43): ett tidigare ja gäller.
+2. **Betatestet tas bort helt** (12.43), också Mätningen: sidan Betatest, raderna Betatest under Inställningar och Integritet,
+   kortet Efter resan och svarsknapparna på startsidan, *Appen missade något* i körläget, notisen efter resan och dess mottagare,
+   facitsvaren och missarna. Notiskanalen `efter_resan` tas bort med `deleteNotificationChannel`, och det betatestet och
+   Mätningen lämnade i telefonen tas bort en gång när appen öppnas. Byggflaggan `halkvakt.betatest` och android.yml:s val
+   `betatest` är borta. Integritets löfte: *Ett undantag, bara om du själv säger ja: platsdelningen.*
+3. **Harald har läst texterna och tycker att de är OK** (Axel 4/12 kl. 12.49; Harald läser orden enligt DECISIONS #1031).
+4. **Bygget går till Google Plays interna test, med kommunfrågan på** (`-Phalkvakt.platsdelning=true`), och Axel laddar upp det
+   själv. Formuläret Datasäkerhet fylls i före uppladdningen (`docs/PLAY-DATASAFETY.md`). integritet.html ändras efter släppet
+   (Axels val); tills dess säger policyn och formuläret olika.
+
+**Samordnarens avgöranden, som väntar på Axels och Bengts bekräftelse där det står:** 365 dagar i telefonen (inte en
+kalendermånadsregel); taket på tio kommuner står kvar; **efterhalkan (S3) talar inte för någon** utan betatestets brytare, och
+`SnapshotRepo.EFTERHALKAN = false` är den enda brytaren, läst av rösten och resans rapport (**Axel och Bengt tillfrågas**);
+prognosernas märkning *beta* står kvar (det är inte betatestet); servertabellerna och `facit-svar` rörs inte här (iPhone-sessionen
+gör serverns migration i PR #2078); kartan utan position på startsidan utan plats byggs inte (Axel har inte bestämt).
+
+**Versionen.** Android 0.4.3 (93). Det högsta byggnummer som laddats upp till Google Play är (86) enligt STATUS, och ingen
+Android-version 88–93 har laddats upp. iPhone är på (92) på main.
+
+**Alternativ.** Flytta Mätningen till en egen sida (förkastat: Axel sa *helt*). Låta S3 tala för alla (inte utan Bengts ord).
+Fråga dem som sagt ja till 90 dagar igen (förkastat av Axel 12.43).
+
+**Bevis.** Introprovet på hela Android-brädan utan någon betaskärm, och enhetsproven (`PlatsdelningTest`, `EfterhalkaSparrTest`),
+i android.yml på grenen (körningen står i STATUS). Inte provat på en telefon.
+
+**Stomdokument:** APP Android och det som skickas; SYS platsdelningen; MAT Mätningen och förarsvaren; BED §4.2
+
+## #1045 (4/12 2026) Androids startsida utan plats: Googles karta i brädans fasta utsnitt, utan position (kort #691)
+
+**Beslut (Axel 4/12 kl. 16.33):** *"Jag antar vi använder google karta om det är det som fungerar"* — svaret på frågan i
+DECISIONS #1044 om kartan utan position på startsidan utan plats, som brädan ritar och som inte var byggd.
+
+**Vad.** När platsen inte är tillåten, eller bara ungefärlig, visar Androids startsida Googles karta (samma kartvy som med plats,
+DECISIONS #1000) över ett fast utsnitt av hela Sverige, mitt 62,5° N 16,5° Ö och 16 grader åt varje håll, som iPhone-brädan.
+Kartan bär bara halksträckorna ur den snapshot alla telefoner laddar ned (högst 400 prickar), ingen prick för föraren och
+ingen lista *Nära dig*. Ingen position läses för den, och utsnittet räknas aldrig ur telefonen (`Nearby.landetsKartbild`,
+`Landskarta`). Raden *Kartan kommer från Google* står under. Utan Google Play-tjänster visas ingen karta, som förut.
+
+**Vad som går till Google.** Kartan hämtar kartbilder för det fasta utsnittet utan att föraren trycker på något, när appen är
+öppen och platsen inte tillåten. Utsnittet är detsamma för alla, så Google får inget som säger var föraren är. Aldrig till
+Halkvakt. Produktens löfte i CLAUDE.md säger det; formuläret Datasäkerhet ändras inte (ingen ny datatyp och inget nytt syfte,
+`docs/PLAY-DATASAFETY.md`); integritet.html i kartrepot behöver en mening, som iPhone-sessionen skriver i sin PR.
+
+**Alternativ.** En egen ritad Sverigekarta utan kartbilder, som den planerade resan hade i iPhone 0.4.1 (68)–(70) (inget går
+till någon, men en ny ritning att underhålla; Axel valde Googles). Ingen karta (som i #1043; brädan ritar en).
+
+**Bevis.** Enhetsprovet `landetsKartaArFastOchBaraHalka` och introprovet, som prövar att startsidan utan plats aldrig visar
+*Nära dig*; kartan själv ritas inte i provets emulator (ingen kartnyckel i testbygget) och skrivs där som en avvikelse. Android
+0.4.3 (94).
+
+**Stomdokument:** APP startsidan utan plats; SYS det som går till Google; BED §4.2
+
+## #1047 (4/12 2026) Android: välkomstens fjärde bild och tryck bakåt, rutan som fälls ihop, omdömet om halkan i Planera resa och sökningen på å, ä och ö (kort #691)
+
+**Beslut (Axel och Malin 4/12 kl. 16.39, genom samordnaren; samma som iPhone i DECISIONS #1046), i samma bygge som DECISIONS #1045:**
+1. **Välkomsten har fyra bilder** som Malins bräda: 0a utan rutan om ansvaret, 0b, 0c och den nya **0d *Du kör, du bedömer
+   väglaget*** (*Halkvakt är ett stöd, inte en garanti. Den säger till när vi vet något om vägen framför dig.* och raderna
+   *Trafikverkets rapporter*, *Vägväderstationer* och *Tyst är inte samma som fritt*). Bilderna byts efter **6,5 s** (förut 5,5).
+   Ett tryck på **vänstra tredjedelen** går tillbaka en bild, ett tryck annars framåt. 0b:s mittruta säger fortfarande Androids
+   självstart (*Telefonen märker att du åker bil*), inte *Bilen når 30 km/h* (Axel 3/12).
+2. **Rutan *För bästa upplevelse* fälls ihop** som brädans logik: öppen första gången efter introduktionen, ^ fäller den till en
+   rad, valet sparas i telefonen (`Prefs.bastaIhop`) och står kvar när appen öppnas igen, ett tryck på raden öppnar den, ⓘ öppnar
+   bladet i båda lägena, och när inget saknas är rutan borta. Under kartan står raden *Du kör, du bedömer väglaget · Halkvakt är
+   ett stöd, inte en garanti*, som öppnar 0d:s innehåll i ett blad.
+3. **Planera resas omdöme handlar bara om halkan.** *Lugnt hela vägen.* stod över en olycka på vägen; utan halka heter det nu
+   *Ingen halka längs vägen.*, och när annat står längs vägen står *Andra händelser längs vägen står nedan.* under omdömet, i alla
+   omdömets lägen (`Resstrackor.dom`, `ANDRA_NEDAN`).
+4. **Sökningen på *Åre*.** Androids sökning skickar orden som de skrivs, i UTF-8, till Googles Places-tjänst och viker inte å, ä
+   eller ö (enhetsprovet `sokningenBehallerAAO`). Ingen fråga mot Google har gått härifrån (testbygget bär ingen nyckel), så
+   Malins prov på iPhone är inte upprepat på en Android-telefon.
+
+**Alternativ.** Låta 0a behålla rutan om ansvaret (förkastat: brädan flyttar den till 0d). Spara rutans läge bara i minnet (då
+öppnas den igen vid varje start, mot brädans steg 3).
+
+**Bevis.** Introprovet (alla delar) med de fyra bilderna, trycket bakåt, rutan ihopfälld före och efter en omstart och bladet
+bakom raden; enhetsproven i `:engine:test` och `:app:testDebugUnitTest`. Android 0.4.3 (94).
+
+**Stomdokument:** APP välkomsten och startsidan och Planera resa; BED §4.2
 
 ## #1046 (4/12 2026) iPhone: välkomstens fjärde bild, rutan som fälls ihop, omdömet om halkan i Planera resa och sökningen på å, ä och ö
 

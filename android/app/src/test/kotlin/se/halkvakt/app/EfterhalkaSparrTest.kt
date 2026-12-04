@@ -1,6 +1,6 @@
 package se.halkvakt.app
 
-// Efterhalkans spärr (DECISIONS #676/#677): utan betatestet töms `regn_h`, och S3 tiger; inget annat ändras.
+// Efterhalkans spärr (DECISIONS #676/#677, #1044): med spärren töms `regn_h`, och S3 tiger; inget annat ändras.
 import se.halkvakt.engine.HazardKind
 import se.halkvakt.engine.PointHazard
 import se.halkvakt.engine.PointMeta
@@ -23,11 +23,8 @@ class EfterhalkaSparrTest {
         assertEquals(listOf(p), SnapshotRepo.utanEfterhalka(listOf(p)))
     }
 
-    /** Betatest bara i testbyggen (DECISIONS #681): i ett produktionsbygge är brytaren av, också om den slagits på förut. */
-    @Test fun betatestBaraITestbyggen() {
-        assertEquals(true, Prefs.betatestPa(lagrad = true, tillaten = true))
-        assertEquals(false, Prefs.betatestPa(lagrad = true, tillaten = false))
-        assertEquals(false, Prefs.betatestPa(lagrad = false, tillaten = true))
-        assertEquals(true, BuildConfig.BETATEST_TILLATEN, "enhetsproven körs i ett testbygge, där betatestet finns")
+    /** Efterhalkan talar inte för någon sedan betatestet togs bort (DECISIONS #1044): brytaren står av tills Axel och Bengt säger annat. */
+    @Test fun efterhalkanArAv() {
+        assertEquals(false, SnapshotRepo.EFTERHALKAN)
     }
 }

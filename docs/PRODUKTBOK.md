@@ -822,6 +822,126 @@ före resan* med *PÅ* eller *AV*. Den som inte har platsen på får inte steget
 
 Inga konton, ingen e-post, inga fler frågor.
 
+## Variant 2 på Android: introduktionen, kommunvarningarna och Integritet (3/12, DECISIONS #1033)
+
+Byggd 3/12 på grenen `claude/android-variant-2` (PR, inte sammanslagen: Androids släpp är inte godkänt). Facit är Malins tavla
+*Variant 2 · varje val från början till slut* för iPhone; Android följer den med sina egna steg. **Det här avsnittet gäller
+före avsnittet nedan där de säger olika.** Orden bor i `Ord.kt`, reglerna i `Intro.kt` och `Kommunvarning.kt`.
+Skärmbilderna är ur fotostudion och introprovet i android-flödet på grenen (körning 47205149564, commit 44edad3; emulator,
+inte en telefon). Bladets knapp är bredare i senare commits än i bilden *Varningar inom din kommun*. Introprovet gick alla
+vägar utan saknade steg i körning 47208429338 (commit 4d652e3), där också testbyggets signerade APK byggdes med Firebases
+inställningsfil ur hemligheten.
+
+![Välkomstens första bild](produktbok/android-v2-valkommen.png) ![Sidan före Tillåt alltid](produktbok/android-v2-alltid.png) ![Du startar vakten](produktbok/android-v2-du-startar-vakten.png) ![Frågan om kommunen](produktbok/android-v2-fragan.png)
+
+![Notissteget](produktbok/android-v2-notiserna.png) ![Vakten är redo](produktbok/android-v2-vakten-ar-redo.png) ![Redo när du startar](produktbok/android-v2-slutet.png) ![Slutskärmens nedre del](produktbok/android-v2-slutet-nedre.png) ![Nästan redo](produktbok/android-v2-nastan-redo.png)
+
+![Startsidan med rutan För bästa upplevelse](produktbok/android-v2-startsidan-rutan.png) ![Bladet Självstart och notiser](produktbok/android-v2-bladet-sjalvstart-notiser.png) ![Bladet Varningar inom din kommun](produktbok/android-v2-bladet-kommun.png) ![Startsidan utan plats](produktbok/android-v2-startsidan-utan-plats.png)
+
+![1e Vakten kan inte varna](produktbok/android-v2-1e-vakten-kan-inte-varna.png) ![1f Exakt plats behövs](produktbok/android-v2-1f-exakt-plats-behovs.png)
+
+**Rättat 4/12 efter introprovet (DECISIONS #1043, byggt i grenen och inte släppt).** *Startsidan utan plats* har under rutan
+*Platsen är avstängd för Halkvakt* avsnittet *Halkan i landet just nu* med *Slå på platsen för att se vad som finns nära dig.*
+och länken *Slå på platsen* (appens sida i telefonens inställningar); kartan utan position, som brädan ritar, är inte byggd.
+*Med ungefärlig plats* säger startsidan *Exakt plats behövs*, *Med ungefärlig plats vet Halkvakt inte vilken väg du kör på, och
+kan inte varna.*, rutan *Platsen är ungefärlig* med *Vakten behöver din exakta position i telefonen för att kunna varna. Slå på
+Plats → Använd exakt plats.* och *Öppna Inställningar*, utan *Starta vakten*. Telefonens översta rad (klockan, batteriet) har
+ljusa tecken på varje skärm och mörka på det gula varningskortet. På notissteget med notiserna på har exempelbannern *6 s* och
+ett streck som räknar ned. Under Integritet visas *Ditt nummer* som tolv tecken i tre grupper, till exempel *6E76-0155-9D7E*.
+**Samma dag, Axels svar (DECISIONS #1040):** på Androids startsida med manuell start står *▶ Starta vakten* och *Planera resa*
+bredvid varandra och länken *LÅT VAKTEN STARTA SJÄLV* är borta; rutan *För bästa upplevelse* under dem leder till
+självstarten. Inställningar slutar med gruppen *Halkvakt*: blocket *LÖFTET* under den är borta, och löftet står på sidan
+Integritet som förut.
+
+**Android 0.4.3 (93) (DECISIONS #1044, Axel 4/12; byggt i grenen, till Google Plays interna test).** Kommunlistan sparas i
+**12 månader**: frågan *Få en varning innan du kör* säger *"Tas bort när du vill under Integritet, eller när du inte har använt
+appen på 12 månader"*, och under den står skälet: *"Halka är säsongsbunden. Med 90 dagar töms listan under sommaren, och nästa
+vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från en vinter till nästa."* Bladet *Varningar
+inom din kommun* säger 12 månader under *Så skyddas det.* och har stycket *Därför 12 månader.* med samma skäl. **Betatestet är
+borttaget:** ingen rad *Betatest* under Inställningar eller Integritet, ingen sida Betatest och ingen *Mätningen*, inget kort
+*Efter resan* och inga knappar *Stämde* / *Stämde inte* på startsidan, ingen länk *Appen missade något* i körläget och ingen notis
+efter resan; notiskanalen *Efter resan* försvinner ur telefonens inställningar. Löftet under Integritet: *"All matchning mot
+vägdata sker lokalt i appen. Inget konto. Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken kommun du
+är i."* Efterhalkan (*Halkvakt tror: frysrisk framöver*) talar inte. Avsnitten om facitknappen, Efter resan och Betatest längre
+ned beskriver Android före (93).
+
+**Android 0.4.3 (94) (DECISIONS #1045, Axel 4/12; byggt i grenen, inte släppt): kartan på startsidan utan plats.** Under rutan
+*Platsen är avstängd för Halkvakt* (eller *Platsen är ungefärlig*) står Googles karta över hela Sverige, alltid samma utsnitt,
+med en gul prick för varje halksträcka och raden *Kartan kommer från Google*, och under den *Halkan i landet just nu* och länken
+*Slå på platsen*. Ingen prick för föraren och ingen lista *Nära dig*: appen läser ingen position för kartan. Kartan visas bara
+på en telefon med Google Play-tjänster. Ingen skärmbild än: provets emulator ritar ingen Google-karta (testbygget bär ingen
+kartnyckel), så bilden tas på en telefon.
+
+**Samma bygge (DECISIONS #1047, Axel och Malin 4/12).** Välkomsten har fyra bilder: *Hör om halkan innan du är där* (utan rutan
+om ansvaret), *Planera resan, eller bara kör*, *Så får du ut mest av Halkvakt* och *Du kör, du bedömer väglaget* (*Halkvakt är
+ett stöd, inte en garanti. Den säger till när vi vet något om vägen framför dig.*, *Trafikverkets rapporter*, *Vägväderstationer*,
+*Tyst är inte samma som fritt*). De byts efter 6,5 s; ett tryck till vänster går tillbaka, annars framåt. Rutan *För bästa
+upplevelse* har ^ till höger: den fälls ihop till en rad och står så också nästa gång appen öppnas, och ett tryck på raden öppnar
+den igen. Under kartan står raden *Du kör, du bedömer väglaget · Halkvakt är ett stöd, inte en garanti*, med 0d:s innehåll i ett
+blad. I Planera resa säger omdömet *Ingen halka längs vägen.* i stället för *Lugnt hela vägen.*, och *Andra händelser längs
+vägen står nedan.* när annat står längs vägen.
+
+![0d Du kör, du bedömer väglaget](produktbok/android-v2-0d-du-bedomer.png) ![Rutan ihopfälld, efter en omstart](produktbok/android-v2-rutan-ihopfalld.png) ![Bladet Du kör, du bedömer väglaget](produktbok/android-v2-bladet-du-bedomer.png)
+
+(Välkomstens första bild, `android-v2-valkommen.png`, är bytt mot 0a utan rutan om ansvaret. Planera resas omdöme har ingen
+skärmbild: provets emulator bär ingen kartnyckel och räknar ingen väg.)
+
+![Startsidan utan plats](produktbok/android-v2-startsidan-utan-plats.png) ![Startsidan med ungefärlig plats](produktbok/android-v2-startsidan-ungefarlig-plats.png)
+
+![Inställningar med gruppen Notiser](produktbok/android-v2-installningar-notiser.png) ![Inställningar efter godkännandet](produktbok/android-v2-installningar-efterat.png) ![Integritet](produktbok/android-v2-integritet.png)
+
+**Vad som frågas och skickas.** Bara ett testbygge frågar om kommunen (byggflaggan `halkvakt.platsdelning`); produktionens
+bygge har varken frågan, raderna om kommunen eller avsnittet Kommundata. Efter förarens ja skickar ett testbygge ett slumpat
+nummer och koderna för kommunerna telefonen stått i (högst tio, 90 dagar) till Halkvakt, när bilen står. Aldrig positionen.
+Ett utvecklarbygge (debug) visar allt men skickar inget, och raden *Skickad* säger det. Har föraren också tillåtit notiser
+hämtar testbygget en notisadress från Google (Firebase Cloud Messaging) och skickar den med raden; varningen kommer då som en
+notis från servern, aldrig medan vakten går. Servern skickar inte till Android förrän `app-push` har fått sin väg över Google
+(en egen PR), så frågan säger tills dess *Testbygge: notiserna är inte påslagna än.*
+
+**Introduktionen, steg för steg.**
+1. *Välkommen*: tre bilder som byts efter 5,5 sekunder eller ett tryck, och knappen *Kom igång* på alla tre. *Hör om halkan
+   innan du är där* (kortet med repliken, tre rader och rutan *Ett stöd, inte en garanti*), *Planera resan, eller bara kör*
+   och *Så får du ut mest av Halkvakt* (fyra rader; raden *Din kommun* bara i ett testbygge).
+2. *Steg 1 av 2*, platsen: *Nu slår vi på vakten* och Androids ruta. Med exakt plats sidan *Bra. En sida till: Alltid* och
+   Androids sida, sedan rutorna om fysisk aktivitet och enheter i närheten. Sidan *Platsen är klar* är borta: efter rutorna
+   kommer frågan direkt. Den som backar utan att välja Tillåt alltid får *Du startar vakten* med rutan *Låt vakten starta
+   själv*, knappen *Öppna Inställningar* och länken *Fortsätt utan Alltid*. Väljs Tillåt alltid i telefonens inställningar går
+   introduktionen vidare av sig själv. Ungefärlig plats ger *Exakt plats behövs*, ingen plats *Vakten kan inte varna*.
+   Båda har *Steg 1 av 2* i toppraden och säger vad som är fel i gult över rubriken (*Platsen är ungefärlig*, *Platsen är
+   av*), fyra steg under *Så gör du* (det tredje utan plats: *Välj Tillåt alltid eller Tillåt bara när appen används*) och
+   knappen *Öppna Inställningar*, som på brädan (rättat 4/12 efter introprovets första körning på hela brädan).
+3. *Steg 2 av 2*, frågan (bara testbygge, bara med exakt plats): *Få en varning innan du kör*, ett exempel på notisen, vad
+   som sparas, *Ja, varna mig* och *Inte nu*. Efter ett ja visar Android sin notisruta direkt (Android 13 och senare).
+4. Notiserna: *Få varningar under körningen* med rutan *Rekommenderas* och knappen *Slå på notiser* (Androids ruta). Efter
+   Tillåt inte heter knappen *Slå på i Inställningar* och öppnar telefonens inställningar. Är notiserna på: *Se varningen på
+   skärmen* och *Fortsätt*. Länken *Inte nu, bara rösten*.
+5. *Klart*: *Vakten är redo* eller *Redo när du startar*, med fyra rader under *Det här har du nu*: starten, *Varnar för
+   allt på vägen* med de fem ikonerna, kommunen och notiserna. En rad som är av har en grå ring och en länk: *Ändra till
+   Alltid →* (telefonens inställningar), *Slå på notiser →* (Androids ruta om den inte visats, annars telefonens
+   inställningar), *Godkänn kommundata →* och *Godkänn och slå på notiser →* (frågan visas igen). Lampan är grön bara när
+   alla rader är på. Utan plats: *Nästan redo* med *Slå på platsen* och *Gör det senare*.
+
+**Startsidan** har rutan *För bästa upplevelse* mellan knapparna och kartan när något saknas, med en rad per sak (*Plats:
+Alltid.*, *Notiser på.*, *Dela din kommun.*), ett ⓘ som öppnar ett blad och en länk: *Godkänn kommundata →* när bara kommunen
+saknas, annars *Gå till Inställningar →* (appens flik). Bladen: *Varningar inom din kommun*, *Två sorters notiser*, *Vakten
+startar själv*, *Självstart och notiser* (två eller tre stycken) och *Självstart och kommundata*. Efter ett ja i bladet är
+rutan borta och kvittot *Klart. Varningar inom kommunen är på.* visas en stund.
+
+**Inställningar.** *Start* säger *Automatisk* eller *Manuell* med en rad under. Ny grupp *Notiser* med två reglage.
+*Varningar inom kommunen*: på med *Notiser om större varningar inom kommunen.*; avstängt av föraren *Av. Din kommun delas
+fortfarande, ändra under Integritet.*; utan delad kommun *Kräver att du delar din kommun. Tryck för att läsa mer och
+godkänna.* (ett tryck öppnar bladet, aldrig Integritet); med notiserna av i telefonen *Av i telefonens inställningar.
+Reglaget öppnar inställningar.* *Under resans gång* följer telefonens notisinställning. Raden *Integritet* har texten
+*Kommundata, vad som sparas och Radera min data.* och värdet *Kommundata på*.
+
+**Reglerna** (Malins ja 3/12): ett tryck på *Godkänn* delar kommunen och slår på reglaget; reglaget kan stängas utan att
+delningen stängs; stängs delningen slocknar varningarna och kräver nytt godkännande; *Inte nu* ändrar ingenting.
+
+**Integritet.** Löftet säger *Din exakta position skickas aldrig till Halkvakt av sig själv.* i ett testbygge. Nytt avsnitt
+*Kommundata* med reglaget *Dela min kommun*, och *Din data*: kommunerna, när raden skickades, numret och knappen *Radera min
+data*. Att stänga av *Dela min kommun* är detsamma som *Radera min data*: raden tas bort på servern och allt om den i
+telefonen. Utan delning står *Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss.*
+
 ## Första gången — introduktionen (Android)
 
 Byggd 13/11 (kort #652, DECISIONS #862), från 0.4.0 (49). Samma upplägg och texter som på iPhone, ritad för Androids egna

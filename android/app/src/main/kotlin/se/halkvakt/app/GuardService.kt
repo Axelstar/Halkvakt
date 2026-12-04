@@ -8,11 +8,9 @@ package se.halkvakt.app
 import android.app.*
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
@@ -75,7 +73,6 @@ class GuardService : Service() {
     /** Den laddade vägdatan — kortet slår upp farans metadata här. Skrivs i laddtråden, läses i varningen. */
     @Volatile private var hazardsNow: List<Hazard> = emptyList()
     /** Mätningen (DECISIONS #741 punkt 5): resans varv, bara i telefonen. Sätts vid start, räknas i laddtråden. */
-    @Volatile private var matare: Matare? = null
     private val idleStop = IdleStop()   // #248: samma kvart som iOS
     /** Ej bil, ihågkommet (DECISIONS #987). Tidpunkten överlever en omstart av processen; den säger inget om var telefonen är.
      *  Läses i onCreate ur vanliga SharedPreferences, som självstarten: Prefs är DataStore och suspend, och regeln ska gälla
@@ -129,9 +126,7 @@ class GuardService : Service() {
         scope.launch { Raknare.vaktStartad(this@GuardService, sjalv) }   // #772: ett ord i kön, skickas vid nästa stopp
         prevLon = Double.NaN; prevLat = Double.NaN
         session.value = Session(startedAt = System.currentTimeMillis())
-        matare = Matare(session.value.startedAt, batteri())
-        // Resans fönster överlever tjänsten (kort #203): notisens knapp trycks minuter senare,
-        // i en annan process, och måste veta vad "alla varningar" syftar på.
+        // Resans start: Redo.-kvittot visar turens varningar ur historiken (DECISIONS #444).
         scope.launch { Prefs.setTripStart(this@GuardService, session.value.startedAt) }
         // Kort #357: insamlingen bara med brytaren på. På huvudtråden, som positionerna — de första fixarna före läsningen tappas.
         val app = applicationContext
@@ -156,10 +151,8 @@ class GuardService : Service() {
 
     private fun loadSnapshot() {
         var utfall = SnapshotRepo.Utfall.FEL; var gen = 0L
-        var laddad: SnapshotRepo.Snapshot? = null
         try {
             val snap = SnapshotRepo.loadSnapshot(this)
-            laddad = snap
             val gate = AgeGate.filter(snap.hazards, snap.generatedAtMs, System.currentTimeMillis())
             val hazards = gate.hazards
             hazardsNow = hazards
@@ -205,18 +198,9 @@ class GuardService : Service() {
             scope.launch { Raknare.fel(this@GuardService, "hamtning_fel") }   // #787
         } finally {
             val nu = System.currentTimeMillis()
-            matare?.varv(nu, laddad)   // null: laddningen kastade, ett varv utan källa
             snapshotSchedule.done(nu, utfall, gen)
         }
     }
-
-    /** Batterinivån i procent ur den klibbiga ACTION_BATTERY_CHANGED; null när den inte går att läsa (mätningen, #741 punkt 5). */
-    private fun batteri(): Int? = runCatching {
-        registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { i ->
-            val niva = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1); val skala = i.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-            if (niva < 0 || skala <= 0) null else niva * 100 / skala
-        }
-    }.getOrNull()
 
     private val callback = object : LocationCallback() {
         /** #787: positionen föll bort under passet (GPS av, ingen fix). Räknas en gång per pass, och först när passet har haft
@@ -281,13 +265,13 @@ class GuardService : Service() {
             }
             if (exact && loc.hasSpeed() && !ejBil) guard?.onLocation(fix)
             retuneCadence(fix.lon, fix.lat, fix.speedKmh)
-            // S4: facit skickas när bilen står stilla (≥ 30 s under 3 km/h), en gång per stopp — aldrig under körning.
+            // Räknarens kö skickas när bilen står stilla (≥ 30 s under 3 km/h), en gång per stopp — aldrig under körning (#772).
             val still = (fix.speedKmh ?: 99.0) < 3.0
             if (!still) { stillSinceMs = 0L; flushedThisStop = false; favoritFragadThisStop = false }
             else if (stillSinceMs == 0L) stillSinceMs = loc.time
             else if (!flushedThisStop && loc.time - stillSinceMs >= 30_000L) {
                 flushedThisStop = true
-                scope.launch(Dispatchers.IO) { runCatching { FacitSender.flush(this@GuardService) }; runCatching { Raknare.flush(this@GuardService) } }   // #772: räknarens kö likaså
+                scope.launch(Dispatchers.IO) { runCatching { Raknare.flush(this@GuardService) } }
             }
             if (still && !favoritFragadThisStop && stillSinceMs > 0L && loc.time - stillSinceMs >= FAVORIT_STILLA_MS) {
                 favoritFragadThisStop = true
@@ -404,32 +388,23 @@ class GuardService : Service() {
 
     override fun onDestroy() {
         AutostartManager.noteStop(this)   // every stop pauses the self-start, not only a stop by hand (DECISIONS #1005)
-        efterResan()          // FÖRE scope.cancel() — läser sitt eget, kortlivade scope
-        // #787: hur passet slutade, i ett eget kortlivat scope som efterResan. Nästa stopp eller öppning skickar det.
+        // #787: hur passet slutade, i ett eget kortlivat scope. Nästa stopp eller öppning skickar det.
         val app = applicationContext; val orsak = stoppOrsak; stoppOrsak = "hand"
         CoroutineScope(Dispatchers.IO).launch { runCatching { Raknare.vaktStoppad(app, orsak) } }
         CoroutineScope(Dispatchers.IO).launch { runCatching { Prefs.raknaVaktPass(app) } }   // #829: kortet Tipsa en vän
         sparaTuren()
-        sparaMatningen()
         favoritResanSlut(this)   // kort #357, #817: dagens resor och notisen, bara om insamlingen var på
         scope.cancel()
         running = false
+        // The guard has stopped and the car stands: the kommun is worked out on the phone and sent if the driver has said yes (Platsdelning.kt).
+        val plats = if (prevLon.isNaN()) null else prevLon to prevLat
+        CoroutineScope(Dispatchers.IO).launch { runCatching { Platsdelning.uppdatera(app, plats) } }
         fused.removeLocationUpdates(callback)
         tts?.shutdown()
         AlertBus.post("Tjänsten stoppad.")
         super.onDestroy()
     }
 
-    /**
-     * Frågan kommer till FÖRAREN — föraren letar aldrig (kort #203, Bengt 19/9: "som det är i dag är
-     * det oerhört krångligt … det kommer inte många svar"). När vakten stannar, manuellt eller av
-     * självstoppet, och resan lämnat obesvarade varningar: en notis med knapparna i sig, så att
-     * svaret kan ges från låsskärmen utan att appen öppnas.
-     *
-     * Egen kortlivad scope med flit: tjänstens egen cancelas på nästa rad i onDestroy, och det här
-     * är en läsning plus en notis. Ingen notis alls om betatestet är av — knappen finns bara för
-     * den som själv slagit på den (#186).
-     */
     /** Favoriter 2a (DECISIONS #817): resan så långt läggs i dagens resor; en ny resa ger dagens notis. */
     private fun favoritResanSlut(ctx: Context) {
         val lager = Favoriter.lager(ctx)
@@ -437,7 +412,7 @@ class GuardService : Service() {
         runCatching { FavoritNotis.fraga(ctx.applicationContext, ny, lager.dagens.value.size) }
     }
 
-    /** Redo efter tur (designen 01b): turens slut och sträcka till kvittot. Egen kortlivad scope, som efterResan. */
+    /** Redo efter tur (designen 01b): turens slut och sträcka till kvittot. Egen kortlivad scope: tjänstens cancelas i onDestroy. */
     private fun sparaTuren() {
         if (session.value.startedAt <= 0L) return
         val app = applicationContext
@@ -445,68 +420,10 @@ class GuardService : Service() {
         CoroutineScope(Dispatchers.IO).launch { Prefs.setTripEnd(app, System.currentTimeMillis(), km) }
     }
 
-    /** Mätningen (DECISIONS #741 punkt 5): resan sparas när den slutar, bara i telefonen; under två minuter sparas den inte. */
-    private fun sparaMatningen() {
-        val m = matare ?: return
-        matare = null
-        m.resa(System.currentTimeMillis(), batteri())?.let { Matningen.spara(Matningen.fil(this), it) }
-    }
-
-    private fun efterResan() {
-        val sedan = session.value.startedAt
-        if (sedan <= 0L) return
-        val app = applicationContext
-        CoroutineScope(Dispatchers.IO).launch {
-            runCatching {
-                if (!Prefs.facitEnabled(app).first()) return@runCatching
-                val obes = Resan.obesvarade(Prefs.history(app).first(), Prefs.facit(app).first(), sedan)
-                val missar = Missar.omarkerade(Prefs.missar(app).first(), sedan)   // #203 lager 2
-                if (obes.isEmpty() && missar.isEmpty()) return@runCatching
-                visaEfterResan(app, sedan, obes.size, missar.size)
-            }
-        }
-    }
-
-    private fun visaEfterResan(ctx: Context, sedan: Long, antal: Int, missar: Int = 0) {
-        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(EFTER_CH) == null) {
-            nm.createNotificationChannel(
-                NotificationChannel(EFTER_CH, "Efter resan", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Frågan om varningarna stämde. Kommer en gång per resa, aldrig under körning."
-                    setShowBadge(false)
-                }
-            )
-        }
-        val flaggor = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        val ja = PendingIntent.getBroadcast(
-            ctx, 3,
-            Intent(ctx, FacitSvarReceiver::class.java)
-                .setAction(FacitSvarReceiver.ACTION_JA)
-                .putExtra(FacitSvarReceiver.EXTRA_SEDAN, sedan),
-            flaggor)
-        // "Något stämde inte" öppnar appen — avvikelsen måste pekas ut på en rad, och det går inte
-        // från en notisknapp. Kortet överst på Redo. bär resans rader, så föraren landar rätt.
-        val avvikelse = PendingIntent.getActivity(
-            ctx, 4,
-            Intent(ctx, MainActivity::class.java)
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            flaggor)
-        // #203 lager 2: bara missar ⇒ ingen "Ja, alla stämde" (det finns inget att bekräfta) — notisen öppnar kortet.
-        val notis = Notification.Builder(ctx, EFTER_CH)
-            .setContentTitle(if (antal > 0) Resan.fraga(antal) else Missar.fraga(missar))
-            .setContentText(if (antal > 0) "Ett tryck räcker. Tystnad räknas aldrig som ja." else "Välj i appen — utan val skickas ingenting.")
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentIntent(avvikelse)
-            .setAutoCancel(true)
-        if (antal > 0) notis.addAction(0, "Ja, alla stämde", ja).addAction(0, "Något stämde inte", avvikelse)
-        nm.notify(FacitSvarReceiver.NOTIF_ID, notis.build())
-    }
-
     companion object {
         /** #787: varför nästa onDestroy sker — parkerad (kvarten), sjalv (autostarten stängde), annars hand. */
         @Volatile var stoppOrsak = "hand"
         private const val NOTIF_ID = 1
-        private const val EFTER_CH = "efter_resan"
         private const val HEADS_UP_CH = "heads_up"
         private const val HEADS_UP_ID = 2
         private const val HEADS_UP_MS = 8_000L  // samma 8 s som helskärmskortet

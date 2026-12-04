@@ -33,7 +33,6 @@
         <receiver android:name=".DrivingTransitionReceiver" android:exported="false"/>
         <receiver android:name=".DrivingSampleReceiver" android:exported="false"/>
         <!-- Notisens "Ja, alla stämde" (kort #203). Inte exporterad: bara appens egen notis får trycka. -->
-        <receiver android:name=".FacitSvarReceiver" android:exported="false"/>
         <receiver android:name=".FavoritSvarReceiver" android:exported="false"/>
         <receiver android:name=".StoppaVaktenReceiver" android:exported="false"/>
         <receiver android:name=".AvreseReceiver" android:exported="false"/>
@@ -43,6 +42,12 @@
                 <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED"/>
             </intent-filter>
         </receiver>
+        <!-- Kommunvarningen från servern, genom Firebase Cloud Messaging (Kommunnotis.kt). Firebase registrerar inte appen hos
+             Google av sig själv: adressen hämtas först efter förarens ja (DECISIONS #978). -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false"/>
+        <service android:name=".Kommunnotistjanst" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT"/></intent-filter>
+        </service>
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

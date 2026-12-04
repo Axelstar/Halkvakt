@@ -56,6 +56,13 @@ fun WarningCardScreen(card: WarningCard) {
         while (left > 0) { delay(1000); left-- }
     }
 
+    // The card is yellow: dark icons in the phone's bars while it shows, light again when it goes (MainActivity.onCreate).
+    val vy = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(vy) {
+        val rader = (vy.context as? android.app.Activity)?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, vy) }
+        rader?.isAppearanceLightStatusBars = true; rader?.isAppearanceLightNavigationBars = true
+        onDispose { rader?.isAppearanceLightStatusBars = false; rader?.isAppearanceLightNavigationBars = false }
+    }
     Column(
         Modifier.fillMaxSize().background(Brand.yellow).statusBarsPadding().navigationBarsPadding()
             .padding(start = 28.dp, end = 28.dp, top = 16.dp, bottom = 22.dp)

@@ -29,7 +29,7 @@ Define success criteria. Loop until verified.
 **Product invariants (violating these is a bug, not a style issue):**
 - No user location, GPS trace, or movement data may ever leave the device AUTOMATICALLY.
   Matching happens on the phone against downloaded snapshots. The beta test's facit answers and misses are gone from the
-  apps (Axel 4/12, DECISIONS #1041; they were #267/#379); the answers already collected stay on the server until the
+  apps (Axel 4/12: iPhone DECISIONS #1041 from 0.4.3 (94), Android DECISIONS #1044 from 0.4.3 (93); they were #267/#379); the answers already collected stay on the server until the
   deletion promised for 31/5 2027 (sql/120). What is transmitted is, since 1/11 (DECISIONS #772, Axel and Bengt), the
   anonymous counter: one word per event
   (`{h, v, app, ver, k}` to `app-raknare`; the six areas since DECISIONS #787: the way in, active days, the guard session,
@@ -55,6 +55,10 @@ Define success criteria. Loop until verified.
   And the start page on Android shows Google's map of the area around the driver from the same build (Axel 29/11, DECISIONS
   #1000), as the iPhone start page shows Apple's: the map fetches map tiles from Google for the area shown without the driver
   pressing anything, when the app is open, location is allowed and the guard is not running. Never to Halkvakt.
+  From 0.4.3 (94) (Axel 4/12, DECISIONS #1045) the Android start page also shows Google's map when location is NOT allowed (or only
+  approximate): then it is always the same fixed view of the whole of Sweden, with the halka stretches every phone downloads, and
+  the map fetches tiles from Google for that fixed view without the driver pressing anything. No position is read for it, and the
+  view is never worked out from the device. Never to Halkvakt.
   One more exception since 20/11 (Axel and Bengt, DECISIONS #917, #918), on iPhone and ONLY in TestFlight builds until the words are
   changed everywhere: after the driver's yes on its own screen, `{id, app, kommun, erbj, token, kommuner, varn}` goes to `app-enhet` — a random id made in the
   app, the code of the municipality the phone was last in (worked out on the phone, `Kommunkarta`), the choice about offers, and, once the driver has allowed notifications,
@@ -64,7 +68,13 @@ Define success criteria. Loop until verified.
   no order; the server sets the day), and only after a yes to the question that says so. Since 3/12 (Axel and Malin, DECISIONS #1032) also
   `varn`: whether the driver's switch *Varningar inom kommunen* is on, true or false, so that the server sends no municipality notice when it is off. Never
   coordinates, never a trip; sent only while the car stands still; one row per id plus one row per municipality in the list, deleted by
-  *Radera min data* or after 12 months (365 days, sql/155). An App Store build neither asks nor sends (`Platsord.testbygge`). Rewritten 20/9 by Axel
+  *Radera min data* or after 12 months (365 days, sql/155). An App Store build neither asks nor sends (`Platsord.testbygge`). The same on Android from the build after
+  0.4.3 (87) (Axel 3/12, variant 2, DECISIONS #1033), and ONLY in a test build: after the driver's yes, `{id, app, kommun, erbj, kommuner, varn, token}`
+  goes to `app-enhet` (the same list of at most ten codes, kept on the phone for 12 months from 0.4.3 (93) (DECISIONS #1044), `varn`, the toggle *Varningar inom kommunen*, and, once the driver has allowed
+  notifications, the address Google gives the app for sending a notification to that phone: Firebase Cloud Messaging, DECISIONS #941,
+  #978; Firebase registers the app with Google only after the yes, and the app carries no Analytics). The gate is `BuildConfig.PLATSDELNING_TILLATEN`: false in a release build unless it is built
+  with `-Phalkvakt.platsdelning=true`, so a Play production build neither asks nor sends; a debug build asks and shows the screens
+  but sends nothing (`Platsdelning.kt`). Rewritten 20/9 by Axel
   (DECISIONS #264) because the old wording ("Full stop") became untrue on 16/9 when S4 shipped, and
   stayed in four documents for four days. Change what the app sends ⇒ this line, the Play Data Safety
   file, integritet.html in the map repo and the product book change in the SAME commit.

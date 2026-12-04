@@ -13,7 +13,7 @@
 //   5 inställningar  installning fara:pa|av, forvarning:400|800|1200, autostart:pa|av
 //   6 fel            plats_borta, gammal_data, hamtning_fel — en gång per vaktpass och sort
 // Område 1 en gång per enhet och värde, resten när det händer.
-// Skickas när appen öppnas (MainActivity) och när bilen står stilla (GuardService, samma stopp som facit) — aldrig under
+// Skickas när appen öppnas (MainActivity) och när bilen står stilla (GuardService, efter 30 s stilla) — aldrig under
 // körning, inga timers (skill §3). Nätet borta ⇒ kön står kvar till nästa tillfälle.
 package se.halkvakt.app
 
