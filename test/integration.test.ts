@@ -3309,6 +3309,99 @@ test("#1009 V8: Våt räknas som fukt efter nederbörd i radarn eller vid en sta
   }
 });
 
+// VETOTS RUTA (sql/158, DECISIONS #1057, kort #703): kandidatens veto, den närmaste varma stationen inom 15 km, sållar med en ruta på
+// 0,14 latitudgrader och 0,6 longitudgrader innan avståndet räknas på ellipsoiden. Utfallet ska vara detsamma som med sql/151, också
+// vid rutans kanter. Stationerna läggs ut med ST_Project från punkterna vid 69° N, i höjd med Sveriges nordligaste del, där en
+// longitudgrad är kortast. Sedan TILLBAKA med sql/151.
+//   VQ1  varm station 14 km österut: veto (omkring 0,35 longitudgrader, inne i rutan)
+//   VQ2  varm station 16 km österut: varnar
+//   VQ3  varm station 14 km norrut: veto (omkring 0,126 latitudgrader)
+//   VQ4  varm station 16 km norrut: varnar
+//   VQ5  två varma stationer, 12 km västerut och 5 km söderut: veto av den närmaste
+//   VQ6  ingen varm station: varnar
+//   VQ7  rutans kanter: 0,6 longitudgrader vid 69,1° N och 0,14 latitudgrader vid 55° N är båda längre än 15 km
+test("#1057 vetots ruta: samma utfall som sql/151, också vid rutans kanter, och sql/151 tar tillbaka", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const q = (s: string, p: unknown[] = []) => pool.query(s, p);
+  const las = (f: string) => q(readFileSync(new URL(`../sql/${f}`, import.meta.url), "utf8"));
+  const stad = async () => {
+    for (const t of ["kandidat_live", "ny_kandidat_live"]) await q(`DELETE FROM ${t} WHERE punkt LIKE 'vQ%'`).catch(() => {});
+    await q("DELETE FROM radar_precip WHERE segment_id LIKE '9989%'").catch(() => {});
+    await q("DELETE FROM vat_stationspar WHERE segment_id LIKE '9989%'").catch(() => {});
+    await q("DELETE FROM weather_observations WHERE station_id LIKE 'tQ%'").catch(() => {});
+    await q("DELETE FROM vagpunkt WHERE punkt LIKE 'vQ%'");
+    await q("DELETE FROM road_conditions WHERE segment_id LIKE '9989%'");
+  };
+  try {
+    await q("CREATE TABLE IF NOT EXISTS shadow_log (id bigserial PRIMARY KEY, run_at timestamptz NOT NULL DEFAULT now(), alerts jsonb NOT NULL DEFAULT '[]'::jsonb)");
+    await q("DROP FUNCTION IF EXISTS kandidat_regel()");   // sql/056 har den äldre returtypen (som provet #800)
+    for (const f of ["001_init.sql", "008_rain_sum.sql", "009_radar_precip.sql", "017_trend_kandidater.sql", "018_trend_berakna.sql",
+                     "029_brott_index.sql", "030_langsam_vakt.sql", "050_kandidat_live.sql", "053_arkiv_tabeller.sql", "055_vagpunkter.sql",
+                     "056_kandidat_regel.sql", "057_kandidat_skugga.sql", "058_kandidat_spridning.sql", "059_kandidat_brytare.sql",
+                     "065_kandidat_domlogg_punkter.sql", "068_ny_kandidat_skugga.sql", "069_radarns_tal.sql",
+                     "086_spridningsparren_frys_min.sql", "087_spridningsparren_f1.sql", "089_stadspunkter.sql", "090_radar_stad.sql",
+                     "091_stadsregeln.sql", "094_stadsgrenens_timme.sql", "146_vat_med_regn.sql", "151_vat_med_stationer.sql",
+                     "078_kandidat_snabb.sql", "080_kandidat_snabb_skugga.sql"]) await las(f);
+    await stad();
+    // [punkt, sträcka, lon, varma stationer som [meter, riktning i grader], väntat utfall, väntad vetostation]. Alla kalla, Våt och
+    // med radar, så att bara vetot kan tysta dem. Två longitudgrader mellan punkterna, omkring 80 km vid 69° N.
+    const P: [string, string, number, [number, number][], string, string | null][] = [
+      ["vQ1", "99891", 40, [[14000, 90]], "veto", "tQ1a"],
+      ["vQ2", "99892", 42, [[16000, 90]], "varnar", null],
+      ["vQ3", "99893", 44, [[14000, 0]], "veto", "tQ3a"],
+      ["vQ4", "99894", 46, [[16000, 0]], "varnar", null],
+      ["vQ5", "99895", 48, [[12000, 270], [5000, 180]], "veto", "tQ5b"],
+      ["vQ6", "99896", 50, [], "varnar", null],
+    ];
+    for (const [p, s, lon, st] of P) {
+      await q("INSERT INTO vagpunkt (punkt, segment_id, lon, lat) VALUES ($1, $2, $3, 69)", [p, s, lon]);
+      await q("INSERT INTO road_conditions (segment_id, condition_code, condition_text, condition_info) VALUES ($1, 1, 'Normalt', '{Våt}')", [s]);
+      await q(`INSERT INTO radar_precip (segment_id, observed_at, rate_max_mmh, rate_mean_mmh) VALUES ($1, now() - interval '10 minutes', 0.5, 0.5)`, [s]);
+      for (const [i, [m, grader]] of st.entries())
+        await q(`INSERT INTO weather_observations (station_id, name, geom, sample_time, surface_temp_c)
+          SELECT $1, 'prov', ST_Project(ST_SetSRID(ST_MakePoint($2::float8, 69), 4326)::geography, $3::float8, radians($4::float8))::geometry,
+                 now() - interval '10 minutes', 4`, [`tQ${p.slice(2)}${"ab"[i]}`, lon, m, grader]);
+    }
+    const tid: Date = (await q("SELECT date_trunc('hour', now()) AS t")).rows[0].t;
+    for (const tab of ["kandidat_live", "ny_kandidat_live"]) {
+      await q(`INSERT INTO ${tab} (tid, punkt, pb) SELECT $1, v.punkt, 5 FROM vagpunkt v WHERE v.punkt NOT LIKE 'vQ%' ON CONFLICT DO NOTHING`, [tid]);
+      for (const [p] of P)
+        await q(`INSERT INTO ${tab} (tid, punkt, pb, n_ank, spr, frys_min, ank_km) VALUES ($1, $2, -1, 1, 1, 0, 4)`, [tid, p]);
+    }
+    const rader = async (fn: string) => (await q(`SELECT punkt, utfall, veto_station, veto_km FROM ${fn}() WHERE punkt LIKE 'vQ%' ORDER BY punkt`))
+      .rows.map((r: any) => `${r.punkt}:${r.utfall}:${r.veto_station ?? "-"}:${r.veto_km ?? "-"}`);
+    const vantat = P.map(([p, , , , u, s]) => `${p}:${u}:${s ?? "-"}`);
+    const fore: Record<string, string[]> = {};
+    for (const fn of ["ny_kandidat_regel", "kandidat_regel"]) {
+      fore[fn] = await rader(fn);
+      assert.deepEqual(fore[fn].map((x) => x.split(":").slice(0, 3).join(":")), vantat, `VQ1–VQ6: ${fn} med sql/151`);
+    }
+
+    await las("158_veto_ruta.sql");
+    await las("158_veto_ruta.sql");   // idempotent
+    for (const fn of ["ny_kandidat_regel", "kandidat_regel"])
+      assert.deepEqual(await rader(fn), fore[fn], `VQ1–VQ6: ${fn} med sql/158 ger samma rader och samma avstånd som med sql/151`);
+    await las("080_kandidat_snabb_skugga.sql");   // den snabba härleds på 158:s text
+    const def = (await q("SELECT pg_get_functiondef('ny_kandidat_regel_snabb()'::regprocedure) AS d")).rows[0].d as string;
+    assert.ok(def.includes("abs(ST_Y(s.geom) - k.lat) < 0.14") && def.includes("abs(ST_X(s.geom) - k.lon) < 0.6"),
+      "den snabba regeln bär rutan");
+
+    // VQ7: rutans kanter, på ellipsoiden som ST_DWithin räknar på.
+    const kant = (await q(`SELECT ST_Distance(ST_MakePoint(20, 69.1)::geography, ST_MakePoint(20.6, 69.1)::geography) AS lon,
+                                  ST_Distance(ST_MakePoint(15, 55)::geography, ST_MakePoint(15, 55.14)::geography) AS lat`)).rows[0];
+    assert.ok(kant.lon > 15000 && kant.lat > 15000, `VQ7: rutans kanter är längre än 15 km (${Math.round(kant.lon)} m, ${Math.round(kant.lat)} m)`);
+
+    // TILLBAKA med sql/151.
+    await las("151_vat_med_stationer.sql");
+    for (const fn of ["ny_kandidat_regel", "kandidat_regel"])
+      assert.deepEqual(await rader(fn), fore[fn], `TILLBAKA: ${fn} med sql/151 igen`);
+  } finally {
+    await stad().catch(() => {});
+    await pool.end();
+  }
+});
+
 // STORSTÄDERNAS PUNKTER (sql/089, DECISIONS #804, kort #378): tabellen och brytarna, och laddarens satser, mot riktig PostGIS.
 //   SP1  filen går att köra två gånger; RLS på båda tabellerna; fyra brytare, alla av
 //   SP2  laddarens skriv tar två punkter; en andra skrivning med samma värden ändrar inget; ett ändrat läge skrivs

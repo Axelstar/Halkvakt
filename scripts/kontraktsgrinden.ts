@@ -1044,16 +1044,16 @@ export const KONTRAKT: Kontrakt[] = [
     varfor: "Den frystas och den nyas regel ska tystas av samma gräns (sql/087, DECISIONS #800). Driver den talar appen olika i den frystas och den nyas timmar.",
     // sql/127 (#907): the moisture shadow counts F1 again for the city points, the dry ones too, and must block where the rule blocks.
     former: [/k\.frys_min >= ([\d.]+) THEN 'spridning'/, /l\.frys_min >= ([\d.]+)\) IS TRUE AS f1/],
-    filer: /sql\/087_|sql\/091_|sql\/094_|sql\/127_|sql\/146_|sql\/151_|sql\/152_/,  // sql/091 (#804) skapar om båda regelfunktionerna med stadspunkterna; 146 (#972)
-    golv: 12,
+    filer: /sql\/087_|sql\/091_|sql\/094_|sql\/127_|sql\/146_|sql\/151_|sql\/158_|sql\/152_/,  // sql/091 (#804) skapar om båda regelfunktionerna med stadspunkterna; 146 (#972)
+    golv: 14,
   },
   {
     // The anchors of F1 were copied without a contract in 087, 091 and 094; the moisture shadow (sql/127, #907) is the fourth file.
     namn: "Spridningsspärrens F1 — minsta antal ankare där spärren kan tysta",
     varfor: "Den frystas och den nyas regel och fuktskuggan ska spärra vid samma antal ankare. Driver det räknar skuggan andra punkter i P0 än regeln.",
     former: [/coalesce\(\w\.n_ank, 0\) >= (\d+) AND \w\.frys_min/],
-    filer: /sql\/087_|sql\/091_|sql\/094_|sql\/127_|sql\/146_|sql\/151_|sql\/152_/,
-    golv: 12,
+    filer: /sql\/087_|sql\/091_|sql\/094_|sql\/127_|sql\/146_|sql\/151_|sql\/158_|sql\/152_/,
+    golv: 14,
   },
   // Den nya kandidatens skugga (sql/068, DECISIONS #692) bär regelns tal en gång till: samma regel på den nyas värden, så att domen i
   // ersättningsregeln §5 räknas likadant för båda. Den kopian vaktas här med de andra (golven höjda med ett).
@@ -1065,8 +1065,8 @@ export const KONTRAKT: Kontrakt[] = [
     namn: "Kandidatens kalla yta — regeln och facitläsningen",
     varfor: "Driver gränsen läser kuvösen andra kalla timmar än regeln varnar på (DECISIONS #562, #593).",
     former: [/l\.pb <= ([\d.]+)\s+-- YTA_GRANS_C/, /export const KALL_C = ([\d.]+);/],
-    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/146_|sql\/151_|kuvos\/facit-trv\.ts$/,
-    golv: 19,
+    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/146_|sql\/151_|sql\/158_|kuvos\/facit-trv\.ts$/,
+    golv: 23,
   },
   {
     namn: "Kandidatens radargräns för fukt — regeln och facitläsningen",
@@ -1078,15 +1078,15 @@ export const KONTRAKT: Kontrakt[] = [
     // R = 0,1 sedan 26/10 (#725): 069 bär driftens gräns; 091 är driftens regel sedan #804; 105 är småvägsröstens (#828); 110 är
     // olycksfacits lager för småvägsrösten, regeln räknad vid olyckans start (#852); 127 is R0 in the moisture shadow (#907) and the
     // radar of S-1h … S-4h, the same threshold over longer windows (#908, halkvakt-kuvos F75 §2.4)
-    filer: /sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|sql\/127_|sql\/146_|sql\/151_|sql\/152_|sql\/150_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$/,  // smavag-regel.ts: sql/105 utanför databasen (#843); 150: grundnivån vid olyckan (#1004)
-    golv: 27,
+    filer: /sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|sql\/127_|sql\/146_|sql\/151_|sql\/158_|sql\/152_|sql\/150_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$/,  // smavag-regel.ts: sql/105 utanför databasen (#843); 150: grundnivån vid olyckan (#1004)
+    golv: 33,
   },
   {
     namn: "Kandidatens radarfönster — regeln och facitläsningen",
     varfor: "Driver fönstret läser kuvösen radarn längre eller kortare bakåt än regeln (DECISIONS #573, #593).",
     former: [/r\.observed_at > (?:now\(\)|o\.t) - interval '(\d+) minutes'/, /export const RADAR_MIN = (\d+);/],
-    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|sql\/146_|sql\/151_|sql\/150_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$/,  // 105: småvägsröstens regel (#828); smavag-regel.ts dess kopia (#843); 110 vid olyckans start (o.t, #852); 150 grundnivån (#1004)
-    golv: 22,
+    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|sql\/146_|sql\/151_|sql\/158_|sql\/150_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$/,  // 105: småvägsröstens regel (#828); smavag-regel.ts dess kopia (#843); 110 vid olyckans start (o.t, #852); 150 grundnivån (#1004)
+    golv: 26,
   },
   {
     namn: "Kandidatens regn för Våt — hur många timmar bakåt radarn eller stationerna ska ha visat nederbörd",
@@ -1095,8 +1095,8 @@ export const KONTRAKT: Kontrakt[] = [
       /w\.sample_time > now\(\) - interval '(\d+) hours' AND \(w\.rain_sum_mm > 0 OR w\.snow_wateq_mm > 0\)\)\s+-- VAT_STATION_TIMMAR/,
       // S6 i fuktskuggan (sql/152, #1011): stationens sex timmar är V8:s.
       /w\.sample_time > now\(\) - interval '(\d+) hours' AND w\.sample_time <= now\(\)\s+-- S6_TIMMAR/],
-    filer: /sql\/146_|sql\/151_|sql\/152_/,
-    golv: 9,
+    filer: /sql\/146_|sql\/151_|sql\/158_|sql\/152_/,
+    golv: 13,
   },
   // KANDIDATENS TIMME (sql/056, 057, 068) och de som läser den: olycksfacit (095, 096, 100) och småvägsrösten (105, #828). En timme
   // är färsk högst två timmar och fullständig med minst 95 % av punkterna. Driver en kopia talar en regel på en timme som en annan
@@ -1140,22 +1140,22 @@ export const KONTRAKT: Kontrakt[] = [
     namn: "Kandidatens vetofönster — regeln och facitläsningen",
     varfor: "Driver fönstret vetar kuvösen andra timmar än regeln (DECISIONS #566, #593).",
     former: [/w\.sample_time > now\(\) - interval '(\d+) minutes' AND w\.surface_temp_c >/, /export const VETO_MIN = (\d+);/],
-    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/146_|sql\/151_|kuvos\/facit-trv\.ts$/,
-    golv: 11,
+    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/146_|sql\/151_|sql\/158_|kuvos\/facit-trv\.ts$/,
+    golv: 13,
   },
   {
     namn: "Kandidatens vetoyta — regeln och facitläsningen",
     varfor: "Driver gränsen vetar kuvösen på andra stationer än regeln (DECISIONS #566, #593).",
     former: [/AND w\.surface_temp_c > (\d+)\s+-- VETO_MIN/, /export const VETO_YTA_C = (\d+);/],
-    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/146_|sql\/151_|kuvos\/facit-trv\.ts$/,
-    golv: 11,
+    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/146_|sql\/151_|sql\/158_|kuvos\/facit-trv\.ts$/,
+    golv: 13,
   },
   {
     namn: "Kandidatens vetoavstånd i meter — regeln och facitläsningen",
     varfor: "Driver avståndet vetar kuvösen med fler eller färre stationer än regeln (DECISIONS #566, #593).",
     former: [/k\.geom::geography, (\d+)\)\s+-- VETO_KM/, /export const VETO_M = (\d+);/],
-    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/146_|sql\/151_|kuvos\/facit-trv\.ts$/,
-    golv: 11,
+    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/146_|sql\/151_|sql\/158_|kuvos\/facit-trv\.ts$/,
+    golv: 13,
   },
   {
     namn: "Spridningsgrindens ankarantal — regeln och facitläsningen",
@@ -1172,8 +1172,8 @@ export const KONTRAKT: Kontrakt[] = [
     former: [new RegExp(`(\\d+)\\)?\\s+-- STAD_MARS_${k}\\b`)],
     // sql/094 (#813) skapar om båda regelfunktionerna med stadsgrenens timme som underfråga. sql/128 (#913) räknar marsfönstrets
     // timmar för sig i säsongsfacit för storstäderna (TROSKLAR-SASONGSFACIT §11.4): driver kopian där isär räknas tystnaden fel.
-    filer: /sql\/091_|sql\/094_|sql\/128_|sql\/146_|sql\/151_/,
-    golv: 9,
+    filer: /sql\/091_|sql\/094_|sql\/128_|sql\/146_|sql\/151_|sql\/158_/,
+    golv: 11,
   })),
   // SÄSONGSFACITS TID PÅ DYGNET (TROSKLAR-SASONGSFACIT §5): natt 22–05, morgonrusning 06–09, dag 10–15, kvällsrusning 16–18 och kväll
   // 19–21, i svensk tid. sql/099 delar K:s sträcktimmar och olyckorna, sql/128 (#913) storstädernas timmar. Driver de isär jämförs
@@ -1278,6 +1278,23 @@ export const KONTRAKT: Kontrakt[] = [
     former: [/const NYCKEL_VARSEL_DYGN = (\d+);/, /export const VARSEL_DYGN = (\d+);/],
     filer: /supabase\/functions\/vakthund\/index\.ts$|scripts\/nyckelvakten\.ts$/,
     golv: 2,
+  },
+  // RUTAN RUNT 15 KM (sql/151 och sql/158, DECISIONS #1009 och #1057): V8:s par och kandidatens veto sållar med samma ruta innan
+  // avståndet räknas. Rutan ska rymma 15 km i hela landet (integrationsprovet #1057 mäter kanterna); krymper en kopia tappar den par
+  // eller veton tyst.
+  {
+    namn: "Rutan runt 15 km — latitudgrader",
+    varfor: "V8:s par och kandidatens veto ska sålla med samma ruta, och rutan ska rymma 15 km (DECISIONS #1009, #1057). En mindre ruta tappar tyst par eller veton.",
+    former: [/abs\(ST_Y\(\w\.geom\) - \w\.lat\) < ([\d.]+)/],
+    filer: /sql\/151_|sql\/158_/,
+    golv: 3,
+  },
+  {
+    namn: "Rutan runt 15 km — longitudgrader",
+    varfor: "V8:s par och kandidatens veto ska sålla med samma ruta, och rutan ska rymma 15 km också i norr (DECISIONS #1009, #1057). En mindre ruta tappar tyst par eller veton.",
+    former: [/abs\(ST_X\(\w\.geom\) - \w\.lon\) < ([\d.]+)/],
+    filer: /sql\/151_|sql\/158_/,
+    golv: 3,
   },
   // V8:S STATIONSAVSTÅND (sql/151 och sql/152, DECISIONS #1009 och #1011): sträckans stationer i vat_stationspar och S6:s grannar i
   // fuktskuggan ligger inom samma 15 km. Driver de isär prövar skuggan ett annat V8 än det som talar.
