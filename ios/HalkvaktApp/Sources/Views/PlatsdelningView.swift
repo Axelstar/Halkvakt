@@ -13,7 +13,7 @@ struct DinDataView: View {
         VStack(alignment: .leading, spacing: 0) {
             MonoLabel(text: "Din data").padding(.bottom, 10).padding(.horizontal, 4)
             if plats.svar == .ja {
-                // Kommunerna telefonen stått i de senaste 90 dagarna (DECISIONS #1031), senast sedda först.
+                // Kommunerna telefonen stått i de senaste 12 månaderna (DECISIONS #1031, #1041), senast sedda först.
                 RowPanel {
                     if plats.kommuner.isEmpty {
                         ReceiptRow(label: "Kommuner", value: plats.kommunNamn ?? "Inte läst än")

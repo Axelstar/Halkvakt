@@ -24,7 +24,9 @@ appId: se.halkvakt.app
 - assertVisible: ".*iOS.*"
 - takeScreenshot: bilder/${VAG}-${NR}-inst
 # Till raden under reglagen, så att båda reglagen och deras texter syns.
-- scrollUntilVisible: { element: "Betatest.*", direction: DOWN }
+- scrollUntilVisible: { element: "Integritet.*", direction: DOWN }
+# Betatestet är borttaget (DECISIONS #1041).
+- assertNotVisible: "Betatest.*"
 - assertVisible: "Notiser"
 - runFlow:
     when: { true: "${KOMMUN == 'pa'}" }

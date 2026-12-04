@@ -8,8 +8,6 @@ import HalkvaktEngine
 struct InstallningarView: View {
     @State private var prefs = Prefs.shared
     @State private var guardM = GuardManager.shared
-    @State private var matningen = Matningen.shared
-    @State private var provkorning = Provkorning.shared
     // Notiserna (DECISIONS #1032): tre lägen var för sig. Notiser tillåtna i telefonen, kommunen delas (plats.svar) och
     // reglaget Varningar inom kommunen (plats.kommunvarningar). En varning om kommunen kräver alla tre.
     @State private var plats = Platsdelning.shared
@@ -19,7 +17,7 @@ struct InstallningarView: View {
     /// Sidan som visas vill inte ha flikraden (RootView gömmer den).
     @Binding var utanFlikrad: Bool
 
-    enum Sida: Hashable { case varnaFor, forvarning, start, rosten, betatest, integritet, om }
+    enum Sida: Hashable { case varnaFor, forvarning, start, rosten, integritet, om }
 
     var body: some View {
         NavigationStack {
@@ -61,9 +59,6 @@ struct InstallningarView: View {
                     .padding(.top, 10)
 
                     RowPanel {
-                        if Prefs.betatestTillaten {   // bara i TestFlight (#681)
-                            NavigationLink(value: Sida.betatest) { NavRowLabel(title: "Betatest", value: prefs.facitOn ? "På" : "Av") }
-                        }
                         NavigationLink(value: Sida.integritet) {
                             if Platsdelning.tillaten {
                                 NavRowLabel(title: "Integritet", value: plats.svar == .ja ? "Kommundata på" : nil,
@@ -167,16 +162,6 @@ struct InstallningarView: View {
         m >= 1000 ? String(format: "%.1f km", m / 1000).replacingOccurrences(of: ".", with: ",") : "\(Int(m)) m"
     }
 
-    /// "86 km/h · höjd 40 m · ±12 m · läget 0,4 s gammalt · sagd efter 0,3 s"
-    private static func sparText(_ s: Varningsspar) -> String {
-        func tal(_ v: Double, _ decimaler: Int = 0) -> String {
-            String(format: "%.\(decimaler)f", v).replacingOccurrences(of: ".", with: ",")
-        }
-        return ["\(tal(s.kmh)) km/h", s.hojdM.map { "höjd \(tal($0)) m" } ?? "ingen höjd", "±\(tal(s.noggrM)) m",
-                "läget \(tal(s.alderS, 1)) s gammalt", s.sagdEfterS.map { "sagd efter \(tal($0, 1)) s" } ?? "inte sagd"]
-            .joined(separator: " · ")
-    }
-
     @ViewBuilder private func innehall(_ sida: Sida) -> some View {
         switch sida {
         case .varnaFor:
@@ -256,77 +241,6 @@ struct InstallningarView: View {
                 Spacer()
             }
             .padding(.top, 16)
-        case .betatest:
-            Rubrik(titel: "Betatest", text: "Hjälp oss göra varningarna bättre.")
-            RowPanel {
-                GreenToggleRow(title: "Svara på varningarna", sub: "Tryck Stämde eller Stämde inte efter en varning", isOn: $prefs.facitOn)
-            }
-            .padding(.top, 24)
-            MonoLabel(text: "Vad skickas").padding(.top, 28).padding(.bottom, 10).padding(.horizontal, 4)
-            // S4 (Bengt #186, Axel #196): texten säger exakt vad som skickas — inget mer, inget mindre.
-            RowPanel {
-                ReceiptRow(label: "Skickas", value: "Varningens id, klockslag, ditt svar")
-                ReceiptRow(label: "Vid missad", value: "Klockslag, närmaste mätstation, vad det var")
-                ReceiptRow(label: "Aldrig", value: "Konto, resa, position", divider: false)
-            }
-            Text("Ett varnings-id pekar på en fara på kartan, så vi ser ungefär var du var just då. Appens namn och version följer med. Bara för betatestare. Betatest slår också på betavarningen efter regn (*Halkvakt tror: frysrisk framöver*), som prövas bland testarna först.")
-                .font(Typo.sans(13)).lineSpacing(3).foregroundStyle(Brand.dim)
-                .padding(.top, 14).padding(.horizontal, 4)
-            // Fas 2 (DECISIONS #741 punkt 5): mätningen per resa, bara i telefonen (Matningen.swift).
-            MonoLabel(text: "Mätningen").padding(.top, 28).padding(.bottom, 6).padding(.horizontal, 4)
-            Text("Hur färska varningarna var när de kom fram, och vad det kostade i batteri. Stannar i telefonen.")
-                .font(Typo.sans(13)).lineSpacing(3).foregroundStyle(Brand.dim)
-                .padding(.bottom, 10).padding(.horizontal, 4)
-            RowPanel {
-                if matningen.resor.isEmpty {
-                    Text("Inga resor mätta än.").font(Typo.sans(15)).foregroundStyle(Brand.dim)
-                        .padding(.vertical, 15).frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    ForEach(matningen.resor) { resa in
-                        MatningRad(resa: resa, divider: resa.id != matningen.resor.last?.id)
-                    }
-                }
-            }
-            // Provkörningen (DECISIONS #989): en påhittad resa förbi påhittade faror, för att pröva rösten, bannern och bilens skärm.
-            MonoLabel(text: "Provkörning").padding(.top, 28).padding(.bottom, 6).padding(.horizontal, 4)
-            Text("En påhittad resa på fem minuter förbi en halksträcka, en fartkamera och en frysrisk. Rösten och bannern är de riktiga. Ingenting räknas, sparas eller skickas, och din plats används inte.")
-                .font(Typo.sans(13)).lineSpacing(3).foregroundStyle(Brand.dim)
-                .padding(.bottom, 10).padding(.horizontal, 4)
-            RowPanel {
-                VStack(alignment: .leading, spacing: 12) {
-                    if provkorning.aktiv {
-                        Text("Pågår. \(provkorning.kvarS / 60) min \(provkorning.kvarS % 60) s kvar.")
-                            .font(Typo.sans(15, .medium)).foregroundStyle(Brand.text)
-                        ForEach(provkorning.sagt) { r in
-                            Text("\(r.t.klockslag)  \(r.text)").font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
-                        }
-                        NeutralPill(title: "Avbryt provkörningen") { provkorning.stoppa() }
-                    } else {
-                        NeutralPill(title: "Provkör") { provkorning.starta() }
-                    }
-                }
-                .padding(.vertical, 15).frame(maxWidth: .infinity, alignment: .leading)
-            }
-            // Felsökningen (DECISIONS #987): vad GPS:en sa när de senaste varningarna bestämdes. Ingen position, och inget skickas.
-            MonoLabel(text: "Felsökning").padding(.top, 28).padding(.bottom, 6).padding(.horizontal, 4)
-            Text("Vad telefonens GPS sa när de senaste varningarna kom: fart, höjd och noggrannhet. Ingen position. Stannar i telefonen.")
-                .font(Typo.sans(13)).lineSpacing(3).foregroundStyle(Brand.dim)
-                .padding(.bottom, 10).padding(.horizontal, 4)
-            RowPanel {
-                if prefs.varningsspar.isEmpty {
-                    Text("Inga varningar än.").font(Typo.sans(15)).foregroundStyle(Brand.dim)
-                        .padding(.vertical, 15).frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    ForEach(Array(prefs.varningsspar.reversed().enumerated()), id: \.element) { i, s in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("\(s.t.dagOchKlockslag) · \(s.kind)").font(Typo.sans(15, .medium)).foregroundStyle(Brand.text)
-                            Text(Self.sparText(s)).font(Typo.mono(11)).foregroundStyle(Brand.text2).textSelection(.enabled)
-                        }
-                        .padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
-                        if i < prefs.varningsspar.count - 1 { DashedDivider() }
-                    }
-                }
-            }
         case .integritet:
             Rubrik(titel: "Integritet", text: nil)
             VStack(alignment: .leading, spacing: 12) {
@@ -334,8 +248,9 @@ struct InstallningarView: View {
                 Text(Platsord.lofte).font(Typo.sans(20, .medium)).foregroundStyle(Brand.text)
                 // Kort #357 (DECISIONS #616, #625): "ingen spårning" blev osant när resor kan sparas — en sparad resa är ett spår,
                 // även om det bara finns hos föraren. Texten säger var de ligger och hur de tas bort.
-                Text(Prefs.betatestTillaten
-                     ? "All matchning mot vägdata sker lokalt i appen. Inget konto. Två undantag, bara om du själv säger ja: betatestet, och platsdelningen, som sparar vilken kommun du är i."
+                // Betatestet är borttaget (DECISIONS #1041): kvar är platsdelningen, bara i TestFlight.
+                Text(Platsdelning.tillaten
+                     ? "All matchning mot vägdata sker lokalt i appen. Inget konto. Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken kommun du är i."
                      : "All matchning mot vägdata sker lokalt i appen. Inget konto.")
                     .font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
                 // #772: räknaren är alltid på och står här — texten "inget skickas" var sann till 0.3.15. #787: de sex områdena.
@@ -366,9 +281,6 @@ struct InstallningarView: View {
                 DinDataView().padding(.top, 28).padding(.bottom, 18)
             }
             RowPanel {
-                if Prefs.betatestTillaten {
-                    NavigationLink(value: Sida.betatest) { NavRowLabel(title: "Betatest", value: prefs.facitOn ? "På" : "Av") }
-                }
                 LankRad(titel: "Integritetspolicy", url: "https://axelstar.github.io/halkvakt-karta/integritet.html", divider: false)
             }
             .padding(.top, 10)
@@ -456,26 +368,6 @@ private struct KallRuta: View {
         }
         .buttonStyle(PressScale())
         .accessibilityValue(pa ? "På" : "Av")
-    }
-}
-
-/// En mätt resa under Betatest (fas 2): dag, klockslag och längd, raderna under i dämpad text.
-private struct MatningRad: View {
-    let resa: Matningen.Resa
-    var divider = true
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(resa.rubrik).font(Typo.sans(15, .medium)).foregroundStyle(Brand.text)
-                ForEach(resa.rader, id: \.self) { rad in
-                    Text(rad).font(Typo.sans(13)).foregroundStyle(Brand.dim)
-                }
-            }
-            .padding(.vertical, 15)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            if divider { DashedDivider() }
-        }
     }
 }
 
@@ -630,19 +522,17 @@ struct HalkvaktApp: App {
         // och delegaten måste finnas när föraren trycker — även när trycket är det som startar appen.
         EfterResanNotis.shared.register()
         #if DEBUG
-        // Fotostudion (S4 steg 4, DECISIONS #206), spegel av Androids fotostudio_facit: startargumentet
-        // -fotostudio_facit (Xcode: Edit Scheme → Run → Arguments) slår på betatestet och lägger in en
-        // påhittad kameravarning, så simulatorn visar knapparna under "Senast sagt" utan en körning.
+        // Fotostudion (DECISIONS #206), spegel av Androids fotostudio_facit: startargumentet -fotostudio_facit
+        // (Xcode: Edit Scheme → Run → Arguments) hoppar över introduktionen och frågan och lägger in en påhittad resa, så
+        // simulatorn visar Redo.-kvittot utan en körning. Maestro använder den (fragan.yaml, resor.yaml). Namnet står kvar
+        // fast betatestet är borttaget (DECISIONS #1041): Androids fotostudio och flödena bär samma namn.
         // Kompileras bort ur release-byggen.
         if CommandLine.arguments.contains("-fotostudio_facit") {
             Task { @MainActor in
                 let p = Prefs.shared
                 p.onboardingDone = true   // annars täcker introduktionen skärmen på en färsk simulator
                 Platsdelning.shared.svara(ja: false)   // platsdelningens fråga likaså (#917)
-                p.facitOn = true
-                // Kort #203: en påhittad RESA, inte bara en varning — så att efter-resan-kortet syns
-                // överst på Redo. utan en körning. Samma tidsstämplar i historiken och i "Senast sagt",
-                // annars pekar de två på olika facitrader.
+                // En påhittad RESA, med samma tidsstämplar i historiken och i "Senast sagt".
                 let t0 = Date.now.addingTimeInterval(-1800)
                 let t1 = Date.now.addingTimeInterval(-600)
                 p.tripStart = t0
@@ -653,7 +543,6 @@ struct HalkvaktApp: App {
                 ]
                 p.lastSaidText = "Fartkamera om 500 meter."
                 p.lastSaidAt = t1
-                p.lastSaidId = "cam:fotostudio"
                 // Redo efter tur (designen 01b): turen är slut, kvittot syns.
                 p.lastTripEnd = Date.now.addingTimeInterval(-300)
                 p.lastTripKm = 31
@@ -667,11 +556,11 @@ struct HalkvaktApp: App {
             RootView()
             .tint(Brand.yellow)
             .preferredColorScheme(.dark)
-            // S4: osända facitsvar går iväg när appen blir aktiv — bilen står stilla då. Räknarens kö likaså (#772).
+            // Räknarens kö går iväg när appen blir aktiv — bilen står stilla då (#772).
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { Task {
                     Raknare.notiser(await HeadsUpService.shared.status())   // #787: en gång per enhet och värde
-                    _ = await FacitSender.flush(); await Raknare.flush()
+                    await Raknare.flush()
                     Platsdelning.shared.uppdatera()   // #917: kommunen, bara efter ett ja och bara i TestFlight (#918)
                 } }
             }

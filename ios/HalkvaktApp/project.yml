@@ -57,7 +57,7 @@ targets:
               - UISceneClassName: CPTemplateApplicationScene
                 UISceneConfigurationName: CarPlay
                 UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarPlaySceneDelegate
-        # DECISIONS #900, fråga 10: Apple granskar texten. Kartan och sökningen går till Apple; "av sig själv" för facitsvaren.
+        # DECISIONS #900, fråga 10: Apple granskar texten. Kartan och sökningen går till Apple; "av sig själv" för platsdelningen efter förarens ja (facitsvaren borta, #1041).
         NSLocationWhenInUseUsageDescription: >-
           Halkvakt jämför din position med vägfaror i telefonen och varnar med
           rösten, även med släckt skärm under körning. Din exakta position skickas

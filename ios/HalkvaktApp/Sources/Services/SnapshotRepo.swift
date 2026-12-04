@@ -16,6 +16,9 @@ enum SnapshotError: Error { case checksum(String), http(Int) }
 enum SnapshotRepo {
     static let hink = "https://xmpfztykhyvhmrzsnjrc.supabase.co/storage/v1/object/public/app/v1/"
     static let reserv = "https://axelstar.github.io/halkvakt-karta/data/app/v1/"
+    /// Efterhalkan (S3, *Halkvakt tror: frysrisk framöver*). Av för alla sedan betatestet togs bort (DECISIONS #1041), som i
+    /// App Store-byggena förut (#681). Det enda stället: rösten här och rapporten (Rapporten.swift) läser samma värde.
+    static let efterhalka = false
 
     /// Varifrån varvets manifest och filer kom. `ingen`: ingen av källorna svarade.
     enum Kalla { case hink, reserv, ingen }
@@ -24,7 +27,7 @@ enum SnapshotRepo {
     /// `utfall` (NY, OFÖRÄNDRAD, FEL) och `kalla` styr takten och mätningen. `weatherOldestAt`: den äldsta mättiden bland de
     /// publicerade väderstationerna (live.json:s `weather_oldest_at`), nil när fältet saknas eller är null.
     struct Snapshot {
-        let hazards: [Hazard]; let generatedAt: Date; var stations: [Station] = []; var fromCache = false
+        let hazards: [Hazard]; let generatedAt: Date; var fromCache = false
         let utfall: Kolltakten.Utfall; let kalla: Kalla; let weatherOldestAt: Date?
     }
 
@@ -38,15 +41,8 @@ enum SnapshotRepo {
 
         // Tolkningen bor i motorpaketet (kort #289) och prövas där mot engine/fixtures/lasarprov.json; småvägarna mot smavagprov.json.
         let lasta = SnapshotReader.toHazards(staticDoc: staticDoc, liveDoc: liveDoc) + (await smavag(liveDoc))
-        // Efterhalkan (S3) bara för den som slagit på Betatest — Kompisarna först (Bengt 22/10, DECISIONS #676/#677).
-        // Prefs bor på huvudaktören, så läsningen väntas in (utan await byggdes inte appen, prov-bygget 22/10, #679).
-        let betatest = await Prefs.shared.facitOn
-        let out = betatest ? lasta : SnapshotReader.utanEfterhalka(lasta)
-        // Kort #203 lager 2: alla stationers id och position (static.json sedan 26/9) — missens plats. Inga faror.
-        let stations = SnapshotReader.arr(staticDoc, "stations")
-            .map { Station(id: SnapshotReader.str($0, "id"), lon: SnapshotReader.dbl($0, "lon"), lat: SnapshotReader.dbl($0, "lat")) }
-            .filter { !$0.id.isEmpty }
-        return Snapshot(hazards: out, generatedAt: gen, stations: stations, fromCache: varv.utfall == .fel,
+        let out = efterhalka ? lasta : SnapshotReader.utanEfterhalka(lasta)
+        return Snapshot(hazards: out, generatedAt: gen, fromCache: varv.utfall == .fel,
                         utfall: varv.utfall, kalla: varv.kalla, weatherOldestAt: tid(liveDoc["weather_oldest_at"]))
     }
 
