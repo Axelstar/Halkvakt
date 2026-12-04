@@ -18,8 +18,10 @@ struct LocationDeniedRow: View {
             Button {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             } label: {
-                Label("Öppna Inställningar", systemImage: "gearshape")
-                    .foregroundStyle(Brand.yellow)
+                // En liten gul knapp, som på Malins tavla (DECISIONS #1039; förut en länk med kugghjul).
+                Text("Öppna Inställningar").font(Typo.sans(14, .semibold)).foregroundStyle(Brand.bg)
+                    .padding(.horizontal, 16).frame(minHeight: 36)
+                    .background(Brand.yellow, in: Capsule())
             }
             .accessibilityHint("Öppnar Halkvakts sida i telefonens inställningar")
         }

@@ -1,0 +1,7 @@
+# Notisprovet, del 5: appen hämtas fram igen och vakten avslutas.
+appId: se.halkvakt.app
+---
+- launchApp: { stopApp: false, permissions: { notifications: unset } }
+- extendedWaitUntil: { visible: "Avsluta vakten", timeout: 20000 }
+- takeScreenshot: bilder/notis-10-korlaget-efter-notiserna
+- tapOn: "Avsluta vakten"

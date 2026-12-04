@@ -1,0 +1,15 @@
+appId: se.halkvakt.app
+---
+# 2 Få en varning innan du kör. Meningen om 90 dagar och Lagerlöf Labs HB står inte på tavlan (beslutad avvikelse).
+- extendedWaitUntil: { visible: "Få en varning innan du kör", timeout: 20000 }
+- assertVisible: "Steg 2 av 2"
+- assertVisible: ".*När det är halt i din kommun säger Halkvakt till före resan.*"
+- assertVisible: ".*Gul varning för blixthalka i Göteborg.*"
+- assertVisible: ".*Kommun sparas när vakten startar, samt kommuner man kör mellan.*vi vet inte vem du är.*"
+- takeScreenshot: bilder/${VAG}-${NR}-2
+- scrollUntilVisible: { element: "Ja, varna mig", direction: DOWN }
+- assertVisible: ".*Tas bort när du vill under Integritet, eller när du inte har använt appen på 90 dagar.*"
+- assertVisible: ".*Testbygge: notiserna är inte påslagna än.*"
+- assertVisible: ".*Läs mer i vår integritetspolicy.*"
+- assertVisible: "Inte nu"
+- takeScreenshot: bilder/${VAG}-${NR}-2-b

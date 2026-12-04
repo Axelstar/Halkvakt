@@ -1,0 +1,42 @@
+# VÄG 7 · Tillåt en gång: platsen bara den här gången. iOS visar då ingen ruta om Alltid. Sedan som Manuellt på allt.
+appId: se.halkvakt.app
+tags: [del4]
+env: { VAG: vag7 }
+---
+- runFlow: delar/ny.yaml
+- runFlow: delar/valkomsten-kort.yaml
+- tapOn: "Kom igång"
+- runFlow: { file: delar/1a.yaml, env: { NR: "04" } }
+- tapOn: "Fortsätt"
+- runFlow: { file: delar/ios-plats.yaml, env: { NR: "05" } }
+- tapOn: "Tillåt en gång|Allow Once"
+- runFlow: { file: delar/1b.yaml, env: { NR: "06" } }
+- tapOn: "Fortsätt"
+- runFlow: { file: delar/1d.yaml, env: { NR: "07" } }
+- tapOn: "Fortsätt utan Alltid"
+- runFlow: { file: delar/fragan.yaml, env: { NR: "08" } }
+- tapOn: "Inte nu"
+- runFlow: { file: delar/3a.yaml, env: { NR: "09", KOD: 3a, KNAPP: "Slå på notiser" } }
+- tapOn: "Inte nu, bara rösten"
+- runFlow: { file: delar/slut.yaml, env: { NR: "10", KOD: 4b, RUBRIK: "Redo när du startar", START: av, KOMMUN: nejAv, NOTIS: av } }
+- tapOn: "Klar"
+- runFlow: { file: delar/startsidan.yaml, env: { NR: "11", START: manuell, SAKNAS: "plats notiser kommun" } }
+# Överst på sidan, så att ⓘ inte hamnar under klockan.
+- scrollUntilVisible: { element: "Planera resa|.*Platsen är avstängd för Halkvakt", direction: UP }
+- waitForAnimationToEnd
+- tapOn: "Läs mer"
+- runFlow: { file: delar/infoblad.yaml, env: { NR: "12", BLAD: sjalvNotiser3, RUBRIK: "Självstart och notiser" } }
+- tapOn: "Gå till Inställningar"
+- runFlow: { file: delar/installningar.yaml, env: { NR: "13", START: Manuell, KOMMUN: kraver, RESAN: fragar, INT: ingen } }
+# Reglaget: raden som bär texten om kommunen, tryckt längst till höger. Överst på sidan, så att raden inte hamnar under
+# klockan. Flikarna Vakten och Resor ligger kvar i trädet, och Resor har ett eget reglage.
+- scrollUntilVisible: { element: "Allt är på från början.", direction: UP }
+- waitForAnimationToEnd
+- tapOn: { containsChild: "Kräver att du delar din kommun.*", point: "93%,50%" }
+- runFlow: { file: delar/kommunblad.yaml, env: { NR: "14", KNAPP: "Godkänn och slå på notiser", NASTA: nej } }
+- tapOn: "Godkänn och slå på notiser"
+# Beslutad avvikelse: iOS har aldrig frågat om notiser, så iOS egen ruta visas här. På tavlan öppnas iPhonens Inställningar.
+- runFlow: { file: delar/ios-notiser.yaml, env: { NR: "15" } }
+- tapOn: "Tillåt|Allow"
+- runFlow: { file: delar/installningar.yaml, env: { NR: "16", START: Manuell, KOMMUN: pa, RESAN: pa, INT: pa } }
+- runFlow: { file: delar/integritet.yaml, env: { NR: "17", DELAR: ja } }

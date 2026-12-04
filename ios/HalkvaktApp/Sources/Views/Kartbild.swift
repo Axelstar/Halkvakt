@@ -135,7 +135,8 @@ struct Kartbild: View {
 /// Vad märkena på kartan betyder. Samma på startsidan och för en planerad resa (DECISIONS #933).
 struct Kartforklaring: View {
     enum Sista { case vagen, du }
-    let sista: Sista
+    /// nil: bara halka och frysrisk, när kartan inte visar föraren.
+    let sista: Sista?
 
     var body: some View {
         HStack(spacing: 16) {
@@ -144,6 +145,7 @@ struct Kartforklaring: View {
             switch sista {
             case .vagen: rad("Vägen") { Capsule().fill(Brand.dim).frame(width: 16, height: 3) }
             case .du: rad("Du") { Circle().fill(.white).frame(width: 9, height: 9) }
+            case nil: EmptyView()
             }
         }
     }

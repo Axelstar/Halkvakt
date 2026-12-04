@@ -1,0 +1,19 @@
+# GREN · Sedan: Tillåt inte notiser. Ja till kommundatan, men Tillåt inte i iOS-rutan.
+appId: se.halkvakt.app
+tags: [del2]
+env: { VAG: gren-tillat-inte }
+---
+- runFlow: delar/till-3c.yaml
+- runFlow: { file: delar/3a.yaml, env: { NR: "02", KOD: 3c, KNAPP: "Slå på i Inställningar" } }
+- tapOn: "Inte nu, bara rösten"
+- runFlow: { file: delar/slut.yaml, env: { NR: "03", KOD: 4b, RUBRIK: "Redo när du startar", START: av, KOMMUN: jaAv, NOTIS: av } }
+- tapOn: "Klar"
+- runFlow: { file: delar/startsidan.yaml, env: { NR: "04", START: manuell, SAKNAS: "plats notiser" } }
+# Överst på sidan, så att ⓘ inte hamnar under klockan.
+- scrollUntilVisible: { element: "Planera resa|.*Platsen är avstängd för Halkvakt", direction: UP }
+- waitForAnimationToEnd
+- tapOn: "Läs mer"
+- runFlow: { file: delar/infoblad.yaml, env: { NR: "05", BLAD: sjalvNotiser2, RUBRIK: "Självstart och notiser" } }
+- tapOn: "Gå till Inställningar"
+- runFlow: { file: delar/installningar.yaml, env: { NR: "06", START: Manuell, KOMMUN: telefonen, RESAN: telefonen, INT: pa } }
+- runFlow: { file: delar/integritet.yaml, env: { NR: "07", DELAR: ja } }

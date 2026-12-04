@@ -1,0 +1,35 @@
+appId: se.halkvakt.app
+---
+# Sidan Integritet, från fliken Inställningar. DELAR: ja | nej. Kommunlistan, raden Notiser och meningen "Det här är allt vi
+# har sparat" står inte på tavlan (beslutade avvikelser).
+- scrollUntilVisible: { element: "Integritet.*", direction: DOWN }
+- tapOn: "Integritet.*"
+- extendedWaitUntil: { visible: "← Inställningar", timeout: 20000 }
+- assertVisible: "Integritet"
+- assertVisible: "Löftet"
+- assertVisible: "Din exakta position skickas aldrig till Halkvakt av sig själv."
+- assertVisible: "All matchning mot vägdata sker lokalt i appen. Inget konto. Två undantag, bara om du själv säger ja: betatestet, och platsdelningen, som sparar vilken kommun du är i."
+- assertVisible: "Appen räknar anonymt hur många som går igenom introduktionen.*Aldrig var du är, hur långt du kör eller vem du är."
+- takeScreenshot: bilder/${VAG}-${NR}-int
+- scrollUntilVisible: { element: "Din data", direction: DOWN }
+- assertVisible: "Slår du på Fråga om jag vill spara resan under Resor sparas vägarna du väljer.*"
+- assertVisible: "Kommundata"
+- assertVisible: ".*Dela min kommun.*"
+- assertVisible: ".*Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Ger notiser om större varningar i din kommun.*"
+- takeScreenshot: bilder/${VAG}-${NR}-int-b
+- scrollUntilVisible: { element: ".*Integritetspolicy.*", direction: DOWN }
+- runFlow:
+    when: { true: "${DELAR == 'ja'}" }
+    commands:
+      - assertVisible: ".*Skickad.*"
+      - assertVisible: "Ditt nummer, om du mejlar oss om din data:"
+      - assertVisible: "Radera min data"
+      - assertNotVisible: "Du delar inte din kommun.*"
+- runFlow:
+    when: { true: "${DELAR == 'nej'}" }
+    commands:
+      - assertVisible: "Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss."
+      - assertNotVisible: "Radera min data"
+      - assertNotVisible: "Ditt nummer, om du mejlar oss om din data:"
+- assertVisible: ".*Betatest.*"
+- takeScreenshot: bilder/${VAG}-${NR}-int-c

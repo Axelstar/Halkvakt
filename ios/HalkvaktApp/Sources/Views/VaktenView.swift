@@ -37,7 +37,7 @@ struct VaktenView: View {
                     ScrollView {
                         innehall
                             .padding(.horizontal, 24)
-                            .padding(.bottom, 120)   // den flytande flikraden
+                            .padding(.bottom, 150)   // den flytande flikraden och toningen över den
                             .frame(minHeight: geo.size.height, alignment: .top)
                     }
                     .scrollBounceBehavior(.basedOnSize)
@@ -157,20 +157,12 @@ struct VaktenView: View {
                     .buttonStyle(PressScale())
                 }
                 .padding(.top, 24)
-                MonoLink(title: "Låt vakten starta själv", action: latStartaSjalv).padding(.top, 4)
             }
             // Rutan För bästa upplevelse (DECISIONS #1032; förut raden Varning före resan, #979 punkt 5): det som saknas för
             // självstart, notiser och varningar inom kommunen. Inte utan plats: då står vägen till inställningarna ovanför.
             if !nekad {
-                if delning.kvitto {
-                    Label(Foreresanord.kvitto, systemImage: "checkmark.circle.fill")
-                        .font(Typo.sans(15, .medium)).foregroundStyle(Brand.greenText)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 20).padding(.vertical, 16)
-                        .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
-                        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Brand.green, lineWidth: 1))
-                        .padding(.top, 20)
-                } else if notiser != nil, !saknas.inget {
+                // Medan kvittot står (ovanför flikraden, RootView) visas ingen ruta.
+                if !delning.kvitto, notiser != nil, !saknas.inget {
                     BastaUpplevelse(saknas: saknas, kommunblad: { delning.visaBladet = true }, info: { info = $0 }, installningar: installningar)
                         .padding(.top, 20)
                 }
@@ -240,11 +232,6 @@ struct VaktenView: View {
     }
 
     /// iOS frågar bara en gång. Har föraren redan svarat öppnas appens sida i Inställningar.
-    /// Länken under knapparna: med Alltid slås självstarten på, annars leder den till platsvalet.
-    private func latStartaSjalv() {
-        if guardM.authStatus == .authorizedAlways { prefs.autoWake = true } else { slaPaPlatsen() }
-    }
-
     private func slaPaPlatsen() {
         if CLLocationManager().authorizationStatus == .notDetermined {
             guardM.requestLocationPermission()
@@ -289,7 +276,7 @@ struct VaktenView: View {
         VStack(alignment: .leading, spacing: 0) {
             NaraDigKarta(faror: guardM.hazards, plats: harPlats, valt: valdFara, vidTryck: { valj($0) }, hojd: nara.isEmpty ? 236 : 170)
             // Sagt där kartan står (DECISIONS #872): kartbilderna hämtas från Apple.
-            Kartforklaring(sista: .du).padding(.top, 10).padding(.horizontal, 4)
+            Kartforklaring(sista: harPlats == nil ? nil : .du).padding(.top, 10).padding(.horizontal, 4)
             MonoLabel(text: "Kartan kommer från Apple", color: Brand.faint).padding(.top, 8).padding(.horizontal, 4)
             // Faran föraren tryckt på, på kartan eller i listan (DECISIONS #922). Försvinner den ur läget försvinner kortet.
             if let fara = guardM.hazards.first(where: { $0.id == valdFara }) {

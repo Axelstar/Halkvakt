@@ -1,0 +1,9 @@
+appId: se.halkvakt.app
+---
+- extendedWaitUntil: { visible: "Se varningen på skärmen", timeout: 20000 }
+- assertVisible: "Steg 2 av 2"
+- assertVisible: ".*Rösten varnar alltid. Med notiser syns varningen också som en banner.*"
+- assertVisible: ".*Notiser.*"
+- assertVisible: "Fortsätt"
+- assertNotVisible: "Inte nu, bara rösten"
+- takeScreenshot: bilder/${VAG}-${NR}-3b

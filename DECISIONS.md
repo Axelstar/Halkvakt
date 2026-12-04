@@ -22067,6 +22067,61 @@ eftersom den bygger på admins tal.
 
 **Stomdokument:** APP 9 sajtens väg till appen; BED §4.2
 
+## #1039 (4/12 2026) iPhone: felen Maestro visade mot tavlan Variant 2 rättas, med Axels fyra svar, i ett bygge, 0.4.3 (92)
+
+**Beslut** (Axel 4/12, sedan han läst Maestros genomgång av 0.4.3 (89), kort #693: *"Okej det är en del fel, bör vi inte fixa
+till alla dem?"*). Felen som är rena skillnader mot Malins tavla Variant 2 rättas i iPhone-appen. Fyra saker väntade på
+Axels ord, och han svarade samma dag: på den första att hans egen iPhone säger *Tillåt medan appen används* (12.18), och
+*"Ja"* (12.19) till förslagen på de tre andra. Allt går ut som ett bygge, 0.4.3 (92); (90) och (91) laddades aldrig upp ((91) höjdes före en sista ändring av kommentarer i appens källkod, och byggnumret ska höjas efter den sista ändringen).
+
+**Vad som ändrades, mot tavlan.**
+1. *Texten klipptes med tre punkter.* Introduktionens sida (`Sida` i `OnboardingView.swift`) ger innehållet den höjd det
+   behöver (`fixedSize` på höjden). Förut fick innehållet precis skärmens höjd, och texterna gav vika för mellanrummet före
+   knappen. Det gällde rubrikerna *Få varningar under körningen* och *Se varningen på skärmen*, ingressen på *Nu slår vi på
+   vakten*, raderna i den tredje välkomstbilden och raden om farorna på slutskärmen. Exemplets banner får två rader.
+2. *Skärmen Platsen är klar är borta.* När platsen blir Alltid medan steget om platsen visas går introduktionen vidare, vare
+   sig svaret kom i iOS ruta eller i Inställningar. Den som redan har Alltid går från välkomsten direkt till nästa steg.
+3. *Sidan bakom iOS ruta om Alltid.* Felet var verkligt och inte simulatorns: väntan på en och en halv sekund läste
+   `scenePhase` ur vyn som den såg ut vid trycket, och det värdet var alltid aktivt, så sidan byttes till *Du startar vakten*
+   bakom rutan innan föraren hade svarat (synligt på varje bild av rutan i körning 47249052207, och på Axels inspelning 13/11
+   enligt kommentaren i koden). Nu läses appens läge (`UIApplication.shared.applicationState`) när tiden har gått.
+4. *Kvittot* efter ett ja till kommundatan står ovanför flikraden (`Kvitto`, visat av `RootView`).
+5. *Integritet utan flikrad.* Tavlans genomläsning säger uttryckligen att sidan saknar flikrad, och Inställningar, som är
+   ritad lika hög, har den; det läses som avsett och inte som en beskuren ritning. Själva ritningen är inte sedd i den här
+   sessionen.
+6. *Inställningar* har märket och namnet överst.
+7. *Startsidan utan plats:* en liten gul knapp i stället för länken med kugghjul, ingen *Du* i kartans förklaring utan
+   position, och mer luft under sista länken så att flikradens toning inte ligger över den.
+
+**Axels fyra svar.**
+- *(a) Orden om iOS knappar.* Introduktionen säger *Tillåt medan appen används* och *Behåll Bara medan den används*, som
+  iOS 26 skriver dem (Maestros bilder ur iOS 26.2 och Axels telefon). Tavlan hade de äldre orden, *Tillåt när appen används*
+  och *Behåll Endast när appen används*. Orden står på ett ställe (`IosKnappar` i `OnboardingView.swift`). En telefon med
+  ett äldre iOS kan visa de äldre orden; det är inte prövat.
+- *(b) Länken Låt vakten starta själv är borta från startsidan.* Det ändrar en del av DECISIONS #981, där länken stod under
+  de två knapparna. Tavlan har den inte, och rutan *För bästa upplevelse* och slutskärmens *Ändra till Alltid* säger samma
+  sak. Den som har platsen Alltid men självstarten avslagen slår på den under Inställningar, Start.
+- *(c) Löftet står inte längre sist under Inställningar.* Det står kvar oförändrat under Integritet, på startsidan och i
+  introduktionen.
+- *(d) Ingen notis från servern medan vakten går, som på Android (DECISIONS #923).* **Bara med appen framme:** då visar
+  appen ingenting (`willPresent` i `EfterResanNotis.swift`). **Med appen i bakgrunden visar iOS notisen själv, och det är
+  inte ändrat:** appen får inte avgöra om en vanlig notis från servern ska visas. Att stoppa den kräver antingen ett
+  tillstånd som Apple prövar särskilt (`com.apple.developer.usernotifications.filtering`, med ett tillägg som gallrar
+  notiserna), tysta notiser som appen själv gör om till synliga (Apple stryper dem, och de kommer inte fram när appen är
+  avstängd), eller att servern får veta att telefonen kör (en ny uppgift som lämnar telefonen). Inget av det görs i det
+  här bygget; resten står på kort #697.
+
+**Vad appen skickar är oförändrat.** Ingen ändring rör vad som lämnar telefonen.
+
+**Bevis och gränser.** Maestros flöden går varje väg på tavlan i en simulator (kort #693) och fotar varje skärm; körningarna
+står i STATUS. En simulator visar texter, layout och flöde, inte självstart, riktiga notiser eller hur det känns på en
+telefon. Sidan bakom rutan om Alltid och radbrytningen bör ses på en telefon i bygget.
+
+**Alternativ.** Behålla tavlans ord om knapparna (förkastat: appen ska säga det telefonen visar). Tysta notiser eller ett
+tillägg för att stoppa notisen i bakgrunden (förkastat i det här bygget: leveransen blir osäker, och tillståndet är Apples
+att ge).
+
+**Stomdokument:** APP introduktionen på iPhone samt startsidan och Inställningar och Integritet och notiserna från servern; BED §4.2
 ## #1042 (4/12 2026) Favoriternas restider: en åldersgräns på mättiden, och restidsfrågan får falla utan att rapporten faller
 
 **Beslut** (Bengt 4/12: *"Ja gör lagningen"*, på Claudes förslag). Trafikverket meddelade 4/12 att datamängden TravelTimeRoute (namespace

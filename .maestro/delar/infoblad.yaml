@@ -1,0 +1,43 @@
+appId: se.halkvakt.app
+---
+# Bladet bakom ⓘ på startsidan. BLAD: sjalvstart | sjalvNotiser2 | sjalvNotiser3 | sjalvKommun | tvaSorters | platsen.
+- extendedWaitUntil: { visible: "${RUBRIK}", timeout: 20000 }
+- runFlow:
+    when: { true: "${BLAD == 'sjalvstart' || BLAD == 'sjalvKommun'}" }
+    commands:
+      - assertVisible: "När platsen är på Alltid känner Halkvakt av när du börjar köra och startar vakten av sig själv. Du behöver inte komma ihåg att öppna appen."
+      - assertVisible: "Så går det till: när telefonen börjar flytta på sig väcker iPhone Halkvakt.*över 30 km/h, startar vakten och varnar som vanligt."
+      - assertVisible: "Vi byggde självstarten för att det är lätt att glömma att starta vakten innan man kör.*en sak mindre att komma ihåg."
+- runFlow:
+    when: { true: "${BLAD == 'sjalvKommun'}" }
+    commands:
+      - assertVisible: "Kommundata. Godkänn att vi använder din kommun, så får du notiser om större varningar inom kommunen.*så kommunen behövs för att rätt varning ska nå dig."
+- runFlow:
+    when: { true: "${BLAD == 'sjalvNotiser2' || BLAD == 'sjalvNotiser3'}" }
+    commands:
+      - assertVisible: "Självstart. Med platsen på Alltid känner Halkvakt av när du börjar köra och startar vakten själv.*"
+      - assertVisible: "Notiser under körningen. Varningar på vägen framför dig kommer som notis, utöver rösten i bilen.*"
+      - assertVisible: "Vi byggde det här för att det är lätt att glömma att starta vakten innan man kör.*"
+- runFlow:
+    when: { true: "${BLAD == 'sjalvNotiser3'}" }
+    commands:
+      - assertVisible: "Notiser inom kommunen. Större varningar i din kommun, även när du inte kör.*slå på delning av kommundata."
+- runFlow:
+    when: { true: "${BLAD == 'sjalvNotiser2'}" }
+    commands:
+      - assertNotVisible: "Notiser inom kommunen.*"
+- runFlow:
+    when: { true: "${BLAD == 'tvaSorters'}" }
+    commands:
+      - assertVisible: "1. Under resans gång. Varningar på vägen framför dig när vakten är på.*Kräver bara att notiserna är på."
+      - assertVisible: "2. Inom din kommun. En notis om större varningar i kommunen, även när du inte kör.*"
+      - assertVisible: "När du inte kör vet appen inte var du är.*Aldrig din exakta position."
+- runFlow:
+    when: { true: "${BLAD == 'platsen'}" }
+    commands:
+      - assertVisible: "Halkvakt jämför var du är med varningarna på vägen framför dig.*kan inte varna."
+      - assertVisible: "Välj Alltid, så startar vakten dessutom själv när du kör. Din exakta position skickas aldrig till Halkvakt."
+- takeScreenshot: bilder/${VAG}-${NR}-info
+- scrollUntilVisible: { element: "Stäng", direction: DOWN }
+- assertVisible: "Gå till Inställningar"
+- takeScreenshot: bilder/${VAG}-${NR}-info-b
