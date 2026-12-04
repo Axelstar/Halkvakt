@@ -533,6 +533,12 @@ vilken kommun du är i.* App Store-bygget och Android bär den gamla meningen ti
 > raden; valet sparas. Under kartan står raden *Du kör, du bedömer väglaget · Halkvakt är ett stöd, inte en garanti*. Planera resa
 > säger *Ingen halka längs vägen.* och, med andra händelser längs vägen, *Andra händelser längs vägen står nedan.* Sökningen ställer
 > förslag som börjar med det föraren skrev, med å, ä och ö, först (*Åre* före *Arendal*).
+>
+> **Från bygget efter 0.4.3 (94) (DECISIONS #1050, kort #701):** *Planera resa* visar först upp till tre svenska tätorter ur appens
+> egen lista som börjar med det föraren skrev, med raden *{kommun} kommun, Sverige* under (*Åre* · *Åre kommun, Sverige*), och sedan
+> Apples förslag. Bär frågan å, ä eller ö tas Apples förslag bort som bara liknar den vikta stavningen (*Arendal*, *Arezzo* för
+> *Åre*). Apple söker bara i Sverige från iOS 18, och Apples rader står på svenska (*Sverige*, inte *Sweden*). Skärmbilder: Maestros
+> del4, `resor-2-sok-are` och `resor-3-sok-orebro`.
 
 | 0a | 0d | Rutan öppen (^) | Rutan hopfälld | Bladet bakom raden |
 |---|---|---|---|---|
