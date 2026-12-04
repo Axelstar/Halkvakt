@@ -23,7 +23,8 @@ appId: se.halkvakt.app
       - assertVisible: ".*Platsen är avstängd för Halkvakt. Vakten kan inte varna.*"
 - assertVisible: ".*iOS.*"
 - takeScreenshot: bilder/${VAG}-${NR}-inst
-- scrollUntilVisible: { element: ".*Visa introduktionen igen.*", direction: DOWN }
+# Till raden under reglagen, så att båda reglagen och deras texter syns.
+- scrollUntilVisible: { element: "Betatest.*", direction: DOWN }
 - assertVisible: "Notiser"
 - runFlow:
     when: { true: "${KOMMUN == 'pa'}" }
@@ -58,6 +59,7 @@ appId: se.halkvakt.app
     when: { true: "${RESAN == 'plats'}" }
     commands:
       - assertVisible: ".*Aktiveras när du delar platsen.*"
+- scrollUntilVisible: { element: ".*Visa introduktionen igen.*", direction: DOWN }
 - assertVisible: ".*Kommundata, vad som sparas och Radera min data.*"
 - runFlow:
     when: { true: "${INT == 'pa'}" }
