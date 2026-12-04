@@ -17,7 +17,17 @@ skicka() {   # rubrik, text, bildens namn
   sleep 3
   xcrun simctl io "$UDID" screenshot "bilder/$3.png" || fel=1
 }
-flode() { maestro --device "$UDID" test "$HAR/$1.yaml" || { echo "FEL i $1"; fel=1; }; }
+# Ett försök till bara när Maestros drivare aldrig kom igång, efter en omstart av simulatorn (körning 47326509083: drivaren
+# kom inte igång före 1-intro, och resten föll av det). Ett flöde som faller på en text körs inte om.
+flode() {
+  maestro --device "$UDID" test "$HAR/$1.yaml" 2>&1 | tee flode.log; local rc=${PIPESTATUS[0]}
+  if [ "$rc" -ne 0 ] && grep -q 'driver not ready' flode.log; then
+    echo "andra försöket för $1"
+    xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+    maestro --device "$UDID" test "$HAR/$1.yaml"; rc=$?
+  fi
+  [ "$rc" -eq 0 ] || { echo "FEL i $1"; fel=1; }
+}
 flode 1-intro
 skicka "PROV 1: Gul varning för blixthalka" "Det här är ett prov i simulatorn, ingen riktig varning." notis-02-banner-appen-i-bakgrunden
 flode 2-notiscentret
