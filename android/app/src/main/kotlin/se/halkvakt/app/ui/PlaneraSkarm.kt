@@ -401,6 +401,9 @@ private fun Dom(r: Rapporten.Planerad, strackor: List<Resstracka>, oroligt: Bool
             fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 32.sp, letterSpacing = (-0.02).em)
         if (r.gammaltVaglag) Text("Väglaget är äldre än 45 minuter och visas inte som läget just nu. Tryck på Kolla igen.",
             color = Brand.text2, fontFamily = Typo.sans, fontSize = 15.sp, lineHeight = 22.sp)
+        // The headline is about the halka only; what else stands along the route is pointed to (DECISIONS #1047).
+        if (ResansRapport.grupperade(r.rader.filter { it.slag != RapportSlag.HALKA && it.slag != RapportSlag.FRYSRISK }).isNotEmpty())
+            Text(Resstrackor.ANDRA_NEDAN, color = Brand.text2, fontFamily = Typo.sans, fontSize = 15.sp, lineHeight = 22.sp)
         if (r.gamlaOlyckor) Text("Olyckorna är äldre än två timmar och visas inte som läget just nu.", color = Brand.yellow,
             fontFamily = Typo.sans, fontSize = 14.sp)
     }

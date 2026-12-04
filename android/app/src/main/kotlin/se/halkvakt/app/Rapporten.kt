@@ -11,7 +11,6 @@ import android.content.Context
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
@@ -60,8 +59,7 @@ object Rapporten {
                 withContext(Dispatchers.IO) {
                     val (stat, live) = SnapshotRepo.dokument(app)
                     val f = RapportRepo.hamta(app)
-                    val betatest = Prefs.facitEnabled(app).first()
-                    rakna(rutter, karta(stat), karta(live), karta(f.snabb), karta(f.lang), System.currentTimeMillis(), betatest)
+                    rakna(rutter, karta(stat), karta(live), karta(f.snabb), karta(f.lang), System.currentTimeMillis())
                 }
             } catch (e: CancellationException) {
                 _lage.update { it.copy(laddar = false) }
@@ -90,8 +88,8 @@ object Rapporten {
                 val (stat, live) = SnapshotRepo.dokument(app)
                 val f = RapportRepo.hamta(app)
                 val nu = System.currentTimeMillis()
-                val u = rakna(listOf(SparadRutt("planerad", "", "", punkter)), karta(stat), karta(live), karta(f.snabb), karta(f.lang), nu,
-                    Prefs.facitEnabled(app).first()) ?: return@withContext null
+                val u = rakna(listOf(SparadRutt("planerad", "", "", punkter)), karta(stat), karta(live), karta(f.snabb), karta(f.lang), nu)
+                    ?: return@withContext null
                 val r = u.resor["planerad"] ?: return@withContext null
                 Planerad(r.dit, r.kandidatDit, nu, u.lagesfil, u.rapportfil, u.gammaltVaglag, u.gamlaOlyckor)
             }
@@ -106,10 +104,10 @@ object Rapporten {
                          val gamlaOlyckor: Boolean)
 
     private fun rakna(rutter: List<SparadRutt>, stat: Map<String, Any?>, live: Map<String, Any?>, snabb: Map<String, Any?>,
-                      lang: Map<String, Any?>, nu: Long, betatest: Boolean): Utfall? {
+                      lang: Map<String, Any?>, nu: Long): Utfall? {
         val fil = ResansRapport.lasRapportfil(snabb) ?: return null
-        // Efterhalkans spärr (#676, #677): utan Betatest räknas S3 inte fram i rapporten, som rösten tiger om den (SnapshotRepo).
-        val lage = ResansRapport.lasLage(live).let { if (betatest) it else ResansRapport.utanEfterhalka(it) }
+        // Efterhalkans spärr (#676, #677, #1044): S3 räknas fram i rapporten bara där rösten talar om den (SnapshotRepo.EFTERHALKAN).
+        val lage = ResansRapport.lasLage(live).let { if (SnapshotRepo.EFTERHALKAN) it else ResansRapport.utanEfterhalka(it) }
         val kameror = ResansRapport.lasKameror(stat); val linjer = ResansRapport.lasLinjer(lang)
         val lagesTid = tid(live["generated_at"] as? String); val rapportTid = tid(fil.generatedAt)
         val alderMin = { t: Long? -> if (t == null) Long.MAX_VALUE else (nu - t) / 60_000 }

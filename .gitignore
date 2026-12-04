@@ -5,6 +5,7 @@ android/.gradle/
 android/build/
 android/*/build/
 android/local.properties
+android/app/google-services.json
 ios/HalkvaktEngine/.build/
 marknadsforing/meta-ut/
 

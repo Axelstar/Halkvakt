@@ -19,6 +19,9 @@ enum class StrackLage { LUGNT, FRYSRISK, HALT }
 data class Resstracka(val fran: String?, val franM: Int, val tillM: Int, val lage: StrackLage, val rader: List<RapportRad>)
 
 object Resstrackor {
+    const val INGEN_HALKA = "Ingen halka längs vägen."
+    /** Under omdömet när annat än halka står längs vägen (DECISIONS #1047). */
+    const val ANDRA_NEDAN = "Andra händelser längs vägen står nedan."
     /** En ort ligger längs vägen när den är närmare vägen än så. */
     const val ORT_INOM_M = 5_000.0
     /** En ort närmare starten eller målet än så är ingen brytpunkt: den är starten eller målet. */
@@ -190,10 +193,11 @@ object Resstrackor {
         StrackLage.LUGNT -> "Inget halt rapporterat."
     }
 
-    /** Omdömet överst, i en mening: hur många ställen det gäller och var det börjar. */
+    /** Omdömet överst, i en mening: hur många ställen det gäller och var det börjar. Det handlar bara om halkan: "Lugnt hela
+     *  vägen." stod över en olycka på vägen (Axel och Malin 4/12, DECISIONS #1047), så utan halka heter det nu så. */
     fun dom(strackor: List<Resstracka>): String {
         val varst = strackor.maxOfOrNull { it.lage } ?: StrackLage.LUGNT
-        if (varst == StrackLage.LUGNT) return "Lugnt hela vägen."
+        if (varst == StrackLage.LUGNT) return INGEN_HALKA
         val forsta = strackor.first { it.lage == varst }
         val mina = strackor.filter { it.lage == varst }
         val n = mina.sumOf { antal(it) }
