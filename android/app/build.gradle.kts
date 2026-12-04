@@ -9,7 +9,7 @@ android {
         applicationId = "se.halkvakt.app"
         minSdk = 26; targetSdk = 36
         // Femma åtta (4), DECISIONS #377: i takt med iOS FÖRE första Play-uppladdningen, som låser versionCode-spåret.
-        versionCode = 94; versionName = "0.4.3"   // 4/12: variant 2, 12 månader och betatestet bort, kartan utan plats, välkomsten och rutan (DECISIONS #1044, #1045, #1047), till Plays interna test, byggd efter att main slogs ihop 4/12; över iOS 0.4.3 (92) och över allt som laddats upp till Play
+        versionCode = 95; versionName = "0.4.3"   // 4/12: kommunfrågan i det publika släppet, självstartens vippa, rutan till telefonens inställningar och skärm 2 (DECISIONS #1051–#1053), sist före bygget; över allt som laddats upp till Play
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Google Maps-nyckeln (DECISIONS #941): läses ur hemligheten GOOGLE_MAPS_KEY vid bygget och står aldrig i repot. Den är
         // låst i Google Cloud till appens paket, signeringsnycklarna och tre tjänster. Utan hemligheten byggs appen med en tom
@@ -43,11 +43,11 @@ android {
     }
     buildTypes {
         // Platsdelningen (Platsdelning.kt): only a build where this is true asks about the kommun, and only a release build
-        // sends it. A release build has it false unless it is made with -Phalkvakt.platsdelning=true (a build for the internal
-        // test), so the Play production build neither asks nor sends. The debug build asks and shows the screens, and sends nothing.
+        // sends it. Since 4/12 (Axel 19.30, DECISIONS #1053) the question is on in the public release: a release build has it
+        // true unless it is made with -Phalkvakt.platsdelning=false. The debug build asks and shows the screens, and sends nothing.
         debug { buildConfigField("boolean", "PLATSDELNING_TILLATEN", "true") }
         release {
-            buildConfigField("boolean", "PLATSDELNING_TILLATEN", (project.findProperty("halkvakt.platsdelning") == "true").toString())
+            buildConfigField("boolean", "PLATSDELNING_TILLATEN", (project.findProperty("halkvakt.platsdelning") != "false").toString())
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

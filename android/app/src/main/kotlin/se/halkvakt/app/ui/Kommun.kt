@@ -95,12 +95,15 @@ private fun Bladet(rubrik: String, knapp: String, onKnapp: () -> Unit, lank: Str
     }
 }
 
-/** The sheet behind the ⓘ and the links. The sheets behind the ⓘ lead to the app's own tab Inställningar (installningar); the
- *  sheet Varningar inom din kommun carries the consent, and onGodkand runs after the driver's yes. */
+/** The sheet behind the ⓘ and the links. The sheets of the box För bästa upplevelse, where Alltid or the notifications are
+ *  missing, open the phone's page for the app (Appinformation), where both are set (Axel 4/12 19.04, DECISIONS #1051); the
+ *  sheet about the location (PLATSEN) leads to the app's own tab Inställningar (installningar). The sheet Varningar inom din
+ *  kommun carries the consent, and onGodkand runs after the driver's yes. */
 @Composable
 fun KommunBlad(blad: Blad, activity: MainActivity, onStang: () -> Unit, installningar: () -> Unit = {}, onGodkand: () -> Unit = {}) {
-    @Composable fun info(rubrik: String, content: @Composable ColumnScope.() -> Unit) =
-        Bladet(rubrik, Ord.GA_TILL_INSTALLNINGAR, installningar, Ord.STANG, onStang, content = content)
+    @Composable fun info(rubrik: String, telefonen: Boolean = true, content: @Composable ColumnScope.() -> Unit) =
+        Bladet(rubrik, Ord.GA_TILL_INSTALLNINGAR, if (telefonen) ({ activity.openAppSettings(); Unit }) else installningar, Ord.STANG, onStang,
+            content = content)
     @Composable fun par(p: Pair<String, String>) = Stycke(p.first, p.second)
     when (blad) {
         Blad.KOMMUN -> {
@@ -123,7 +126,7 @@ fun KommunBlad(blad: Blad, activity: MainActivity, onStang: () -> Unit, installn
             Ord.BLAD_SJALVSTART_STYCKEN.forEach { Stycke(null, it) }
             par(Ord.BLAD_SK_KOMMUN)
         }
-        Blad.PLATSEN -> info(Ord.BLAD_PLATSEN) { Ord.BLAD_PLATSEN_STYCKEN.forEach { Stycke(null, it) } }
+        Blad.PLATSEN -> info(Ord.BLAD_PLATSEN, telefonen = false) { Ord.BLAD_PLATSEN_STYCKEN.forEach { Stycke(null, it) } }
     }
 }
 
@@ -151,13 +154,13 @@ fun PlatsenAv(activity: MainActivity, ungefarlig: Boolean, installningar: () -> 
 /** The start page's box: one row per thing that is missing, the ⓘ and a link. Nothing missing: no box. After a yes from
  *  here the box is gone and a receipt shows for a moment. */
 @Composable
-fun BastaUpplevelse(activity: MainActivity, sjalvstart: Boolean, installningar: () -> Unit) {
+fun BastaUpplevelse(activity: MainActivity, sjalvstart: Boolean) {
     val pd = platsdelningLage()
     val saknas = Kommunvarning.saknas(sjalvstart, notiserPa(activity), pd.delar.takeIf { Platsdelning.tillaten })
     var blad by rememberSaveable { mutableStateOf<Blad?>(null) }
     var kvitto by remember { mutableStateOf(false) }
     LaunchedEffect(kvitto) { if (kvitto) { delay(4000); kvitto = false } }
-    blad?.let { KommunBlad(it, activity, { blad = null }, installningar) { kvitto = true } }
+    blad?.let { KommunBlad(it, activity, { blad = null }) { kvitto = true } }
     if (kvitto && pd.delar) Row(Modifier.padding(top = 24.dp).fillMaxWidth().border(1.dp, Brand.green, RoundedCornerShape(18.dp)).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.size(12.dp).background(Brand.green, androidx.compose.foundation.shape.CircleShape))
@@ -192,7 +195,8 @@ fun BastaUpplevelse(activity: MainActivity, sjalvstart: Boolean, installningar: 
         }
         if (!ihop) {
             Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { saknas.forEach { Stycke(it.titel, it.text) } }
-            MonoLink("${Kommunvarning.lank(saknas)} →") { if (visa == Blad.KOMMUN) blad = visa else installningar() }
+            // Only the kommun missing: its own sheet. Alltid or the notifications missing: the phone's page for the app (DECISIONS #1051).
+        MonoLink("${Kommunvarning.lank(saknas)} →") { if (visa == Blad.KOMMUN) blad = visa else activity.openAppSettings() }
         }
     }
 }

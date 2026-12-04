@@ -77,24 +77,29 @@ sleep 5; har "Planera resan, eller bara kör"; shot V2-resan
 # direkt frågan om kommunen (sidan Platsen är klar är borta), Androids notisruta och slutskärmen med fyra bockar
 ny A; tillplatsen; systemtext platsen; shot A1-platsrutan; exaktplats; shot A2-alltid; tillfragan; shot A3-platssidan; alltid; adb shell input keyevent 4; sleep 3
 systemtext aktivitet; shot A4-aktivitetsrutan; tap_any "Tillåt" "Allow"; sleep 2; systemtext enheter; shot A5-enhetsrutan; tap_any "Tillåt" "Allow"
-ser "Få en varning innan du kör"; shot A6-fragan; tap "Ja, varna mig"; sleep 2; systemtext notiser; tap_any "Tillåt" "Allow"
+ser "När det är halt i din kommun säger Halkvakt till"; shot A6-fragan; tap "Ja, varna mig"; sleep 2; systemtext notiser; tap_any "Tillåt" "Allow"
 ser "Vakten är redo"; ser "Vakten startar själv"; ser "Varningar inom kommunen"; ser "Pushnotiser under resans gång"; shot A7-vakten-ar-redo; tap "Klar"; ser "Planera resa"; shot A8-startsidan
 dump; [ -z "$(find_xy "Starta vakten")" ] || { echo "MISSING: startsidan har Starta vakten fast självstarten är på"; FEL=$((FEL+1)); }
 dump; [ -z "$(find_xy "För bästa upplevelse")" ] || { echo "MISSING: rutan För bästa upplevelse visas fast allt är på"; FEL=$((FEL+1)); }
 tap "INSTÄLLNINGAR"; ser "Automatisk"; ser "Notiser om större varningar inom kommunen."; ser "Kommundata på"; shot A9-installningar
-# Tas "Tillåt alltid" bort i telefonens inställningar medan vippan är på, säger raden under vippan det, med vägen dit
+# Tas "Tillåt alltid" bort i telefonens inställningar medan vippan är på, ser vippan inte påslagen ut: den är av och grå, raden
+# säger vad som saknas, och knappen öppnar telefonens sida för appen (DECISIONS #1051)
 adb shell pm revoke $PKG android.permission.ACCESS_BACKGROUND_LOCATION; adb shell am start -S -W -n $PKG/.MainActivity >/dev/null; sleep 4
 tap "INSTÄLLNINGAR"; tap "Start"; shot A10-installningar-utan-alltid
-ser "Vakten kan inte starta själv nu: platsen står inte på Tillåt alltid. Tryck Öppna inställningar, sedan Behörigheter och Plats, och välj Tillåt alltid."
+ser "Vakten kan inte starta själv. Det här saknas i telefonens inställningar för Halkvakt: Plats: Tillåt alltid."; ser "Öppna Inställningar"
+dump; ui has "reglage:Vaknar själv när du kör=av" | grep -q . && { echo "MISSING: vippan Vaknar själv ser påslagen ut utan Tillåt alltid"; FEL=$((FEL+1)); }
+tap "Öppna Inställningar"; sleep 3; systemtext appinfo-fran-start; shot A11-appinfo; adb shell input keyevent 4; sleep 2
 
 # K: manuellt på allt. Backar från Androids sida utan att välja, Fortsätt utan Alltid, Inte nu på frågan, Inte nu bara rösten
 ny K; tillplatsen; exaktplats; tillfragan; adb shell input keyevent 4; sleep 3; ser "Du startar vakten"; ser "Låt vakten starta själv"; shot K1-startar-sjalv
-tap "Fortsätt utan Alltid"; ser "Få en varning innan du kör"; tap "Inte nu"; ser "Få varningar under körningen"; ser "Halkvakt fungerar bäst med notiser."; shot K2-notiserna
+tap "Fortsätt utan Alltid"; ser "När det är halt i din kommun säger Halkvakt till"; tap "Inte nu"; ser "Få varningar under körningen"; ser "Halkvakt fungerar bäst med notiser."; shot K2-notiserna
 tap "Inte nu, bara rösten"; ser "Redo när du startar"; ser "Startar inte av sig själv"; shot K3-redo-nar-du-startar
 adb shell input swipe 540 1600 540 700 400; sleep 2; ser "Notiserna är av"; shot K3b-redo-nedre; tap "Klar"; ser "Starta vakten"; adb shell input swipe 540 1700 540 900 400; sleep 2
 ser "För bästa upplevelse"; ser "Gå till Inställningar →"; shot K4-startsidan
-# ⓘ öppnar bladet för allt som saknas, och knappen leder till appens flik Inställningar
-tap "Läs mer"; ser "Självstart och notiser"; shot K5-bladet; tap "Gå till Inställningar"; ser "Manuell"; ser "Kräver att du delar din kommun. Tryck för att läsa mer och godkänna."; shot K6-installningar
+# Rutans länk och bladets knapp öppnar telefonens sida för appen när Alltid eller notiserna saknas (DECISIONS #1051)
+tap "Gå till Inställningar →"; sleep 3; systemtext appinfo-fran-rutan; shot K4b-appinfo; adb shell input keyevent 4; sleep 2
+tap "Läs mer"; ser "Självstart och notiser"; shot K5-bladet; tap "Gå till Inställningar"; sleep 3; systemtext appinfo-fran-bladet; shot K5b-appinfo
+adb shell input keyevent 4; sleep 2; tap "INSTÄLLNINGAR"; ser "Manuell"; ser "Kräver att du delar din kommun. Tryck för att läsa mer och godkänna."; shot K6-installningar
 # Reglaget öppnar bladet, aldrig Integritet. Ett tryck godkänner och Android frågar om notiser, som inte har frågats förut
 tap "Varningar inom kommunen"; ser "Varningar inom din kommun"; ser "I nästa steg frågar Android om notiser. Välj Tillåt."; shot K7-bladet-kommun
 tap "Godkänn och slå på notiser"; sleep 2; systemtext notiser-fran-bladet; tap_any "Tillåt" "Allow"
@@ -106,9 +111,10 @@ adb shell input swipe 540 1700 540 600 400; sleep 2; ser "Dela min kommun"; shot
 # Dela min kommun av: varningarna slocknar och kräver nytt godkännande
 tap "Radera min data"; sleep 3; ser "Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss."; shot K12-delar-inte
 adb shell input keyevent 4; sleep 2; ser "Kräver att du delar din kommun. Tryck för att läsa mer och godkänna."
-# Inställningar, Start: raden under vippan säger att självstarten kräver "Tillåt alltid"
+# Inställningar, Start: vippan är av och grå, och raden säger vad som saknas (DECISIONS #1051)
 tap "Start"; shot K13-installningar-start
-ser "Kräver att platsen står på Tillåt alltid. Slå på här och välj Tillåt alltid på sidan som öppnas."
+# K has neither Alltid nor the two self-start dialogs: all three are named
+ser "Vakten kan inte starta själv. Det här saknas i telefonens inställningar för Halkvakt: Plats: Tillåt alltid, Fysisk aktivitet och Enheter i närheten."; ser "Öppna Inställningar"
 
 # L: backar från sidan utan att välja "Tillåt alltid". Öppna Inställningar på 1d leder till appens sida i telefonens
 # inställningar, och med "Tillåt alltid" vald där går introduktionen vidare till frågan när föraren är tillbaka.
@@ -119,7 +125,7 @@ tap "Öppna Inställningar"; sleep 3; systemtext appsidan; shot L3-appsidan
 tap_any "Behörigheter" "Permissions"; tap_any "Plats" "Location"; systemtext platssidan-igen; alltid; shot L4-tillat-alltid
 adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 3
 systemtext efter-installningarna; tap_any "Tillåt" "Allow"; sleep 2; tap_any "Tillåt" "Allow"
-ser "Få en varning innan du kör"; shot L5-fragan; tap "Ja, varna mig"; sleep 2; tap_any "Tillåt inte" "Don’t allow" "Don't allow"
+ser "När det är halt i din kommun säger Halkvakt till"; shot L5-fragan; tap "Ja, varna mig"; sleep 2; tap_any "Tillåt inte" "Don’t allow" "Don't allow"
 ser "Få varningar under körningen"; ser "Slå på i Inställningar"; shot L6-notiserna-avslagna; tap "Inte nu, bara rösten"
 ser "Vakten är redo"; adb shell input swipe 540 1600 540 700 400; sleep 2; ser "Du har godkänt kommundata, men notiserna är av. Slå på dem så får du varningarna."; shot L7-vakten-ar-redo
 
@@ -302,9 +308,10 @@ alltid_i_installningarna() {
   system platsbehorighet "Telefonens inställningar: Behörighet till Plats" "Plats" "tillåt"; valj_alltid
   bakat 1; bakat 1; bakat 3
 }
-fragan() { skarm 2 "2 Få en varning innan du kör" "$1" "Få en varning innan du kör" "Ja, varna mig" "^Inte nu" "^Steg 2 av 2" "När det är halt i din kommun säger Halkvakt till före resan." "Gul varning för blixthalka i Göteborg"
-  # 12 months and the reason (Axel 4/12, DECISIONS #1044)
-  nedre 2 "2 Få en varning innan du kör" "Tas bort när du vill under Integritet, eller när du inte har använt appen på 12 månader" "~Halka är säsongsbunden. Med 90 dagar töms listan under sommaren"; }
+# Screen 2 as Malin's board draws it (Axel 4/12 19.27, DECISIONS #1052), and no line about the test build
+fragan() { skarm 2 "2 Varning före resan?" "$1" "När det är halt i din kommun säger Halkvakt till" "Ja, varna mig" "^Inte nu" "^Steg 2 av 2" "^Exempel på notis" "Gul varning för blixthalka i Göteborg"
+  nedre 2 "2 Varning före resan?" "Vi sparar kommunerna där telefonen har stått de senaste 12 månaderna, kopplade till ett slumpat nummer. Halka är säsongsbunden, så listan följer med från en vinter till nästa. Aldrig din exakta position, och vi vet inte vem du är. Tas bort när du vill under Integritet." "Läs mer i vår integritetspolicy."
+  saknar "~Testbygge"; }
 notisrutan() { system notisrutan "Android: notisrutan" "$1" "aviseringar"; }
 n3a() { skarm 3a "3a Notiserna" "$1" "Få varningar under körningen" "Slå på notiser" "^Inte nu, bara rösten" "^Steg 2 av 2" "Fartkamera om 500 meter. Gränsen är 80." "Halkvakt fungerar bäst med notiser."; }
 n3c() { skarm 3c "3c Notiserna avslagna" "$1" "Få varningar under körningen" "Slå på i Inställningar" "^Inte nu, bara rösten" "^Steg 2 av 2" "Halkvakt fungerar bäst med notiser."; }
@@ -362,6 +369,9 @@ ihop_prov() {
   tryck "Du kör, du bedömer väglaget"; dump; STATUS=ok; kolla "Halkvakt är ett stöd, inte en garanti. Den säger till när vi vet något om vägen framför dig." "Trafikverkets rapporter" "Tyst är inte samma som fritt"
   bild bedomer "Info Du kör, du bedömer väglaget" "Raden under kartan"; tryck "Stäng"; upp
 }
+# The sheet's button when Alltid or the notifications are missing: the phone's page for the app (Appinformation, DECISIONS #1051);
+# back from it, and on to the app's tab Inställningar
+appinfo() { tryck "Gå till Inställningar"; system appinfo "Telefonens inställningar: Appinformation" "Gå till Inställningar" "Behörigheter"; bakat 2; tryck "INSTÄLLNINGAR"; }
 # blad KOD TITEL ATGARD RUBRIK KNAPP LANK [TEXT...]: a sheet from the bottom
 blad() {
   local kod=$1 titel=$2 atg=$3 rubrik=$4 knapp=$5 lank=$6; shift 6
@@ -419,8 +429,8 @@ integ() {
   return 0
 }
 # The end of a row without the self-start, with everything else on (the board's TAIL4)
-svans4() { slut 0 1 1 "$1"; tryck "Klar"; start 0 "plats" "Klar"; blad_i "${BLAD_VSS[@]}"; tryck "Gå till Inställningar"
-  inst inst "Inst Inställningar" "Gå till Inställningar" manuell on on pa; integ "Int Integritet" pa; }
+svans4() { slut 0 1 1 "$1"; tryck "Klar"; start 0 "plats" "Klar"; blad_i "${BLAD_VSS[@]}"; appinfo
+  inst inst "Inst Inställningar" "INSTÄLLNINGAR" manuell on on pa; integ "Int Integritet" pa; }
 # The end of a row with everything on
 svans1() { slut 1 1 1 "$1"; tryck "Klar"; start 1 "" "Klar"; tryck "INSTÄLLNINGAR"; inst inst "Inst Inställningar" "Fliken Inställningar" auto on on pa; integ "Int Integritet" pa; }
 # Inställningar → the toggle → the sheet → Godkänn och slå på notiser → Android's dialog → Tillåt → Inställningar and Integritet afterwards
@@ -437,22 +447,22 @@ tyst_till_4b() {
 
 rad_V1() { nyrad V1; borjan; med_alltid; fragan "Tillåt"; tryck "Ja, varna mig"; notisrutan "Ja, varna mig"; tryck "Tillåt"; svans1 "Tillåt"; }
 rad_V2() { nyrad V2; borjan; utan_alltid; tryck "Fortsätt utan Alltid"; fragan "Fortsätt utan Alltid"; tryck "Inte nu"; n3a "Inte nu"; tryck "Inte nu, bara rösten"
-  slut 0 0 0 "Inte nu, bara rösten"; tryck "Klar"; start 0 "plats notis kommun" "Klar"; blad_i "${BLAD_SN3[@]}"; tryck "Gå till Inställningar"
-  inst inst "Inst Inställningar" "Gå till Inställningar" manuell need tel -; godkann_i_installningar manuell; }
+  slut 0 0 0 "Inte nu, bara rösten"; tryck "Klar"; start 0 "plats notis kommun" "Klar"; blad_i "${BLAD_SN3[@]}"; appinfo
+  inst inst "Inst Inställningar" "INSTÄLLNINGAR" manuell need tel -; godkann_i_installningar manuell; }
 rad_G2a() { nyrad G2a; tyst_till_4b; tryck "Ändra till Alltid →"; alltid_i_installningarna "Ändra till Alltid"; sjalvstartsrutorna "Tillåt alltid, sedan bakåt"
   slut 1 0 0 "Tillåt"; tryck "Klar"; start 1 "notis kommun" "Klar"; blad_i "${BLAD_2N[@]}"; tryck "Stäng"; tryck "INSTÄLLNINGAR"
   inst inst "Inst Inställningar" "Stäng, sedan fliken Inställningar" auto need tel -; godkann_i_installningar auto; }
 rad_G2b() { nyrad G2b; tyst_till_4b; tryck "Godkänn och slå på notiser →"; fragan "Godkänn och slå på notiser"; tryck "Ja, varna mig"; notisrutan "Ja, varna mig"; tryck "Tillåt"; svans4 "Tillåt"; }
 rad_G2c() { nyrad G2c; tyst_till_4b; tryck "Godkänn och slå på notiser →"; fragan "Godkänn och slå på notiser"; tryck "Ja, varna mig"; notisrutan "Ja, varna mig"; tryck "Tillåt inte"
-  n3c "Tillåt inte"; tryck "Inte nu, bara rösten"; slut 0 1 0 "Inte nu, bara rösten"; tryck "Klar"; start 0 "plats notis" "Klar"; blad_i "${BLAD_SN2[@]}"; tryck "Gå till Inställningar"
-  inst inst "Inst Inställningar" "Gå till Inställningar" manuell tel tel pa; integ "Int Integritet" pa; }
+  n3c "Tillåt inte"; tryck "Inte nu, bara rösten"; slut 0 1 0 "Inte nu, bara rösten"; tryck "Klar"; start 0 "plats notis" "Klar"; blad_i "${BLAD_SN2[@]}"; appinfo
+  inst inst "Inst Inställningar" "INSTÄLLNINGAR" manuell tel tel pa; integ "Int Integritet" pa; }
 rad_G2d() { nyrad G2d; tyst_till_4b; tryck "Godkänn och slå på notiser →"; tryck "Ja, varna mig"; tryck "Tillåt inte"; n3c "Som raden ovan fram hit"; tryck "Slå på i Inställningar"
   system aviseringar "Telefonens inställningar: Aviseringar" "Slå på i Inställningar" "aviseringar"
   xy=$(ui switchxy); [ -n "$xy" ] && adb shell input tap $xy; sleep 2; dump; STATUS=ok; bild aviseringar "Telefonens inställningar: Aviseringar" "Slår på" extra
   adb shell dumpsys package $PKG | grep -q "POST_NOTIFICATIONS: granted=true" || { echo "MISSING $RAD: aviseringarna gick inte att slå på i telefonens inställningar"; FEL=$((FEL+1)); adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS; }
   bakat 3; n3b "Slår på och går tillbaka"; tryck "Fortsätt"; svans4 "Fortsätt"; }
 rad_G2e() { nyrad G2e; tyst_till_4b; tryck "Slå på notiser →"; notisrutan "Slå på notiser"; tryck "Tillåt"; slut 0 0 1 "Tillåt"; tryck "Klar"
-  start 0 "plats kommun" "Klar"; blad_i "${BLAD_SK[@]}"; tryck "Gå till Inställningar"; inst inst "Inst Inställningar" "Gå till Inställningar" manuell need on -
+  start 0 "plats kommun" "Klar"; blad_i "${BLAD_SK[@]}"; appinfo; inst inst "Inst Inställningar" "INSTÄLLNINGAR" manuell need on -
   tryck "Varningar inom kommunen"; blad bladet "Info Bladet över Inställningar" "Trycker på Varningar inom kommunen" "${BLAD_K[@]}"; tryck "Godkänn kommundata"; upp
   inst inst-efterat "Inst Inställningar efteråt" "Godkänn kommundata" manuell on on pa; integ "Int Integritet efteråt" pa; }
 rad_G2f() { nyrad G2f; tyst_till_4b; tryck "Slå på notiser →"; tryck "Tillåt"; slut 0 0 1 "Som raden ovan fram hit"; tryck "Godkänn kommundata →"
@@ -479,8 +489,8 @@ rad_V7() { nyrad V7; valkomsten; p1a; platsrutan; tryck "Exakt"; tryck "Bara den
   # Android shows its page after a one-time yes too, with Fråga varje gång chosen (4/12; the board said no page until then).
   system platsbehorighet "Telefonens inställningar: Behörighet till Plats" "Fortsätt" "Fråga varje gång"; bakat 3
   p1d "Fråga varje gång står kvar, sedan bakåt"; tryck "Fortsätt utan Alltid"; fragan "Fortsätt utan Alltid"; tryck "Inte nu"; n3a "Inte nu"; tryck "Inte nu, bara rösten"
-  slut 0 0 0 "Inte nu, bara rösten"; tryck "Klar"; start 0 "plats notis kommun" "Klar"; blad_i "${BLAD_SN3[@]}"; tryck "Gå till Inställningar"
-  inst inst "Inst Inställningar" "Gå till Inställningar" manuell need tel -; godkann_i_installningar manuell; }
+  slut 0 0 0 "Inte nu, bara rösten"; tryck "Klar"; start 0 "plats notis kommun" "Klar"; blad_i "${BLAD_SN3[@]}"; appinfo
+  inst inst "Inst Inställningar" "INSTÄLLNINGAR" manuell need tel -; godkann_i_installningar manuell; }
 p1e() { skarm 1e "1e Vakten kan inte varna" "$1" "Vakten kan inte varna" "Öppna Inställningar" "^Fortsätt utan plats" "^Steg 1 av 2" "^Platsen är av" "Utan platsen vet Halkvakt inte vad som ligger framför dig. Det ändras i telefonens inställningar." "^Så gör du" "Tryck Öppna Inställningar" "Tryck Behörigheter, sedan Plats" "Välj Tillåt alltid eller Tillåt bara när appen används" "Kom tillbaka hit"; }
 rad_V8() { nyrad V8; valkomsten; p1a; platsrutan; tryck "Tillåt inte"; p1e "Tillåt inte"; tryck "Fortsätt utan plats"; n3a "Fortsätt utan plats"; tryck "Slå på notiser"; notisrutan "Slå på notiser"; tryck "Tillåt"
   nastan "Tillåt" "Platsen"; tryck "Gör det senare"
