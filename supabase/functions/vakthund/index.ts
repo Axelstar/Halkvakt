@@ -244,20 +244,33 @@ Deno.serve(async (req) => {
     //     sha256 prövas mot filerna som de ligger i hinken: appen förkastar en fil vars sha256 inte stämmer och behåller den förra. Den
     //     långa delen skrivs bara när linjerna ändrats, och manifestet bär då den förra delens post. Larm efter 25 min, alltså två
     //     uteblivna körningar.
+    //     Restiderna (DECISIONS #1042): restidsfrågan får falla utan att rapporten faller, och då står noten RESTIDSFEL i den snabba
+    //     delen. Den larmar här, och raden bär antalet restidssträckor. Prov: ?restidsprov=1 lägger noten i läsningen, inte i filen.
     try {
+      const RESTIDSFEL = "restiderna kunde inte hämtas: ";   // = RESTIDSFEL i publish/rapport-core.ts
       const bas = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/favoriter/`;
       const hamta = async (fil: string) => {
         const r = await fetch(`${bas}${fil}?t=${Date.now()}`, { cache: "no-store" });
         if (!r.ok) throw new Error(`${fil} svarar ${r.status}`);
         return r;
       };
-      const sha = async (fil: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", await (await hamta(fil)).arrayBuffer()))]
-        .map((b) => b.toString(16).padStart(2, "0")).join("");
+      const hex = async (b: ArrayBuffer) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))]
+        .map((x) => x.toString(16).padStart(2, "0")).join("");
+      const sha = async (fil: string) => hex(await (await hamta(fil)).arrayBuffer());
       const m = await (await hamta("manifest.json")).json();
       const min = (Date.now() - new Date(m?.generated_at).getTime()) / 60000;
-      const snabbOk = (await sha(m?.snabb?.fil ?? "rapport-snabb.json")) === m?.snabb?.sha256;
+      const snabbBytes = await (await hamta(m?.snabb?.fil ?? "rapport-snabb.json")).arrayBuffer();
+      const snabbOk = (await hex(snabbBytes)) === m?.snabb?.sha256;
       const langOk = (await sha(m?.lang?.fil ?? "rapport-lang.json")) === m?.lang?.sha256;
-      rad.push(`favoriter: manifest ${min.toFixed(0)} min | sha snabb ${snabbOk ? "stämmer" : "MISMATCH"} · lång ${langOk ? "stämmer" : "MISMATCH"}`);
+      const snabb = JSON.parse(new TextDecoder().decode(snabbBytes));
+      const noter: string[] = [...(snabb?.noter ?? []), ...(new URL(req.url).searchParams.get("restidsprov") === "1" ? [`${RESTIDSFEL}prov`] : [])];
+      const restider = (snabb?.poster ?? []).filter((p: { id?: string }) => String(p.id).startsWith("tt:")).length;
+      const gamla = noter.find((n) => n.includes("restidssträckor äldre än"));
+      const restidsfel = noter.find((n) => n.startsWith(RESTIDSFEL));
+      rad.push(`favoriter: manifest ${min.toFixed(0)} min | sha snabb ${snabbOk ? "stämmer" : "MISMATCH"} · lång ${langOk ? "stämmer" : "MISMATCH"} | ` +
+        `restidssträckor ${restider}${gamla ? ` (${gamla})` : ""}`);
+      if (restidsfel)
+        problem.push(`**favoriter: ${restidsfel.slice(0, 200)}** — appens rapport saknar köerna och restiderna ur TravelTimeRoute. Trafikverket slutar uppdatera datamängden 1/2 2027 och tar sedan bort den (DECISIONS #1042, fristen restider-avvecklas-2027-02-01): ta då bort restidsfrågan ur rapportFragor`);
       if (!(min <= 25))
         problem.push(`**favoriter: manifestet ${min.toFixed(0)} min gammalt** (skrivs :x6, var tionde minut) — appens rapport står still; funktionens svar med felet ligger i public.anrop (halkvakt-favoriter)`);
       if (!snabbOk) problem.push("**favoriter: manifestets sha256 stämmer inte med rapport-snabb.json** — appen förkastar filen och behåller den förra");

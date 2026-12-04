@@ -22372,3 +22372,28 @@ till någon, men en ny ritning att underhålla; Axel valde Googles). Ingen karta
 bakom raden; enhetsproven i `:engine:test` och `:app:testDebugUnitTest`. Android 0.4.3 (94).
 
 **Stomdokument:** APP välkomsten och startsidan och Planera resa; BED §4.2
+
+## #1048 (4/12 2026) Favoriternas restider: gränsen är 30 minuter, en avvikelse från regeln i #1042
+
+**Beslut** (Bengt 4/12: *"Gör det"*, på Claudes fråga om PR #2081 skulle slås ihop med gränsen 30 minuter, bokförd som ett beslut som
+avviker från regeln i #1042). En restidssträcka får vara högst 30 minuter gammal för att stå i favoritrapporten (`RESTID_MAX_MIN`
+i `publish/rapport-core.ts`).
+
+**Mätningens utfall** (körning 47352218662, 14.16 UTC, sex sekunder efter att #1042 slogs ihop i PR #2080):
+- 199 sträckor, alla med en läsbar mättid och en restid, och ingen mättid fram i tiden.
+- 197 sträckor bar samma mättid. Två minuter senare hade alla 197 fått en ny, och medianåldern var 1,9 minuter.
+- Två sträckor stod redan still: E20 V Ropsten till Värtan (2 473 minuter) och 73 N Skräddartunneln (1 033 minuter).
+- TrafficStatus: freeflow 146, heavy 27, congested 15 och impossible 11.
+
+**Varför regeln inte följs.** Regeln gav 2 070 minuter. Den tog 99:e percentilen, och av 199 sträckor är det den näst äldsta. Två
+sträckor stod redan still, så percentilen mätte de frysta sträckorna, som gränsen är till för att ta bort, och inte takten. Med
+2 070 minuter hade Skräddartunneln stått kvar som färsk. Takten är under två minuter, och 30 minuter tar bort just de två.
+
+**Läxan.** En gräns mot frysta värden förregistreras på takten, alltså medianen eller andelen som får ett nytt värde mellan två
+svar. En hög percentil ger gränsen åt utliggarna när de redan finns i populationen.
+
+**Alternativ.**
+- Regelns 2 070 minuter: avvisat ovan.
+- 15 minuter: takten tål det, men nattens takt är inte mätt, och 30 minuter räcker för att ta bort det frysta.
+
+**Stomdokument:** FAV 7 köer och restider; BED §4.2

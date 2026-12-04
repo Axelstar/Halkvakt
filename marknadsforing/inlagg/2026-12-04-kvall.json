@@ -1,0 +1,24 @@
+{
+  "typ": "svep",
+  "nyckel": "svep:kvall",
+  "etikett": "Halkläget kl. 16:00",
+  "rubrik": "Halt i dag",
+  "underrad": "Halka på 248 vägavsnitt i 13 län.",
+  "fler": 8,
+  "text": "Halkläget kl. 16:00, fredag 4 december: halka på 248 vägavsnitt i 13 län. Svep för att se ditt län.\n\nNorrbotten: halka på 59 av 59 vägavsnitt, 55 stationer under noll, kallast −10,7 °C vid Nedre Soppero.\nVästerbotten: halka på 43 av 46 vägavsnitt, 35 stationer under noll, kallast −5,9 °C vid Holmfors 2.\nDalarna: halka på 33 av 38 vägavsnitt, 28 stationer under noll, kallast −4,8 °C vid Limskogen.\nStockholms län: halka på 28 av 45 vägavsnitt, 13 stationer under noll, kallast −2,1 °C vid Sättra.\nVästernorrland: halka på 21 av 23 vägavsnitt, 18 stationer under noll, kallast −2,7 °C vid Torpshammar.\nKalmar län: halka på 17 av 35 vägavsnitt, 3 stationer under noll, kallast −0,9 °C vid Ankarsrum.\nJämtland: halka på 14 av 17 vägavsnitt, 27 stationer under noll, kallast −3,0 °C vid Fjällnäs.\nUppsala län: halka på 13 av 25 vägavsnitt, 21 stationer under noll, kallast −2,7 °C vid Lövstabruk.\nHalka eller minusgrader även i 8 län till.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Dalarna #Stockholm #Västernorrland #halkvakt",
+  "textIg": "Halkläget kl. 16:00, fredag 4 december: halka på 248 vägavsnitt i 13 län. Svep för att se ditt län.\n\nNorrbotten: halka på 59 av 59 vägavsnitt, 55 stationer under noll, kallast −10,7 °C vid Nedre Soppero.\nVästerbotten: halka på 43 av 46 vägavsnitt, 35 stationer under noll, kallast −5,9 °C vid Holmfors 2.\nDalarna: halka på 33 av 38 vägavsnitt, 28 stationer under noll, kallast −4,8 °C vid Limskogen.\nStockholms län: halka på 28 av 45 vägavsnitt, 13 stationer under noll, kallast −2,1 °C vid Sättra.\nVästernorrland: halka på 21 av 23 vägavsnitt, 18 stationer under noll, kallast −2,7 °C vid Torpshammar.\nKalmar län: halka på 17 av 35 vägavsnitt, 3 stationer under noll, kallast −0,9 °C vid Ankarsrum.\nJämtland: halka på 14 av 17 vägavsnitt, 27 stationer under noll, kallast −3,0 °C vid Fjällnäs.\nUppsala län: halka på 13 av 25 vägavsnitt, 21 stationer under noll, kallast −2,7 °C vid Lövstabruk.\nHalka eller minusgrader även i 8 län till.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Dalarna #Stockholm #Västernorrland #halkvakt",
+  "pass": "kvall",
+  "antal": 10,
+  "datum": "2026-12-04",
+  "generated_at": "2026-12-04T15:00:33.988Z",
+  "lan": [
+    "norrbotten",
+    "vasterbotten",
+    "dalarna",
+    "stockholm",
+    "vasternorrland",
+    "kalmar",
+    "jamtland",
+    "uppsala"
+  ]
+}
