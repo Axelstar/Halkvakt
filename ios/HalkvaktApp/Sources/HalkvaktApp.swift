@@ -389,6 +389,7 @@ struct InstallningarView: View {
                 .font(Typo.sans(12)).lineSpacing(3).foregroundStyle(Brand.faint)
                 .padding(.top, 12).padding(.horizontal, 4)
             MonoLabel(text: "Halkvakt \(Self.version) · beta", color: Brand.faint2).padding(.top, 16).padding(.horizontal, 4)
+            if Platsord.testbygge { SjalvstartsloggVy().padding(.top, 28) }   // utredningen 4/12: självstartens fälttest
         }
     }
 
