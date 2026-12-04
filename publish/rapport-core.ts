@@ -143,10 +143,21 @@ export type In = {
   nu: number;
   situationer: any[];                       // Situation 1.6
   restider: any[];                          // TravelTimeRoute 1.6
+  restidsfel?: string;                      // restidsfrågans fel, när den föll (restiderSakert)
   farjor: any[];                            // FerryAnnouncement 1.2, de närmaste 24 timmarna
   farjeleder: any[];                        // FerryRoute 1.2
   stationer: { id: string; namn: string; luft: number | null }[];   // weather_latest
 };
+
+/** Den äldsta mättid en restidssträcka får ha för att stå i rapporten, i minuter (DECISIONS #1042). Trafikverket slutar uppdatera
+ *  TravelTimeRoute 1/2 2027, och en fryst restid får inte stå som färsk. En sträcka utan läsbar mättid tas inte heller med. */
+export const RESTID_MAX_MIN = 30;
+/** Noten när restidsfrågan föll. Vakthunden larmar på den (supabase/functions/vakthund/index.ts bär samma text). */
+export const RESTIDSFEL = "restiderna kunde inte hämtas: ";
+/** Restidsfrågan får falla utan att rapporten faller (#1042): utan restider, med felet, som byggRapport skriver som not. */
+export function restiderSakert<T extends { rader: any[]; byte: number }>(svar: Promise<T>): Promise<{ rader: any[]; byte: number; fel?: string }> {
+  return svar.then((s) => s, (e) => ({ rader: [], byte: 0, fel: String(e).slice(0, 160) }));
+}
 
 /** En fråga till Trafikverkets öppna API. */
 export type Fraga = { objecttype: string; version: string; ns: string; filter: string; include: string[] };
@@ -231,7 +242,9 @@ export function byggRapport(x: In): { snabb: Rapport; lang: Linjer } {
   }
   if (lagda) noter.push(`${lagda} hastigheter lagda på sitt vägarbete`);
   if (sammanslagna) noter.push(`${sammanslagna} avvikelser sammanslagna med sitt vägarbete i samma situation`);
+  let gamla = 0;
   for (const r of x.restider) {
+    if (!(x.nu - Date.parse(r.MeasureTime) <= RESTID_MAX_MIN * 60_000)) { gamla++; continue; }   // saknad tid ger NaN: tas inte med
     const l = linjerUr(r.Geometry?.WGS84); if (!l.length) continue;
     const id = `tt:${r.Id}`; linjer[id] = l;
     const tid = Number(r.TravelTime), normal = Number(r.FreeFlowTravelTime);
@@ -240,6 +253,8 @@ export function byggRapport(x: In): { snabb: Rapport; lang: Linjer } {
     poster.push({ id, slag: extra !== null && extra >= 2 ? "ko" : "restid", rubrik: ren(r.Name, 80) || "Restidssträcka", l: id,
       ...(Number.isFinite(tid) ? { tid: min(tid) } : {}), ...(Number.isFinite(normal) ? { normal: min(normal) } : {}), status: r.TrafficStatus ?? null });
   }
+  if (gamla) noter.push(`${gamla} restidssträckor äldre än ${RESTID_MAX_MIN} min eller utan mättid utelämnade`);
+  if (x.restidsfel) noter.push(RESTIDSFEL + x.restidsfel);
   const ledLinje = new Map<string, string>();
   // FerryRoute bär en PUNKT för leden, inte en linje (torrkörningen 38135721921). Överfarterna är korta, så punkten mäts mot rutten
   // med färjans marginal; en led med linje mäts som linje.

@@ -100,14 +100,14 @@ Deno.serve(async (req) => {
     // Frågorna och urvalet av stationer bor i rapport-core, delade med favoriter (appens fil, DECISIONS #617).
     const [qSit, qTt, qFa, qFr] = rapportFragor(nu);
     const [sit, tt, fa, fr, lv, st, wl] = await Promise.all([
-      trv(qSit), trv(qTt), trv(qFa), trv(qFr),
+      trv(qSit), restiderSakert(trv(qTt)), trv(qFa), trv(qFr),   // restiderna får falla utan rapporten (DECISIONS #1042)
       lagesfil("live.json"),
       lagesfil("static.json"),
       fetch(`${SB}/rest/v1/weather_latest?select=station_id,name,air_temp_c`, { headers: { Authorization: `Bearer ${SRK}`, apikey: SRK } }).then((r) => r.json()),
     ]);
     steg("hamtning", t);
     t = performance.now();
-    const { snabb, lang } = byggRapport({ nu, situationer: sit.rader, restider: tt.rader, farjor: fa.rader, farjeleder: fr.rader,
+    const { snabb, lang } = byggRapport({ nu, situationer: sit.rader, restider: tt.rader, restidsfel: tt.fel, farjor: fa.rader, farjeleder: fr.rader,
       stationer: kallaStationer(lv, wl) });
     if (fr.rader.length) snabb.noter.push(`färjeledens fält: ${Object.keys(fr.rader[0]).join(", ")}`);
     steg("rapport", t);

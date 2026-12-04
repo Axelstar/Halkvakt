@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
     let t = performance.now();
     const [qSit, qTt, qFa, qFr] = rapportFragor(nu);
     const [sit, tt, fa, fr, lv, wl] = await Promise.all([
-      trv(qSit), trv(qTt), trv(qFa), trv(qFr),
+      trv(qSit), restiderSakert(trv(qTt)), trv(qFa), trv(qFr),   // restiderna får falla utan rapporten (DECISIONS #1042)
       fetch(LAGESFIL, { headers: { Authorization: `Bearer ${SRK}`, apikey: SRK } }).then(async (r) => {
         if (!r.ok) throw new Error(`lägesfilen ${r.status}: ${(await r.text()).slice(0, 200)}`);
         return r.json();
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
     ]);
     steg("hamtning", t);
     t = performance.now();
-    const { snabb, lang } = byggRapport({ nu, situationer: sit.rader, restider: tt.rader, farjor: fa.rader, farjeleder: fr.rader,
+    const { snabb, lang } = byggRapport({ nu, situationer: sit.rader, restider: tt.rader, restidsfel: tt.fel, farjor: fa.rader, farjeleder: fr.rader,
       stationer: kallaStationer(lv, wl) });
     steg("rapport", t);
     t = performance.now();

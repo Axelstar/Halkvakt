@@ -1,7 +1,8 @@
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { byggRapport, favoritRapport, glesa, grupperade, kallaStationer, langsVagen, linjerUr, notis, nyttSedan, punktUr, rapportFragor, slagFor, tomma, vagNamn,
-  visning, ORDNING, GRUPP_FRAN, MARGINALER, MARGINALER_RAKA, type Rad } from "../publish/rapport-core.ts";
+  visning, ORDNING, GRUPP_FRAN, MARGINALER, MARGINALER_RAKA, RESTID_MAX_MIN, RESTIDSFEL, restiderSakert, type Rad } from "../publish/rapport-core.ts";
 import type { Hazard } from "../engine/src/types.ts";
 import type { LiveDoc, StaticDoc } from "../engine/src/snapshot.ts";
 
@@ -60,8 +61,8 @@ const IN = {
   { Deviation: [dev({ Id: "h2", MessageTypeValue: "RoadOrCarriagewayOrLaneManagement", MessageCodeValue: "speedRestrictionInOperation",
     TemporaryLimit: "Rekommenderad hastighet: 70km/h", Geometry: { Point: { WGS84: "POINT (15.32 59.0)" } } })] }],
   restider: [
-    { Id: "tt1", Name: "Längs rutten", TravelTime: 840, FreeFlowTravelTime: 540, TrafficStatus: "heavy", Geometry: { WGS84: "LINESTRING (15.05 59.001, 15.15 59.001)" } },
-    { Id: "tt2", Name: "Långt bort", TravelTime: 300, FreeFlowTravelTime: 300, Geometry: { WGS84: "LINESTRING (18 59.3, 18.1 59.3)" } },
+    { Id: "tt1", Name: "Längs rutten", TravelTime: 840, FreeFlowTravelTime: 540, TrafficStatus: "heavy", MeasureTime: "2026-10-12T05:55:00Z", Geometry: { WGS84: "LINESTRING (15.05 59.001, 15.15 59.001)" } },
+    { Id: "tt2", Name: "Långt bort", TravelTime: 300, FreeFlowTravelTime: 300, MeasureTime: "2026-10-12T05:58:00Z", Geometry: { WGS84: "LINESTRING (18 59.3, 18.1 59.3)" } },
   ],
   farjor: [
     { Route: { Id: 7, Name: "Provleden" }, FromHarbor: { Name: "Väst" }, DepartureTime: "2026-10-12T06:20:00Z" },
@@ -199,4 +200,36 @@ test("stationerna i rapportfilen: bara de kalla i lägesfilen, med namn och luft
     { station_id: 103, name: null, air_temp_c: null }];
   assert.deepEqual(kallaStationer({ weather: [{ id: "101" }, { id: "103" }] } as any, latest),
     [{ id: "101", namn: "Kall", luft: -1.5 }, { id: "103", namn: "", luft: null }]);
+});
+
+// DECISIONS #1042: Trafikverket slutar uppdatera TravelTimeRoute 1/2 2027. En fryst restid får inte stå som färsk, och en restidsfråga
+// som faller får inte fälla rapporten.
+const tt = (Id: string, MeasureTime?: string) =>
+  ({ Id, Name: Id, TravelTime: 600, FreeFlowTravelTime: 300, ...(MeasureTime === undefined ? {} : { MeasureTime }), Geometry: { WGS84: "LINESTRING (18 59.3, 18.1 59.3)" } });
+
+test("restiderna: en sträcka äldre än gränsen eller utan läsbar mättid tas inte med (#1042)", () => {
+  assert.equal(RESTID_MAX_MIN, 30, "gränsen ur den förregistrerade mätningen; ändras bara med ett beslut");
+  const { snabb, lang } = byggRapport({ ...IN, restider: [tt("pa", "2026-10-12T05:30:00Z"), tt("over", "2026-10-12T05:29:59Z"), tt("utan"),
+    tt("trasig", "inte en tid"), tt("fram", "2026-10-12T06:01:00Z")] });
+  const ids = snabb.poster.filter((p) => p.id.startsWith("tt:")).map((p) => p.id).sort();
+  assert.deepEqual(ids, ["tt:fram", "tt:pa"], "exakt på gränsen står kvar, en sekund över gör det inte");
+  assert.ok(!lang.linjer["tt:over"] && !lang.linjer["tt:utan"], "en utelämnad sträcka har ingen linje heller");
+  assert.ok(snabb.noter.includes("3 restidssträckor äldre än 30 min eller utan mättid utelämnade"), snabb.noter.join(" | "));
+  assert.ok(!byggRapport(IN).snabb.noter.some((n) => n.includes("restidssträckor")), "ingen not när alla är färska");
+});
+
+test("restidsfrågan får falla utan att rapporten faller, och vakthunden larmar på noten (#1042)", async () => {
+  assert.deepEqual(await restiderSakert(Promise.resolve({ rader: [1], byte: 5 })), { rader: [1], byte: 5 });
+  const fel = await restiderSakert(Promise.reject(new Error("TravelTimeRoute 400: Invalid objecttype")));
+  assert.deepEqual([fel.rader, fel.byte], [[], 0]);
+  const { snabb } = byggRapport({ ...IN, restider: fel.rader, restidsfel: fel.fel });
+  assert.ok(snabb.noter.includes(`${RESTIDSFEL}Error: TravelTimeRoute 400: Invalid objecttype`), snabb.noter.join(" | "));
+  assert.ok(snabb.poster.some((p) => p.id === "dev:o1") && snabb.poster.some((p) => p.id === "farja:7"), "olyckor och färjor står kvar");
+  assert.ok(!byggRapport(IN).snabb.noter.some((n) => n.startsWith(RESTIDSFEL)), "ingen felnot utan fel");
+  const kalla = (f: string) => readFileSync(new URL(`../supabase/functions/${f}`, import.meta.url), "utf8");
+  assert.ok(kalla("vakthund/index.ts").includes(`const RESTIDSFEL = "${RESTIDSFEL}"`), "vakthunden larmar på samma text");
+  for (const f of ["favoriter", "favoritprov"]) {
+    const s = kalla(`${f}/main.ts`);
+    assert.ok(s.includes("restiderSakert(trv(qTt))") && s.includes("restidsfel: tt.fel"), `${f} går felvägen`);
+  }
 });
