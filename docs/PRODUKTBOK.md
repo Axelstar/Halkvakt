@@ -27,7 +27,17 @@ grundläget — pratar den, betyder det något.
 > **4/12 2026 (DECISIONS #1041): betatestet är borttaget ur iPhone-appen från 0.4.3 (93)** — sidan *Betatest* med *Mätningen*,
 > *Provkörning* och *Felsökning*, facitknapparna *Stämde*/*Stämde inte*, kortet och notisen *Efter resan*, *Appen missade något* och
 > Siri-fraserna. Det som står om dem nedan är historik. Android tar bort dem i sin egen session. Bilderna av Inställningar och
-> Integritet efter borttagningen står under *Platsdelningen*.
+> Integritet efter borttagningen står nedan.
+
+| Frågan: 12 månader och skälet | Bladet *Varningar inom din kommun* | Inställningar utan Betatest |
+|---|---|---|
+| ![Frågan](produktbok/ios-1041-fragan.png) | ![Bladet](produktbok/ios-1041-kommunbladet.png) | ![Inställningar](produktbok/ios-1041-installningar.png) |
+
+| Inställningar, längre ner | Integritet: *Ett undantag … platsdelningen* |
+|---|---|
+| ![Inställningar längre ner](produktbok/ios-1041-installningar-c.png) | ![Integritet](produktbok/ios-1041-integritet.png) |
+
+*(iPhone 0.4.3 (93) i simulatorn, Maestro-körningen 47355997730, delen del2 (grenarna från 4b), 4/12.)*
 
 | Redo — med betatestets *Efter resan* överst | Inställningar | Varna för |
 |---|---|---|
