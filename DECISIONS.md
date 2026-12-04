@@ -22029,3 +22029,40 @@ bär sedan bara koden.
 **Alternativ.** Nej på 2b: två gula knappar kvar, och 5a faller. Axel sa ja.
 
 **Stomdokument:** APP 9 sajtens väg till appen; BED §4.2
+
+## #1038 (4/12 2026) Halkvakt i två steg mäts i fyra omgångar om 14 dygn, och ett steg behålls om det inte blev sämre
+
+**Beslut** (Bengt 4/12: *"Ja, boka den"*, på Claudes förslag). #1035 säger att klick per 100 besök läses i admin före och efter
+varje steg, men inte hur länge. Det avgörs så:
+- **14 dygn per omgång,** två hela veckor från måndag till söndag. Före-fönstret är de 14 dygnen närmast före. Läsdagen är dagen
+  efter fönstret, och den förs in i `docs/fristerna.json` när omgången går ut. Den första omgången går ut när 0.4.3 är på App
+  Store (#1035 punkt 7).
+- **Domen är "behåll om det inte blev sämre".** Ett steg backas bara om klick per 100 besök har fallit mer än mätbruset: ett
+  95-procentsintervall för skillnaden mellan två andelar, räknat ur fönstrens egna besök och klick. Med dagens trafik syns bara
+  stora förändringar, så ett krav på en synlig ökning skulle fälla steg som är bra.
+- **Fyra omgångar i stället för sex.** Steg slås ihop bara när de ligger på olika sidor. Klickhändelsen i `assets/besok.js`
+  (halkvakt-karta) bär sidans sökväg och butiken men inte vilken knapp som klickades, så två steg på samma sida går inte att
+  skilja åt. Ordningen är #1035:s:
+  1. 1c (`utm_campaign`, halkvakt-karta PR #48 och PR #54) och bandet (PR #2063) på läns-, ort- och vägsidorna.
+  2. 2b, en stor knapp i telefonen (halkvakt-karta PR #55).
+  3. Toppknappen och sidan /app (5a, halkvakt-karta PR #56 och PR #49), som finns på varje sida.
+  4. Startsidans band med skärmbilderna (halkvakt-karta PR #50 och PR #52) och livekartans kort (PR #51). De skiljs åt på
+     sidans sökväg.
+- **Det som stör skrivs bredvid domen:** antalet besök och halkdagar i båda fönstren. Har bara det ena fönstret en köldknäpp,
+  eller startar eller slutar en annons mitt i ett fönster, förlängs efter-fönstret en vecka innan domen fälls. Jul och nyår
+  noteras. Apples kampanjsiffror (`ct=`) läses i slutet av varje omgång men är ingen grind, eftersom Apple visar en kampanj först
+  efter fem förstagångsnedladdningar.
+- **Talen stannar i admin och utanför repot.** I repot står bara omgångens utfall, behållen eller backad, med datum. Varje
+  sammanslagning och driftsättning sker på Bengts ord, som förut.
+
+Det ersätter "en ändring i taget" i #1035 (punkt 6) för de steg som slås ihop. Räkningen bakom förslaget ligger utanför repot,
+eftersom den bygger på admins tal.
+
+**Alternativ.**
+- Sex omgångar, en ändring i taget (#1035): 84 dygn i stället för 56. Den sista omgången hamnar då i mars, när besöken är färre
+  och bruset större.
+- 7 dygn per omgång är för grovt. Med 28 dygn krymper bruset lite, men tiden fördubblas.
+- Knappens kod i klickhändelsen: omgång 2 och 3 skulle kunna slås ihop, men det är kod i två repon.
+- Gammal och ny sida slumpvis per sidvisning: det tar bort vädret, men varje steg måste byggas i två varianter.
+
+**Stomdokument:** APP 9 sajtens väg till appen; BED §4.2
