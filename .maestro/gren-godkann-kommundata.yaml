@@ -16,7 +16,9 @@ env: { VAG: gren-godkann-kommundata }
 - runFlow: { file: delar/slut.yaml, env: { NR: "03", KOD: 4b, RUBRIK: "Redo när du startar", START: av, KOMMUN: pa, NOTIS: pa } }
 - tapOn: "Klar"
 - runFlow: { file: delar/startsidan.yaml, env: { NR: "04", START: manuell, SAKNAS: "plats" } }
-- scrollUntilVisible: { element: "Läs mer", direction: UP }
+# Överst på sidan, så att ⓘ inte hamnar under klockan.
+- scrollUntilVisible: { element: "Planera resa|.*Platsen är avstängd för Halkvakt", direction: UP }
+- waitForAnimationToEnd
 - tapOn: "Läs mer"
 - runFlow: { file: delar/infoblad.yaml, env: { NR: "05", BLAD: sjalvstart, RUBRIK: "Vakten startar själv" } }
 - tapOn: "Gå till Inställningar"

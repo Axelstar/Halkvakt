@@ -12,7 +12,9 @@ env: { VAG: gren-4b-notiser }
 - runFlow: { file: delar/slut.yaml, env: { NR: "03", KOD: 4b, RUBRIK: "Redo när du startar", START: av, KOMMUN: nejPa, NOTIS: pa } }
 - tapOn: "Klar"
 - runFlow: { file: delar/startsidan.yaml, env: { NR: "04", START: manuell, SAKNAS: "plats kommun" } }
-- scrollUntilVisible: { element: "Läs mer", direction: UP }
+# Överst på sidan, så att ⓘ inte hamnar under klockan.
+- scrollUntilVisible: { element: "Planera resa|.*Platsen är avstängd för Halkvakt", direction: UP }
+- waitForAnimationToEnd
 - tapOn: "Läs mer"
 - runFlow: { file: delar/infoblad.yaml, env: { NR: "05", BLAD: sjalvKommun, RUBRIK: "Självstart och kommundata" } }
 - tapOn: "Gå till Inställningar"
