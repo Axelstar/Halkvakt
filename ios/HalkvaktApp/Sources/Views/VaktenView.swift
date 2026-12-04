@@ -157,7 +157,6 @@ struct VaktenView: View {
                     .buttonStyle(PressScale())
                 }
                 .padding(.top, 24)
-                MonoLink(title: "Låt vakten starta själv", action: latStartaSjalv).padding(.top, 4)
             }
             // Rutan För bästa upplevelse (DECISIONS #1032; förut raden Varning före resan, #979 punkt 5): det som saknas för
             // självstart, notiser och varningar inom kommunen. Inte utan plats: då står vägen till inställningarna ovanför.
@@ -233,11 +232,6 @@ struct VaktenView: View {
     }
 
     /// iOS frågar bara en gång. Har föraren redan svarat öppnas appens sida i Inställningar.
-    /// Länken under knapparna: med Alltid slås självstarten på, annars leder den till platsvalet.
-    private func latStartaSjalv() {
-        if guardM.authStatus == .authorizedAlways { prefs.autoWake = true } else { slaPaPlatsen() }
-    }
-
     private func slaPaPlatsen() {
         if CLLocationManager().authorizationStatus == .notDetermined {
             guardM.requestLocationPermission()

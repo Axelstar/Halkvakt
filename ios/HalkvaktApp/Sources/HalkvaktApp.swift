@@ -85,12 +85,6 @@ struct InstallningarView: View {
                         Button { openURL(Tipsa.betyg) } label: { NavRowLabel(title: "Betygsätt Halkvakt", divider: false) }
                     }
                     .padding(.top, 10)
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        MonoLabel(text: "Löftet")
-                        Text(Platsord.lofte).font(Typo.sans(15)).foregroundStyle(Brand.text2)
-                    }
-                    .padding(.top, 24).padding(.horizontal, 4)
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 24).padding(.bottom, 150)

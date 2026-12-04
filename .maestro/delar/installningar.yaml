@@ -73,5 +73,7 @@ appId: se.halkvakt.app
 - scrollUntilVisible: { element: ".*Betygsätt Halkvakt.*", direction: DOWN }
 - assertVisible: ".*Tipsa en vän.*"
 - assertVisible: ".*Tyck till.*"
+# Löftet står inte längre sist här (DECISIONS #1035); det står under Integritet.
+- assertNotVisible: "Löftet"
 - takeScreenshot: bilder/${VAG}-${NR}-inst-c
 - scrollUntilVisible: { element: ".*Under resans gång.*", direction: UP }

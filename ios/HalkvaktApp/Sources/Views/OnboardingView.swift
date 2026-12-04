@@ -357,12 +357,13 @@ struct OnboardingView: View {
 // MARK: - Byggstenarna
 
 /// Knapparna i iOS rutor om platsen, som introduktionen visar dem. På ett ställe, eftersom iOS har bytt ord: iOS 26 säger
-/// Tillåt medan appen används och Behåll Bara medan den används (Maestros bilder 4/12). Orden här är tavlans; bytet väntar på Axel.
+/// Tillåt medan appen används och Behåll Bara medan den används (Maestros bilder 4/12 och Axels telefon, DECISIONS #1035).
+/// Tavlan hade de äldre orden, Tillåt när appen används och Behåll Endast när appen används.
 private enum IosKnappar {
     static let enGang = "Tillåt en gång"
-    static let narAppenAnvands = "Tillåt när appen används"
+    static let narAppenAnvands = "Tillåt medan appen används"
     static let inte = "Tillåt inte"
-    static let behall = "Behåll Endast när appen används"
+    static let behall = "Behåll Bara medan den används"
     static let alltid = "Ändra till Tillåt alltid"
 }
 

@@ -21922,14 +21922,14 @@ servern, och utan Android-rader med adress ändrar koden ingenting för någon).
 
 **Stomdokument:** SYS utskicket av notiser till Android genom Google; BED §4.2
 
-## #1035 (4/12 2026) iPhone: felen Maestro visade mot tavlan Variant 2 rättas, fyra frågor väntar på Axel, och bygget laddas inte upp än
+## #1035 (4/12 2026) iPhone: felen Maestro visade mot tavlan Variant 2 rättas, med Axels fyra svar, i ett bygge, 0.4.3 (91)
 
 **Beslut** (Axel 4/12, sedan han läst Maestros genomgång av 0.4.3 (89), kort #693: *"Okej det är en del fel, bör vi inte fixa
-till alla dem?"*). Felen som är rena skillnader mot Malins tavla Variant 2, utan ett beslut bakom, rättas i iPhone-appen i ett
-bygge, 0.4.3 (90). Bygget laddas inte upp till TestFlight förrän Axel har svarat på de fyra frågorna nedan: han vill ha få
-byggen, och svaren ska med i samma bygge.
+till alla dem?"*). Felen som är rena skillnader mot Malins tavla Variant 2 rättas i iPhone-appen. Fyra saker väntade på
+Axels ord, och han svarade samma dag: på den första att hans egen iPhone säger *Tillåt medan appen används* (12.18), och
+*"Ja"* (12.19) till förslagen på de tre andra. Allt går ut som ett bygge, 0.4.3 (91); (90) laddades aldrig upp.
 
-**Vad som ändrades.**
+**Vad som ändrades, mot tavlan.**
 1. *Texten klipptes med tre punkter.* Introduktionens sida (`Sida` i `OnboardingView.swift`) ger innehållet den höjd det
    behöver (`fixedSize` på höjden). Förut fick innehållet precis skärmens höjd, och texterna gav vika för mellanrummet före
    knappen. Det gällde rubrikerna *Få varningar under körningen* och *Se varningen på skärmen*, ingressen på *Nu slår vi på
@@ -21948,20 +21948,32 @@ byggen, och svaren ska med i samma bygge.
 7. *Startsidan utan plats:* en liten gul knapp i stället för länken med kugghjul, ingen *Du* i kartans förklaring utan
    position, och mer luft under sista länken så att flikradens toning inte ligger över den.
 
-**Inte ändrat, väntar på Axels ord.** (a) Orden om iOS knappar i introduktionen: appen och tavlan säger *Tillåt när appen
-används* och *Behåll Endast när appen används*, iOS 26.2 säger *Tillåt medan appen används* och *Behåll Bara medan den
-används*; orden står nu på ett ställe (`IosKnappar` i `OnboardingView.swift`). (b) Länken *Låt vakten starta själv* på
-startsidan (DECISIONS #981), en rad i `VaktenView.swift`. (c) *Löftet* sist under Inställningar, ett block i
-`HalkvaktApp.swift`. (d) Om en notis från servern ska visas medan vakten går: iPhone visar den, Android inte (DECISIONS
-#923); med appen framme är det en rad i `EfterResanNotis.swift`, med appen i bakgrunden visar iOS notisen själv.
+**Axels fyra svar.**
+- *(a) Orden om iOS knappar.* Introduktionen säger *Tillåt medan appen används* och *Behåll Bara medan den används*, som
+  iOS 26 skriver dem (Maestros bilder ur iOS 26.2 och Axels telefon). Tavlan hade de äldre orden, *Tillåt när appen används*
+  och *Behåll Endast när appen används*. Orden står på ett ställe (`IosKnappar` i `OnboardingView.swift`). En telefon med
+  ett äldre iOS kan visa de äldre orden; det är inte prövat.
+- *(b) Länken Låt vakten starta själv är borta från startsidan.* Det ändrar en del av DECISIONS #981, där länken stod under
+  de två knapparna. Tavlan har den inte, och rutan *För bästa upplevelse* och slutskärmens *Ändra till Alltid* säger samma
+  sak. Den som har platsen Alltid men självstarten avslagen slår på den under Inställningar, Start.
+- *(c) Löftet står inte längre sist under Inställningar.* Det står kvar oförändrat under Integritet, på startsidan och i
+  introduktionen.
+- *(d) Ingen notis från servern medan vakten går, som på Android (DECISIONS #923).* **Bara med appen framme:** då visar
+  appen ingenting (`willPresent` i `EfterResanNotis.swift`). **Med appen i bakgrunden visar iOS notisen själv, och det är
+  inte ändrat:** appen får inte avgöra om en vanlig notis från servern ska visas. Att stoppa den kräver antingen ett
+  tillstånd som Apple prövar särskilt (`com.apple.developer.usernotifications.filtering`, med ett tillägg som gallrar
+  notiserna), tysta notiser som appen själv gör om till synliga (Apple stryper dem, och de kommer inte fram när appen är
+  avstängd), eller att servern får veta att telefonen kör (en ny uppgift som lämnar telefonen). Inget av det görs i det
+  här bygget; resten står på kort #694.
 
 **Vad appen skickar är oförändrat.** Ingen ändring rör vad som lämnar telefonen.
 
-**Bevis och gränser.** Maestros flöden går varje väg på tavlan i en simulator (kort #693) och fotar varje skärm; körningen på
-den här grenens huvud står i STATUS. En simulator visar texter, layout och flöde, inte självstart, riktiga notiser eller
-hur det känns på en telefon. Sidan bakom rutan om Alltid och radbrytningen bör ses på en telefon i bygget.
+**Bevis och gränser.** Maestros flöden går varje väg på tavlan i en simulator (kort #693) och fotar varje skärm; körningarna
+står i STATUS. En simulator visar texter, layout och flöde, inte självstart, riktiga notiser eller hur det känns på en
+telefon. Sidan bakom rutan om Alltid och radbrytningen bör ses på en telefon i bygget.
 
-**Alternativ.** Rätta också de fyra väntande sakerna nu (förkastat: Axel ska välja orden, och ett byte av ord som sedan
-ändras igen kostar ett bygge till). Ladda upp (90) direkt (förkastat: få byggen, ett bygge med allt).
+**Alternativ.** Behålla tavlans ord om knapparna (förkastat: appen ska säga det telefonen visar). Tysta notiser eller ett
+tillägg för att stoppa notisen i bakgrunden (förkastat i det här bygget: leveransen blir osäker, och tillståndet är Apples
+att ge).
 
-**Stomdokument:** APP introduktionen på iPhone, startsidan utan plats, Inställningar och Integritet; BED §4.2
+**Stomdokument:** APP introduktionen på iPhone, startsidan, Inställningar, Integritet och notiserna från servern; BED §4.2
