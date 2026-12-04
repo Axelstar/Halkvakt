@@ -230,9 +230,9 @@ private struct MestBild: View {
         var r = [
             Rad(symbol: "location.fill", titel: "Platsen: Alltid", text: "Vakten startar själv, du behöver aldrig komma ihåg den."),
             Rad(symbol: "bell.fill", titel: "Notiser",
-                text: Platsord.testbygge ? "Se varningen på skärmen, även före resan." : "Se varningen på skärmen medan du kör."),
+                text: Platsdelning.tillaten ? "Se varningen på skärmen, även före resan." : "Se varningen på skärmen medan du kör."),
         ]
-        if Platsord.testbygge {
+        if Platsdelning.tillaten {
             r.append(Rad(symbol: "house.fill", titel: "Din kommun", text: "Få veta när det är halt där du bor, innan du åker."))
         }
         r.append(Rad(symbol: "speaker.wave.2.fill", titel: "Ljudet på", text: "Så att du hör varningen medan du kör."))

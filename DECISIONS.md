@@ -22588,3 +22588,18 @@ flödet, och ett bygge utan valet skulle tyst sakna frågan).
 
 **Stomdokument:** APP platsdelningen; SYS det som skickas; BED §4.2
 
+
+## #1054 (4/12 2026) iPhone: kommunfrågan står också i App Store-bygget, och CarPlay är med i nästa bygge
+
+**Beslut (Axel 4/12, *"Ok"* på frågan om kommunfrågan i App Store-bygget och *"Med"* om CarPlay; *"Starta iphone bygget"* kl. 21.28):**
+`Platsdelning.tillaten` är sant i alla byggen, så ett App Store-bygge ställer frågan *Varning före resan?* och skickar efter förarens ja
+det TestFlight skickar (DECISIONS #917, #918, #924, #1031, #1032, #1041). Löftet är samma mening i alla byggen: *"Din exakta position
+skickas aldrig till Halkvakt av sig själv."* Välkomstbilden om notiser före resan och rutan i introduktionen följer frågan, inte
+TestFlight. `Platsord.testbygge` styr nu bara självstartsloggen (DECISIONS #1049 p. 4), som stannar i testbyggen. CarPlay står på
+(DECISIONS #921), oförändrat. Produktens löfte i CLAUDE.md ändras i samma commit; integritetssidan på halkvakt.se publiceras på Axels
+ord före inlämningen (karta-repots PR #57).
+
+**Alternativ.** Hålla frågan kvar i TestFlight ett bygge till (förkastat: Axel vill släppa allt nu, och Android har frågan i det
+publika släppet sedan 0.4.3 (95), DECISIONS #1053).
+
+**Stomdokument:** APP platsdelningen; SYS det som skickas; BED §4.2

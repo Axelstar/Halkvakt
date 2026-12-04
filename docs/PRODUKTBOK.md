@@ -304,6 +304,10 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
   Lagerlöf Labs HB ansvarar för uppgifterna."*, länken *Läs mer i vår integritetspolicy.* och knapparna *Ja, varna mig* och
   *INTE NU*. Raden om testbygget är borta. Bladet *Varningar inom din kommun* (*Det här sparar vi.*) och *Integritet → Dela min
   kommun* bär samma ord om vad som sparas. Skärmbilder: Maestros `*-2` och `*-2-b` (fragan.yaml) och `*-kommunblad`.
+- **Samma bygge (DECISIONS #1054, Axel 4/12): frågan står också i App Store-bygget.** Den som laddar ner Halkvakt från App
+  Store får skärm 2 och rutan *För bästa upplevelse* som TestFlight-testarna, och löftet *Din exakta position skickas aldrig till
+  Halkvakt av sig själv.* står i alla byggen. Självstartsloggen under *Om Halkvakt* syns bara i TestFlight. Skärmbilderna nedan gäller
+  båda byggena.
 
 | Start utan Alltid | Start med Alltid | Rutan: Öppna inställningar | Frågan | Bladet |
 | :-: | :-: | :-: | :-: | :-: |
