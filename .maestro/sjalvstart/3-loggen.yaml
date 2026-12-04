@@ -6,7 +6,7 @@ appId: se.halkvakt.app
 - tapOn: { point: "77%,92%" }   # fliken Inställningar
 - scrollUntilVisible: { element: "Om Halkvakt", direction: DOWN, timeout: 25000 }
 - tapOn: "Om Halkvakt"
-- scrollUntilVisible: { element: "(?i)självstarten", direction: DOWN, timeout: 25000 }
+- scrollUntilVisible: { element: "SJÄLVSTARTEN|Självstarten", direction: DOWN, timeout: 25000 }
 - takeScreenshot: bilder/sjalvstart-04-loggen
-- scrollUntilVisible: { element: "(?i)kopiera loggen", direction: DOWN, timeout: 25000 }
+- scrollUntilVisible: { element: "KOPIERA LOGGEN|Kopiera loggen", direction: DOWN, timeout: 25000 }
 - takeScreenshot: bilder/sjalvstart-05-loggen-slut

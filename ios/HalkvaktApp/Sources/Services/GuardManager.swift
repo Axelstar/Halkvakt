@@ -356,8 +356,15 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
 
     /// Lägg staketet runt bilens sista kända plats. Byter ut det förra — bara ett åt gången.
     private func fenceParking(_ orsak: String) {
-        guard Prefs.shared.autoWake, manager.authorizationStatus == .authorizedAlways,
-              let p = prevLoc ?? manager.location else { return }
+        // Självstartsloggen säger varför inget staket lades (simulatorn 4/12, körning 47393786421: stoppet lade inget staket och
+        // loggen sa inget).
+        guard Prefs.shared.autoWake else { return Sjalvstartsloggen.shared.lagg(.staketInte, orsak: "\(orsak), självstarten av") }
+        guard manager.authorizationStatus == .authorizedAlways else {
+            return Sjalvstartsloggen.shared.lagg(.staketInte, orsak: "\(orsak), platsen inte Alltid")
+        }
+        guard let p = prevLoc ?? manager.location else {
+            return Sjalvstartsloggen.shared.lagg(.staketInte, orsak: "\(orsak), ingen position")
+        }
         laggStaket(runt: p, orsak)
     }
 

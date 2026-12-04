@@ -14,7 +14,7 @@ appId: se.halkvakt.app
     when: { true: "${START != 'Automatisk'}" }
     commands:
       - assertVisible: "Kräver platsen Alltid"
-      - assertVisible: "(?i)öppna inställningar"
+      - assertVisible: "ÖPPNA INSTÄLLNINGAR|Öppna inställningar"   # Maestros (?i) viker inte å, ä och ö
       - assertNotVisible: "Inget att trycka på"
 - takeScreenshot: bilder/${VAG}-${NR}-start-undersida
 - tapOn: "← INSTÄLLNINGAR"
