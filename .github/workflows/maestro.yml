@@ -94,7 +94,10 @@ jobs:
           TAGGAR="${{ matrix.del }}"; [ "$TAGGAR" = "del4" ] && TAGGAR="del4,grund"
           kor() { maestro --device "$UDID" test ../.maestro --include-tags "$TAGGAR" --format junit --output rapport.xml 2>&1 | tee maestro.log; return "${PIPESTATUS[0]}"; }
           # Ett försök till bara när drivaren aldrig kom igång (ingen rapport): ett flöde som faller ska inte köras om.
-          kor || { test -s rapport.xml && exit 1; echo "andra försöket"; kor; }
+          # Före det andra försöket startas simulatorn om: i körningarna 47301390741, 47306972791 och 47312220773 kom drivaren
+          # inte igång i något av två försök på samma simulator.
+          kor || { test -s rapport.xml && exit 1; echo "andra försöket"
+                   xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b; kor; }
       - name: Skärmbilderna och rapporten
         if: always()
         uses: actions/upload-artifact@v4
