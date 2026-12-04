@@ -549,6 +549,36 @@ function lsStrakRader(p: Strak, kod: number, d: { vaglag: LanSegment[] }): Strak
       halt: halt.length, delar: delar.length, var_: halt.map((x) => lsSegPlats(x).replace(/ - /g, "–")) }];
   });
 }
+
+/** Stråkvaktens not börjar så; vakthunden läser noten med samma ord (supabase/functions/vakthund/strakvakt.ts). */
+export const STRAK_NOT = "stråk saknar del: ";
+/** STRÅKVAKTEN (DECISIONS #1036): en not för varje stråkdel som inte finns i dagens väglag, med samma uppslag som lsStrakRader.
+ *  Stråket hoppar tyst över en sådan del, och så försvann Sveg–Ytterhogdal 3/12, när Trafikverket bytte namn och gräns på
+ *  sträckorna kring Sveg. Vakthunden larmar på noten. Förslagen är upp till fyra sträckor i samma län som delar ett ortnamn med
+ *  den saknade, samma väg först: en ledtråd till den som rättar, ingen lagning (Sveg-lagningen krävde kartan). */
+export function lsStrakSaknas(vaglag: LanSegment[]): string[] {
+  const finns = new Set(vaglag.filter((x) => x.road).map((x) => `${x.lan}|${x.road}|${lsSegPlats(x)}`));
+  const saknas = new Map<string, { lan: string; kod: number | undefined; vag: string; plats: string; strak: string[] }>();
+  for (const [nyckel, p] of Object.entries(STRAK)) {
+    const lan = p.lan ?? nyckel, kod = LAN.find((l) => l.slug === lan)?.kod;
+    for (const s of p.strak) for (const [vag, plats] of s.delar) {
+      if (finns.has(`${kod}|${vag}|${plats}`)) continue;
+      const post = saknas.get(`${lan}|${vag}|${plats}`) ?? { lan, kod, vag, plats, strak: [] };
+      post.strak.push(`${nyckel}: ${s.fran ?? p.fran ?? ""}–${s.till}`);
+      saknas.set(`${lan}|${vag}|${plats}`, post);
+    }
+  }
+  const andar = (plats: string) => plats.split(" - ").map((e) => e.trim());
+  const ord = (plats: string) => andar(plats).map((e) => e.split(/\s+/)[0]);
+  return [...saknas.values()].map((d) => {
+    const mina = ord(d.plats);
+    const forslag = [...finns].map((k) => k.split("|")).filter(([lan]) => lan === String(d.kod))
+      .flatMap(([, vag, plats]) => ord(plats).some((w) => mina.includes(w))
+        ? [{ t: `${vag} '${plats}'`, poang: (vag === d.vag ? 2 : 0) + (andar(plats).some((e) => andar(d.plats).includes(e)) ? 1 : 0) }] : [])
+      .sort((a, b) => b.poang - a.poang).slice(0, 4).map((f) => f.t);
+    return `${STRAK_NOT}${d.vag} '${d.plats}' (${d.lan}; ${d.strak.join(", ")}) — förslag: ${forslag.length ? forslag.join(", ") : "inga"}`;
+  });
+}
 const lsStrakBas = (p: Strak) => p.rubrik ? p.rubrik.replace(/ just nu$/, "").replace(/^Stråken/, "stråken") : `pendlarvägarna från ${p.fran}`;
 const lsStor = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const lsStrakNamn = (r: StrakRad) => `<span style="${LS_DW_GRA}">${lsEsc(r.fran)}–</span><b>${lsEsc(r.till)}</b>`;
