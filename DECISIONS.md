@@ -22717,3 +22717,31 @@ ensam). Vakten också i ci.yml, för PR:er med bara kod (inte valt: förslaget g
 om ci:s prov eller kontroller läser filen, och det står som reservation). Att låta bli (inte valt: synk-ihop slår ihop utan läsare).
 
 **Stomdokument:** BED §4.2 PR #2098 väntar på Bengts ord; KAR körlistans del (kort #705)
+
+## #1060 (5/12 2026) Den nya adminpanelen och Claude-kopplingen till den, admin-mcp (kort #708)
+
+**Beslut (Axel 5/12, *"Ja gärna och sedan bygger vi hela nya dashboarden"*, på Claudes förslag efter hans fråga om admin kan kopplas
+till Claude som i Racket iQ, och efter mockuparna på canvasen *Halkvakt Admin – omdesign*):** admin.halkvakt.se byggs om och får en
+MCP-server, så att Axel, Bengt och Malin kan fråga och ändra i adminpanelen från Claude.
+1. **Datan (sql/159).** `admin_kort`: teamets tavla Nu, Nästa, Sedan, Klart under menyvalet Projektkartan (menyvalet `prioriteringar`,
+   som stod tomt). Bengts projektkarta (`docs/projektkartan.json`) är byggets karta och ändras som förut bara i repot; tavlan är teamets
+   lista. `admin_oversikt(p_dagar)`: startsidans tal i ett anrop, bara summor ur `app_raknare` och `app_enhet`, och per kommun bara
+   `app_enhet_kommun_stat()` (minst 20 telefoner, avrundat, #977). Inget ur en rad per telefon lämnar databasen. `admin_logg`: varje
+   ändring på tavlan, från sidan och från Claude, med vem.
+2. **Claude-kopplingen (`supabase/functions/admin-mcp`).** MCP över streamable HTTP med OAuth 2.1 och PKCE. Claude registrerar sig själv,
+   men bara Claudes egna återvändsadresser och localhost godtas, och en kod lämnas först när en inloggad adminanvändare har tryckt
+   Godkänn på admin.halkvakt.se/claude.html. Nyckeln bär personens menyval, som läses om vid varje anrop: den som tas bort under
+   Användare kommer inte in längre, och Koppla bort tar alla personens nycklar. Koder och nycklar sparas som sha256. Verktygen: `oversikt`,
+   `kommuner`, `notiser` (menyvalet statistik) och `tavlan`, `skapa_kort`, `andra_kort` (menyvalet prioriteringar). Inget verktyg skickar
+   en notis, tar bort något eller ändrar användare. Utfärdaren är admin.halkvakt.se, där metadatan ligger som fil under `/.well-known/`,
+   eftersom Supabases adress har en sökväg som standardens plats för metadatan inte når.
+3. **Sidorna (halkvakt-admin).** Menyn blir en sidomeny grupperad efter jobb (Läget, Teamet, Utåt, Konto), startsidan blir Översikten
+   (nyckeltalen med jämförelse, kurvan per dag, vägen in, kommunerna och notiserna), Projektkartan blir tavlan, och sidan Claude visar
+   hur kopplingen läggs in och vilka kopplingar som är aktiva.
+
+**Alternativ.** En lokal MCP-server på varje dator, som Racket iQ:s interna (inte valt: Bengt och Malin skulle behöva installera den,
+och den når inte Claude på webben och i mobilen). En hemlig nyckel i adressen (inte valt: den går inte att knyta till en person eller ta
+tillbaka utan att alla byter). Supabase Auth som OAuth-server (inte valt: i beta och kräver inställningar i panelen; den här vägen prövas
+helt i repot). Att skriva tavlan i `docs/projektkartan.json` (inte valt: den är byggets karta med egna regler och vakter).
+
+**Stomdokument:** SYS adminpanelen och admin-mcp; BED §4.2 PR:erna väntar på Axels ord om sammanslagning och driftsättning

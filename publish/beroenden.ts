@@ -247,6 +247,11 @@ export const KARTAN: Beroende[] = [
   { vard: "claude.ai", roll: "bygg",
     matar: "adresserna till de publicerade stomdokumenten och projektkartan (länkar i docs/kortkartan.json)",
     brister: "länkarna i projektkartan slutar fungera; repokopiorna i docs/ står kvar", bevakad: "", signal: "OKÄND" },
+  // Claude-kopplingen till adminpanelen (supabase/functions/admin-mcp, DECISIONS #1060): Claudes återvändsadresser för inloggningen.
+  // Ingen hämtar därifrån; personens webbläsare skickas dit med koden efter Godkänn.
+  { vard: "claude.com", roll: "bygg",
+    matar: "återvändsadressen för Claude-kopplingen till adminpanelen (admin-mcp), som claude.ai",
+    brister: "kopplingen från Claude går inte att godkänna; adminpanelen på admin.halkvakt.se fungerar som förut", bevakad: "", signal: "OKÄND" },
   { vard: "fonts.googleapis.com", roll: "bygg",
     matar: "typsnitten i projektkartans sida (Instrument Sans, Source Serif 4, JetBrains Mono)",
     brister: "sidan visas med reservtypsnitt; inget innehåll försvinner", bevakad: "", signal: "OKÄND" },
