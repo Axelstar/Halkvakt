@@ -285,9 +285,28 @@ test("läns- och vägsidorna bär sajtens ram: samma meny, spårkod per knapp, a
     assert.ok(s.includes(`?ct=${ct}">Få varningar i appen</a>`), namn);
     assert.equal((s.match(/aria-label="Halka per län"/g) ?? []).length, 1, namn);
   }
-  assert.ok(sidor["lan/skane/index.html"].includes("?ct=lan-halt"), "halt i länet ⇒ appraden under svaret");
-  assert.ok(!sidor["lan/uppsala/index.html"].includes("?ct=lan-halt"), "ingen halka ⇒ ingen apprad");
   assert.ok(sidor["lan/index.html"].includes('<h2 id="vagar">Stora vägar</h2>'), "sidfotens Stora vägar har ett mål");
+});
+
+test("Halkvakt i två steg (Bengt 4/12, DECISIONS #1035): bandet står efter svaret och före kartan, varje dag, med torra dagens ord utan halka", () => {
+  const sidor = byggLanssidor({
+    vaglag: [{ code: 3, text: "Mycket besvärligt", info: ["Is"], road: "E 6", plats: "E 6 Malmö - Lund", lan: 12 }],
+    stationer: [], olyckor: [], now: NOW,
+  });
+  const HALT = "Då säger appen till med rösten innan du är framme vid halkan.";
+  const TORRT = "Det kan ändras innan du är framme. Rapporteras halka på vägen framför dig säger appen till med rösten.";
+  for (const [namn, nytta] of [["lan/skane/index.html", HALT], ["lan/uppsala/index.html", TORRT], ["vag/e6/index.html", HALT],
+    ["vag/e4/index.html", TORRT], ["ort/malmo/index.html", HALT], ["ort/uppsala/index.html", TORRT]]) {
+    const s = sidor[namn];
+    assert.equal((s.match(/class="tvasteg"/g) ?? []).length, 1, `${namn}: ett band`);
+    assert.ok(s.includes(`<p class="fraga">Och under resan?</p><p class="nytta">${nytta}</p><a class="knapp" href="https://apps.apple.com/se/app/halkvakt/id6806939784?ct=band">`), namn);
+    const band = s.indexOf('class="tvasteg"');
+    assert.ok(band > s.indexOf('<p class="svar">'), `${namn}: efter svaret`);
+    if (s.includes('class="lankarta')) assert.ok(band < s.indexOf('class="lankarta'), `${namn}: före kartan`);
+    assert.ok(!s.includes("svar-app") && !s.includes("Kör du i"), `${namn}: rutan som bara kom på hala dagar är borta`);
+    assert.ok(!/för iPhone(?! och Android)/.test(s), `${namn}: appen finns för båda`);
+  }
+  assert.ok(!sidor["lan/index.html"].includes('class="tvasteg"'), "översikten över länen har inget svar och inget band");
 });
 
 test("ortssidorna (28/10): ortens egna avsnitt i dess län, ett län i Länsgräns räknas inte, titeln som sökrutan", () => {
@@ -777,5 +796,18 @@ test("#899 ansvaret: varje genererad sida börjar sidfoten med ansvaret och län
     if (kalla === undefined) continue;
     assert.ok(kalla.startsWith("Halkvakt är ett stöd, inte en garanti. "), `${p}: källraden börjar med ansvaret`);
     assert.match(sidor[p], /<nav aria-label="Sidfot">.*?href="(\.\.\/)*ansvar\.html">Ansvar och källor<\/a>/, `${p}: menyn länkar till ansvarssidan`);
+  }
+});
+
+test("Halkvakt i två steg (DECISIONS #1035): SMHI:s varning först, sedan bandet, sedan kartan, på läns-, orts- och vägsidan", () => {
+  const sidor = byggLanssidor({
+    vaglag: [{ code: 3, text: "Mycket besvärligt", info: ["Snö"], road: "E 18", plats: "E 18 Karlstad - Kristinehamn", lan: 17 }],
+    stationer: [], olyckor: [], now: NOW, smhi: SMHI,
+  });
+  for (const namn of ["lan/varmland/index.html", "ort/karlstad/index.html", "vag/e18/index.html"]) {
+    const s = sidor[namn];
+    const varnad = s.indexOf('<p class="varnad">'), band = s.indexOf('class="tvasteg"'), karta = s.indexOf('class="lankarta');
+    assert.ok(varnad > s.indexOf('<p class="svar">') && band > varnad, `${namn}: svaret, varningen, bandet`);
+    if (karta >= 0) assert.ok(karta > band, `${namn}: kartan efter bandet`);
   }
 });
