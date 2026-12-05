@@ -293,7 +293,7 @@ tiger fortfarande (#524).
 
 | Fält som publiceras | Läses av motorn? | Följd |
 | :-- | :-- | :-- |
-| **`weather[].regn_h`** · **`weather[].lutning30`** | **JA**, sedan 11/10 i alla tre portarna (`snapshot.ts:46`, `SnapshotRepo.kt`, `SnapshotReader.swift`; #524) | efterhalkans gren i `icing_point`, S3 (§4.1); i iOS- och Android-apparna töms `regn_h` vid inläsningen utan Betatest, så S3 talar bara för testgruppen (#677) |
+| **`weather[].regn_h`** · **`weather[].lutning30`** | **JA**, sedan 11/10 i alla tre portarna (`snapshot.ts:46`, `SnapshotRepo.kt`, `SnapshotReader.swift`; #524) | efterhalkans gren i `icing_point`, S3 (§4.1); i iOS- och Android-apparna töms `regn_h` vid inläsningen utan Betatest, så S3 talar bara för testgruppen (#677); sedan 4/12 är betatestet borta ur båda apparna och S3 talar inte för någon (`SnapshotRepo.efterhalka` och `SnapshotRepo.EFTERHALKAN`, #1041, #1044; väntar på Axels och Bengts bekräftelse) |
 | **`kandidat`** | **JA**, sedan 16/10 i alla tre portarna (`snapshot.ts:64–66`; #577); regelns timme `tid` läses inte | kandidatens betavarning (§4.4) |
 | **`segments[].regn`** och **`rain_segments`** — radarns mm/h per segment (#81 C) | **NEJ**, och det gäller inte längre (#654). `regn` finns inte i `LiveDoc`-typen | Radarns väta når rösten genom kandidatens fuktvillkor på servern, inte genom adaptern (#562, #565). Normalklassade segment med radarregn ≥ 2,0 mm/h har en egen toppnyckel, `rain_segments` (DECISIONS #187), eftersom varje rad i `segments[]` blir en halkvarning i motorn och båda portarna — fogen var F4/F5, inte F1 (R16). Skuggmotorn läser `rain_segments` (`skuggmotor/main.ts:238`); vattenplaningen föll (#648) |
 | `weather[].lutning15/60` · `weather[].bevis` | NEJ, och det gäller inte (#654) | tillståndet ska inte in i appen; skuggan läser `lutning15/60` och `bevis.vata`, vakthunden `bevis` |
@@ -765,7 +765,7 @@ i hinken 26/9 (R26), tabellen `kamerafacit`, 41 provbilder klassade blint (#329/
 ett spår för blind klassning och Axels ok (kort #246); bygget av bildläsningen beslutas före 1/2 (#660).
 `road_condition_history` rör sig: kodgrinden 20/10 fann 1 929 rader med kod 2, varav 485 *fläckvis Is*, och 624 omklassningar
 till halka på sju dygn (STATUS 20/10), och omklassningarna bär januaridomen (#660).
-`situation_archive` är mätt (3 122 olyckor på 30 dygn, #189) men bär ingen orsak. Förarfacit: ~~0 riktiga svar 28/9 (#390)~~ — **R32 (7/10):** förarsvaren fanns (#460); 32 riktiga svar 6/10, alla projektgruppens, inget om halka. Mätvakten
+`situation_archive` är mätt (3 122 olyckor på 30 dygn, #189) men bär ingen orsak. Förarfacit: ~~0 riktiga svar 28/9 (#390)~~ — **R32 (7/10):** förarsvaren fanns (#460); 32 riktiga svar 6/10, alla projektgruppens, inget om halka. Sedan 4/12 kommer inga nya: betatestet med facitsvaren och missarna är borta ur apparna, de insamlade svaren raderas 31/5 2027, och platsdelningens kommunlista sparas 12 månader i stället för 90 dagar (#1041, #1044); villkoren som läser förarsvaren är oförändrade och står som frågor i bedömningens §4.2. Mätvakten
 (S7) mäter att facitkällorna växer, och alla läses genom en delad händelselista (`publish/skuggfacit.ts`, #327/#330).
 Axels tröskelregel har vittnen på väg, inte i hand (§13.2).
 
