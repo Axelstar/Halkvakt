@@ -1,0 +1,45 @@
+name: vat-v8-kontroll
+# KONTROLLÄSNINGEN AV V8 (DECISIONS #1009, #1061; kort #709, körlistan C19). Kandidatens regel V8 mot singelolyckorna per fordonskilometer
+# på Normalt, Våt, med domloggens äldre dygn ur hinken. Ett medvetet tryck, aldrig ett schema. Två perioder:
+#   prov-a    redan lästa dagar (27/11–1/12, DECISIONS #1008): läsarens generalrepetition, och knappens standard
+#   kontroll  förregistreringens period 1/12–21/12. Skriptet vägrar läsa den före 21/12 24.00 svensk tid.
+# Skriptet läser driften och hinken (arkivdump dygn_hamta, som domloggen-ur-hinken.yml), skriver ingenting och skriver bara antal och
+# summor i loggen.
+on:
+  workflow_dispatch:
+    inputs:
+      period:
+        description: "prov-a: redan lästa dagar. kontroll: förregistreringens period, tidigast 22/12."
+        type: choice
+        options: [prov-a, kontroll]
+        default: prov-a
+permissions:
+  contents: read
+concurrency: { group: vat-v8-kontroll, cancel-in-progress: false }
+jobs:
+  las:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Läsarprovet (påhittade data)
+        run: node --experimental-strip-types scripts/matningar/vat-v8-kontroll-2026-12-22.ts --lasarprov
+      - name: Läsningen
+        shell: bash
+        env:
+          DATABASE_URL: "${{ secrets.DATABASE_URL }}"
+          PERIOD: "${{ inputs.period }}"
+        run: |
+          set -euo pipefail
+          command -v psql >/dev/null || sudo apt-get -qq install -y postgresql-client >/dev/null
+          read -r FN KEY < <(psql "$DATABASE_URL" -At -F ' ' -c "select substring(command from '(https://[a-z0-9]+[.]supabase[.]co)') || '/functions/v1/arkivdump', substring(command from 'x-halkvakt-key[^A-Za-z0-9_-]+([A-Za-z0-9_-]+)') from cron.job where jobname = 'halkvakt-arkivexport'")
+          [ "${#KEY}" -ge 32 ] || { echo "::error::nyckeln gick inte att läsa ur cron.job (halkvakt-arkivexport)"; exit 1; }
+          echo "::add-mask::$KEY"
+          export FN KEY
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          node --experimental-strip-types scripts/matningar/vat-v8-kontroll-2026-12-22.ts --period "$PERIOD" 2>&1 | grep -v ExperimentalWarning | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

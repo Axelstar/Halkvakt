@@ -1078,8 +1078,8 @@ export const KONTRAKT: Kontrakt[] = [
     // R = 0,1 sedan 26/10 (#725): 069 bär driftens gräns; 091 är driftens regel sedan #804; 105 är småvägsröstens (#828); 110 är
     // olycksfacits lager för småvägsrösten, regeln räknad vid olyckans start (#852); 127 is R0 in the moisture shadow (#907) and the
     // radar of S-1h … S-4h, the same threshold over longer windows (#908, halkvakt-kuvos F75 §2.4)
-    filer: /sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|sql\/127_|sql\/146_|sql\/151_|sql\/158_|sql\/152_|sql\/150_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$/,  // smavag-regel.ts: sql/105 utanför databasen (#843); 150: grundnivån vid olyckan (#1004)
-    golv: 33,
+    filer: /sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|sql\/127_|sql\/146_|sql\/151_|sql\/158_|sql\/152_|sql\/150_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$|scripts\/matningar\/vat-v8-kontroll-2026-12-22\.ts$/,  // smavag-regel.ts: sql/105 utanför databasen (#843); 150: grundnivån vid olyckan (#1004); vat-v8-kontroll: kontrolläsningens V4 och V8 i efterhand (#1009)
+    golv: 34,
   },
   {
     namn: "Kandidatens radarfönster — regeln och facitläsningen",
@@ -1094,9 +1094,11 @@ export const KONTRAKT: Kontrakt[] = [
     former: [/interval '(\d+) hours' AND r\.rate_mean_mmh >= [\d.]+\s+-- VAT_REGN_TIMMAR/,
       /w\.sample_time > now\(\) - interval '(\d+) hours' AND \(w\.rain_sum_mm > 0 OR w\.snow_wateq_mm > 0\)\)\s+-- VAT_STATION_TIMMAR/,
       // S6 i fuktskuggan (sql/152, #1011): stationens sex timmar är V8:s.
-      /w\.sample_time > now\(\) - interval '(\d+) hours' AND w\.sample_time <= now\(\)\s+-- S6_TIMMAR/],
-    filer: /sql\/146_|sql\/151_|sql\/158_|sql\/152_/,
-    golv: 13,
+      /w\.sample_time > now\(\) - interval '(\d+) hours' AND w\.sample_time <= now\(\)\s+-- S6_TIMMAR/,
+      // Kontrolläsningen av V8 (#1009 punkt 5) räknar V4 och V8 i efterhand över samma fönster.
+      /export const FUKT_TIMMAR = (\d+);/],
+    filer: /sql\/146_|sql\/151_|sql\/158_|sql\/152_|scripts\/matningar\/vat-v8-kontroll-2026-12-22\.ts$/,
+    golv: 14,
   },
   // KANDIDATENS TIMME (sql/056, 057, 068) och de som läser den: olycksfacit (095, 096, 100) och småvägsrösten (105, #828). En timme
   // är färsk högst två timmar och fullständig med minst 95 % av punkterna. Driver en kopia talar en regel på en timme som en annan

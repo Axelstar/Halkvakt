@@ -40,7 +40,7 @@ export function kuvosnamn(fil: string): string {
  *  Sedan 5/11 också radarn (sql/063) och den nya kandidatens stationslogg (sql/083), som kuvösens daggpunktsprov läser när raderna
  *  är borta ur databasen (`tabell`); sedan 2/12 också den frysta kandidatens stationslogg (sql/057), som säkerhetsläsningen läser
  *  (DECISIONS #1017); sedan 5/12 också kandidatens domlogg (sql/083), som raderas ur databasen efter 15 dygn och som läsningarna
- *  av regeln behöver för hela sin period (DECISIONS #1065); ingen annan tabell. */
+ *  av regeln behöver för hela sin period (DECISIONS #1061); ingen annan tabell. */
 export const DYGNMAPP = "weather_observations";
 export const DYGNTABELLER = new Set([DYGNMAPP, "radar_precip", "ny_kandidat_station", "kandidat_station", "ny_kandidat_skugga"]);
 export const MAX_DYGN = 70;
