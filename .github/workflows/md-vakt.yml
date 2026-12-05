@@ -21,6 +21,14 @@ jobs:
         with: { persist-credentials: false, fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      # Först, så att en olöst krock ger sitt eget fel och inte ett obegripligt längre ner. Läser alla filer som ändrats, inte bara .md.
+      # En PR utan .md kör inte flödet; där fäller en markör i koden bara om ci:s prov eller kontroller läser filen.
+      - name: Konfliktvakten — en krock som checkats in olöst stoppas (#1059)
+        env:
+          BAS: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          node --experimental-strip-types scripts/konfliktvakt.ts --sjalvtest
+          node --experimental-strip-types scripts/konfliktvakt.ts --bas "$BAS"
       - name: Beslutsnumren — ett beslut, ett nummer (#220)
         run: node --experimental-strip-types scripts/beslutsnumren.ts
       - name: Kortkartan — varje öppet kort kopplat till sitt område i stomdokumenten (#445)
