@@ -1,0 +1,225 @@
+// admin-mcp, kärnan (DECISIONS #1060): JSON-RPC för Claude mot adminpanelen. Deno-fri och ren: den får meddelandet, vem som
+// frågar (e-post och menyval, lästa om vid varje anrop) och datan, och lämnar svaret. index.ts sköter HTTP och inloggningen.
+//
+// Regler:
+// - Ett verktyg kräver samma menyval som delen på admin.halkvakt.se. Saknas det svarar verktyget att det inte går, och
+//   tools/list visar bara verktygen användaren får använda.
+// - Bara summor om förarna: per kommun visas bara kommuner med minst 20 telefoner, avrundat till tiotal (sql/148).
+// - Varje ändring loggas i admin_logg med vem som gjorde den. Inget verktyg skickar en notis eller tar bort något.
+
+import { type Data, type Kort, KOLUMNER, KOLUMNNAMN, rensaKort } from "../_shared/admin-data.ts";
+import { KOMMUNNAMN } from "../_shared/kommunnamn.ts";
+
+export const PROTOKOLL = ["2025-11-25", "2025-06-18", "2025-03-26"];
+export type Jag = { epost: string; menyval: string[] };
+
+const LAN: Record<string, string> = {
+  "01": "Stockholms län", "03": "Uppsala län", "04": "Södermanlands län", "05": "Östergötlands län", "06": "Jönköpings län",
+  "07": "Kronobergs län", "08": "Kalmar län", "09": "Gotlands län", "10": "Blekinge län", "12": "Skåne län", "13": "Hallands län",
+  "14": "Västra Götalands län", "17": "Värmlands län", "18": "Örebro län", "19": "Västmanlands län", "20": "Dalarnas län",
+  "21": "Gävleborgs län", "22": "Västernorrlands län", "23": "Jämtlands län", "24": "Västerbottens län", "25": "Norrbottens län",
+};
+
+const tal = (n: number) => new Intl.NumberFormat("sv-SE").format(n).replace(/ /g, " ");
+const andring = (nu: number, fore: number) => {
+  if (!fore) return nu ? "ny" : "oförändrat";
+  const p = Math.round(((nu - fore) / fore) * 100);
+  return p === 0 ? "oförändrat" : `${p > 0 ? "+" : "−"}${Math.abs(p)} %`;
+};
+const kl = (iso: string) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+  .format(new Date(iso));
+const text = (s: string, fel = false, struktur?: unknown) =>
+  ({ content: [{ type: "text", text: s }], ...(struktur ? { structuredContent: struktur } : {}), ...(fel ? { isError: true } : {}) });
+
+type Verktyg = { name: string; title: string; description: string; inputSchema: object; annotations: object; menyval: string };
+
+const KORTFALT_SCHEMA = {
+  rubrik: { type: "string", description: "Kortets rubrik, 1–120 tecken." },
+  text: { type: "string", description: "Kort beskrivning, högst 2000 tecken." },
+  kolumn: { type: "string", enum: KOLUMNER, description: "nu, nasta (Nästa), sedan eller klart." },
+  omrade: { type: "string", description: "Område, t.ex. APPEN, WEBB, ADMIN, DATA, BOLAGET (högst 30 tecken)." },
+  agare: { type: "string", description: "Vem som äger kortet, t.ex. Axel, Bengt, Malin eller Claude." },
+};
+
+export const VERKTYG: Verktyg[] = [
+  {
+    name: "oversikt", title: "Läget för Halkvakt", menyval: "statistik",
+    description: "Startsidans tal på admin.halkvakt.se: telefoner med vakten igång per dag, röstvarningar, nya i introduktionen, hur många som delar kommunen och kan nås med notiser, jämfört med perioden innan.",
+    inputSchema: { type: "object", properties: { dagar: { type: "integer", enum: [1, 7, 30], description: "Fönstret i dagar. Standard 7." } } },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "kommuner", title: "Förarna per kommun", menyval: "statistik",
+    description: "Hur många telefoner som delar kommunen, per kommun. Bara kommuner med minst 20 telefoner visas, avrundat till tiotal.",
+    inputSchema: { type: "object", properties: { lan: { type: "string", description: "Begränsa till ett län, t.ex. 'Skåne' eller länskoden '12'." } } },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "notiser", title: "Skickade notiser", menyval: "statistik",
+    description: "Notiserna till förarna de senaste 14 dagarna: kommunvarningar och erbjudanden, med mottagare och hur många som gick fram. Prov till en enda telefon visas inte.",
+    inputSchema: { type: "object", properties: {} },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "tavlan", title: "Projektkartans tavla", menyval: "prioriteringar",
+    description: "Teamets tavla på admin.halkvakt.se: korten i Nu, Nästa, Sedan och Klart med id, område och ägare.",
+    inputSchema: { type: "object", properties: { kolumn: { type: "string", enum: KOLUMNER, description: "Visa bara en kolumn." } } },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "skapa_kort", title: "Nytt kort på tavlan", menyval: "prioriteringar",
+    description: "Lägger ett nytt kort på tavlan. Hamnar i Nästa om ingen kolumn anges.",
+    inputSchema: { type: "object", properties: KORTFALT_SCHEMA, required: ["rubrik"] },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
+  {
+    name: "andra_kort", title: "Ändra eller flytta ett kort", menyval: "prioriteringar",
+    description: "Ändrar ett kort på tavlan, eller flyttar det till en annan kolumn (t.ex. kolumn: klart). Ange kortets id från tavlan och bara fälten som ska ändras.",
+    inputSchema: { type: "object", properties: { id: { type: "integer", description: "Kortets id." }, ...KORTFALT_SCHEMA }, required: ["id"] },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+];
+
+const synliga = (jag: Jag) => VERKTYG.filter((v) => jag.menyval.includes(v.menyval))
+  .map(({ menyval: _m, ...v }) => v);
+
+// ---------- Verktygen ----------
+
+type Oversikt = {
+  idag: string; dagar_fonster: number;
+  nu: Record<string, number>; fore: Record<string, number>;
+  per_dag: { dag: string; aktiva: number; varningar: number; intro: number }[];
+  enheter: Record<string, number>;
+  kommuner: { kommun: string; antal: number }[];
+  utskick: { slag: string; kommun: string | null; lan: string | null; rubrik: string; text: string; skapad: string; klar: string | null; skickade: number | null; fallna: number | null }[];
+};
+
+async function oversikt(arg: Record<string, unknown>, data: Data) {
+  const dagar = [1, 7, 30].includes(Number(arg.dagar)) ? Number(arg.dagar) : 7;
+  const o = await data.oversikt(dagar) as unknown as Oversikt;
+  const nu = o.nu ?? {}, fore = o.fore ?? {}, e = o.enheter ?? {};
+  const g = (k: string) => Number(nu[k] ?? 0), f = (k: string) => Number(fore[k] ?? 0);
+  const snitt = Math.round(g("vaktdagar") / dagar), snittFore = Math.round(f("vaktdagar") / dagar);
+  const fonster = dagar === 1 ? "i dag" : `de senaste ${dagar} dagarna`;
+  const rader = [
+    `Halkvakt ${fonster} (t.o.m. ${o.idag}), jämfört med ${dagar === 1 ? "i går" : `${dagar} dagarna innan`}:`,
+    `- Telefoner med vakten igång: ${tal(snitt)} per dag i snitt (${andring(snitt, snittFore)}).`,
+    `- Röstvarningar som spelades i bilen: ${tal(g("varningar"))} (${andring(g("varningar"), f("varningar"))}).`,
+    `- Klara med introduktionen: ${tal(g("intro"))} (${andring(g("intro"), f("intro"))}). Plats Alltid: ${tal(g("alltid"))}, Medan appen används: ${tal(g("nar"))}, Nej: ${tal(g("nekad"))}. Notiser på: ${tal(g("notiser_pa"))}, nej: ${tal(g("notiser_nekad"))}.`,
+    `- Telefoner som delar kommunen just nu: ${tal(e.delar ?? 0)} (iPhone ${tal(e.ios ?? 0)}, Android ${tal(e.android ?? 0)}). Kan nås med kommunvarning: ${tal(e.kommunvarning ?? 0)}. Ja till erbjudanden: ${tal(e.erbjudanden ?? 0)}.`,
+    "Talen är räknade per dygn utan id: en telefon som kör två dagar räknas två gånger i vaktdagarna.",
+  ];
+  return text(rader.join("\n"), false, { dagar, nu, fore, enheter: e });
+}
+
+function lanKod(fritt: string): string | null {
+  const q = fritt.trim().toLowerCase().replace(/s? län$/, "").replace(/ län$/, "");
+  if (/^\d{1,2}$/.test(q)) return q.padStart(2, "0");
+  const hit = Object.entries(LAN).find(([, n]) => n.toLowerCase().replace(/s? län$/, "").replace(/ län$/, "") === q);
+  return hit ? hit[0] : null;
+}
+
+async function kommuner(arg: Record<string, unknown>, data: Data) {
+  const o = await data.oversikt(7) as unknown as Oversikt;
+  let lista = o.kommuner ?? [];
+  let rubrik = "Telefoner som delar kommunen, per kommun";
+  if (typeof arg.lan === "string" && arg.lan.trim()) {
+    const kod = lanKod(arg.lan);
+    if (!kod || !LAN[kod]) return text(`Hittar inget län som heter "${arg.lan}".`, true);
+    lista = lista.filter((k) => k.kommun.startsWith(kod));
+    rubrik += ` i ${LAN[kod]}`;
+  }
+  const rader = lista.map((k) => `- ${KOMMUNNAMN[k.kommun] ?? k.kommun} (${LAN[k.kommun.slice(0, 2)] ?? ""}): ${tal(k.antal)}`);
+  return text([
+    `${rubrik}:`,
+    ...(rader.length ? rader : ["- Ingen kommun har 20 telefoner eller fler ännu."]),
+    "Bara kommuner med minst 20 telefoner visas, avrundat till närmaste tiotal, så att ingen enskild förare syns.",
+  ].join("\n"), false, { kommuner: lista.map((k) => ({ ...k, namn: KOMMUNNAMN[k.kommun] ?? null })) });
+}
+
+async function notiser(data: Data) {
+  const o = await data.oversikt(7) as unknown as Oversikt;
+  const u = o.utskick ?? [];
+  if (!u.length) return text("Inga notiser till förarna de senaste 14 dagarna.");
+  const mal = (x: Oversikt["utskick"][number]) => x.kommun ? (KOMMUNNAMN[x.kommun] ?? x.kommun) : x.lan ? (LAN[x.lan] ?? x.lan) : "okänt mål";
+  return text([
+    "Notiser till förarna, senaste 14 dagarna:",
+    ...u.map((x) => `- ${kl(x.skapad)} · ${x.slag === "varning" ? "Kommunvarning" : "Erbjudande"} till ${mal(x)}: "${x.rubrik}" · ${x.klar ? `${tal(x.skickade ?? 0)} skickade${x.fallna ? `, ${tal(x.fallna)} föll` : ""}` : "inte skickad än"}`),
+  ].join("\n"), false, { utskick: u });
+}
+
+const kortRad = (k: Kort) => `- #${k.id} ${k.rubrik}${k.omrade ? ` [${k.omrade}]` : ""}${k.agare ? ` · ${k.agare}` : ""}${k.text ? `: ${k.text}` : ""}`;
+
+async function tavlan(arg: Record<string, unknown>, data: Data) {
+  const alla = await data.tavlan();
+  const kol = KOLUMNER.filter((k) => !arg.kolumn || arg.kolumn === k);
+  const delar = kol.map((k) => {
+    const ks = alla.filter((x) => x.kolumn === k);
+    return [`${KOLUMNNAMN[k]} (${ks.length})`, ...(ks.length ? ks.map(kortRad) : ["- (tomt)"])].join("\n");
+  });
+  return text(delar.join("\n\n"), false, { kort: alla.filter((x) => kol.includes(x.kolumn)) });
+}
+
+async function skapaKort(arg: Record<string, unknown>, data: Data, jag: Jag) {
+  const r = rensaKort(arg, true);
+  if ("fel" in r) return text(`Kortet skapades inte: ${r.fel}.`, true);
+  const k = await data.skapaKort(r.kort, jag.epost);
+  await data.logg(jag.epost, "claude", "skapa_kort", { id: k.id, ...r.kort });
+  return text(`Kortet #${k.id} "${k.rubrik}" ligger nu i ${KOLUMNNAMN[k.kolumn]}.`, false, { kort: k });
+}
+
+async function andraKort(arg: Record<string, unknown>, data: Data, jag: Jag) {
+  const id = Number(arg.id);
+  if (!Number.isInteger(id) || id < 1) return text("Ange kortets id (ett heltal) från tavlan.", true);
+  const { id: _id, ...falt } = arg;
+  const r = rensaKort(falt, false);
+  if ("fel" in r) return text(`Kortet ändrades inte: ${r.fel}.`, true);
+  const k = await data.andraKort(id, r.kort, jag.epost);
+  if (!k) return text(`Det finns inget kort #${id}.`, true);
+  await data.logg(jag.epost, "claude", "andra_kort", { id, ...r.kort });
+  return text(`Kortet #${k.id} "${k.rubrik}" är ändrat och ligger i ${KOLUMNNAMN[k.kolumn]}.`, false, { kort: k });
+}
+
+// ---------- JSON-RPC ----------
+
+type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
+const svar = (id: Rpc["id"], result: unknown) => ({ jsonrpc: "2.0", id: id ?? null, result });
+const fel = (id: Rpc["id"], code: number, message: string) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+
+/** Ett JSON-RPC-meddelande in, svaret ut. Notiser (utan id) får null: HTTP-lagret svarar då 202 utan kropp. */
+export async function hantera(m: Rpc, jag: Jag, data: Data): Promise<object | null> {
+  if (!m || typeof m !== "object" || m.jsonrpc !== "2.0" || typeof m.method !== "string") return fel(m?.id, -32600, "Ogiltig förfrågan");
+  if (m.id === undefined) return null;
+  switch (m.method) {
+    case "initialize": {
+      const onskad = String(m.params?.protocolVersion ?? "");
+      return svar(m.id, {
+        protocolVersion: PROTOKOLL.includes(onskad) ? onskad : PROTOKOLL[0],
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: "halkvakt-admin", title: "Halkvakt admin", version: "1.0.0", websiteUrl: "https://admin.halkvakt.se" },
+        instructions: `Halkvakts interna adminpanel, inloggad som ${jag.epost}. Läget för appen (summor, aldrig enskilda förare) och teamets tavla. Skriv tal på svenska: mellanslag i tusental, decimalkomma. Ändringar på tavlan loggas med användarens namn.`,
+      });
+    }
+    case "ping": return svar(m.id, {});
+    case "tools/list": return svar(m.id, { tools: synliga(jag) });
+    case "tools/call": {
+      const namn = String(m.params?.name ?? "");
+      const arg = (m.params?.arguments ?? {}) as Record<string, unknown>;
+      const v = VERKTYG.find((x) => x.name === namn);
+      if (!v) return fel(m.id, -32602, `Okänt verktyg: ${namn}`);
+      if (!jag.menyval.includes(v.menyval)) return svar(m.id, text(`${jag.epost} har inte behörighet till ${v.title.toLowerCase()}. Axel ger behörighet under Åtkomst på admin.halkvakt.se.`, true));
+      try {
+        if (namn === "oversikt") return svar(m.id, await oversikt(arg, data));
+        if (namn === "kommuner") return svar(m.id, await kommuner(arg, data));
+        if (namn === "notiser") return svar(m.id, await notiser(data));
+        if (namn === "tavlan") return svar(m.id, await tavlan(arg, data));
+        if (namn === "skapa_kort") return svar(m.id, await skapaKort(arg, data, jag));
+        if (namn === "andra_kort") return svar(m.id, await andraKort(arg, data, jag));
+        return fel(m.id, -32602, `Okänt verktyg: ${namn}`);
+      } catch {
+        return svar(m.id, text("Datan gick inte att hämta just nu. Försök igen om en stund.", true));
+      }
+    }
+    default: return fel(m.id, -32601, `Okänd metod: ${m.method}`);
+  }
+}

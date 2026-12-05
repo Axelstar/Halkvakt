@@ -23,9 +23,14 @@
 //                                       utkasten som väntar eller är slängda och inte har postats (Halkvakt sql/134, DECISIONS #937)
 // POST {del:"social", gor:"spara", namn, text, textIg} → ändrar texten i ett utkast som väntar
 // POST {del:"social", gor:"slang" | "angra", namn}     → slänger utkastet, eller tar tillbaka det, fram till passet
+// GET  ?del=oversikt&dagar=1|7|30       (menyval statistik) → startsidans tal ur admin_oversikt() (sql/159, DECISIONS #1060)
+// GET  ?del=kort                        (menyval prioriteringar) → teamets tavla under Projektkartan (sql/159, DECISIONS #1060)
+// POST {del:"kort", gor:"skapa", rubrik, text?, kolumn?, omrade?, agare?}
+// POST {del:"kort", gor:"andra", id, …fälten som ändras} | {del:"kort", gor:"tabort", id}
 // POST {del:"start", kod, epost, losen} → det första kontot, en gång, mot engångskoden i admin_start. Kräver ingen inloggning.
 import { olycksfacitSvar } from "./olycksfacit.ts";
 import { kvalitetSvar } from "./kvalitet.ts";
+import { medNamn, rensaKort, supabaseData } from "../_shared/admin-data.ts";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -266,6 +271,35 @@ async function andraUtkast(jag: Jag, d: Record<string, unknown>) {
   return rad ? svar({ klart: true }) : fel("utkastet går inte att ändra längre", 409);
 }
 
+// Teamets tavla (sql/159, DECISIONS #1060). Samma prövning som Claude-kopplingen (admin-mcp), och varje ändring loggas.
+const data = supabaseData(SB, SRK);
+async function andraKort(jag: Jag, d: Record<string, unknown>) {
+  const id = Number(d.id);
+  if (d.gor === "skapa") {
+    const r = rensaKort(d, true);
+    if ("fel" in r) return fel(r.fel, 400);
+    const k = await data.skapaKort(r.kort, jag.epost);
+    await data.logg(jag.epost, "admin", "skapa_kort", { id: k.id, ...r.kort });
+    return svar(k);
+  }
+  if (!Number.isInteger(id) || id < 1) return fel("fel uppgifter", 400);
+  if (d.gor === "andra") {
+    const { id: _i, del: _d, gor: _g, ...falt } = d;
+    const r = rensaKort(falt, false);
+    if ("fel" in r) return fel(r.fel, 400);
+    const k = await data.andraKort(id, r.kort, jag.epost);
+    if (!k) return fel("kortet finns inte", 404);
+    await data.logg(jag.epost, "admin", "andra_kort", { id, ...r.kort });
+    return svar(k);
+  }
+  if (d.gor === "tabort") {
+    if (!(await data.taBortKort(id))) return fel("kortet finns inte", 404);
+    await data.logg(jag.epost, "admin", "tabort_kort", { id });
+    return svar({ klart: true });
+  }
+  return fel("okänd åtgärd", 400);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   try {
@@ -281,8 +315,14 @@ Deno.serve(async (req) => {
     if (!jag) return fel("inte inloggad", 401);
     const del = req.method === "POST" ? String(d.del ?? "") : (u.searchParams.get("del") ?? "");
     if (del === "jag" && req.method === "GET") return svar({ epost: jag.epost, menyval: jag.menyval });
-    if (!MENYVAL.includes(del)) return fel("okänd del", 400);
-    if (!jag.menyval.includes(del)) return fel("saknar behörighet", 403);
+    const meny = del === "oversikt" ? "statistik" : del === "kort" ? "prioriteringar" : del;   // sql/159, DECISIONS #1060
+    if (!MENYVAL.includes(meny)) return fel("okänd del", 400);
+    if (!jag.menyval.includes(meny)) return fel("saknar behörighet", 403);
+    if (del === "oversikt" && req.method === "GET") {
+      const dagar = [1, 7, 30].includes(Number(u.searchParams.get("dagar"))) ? Number(u.searchParams.get("dagar")) : 7;
+      return svar(medNamn(await data.oversikt(dagar)));
+    }
+    if (del === "kort") return req.method === "GET" ? svar(await data.tavlan()) : await andraKort(jag, d);
     if (del === "statistik" && req.method === "GET") return await statistik(u);
     if (del === "olyckor" && req.method === "GET") {   // menyvalet Olyckor (DECISIONS #936), och kvalitetstavlan under det (DECISIONS #973)
       return svar(u.searchParams.get("vy") === "kvalitet" ? await kvalitetSvar() : await olycksfacitSvar());
