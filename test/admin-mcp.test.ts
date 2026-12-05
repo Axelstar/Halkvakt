@@ -116,8 +116,8 @@ test("utan nyckel svarar MCP 401 med vägen till metadatan", async () => {
 });
 
 test("registreringen godtar bara Claudes och localhosts återvändsadresser", async () => {
-  assert.equal((await post("/register", { redirect_uris: ["https://ond.example/callback"] })).status, 400);
-  assert.equal((await post("/register", { redirect_uris: ["https://claude.ai.ond.example/api/mcp/auth_callback"] })).status, 400);
+  assert.equal((await post("/register", { redirect_uris: ["https://ond.example.com/callback"] })).status, 400);
+  assert.equal((await post("/register", { redirect_uris: ["https://claude.ai.ond.example.com/api/mcp/auth_callback"] })).status, 400);
   assert.equal((await post("/register", { redirect_uris: [] })).status, 400);
   assert.equal((await post("/register", { redirect_uris: ["http://localhost:6274/oauth/callback"] })).status, 201);
   const r = await post("/register", { redirect_uris: [CALLBACK, "https://claude.com/api/mcp/auth_callback"] });
