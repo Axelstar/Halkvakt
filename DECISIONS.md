@@ -22745,3 +22745,152 @@ tillbaka utan att alla byter). Supabase Auth som OAuth-server (inte valt: i beta
 helt i repot). Att skriva tavlan i `docs/projektkartan.json` (inte valt: den är byggets karta med egna regler och vakter).
 
 **Stomdokument:** SYS adminpanelen och admin-mcp; BED §4.2 PR:erna väntar på Axels ord om sammanslagning och driftsättning
+
+## #1061 (5/12 2026) Domloggen ur hinken: arkivdumpen lämnar ut kandidatens domlogg, och läsningarna 22/12 räknar hela sin period (kort #709, körlistan C19)
+
+**Beslut** (Bengt 5/12, för sig och Axel: *"jag och axel är överens du kan göra 2,1,3, 4"*, på Claudes fyra rekommendationer samma dag efter
+granskningen av olycksfacit och träffsäkerheten; den här är punkt 2). Arkivdumpens `dygn_hamta` lämnar också ut kandidatens domlogg
+`ny_kandidat_skugga` ur hinken `arkiv`, bara hämtning, som stationsloggen sedan 5/11. En läsning av kandidatens regel som går längre bakåt
+än 15 dygn hämtar de äldre dygnen där, i stället för att räkna dem som *utan K*.
+
+**Skälet.** Domloggen raderas ur databasen efter 15 dygn (sql/083, DECISIONS #1008), men arkivexporten lägger varje dygn i hinken först.
+Ingenting går alltså förlorat. Det som saknades var vägen ut: `dygn_hamta` avvisade tabellen. Läsningen 26/11 (#972) nådde därför bara
+tillbaka till 12/11 och stationssnön 30/11 (#1006) till 16/11. Kontrolläsningen av V8 22/12 (#1009 punkt 1) hade bara nått 8–21/12 av sin
+period från 1/12, eftersom dag D raderas D+15 kl. 03.50 UTC. Natten till 3/12 (#1063, *Hittills sett*) ligger bland de dygn som hade
+saknats. Frågan har stått öppen i bedömningens §4.2 sedan 1/12.
+
+**Bygget.** `ny_kandidat_skugga` i `DYGNTABELLER` (`supabase/functions/arkivdump/delar.ts`) och provet i `test/arkivdump.test.ts`, som
+förut krävde att tabellen avvisades. Den frysta kandidatens skugga, stadsloggen och körningsloggen lämnas fortfarande inte ut.
+Körningsloggen `ny_kandidat_skugga_korning` exporteras inte och raderas inte, och läses i databasen som förut. Koden ligger i PR #2103 och
+väntar på Bengts ord. Deployen går med `deploy-supabase.yml` efter sammanslagningen; Supabase-tokenen för den går ut 8/12 (frist
+`supabase-token`, ärende #1827).
+
+**Klart när.** (1) En dygnsfil för ett dygn äldre än 15 dygn är hämtad genom den deployade funktionen, senast 15/12 (frist
+`domloggen-ur-hinken-2026-12-15`). Att koden finns räknas inte. (2) Läsaren för 22/12 hämtar de äldre dygnen ur hinken och ger samma tal
+som databasen för ett dygn som finns på båda ställena.
+
+**Vad som inte beslutas.** Läsningarna #972 och #1006 räknas inte om nu. Omläsningen av stationssnön (#1006 punkt 7) använder vägen när
+den görs.
+
+**Alternativ.** Att läsa det som finns 22/12, som #1009 punkt 1 tillåter (avvisat: de första sju dygnen efter bytet till V8 hade saknats).
+Att höja raderingens golv från 14 dygn (avvisat: raderingen finns för databasens storlek, och dygnen ligger redan i hinken).
+
+**Stomdokument:** SYS (arkivdumpens hämtväg för domloggen), MAT (läsningarnas period), BED §4.2 (frågan från 1/12 avgjord)
+
+## #1062 (5/12 2026) Kandidatens daggpunktsväg: läsningen flyttas från 10/12 till senast 15/1 2027, och fönstret, facit och kraven står orörda (kort #711, körlistan C21)
+
+**Beslut** (Bengt 5/12, för sig och Axel: *"jag och axel är överens du kan göra 2,1,3, 4"*; punkt 1). Domen över kandidatens daggpunktsväg
+(#793) fälls inte 10/12. Läsningen flyttas till efter rimfrostdiagnosen 22/12 (#1063), senast 15/1 2027. Fönstret 6/11–5/12, facit, kraven
+och kombinationen som avgör står som de signerades 5/11 (halkvakt-kuvos F15). Ingenting av fönstret läses före dess, och dygnen ligger kvar
+i hinken. Flytten står som en daterad post i förregistreringen (halkvakt-kuvos F98).
+
+**Skälet.** Läsaren för fönstret är inte byggd, och dygnen fram till 10/12 räcker inte för att bygga och pröva den. Bara datumet flyttas.
+Att ändra facit eller kraven nu vore en lättnad efter sett utfall (regel L, som i #993), och det görs inte.
+
+**Följden.** Fristen `daggpunktsvag-dom-2026-12-10` ersätts av `daggpunktsvag-dom-2027-01-15`, och ärende #2049 stängs med en hänvisning
+hit. Läsaren byggs före läsningen, som förregistreringen säger.
+
+**Alternativ.** Att fälla domen 10/12 med en läsare byggd på fem dygn (avvisat). Att stryka provet (avvisat: det är signerat, och fönstret
+är oläst).
+
+**Stomdokument:** MAT (rimfrosten: daggpunktsvägens dom flyttad till senast 15/1 2027), BED §4.2
+
+## #1063 (5/12 2026) Rimfrostdiagnosen förregistrerad: är stationernas rimfrosttimmar farligare än andra kalla, torra timmar? En diagnos, ingen dom (kort #710, körlistan C20)
+
+**Beslut** (Bengt 5/12, för sig och Axel: *"jag och axel är överens du kan göra 2,1,3, 4"*; punkt 3). Olycksfacits klass *TROLIG, rimfrost*
+läses mot två facit som stationens villkor inte själv bär: singelolyckorna per fordonskilometer och friktionen. Läsningen görs 22/12 på
+6/11–21/12. Den är en diagnos: ingen regel, ingen röst och ingen redovisning ändras av läsningen själv.
+
+**Bakgrund.** Klassen bygger på stationens villkor yta högst 0 °C och under daggpunkten (TROSKLAR-OLYCKSFACIT §3), samma villkor som föll
+i R-B mot Trafikverkets omklassning (#993). Enligt §14.3 bär en miss med facit bara på stationen inget regelbeslut. Ändå räknas klassen i
+andelen varnade halkolyckor, och *Rimfrosten* är ett av de största områdena bland missarna. Frågan är om klassen pekar ut farliga timmar.
+
+**Förregistrering**, skriven 5/12 före läsningen.
+1. *Perioden.* 6/11 00.00 svensk tid till 21/12 24.00. Läsningen görs 22/12 (frist `rimfrostdiagnosen-las-2026-12-22`), samma dag som
+   kontrolläsningen av V8 (#1009).
+2. *Stationernas rader.* `weather_observations`, ur arkivets dygnsfiler i hinken för dygnen som gallrats och annars ur driften, glesade
+   till den sista raden per station och halvtimme. Ytan läses med samma vakter som olycksfacit (sql/139: radvakten och karantänen).
+3. *Halvtimmens klass,* ur den glesade raden och i den här ordningen. **Fukt:** yta högst 0 °C och fukt (regn, snö eller ett
+   nederbördsord som inte är *no* eller *Dry*, som olycksfacits `fukt_efter`). **Rimfrost:** yta högst 0 °C, ingen fukt, och ytan under
+   daggpunkten. **Kall och torr:** yta högst 0 °C, ingen fukt, och ytan på eller över daggpunkten. **Varm:** yta över 0 °C. En rad utan
+   yta, och en kall rad utan fukt och utan daggpunkt, är *okänd* och räknas inte.
+4. *Mått 1, olyckorna.* Varje väglagssträcka får en station: den närmaste i `vat_stationspar` (högst 15 km till sträckans närmaste
+   vägpunkt, sql/151) som har minst en godkänd rad med yta i perioden. Sträckans klass i en timme är stationens: *fukt* om någon av
+   timmens halvtimmar är fukt, annars *rimfrost* om någon är rimfrost, annars *kall och torr* om någon är det, annars *varm*. En timme
+   utan klassad halvtimme räknas inte. Trafiken är fordonskilometer ur ÅDT med natt och dag för sig (#972 punkt 3 och tillägg (a)).
+   Facit är singelolyckorna (olycksfacits art *ett fordon*, utan dubbletter) inom 100 m från en väglagssträcka, i sträckans klass i
+   timmen då olyckan började (#972 punkt 4). Utfallet är singelolyckor per miljon fordonskilometer per klass, med antal och exakt
+   95 %-intervall, och kvoten *rimfrost* mot *kall och torr* med exakt villkorat binomialintervall. Kvoten mot *varm* står bredvid.
+5. *Mått 2, friktionen.* Stationerna med ytstatusgivare, och halvtimmarna där den glesade raden bär ett friktionsvärde (`surface_grip`
+   inom 0–1). Halt är friktion under 0,30 (kvalitetstavlans gräns, DECISIONS #540). Utfallet är andelen hala halvtimmar i *rimfrost* och
+   i *kall och torr*, var för sig med antal halvtimmar, antal stationer och exakt 95 %-intervall.
+6. *Bredvid, utan följd.* (a) *Rimfrost* delad i *efter nederbörd* (stationen hade fukt någon gång de föregående 12 timmarna) och *utan
+   nederbörd på 12 timmar*, i båda måtten: snö som ligger kvar efter ett snöfall är inte rimfrost. (b) I mått 1: *rimfrost* delad efter
+   om sträckan hade *Våt* bland Trafikverkets följeord i timmen (#972 punkt 2), eftersom natten till 3/12 var en tillfrysning av blöta
+   vägar (se *Hittills sett*). (c) Hur många av olyckorna i *rimfrost* som olycksfacit själv klassade *TROLIG, rimfrost*, och hur många
+   som något lager varnade för.
+7. *Vad som räknas.* Mått 1 pekar på överrisk när kvotens nedre 95 %-gräns ligger över 1. Mått 2 pekar på överrisk när andelen hala är
+   högre i *rimfrost* och intervallen inte överlappar.
+   - **OAVGJORT:** färre än 10 singelolyckor i *rimfrost*. En ny läsning sätts.
+   - **Överrisk:** båda måtten pekar på överrisk. Då föreslår Claude en förregistrering av en regel på nya dagar, som ingen har läst.
+   - **Ingen belagd överrisk:** inget av måtten pekar på överrisk. Då föreslår Claude att klassen redovisas för sig på sidan Olyckor och i
+     veckans ärende, utanför andelen varnade halkolyckor.
+   - **Blandat:** måtten pekar åt olika håll. Det står i rapporten, och inget föreslås.
+   - Bengt och Axel avgör i alla fall.
+8. *Förväntan* (Claudes): *rimfrost* ligger över *kall och torr* i båda måtten, med breda intervall i mått 1, och det mesta av skillnaden
+   ligger i delen *efter nederbörd*.
+9. *Hur den körs.* En läsknapp som stationssnöns (#1006, tillägget): ett skript under `scripts/matningar/` och ett flöde som läser
+   arkivet i hinken och bara skriver summor per klass. Den byggs och prövas med ett självtest på låtsasdata före 22/12, och körs inte på
+   perioden före dess.
+
+**Hittills sett,** det som läsningen inte får väljas efter. Olycksfacits dagsärenden och veckoärenden 6/11–4/12, där missarna står med
+klass och orsak, och sidan Olyckor i admin. Granskningen 5/12 räknade klassens rader bland missarna. Natten till 3/12 lästes för sig på
+Bengts fråga om dygnets många missar: efter töväder 1–2/12 frös vägarna utan nederbörd. Kl. 06 UTC hade 518 svenska stationer yta högst
+0 °C, och 13 av dem nederbörd (kartrepots historik). Kandidatens domlogg hade då omkring 600 sträckor med en kall vägpunkt, och regeln
+tystade 5 300–5 500 kalla punkter i timmen som *uppehåll*, mot 9 respektive 0 som varnade kl. 06 och 07 UTC (DB-knappen 47509557740,
+bara summor per timme). Av dygnets 28 halkkopplade olyckor var 12 varnade, A1 vid alla 12, och de 7 tysta singelolyckorna bar alla klassen
+rimfrost (ärende #2062). **Inte sett:** trafiken per klass, olyckorna i *kall och torr* och *varm*, och friktionen per klass.
+
+**Gränser.** ÅDT är ett årsmedel. En station gäller för hela sträckan. Stationens *ingen fukt* säger att ingen nederbörd föll, inte att
+vägen var torr. Perioden är delvis sedd genom missarna; därför är läsningen en diagnos och bär ingen regel.
+
+**Alternativ.** Att ta klassen ur andelen nu, med stöd av §14.3 (avvisat: 3/12 visar att klassen också fångar verklig halka). Att
+föreslå en regel direkt (avvisat: R-B föll, och en ny prövning kräver data som ingen har läst, #993). Att förregistrera i halkvakt-kuvos
+(avvisat: läsningen gäller olycksfacit och stationerna i driften, som #968 och #972).
+
+**Stomdokument:** MAT (olycksfacit: rimfrostdiagnosen 22/12), BED §4.2
+
+## #1064 (5/12 2026) Bokslut per regeländring: gammal och ny regel sida vid sida på samma dygn, före driftsättningen (körlistan D7)
+
+**Beslut** (Bengt 5/12, för sig och Axel: *"jag och axel är överens du kan göra 2,1,3, 4"*; punkt 4). Tabellen och regeln ur Claudes
+genomlysning 28/11 (§4.2, förslaget till Bengt) gäller från i dag för varje ändring av en regel som avgör när en varning ges.
+1. **Före driftsättningen** räknas den gamla och den nya regeln sida vid sida på samma dygn, med den nya tyst. Bara timmarna där de
+   säger olika läses. Bokslutet har fem rader:
+
+   | Rad | Frågan | Källan |
+   |---|---|---|
+   | Priset | Hur mycket trafik ligger under varning med den gamla och med den nya regeln? | fordonskilometer, som #972 |
+   | Det som läggs till | Är de timmarna farligare än tiden utan varning samma dygn? | singelolyckor per miljon fordonskilometer med intervall; friktion, väglag och bild där de är oberoende |
+   | Det som tas bort | Är de timmarna inte farligare än tiden utan varning? | samma |
+   | Förarens öra | Hur många gånger talar rösten per 100 km före och efter? | uppspelningen längs skuggans rutter (#945) |
+   | Domen | Bättre, sämre eller oavgjort, efter regeln nedan | |
+2. **Regeln.** Det som läggs till ska ligga klart över tiden utan varning: intervallets nedre gräns över basen. Det som tas bort ska
+   ligga klart under det som behålls. Annars är bokslutet oavgjort, och ändringen står kvar i skugga.
+3. **En varning räknas bara om den gällde när olyckan började.**
+4. **Undantaget.** En ändring som rättar ett uppenbart fel får gå i drift direkt, med bokslutet efteråt och ett datum för
+   kontrolläsningen i samma beslut.
+5. **Öppna och blinda dygn** (genomlysningens §4.3) väntar och beslutas för sig.
+6. Inget byggs av det här beslutet. Bokslutet skrivs i beslutet om ändringen, i DECISIONS.
+
+**Skälet.** Vädret tar ut sig när båda reglerna ser samma dygn. Regeln för *Normalt, Våt* ändrades 26/11 (#972) och 1/12 (#1009), båda
+gångerna i drift samma dag som läsningen, och varje läsning hade sin egen form. #972 var ett sådant bokslut; det som saknades var att
+det görs för varje ändring, med samma tabell och före påslaget. Natten till 3/12 (#1063, *Hittills sett*) visar vad en ändring kan tysta.
+
+**Vad som gäller V8.** V8 är i drift sedan 1/12. Kontrolläsningen 22/12 (#1009) är dess bokslut efteråt, och den läser den behållna
+och den tystade delen mot basen.
+
+**Var regeln står.** I körlistans §2, *Det en ny session måste veta innan den rör en punkt*, som varje session läser hel.
+
+**Alternativ.** Öppna och blinda dygn samtidigt (väntar, punkt 5). En fast takt för regeländringar (genomlysningens §4.6; inte beslutat).
+
+**Stomdokument:** MAT (bokslutet som form för läsningarna av en regeländring), BED §4.2
