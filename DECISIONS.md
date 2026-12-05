@@ -22701,3 +22701,19 @@ allvarlig är inte SMHI:s (SMHI säger gul, orange och röd), så svaret säger 
 varningen). Att låta titeln stå (inte valt: frågan är billig och sökningen är sajtens största).
 
 **Stomdokument:** inga — en sidas text och titel, ingen regel, ingen data och inget användaren gör i appen
+
+## #1059 (5/12 2026) Konfliktvakten: en krock som checkats in olöst stoppas i md-vakt (kort #705)
+
+**Beslut (Bengt 5/12, *"Ja, bygg den"*, på Claudes förslag efter hans fråga *"vad är konfliktmarkören bra för?"*):** md-vakt får en
+konfliktvakt, `scripts/konfliktvakt.ts`, som körs först i flödet. Den läser raderna som lagts till sedan basen, i alla filer, och fäller
+en rad som börjar med sju `<` eller `>` (eller sju `|`, som git skriver med diff3) följt av blanktecken eller radslut, som git själv gör.
+`=======` ensam räknas inte, eftersom den kan vara riktig markdown. Ett git-fel fäller steget. Skälet: 4/12 checkade en session in
+körlistan med git:s konfliktmarkörer kvar (419c540f), och PR #2084 förde dem till main, i Del B och i §9. En .md-fil med markörer är
+giltig text, så varken ci eller md-vakt såg något, och synk-ihop slår ihop bokföringen utan att någon läser den (#731, #834).
+Markörerna hittades av en slump och togs bort i PR #2092. Koden ligger i PR #2098, som väntar på Bengts ord.
+
+**Alternativ.** `git diff --check` (inte valt: det fäller också blanksteg i slutet av nya rader, som inte är fel här, och räknar `=======`
+ensam). Vakten också i ci.yml, för PR:er med bara kod (inte valt: förslaget gällde dokumenten; i en PR med bara kod fälls en markör bara
+om ci:s prov eller kontroller läser filen, och det står som reservation). Att låta bli (inte valt: synk-ihop slår ihop utan läsare).
+
+**Stomdokument:** BED §4.2 PR #2098 väntar på Bengts ord; KAR körlistans del (kort #705)
