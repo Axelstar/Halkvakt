@@ -14,6 +14,7 @@ type Rad = Record<string, unknown>;
 const db: Record<string, Rad[]> = { admin_behorighet: [], admin_mcp_klient: [], admin_mcp_kod: [], admin_mcp_nyckel: [], admin_kort: [], admin_logg: [] };
 const anvandare: Record<string, string> = {};   // Supabase-nyckel från sidan → användarens id
 let oversiktSvar: Rad = {};
+let detaljSvar: Rad = {};
 let nastaKort = 1;
 
 function filtrera(rader: Rad[], q: URLSearchParams) {
@@ -39,6 +40,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
     return anvandare[t] ? Response.json({ id: anvandare[t] }) : new Response("{}", { status: 401 });
   }
   if (url.pathname === "/rest/v1/rpc/admin_oversikt") return Response.json(oversiktSvar);
+  if (url.pathname === "/rest/v1/rpc/admin_detaljer") return Response.json(detaljSvar);
   const tabell = url.pathname.replace("/rest/v1/", "");
   const rader = db[tabell];
   if (!rader) return new Response("{}", { status: 404 });
@@ -165,7 +167,7 @@ test("verktygen följer menyvalen, och en ändring på tavlan loggas med vem", a
   assert.equal(init.result.protocolVersion, "2025-06-18");
   assert.match(init.result.instructions, /axel@exempel\.se/);
   let namn = (await (await rpc(access, "tools/list")).json()).result.tools.map((t: Rad) => t.name);
-  assert.deepEqual(namn, ["oversikt", "kommuner", "notiser"]);
+  assert.deepEqual(namn, ["oversikt", "kommuner", "notiser", "varningar", "appversioner", "samtycken", "motorn"]);
   const nej = (await (await rpc(access, "tools/call", { name: "skapa_kort", arguments: { rubrik: "X" } })).json()).result;
   assert.equal(nej.isError, true);
   assert.equal(db.admin_kort.length, 0);
@@ -238,4 +240,33 @@ test("korten prövas innan de sparas", () => {
 test("kommunnamnen är de 290 i registret", () => {
   const k = JSON.parse(readFileSync("data/kommuner/kommuner.json", "utf8")).kommuner as { k: string; n: string }[];
   assert.deepEqual(KOMMUNNAMN, Object.fromEntries(k.map((x) => [x.k, x.n]).sort()));
+});
+
+test("varningarna, appversionerna, samtyckena och motorn", async () => {
+  const { access } = await kopplaIn();
+  detaljSvar = {
+    idag: "2026-12-05",
+    versioner: [{ app: "ios", version: "0.4.2", vaktdagar: 932, senaste_dygnet: 130 }, { app: "android", version: "0.4.3", vaktdagar: 18, senaste_dygnet: 3 }],
+    fel_per_version: [{ app: "ios", version: "0.4.2", fel: "plats_borta", antal: 12 }],
+    varningar: [{ fara: "camera", nu: 400, fore: 200 }, { fara: "slippery_segment", nu: 300, fore: 300 }],
+    avstand: [{ avstand: "under400", antal: 350 }, { avstand: "400-800", antal: 350 }],
+    banner: { visad: 500, tyst: 200 }, ersatta: 7, val_per_dag: [],
+    motorn: { kallor: [{ kalla: "road_conditions", senast: new Date(Date.now() - 5 * 60000).toISOString() }],
+      senaste_matning: new Date(Date.now() - 10 * 60000).toISOString(),
+      jobb: [{ namn: "halkvakt-publicera", aktiv: true, senast: null, status: "succeeded", fel_dygn: 0 }, { namn: "halkvakt-gallring", aktiv: true, senast: null, status: "failed", fel_dygn: 2 }] },
+  };
+  const anropa = async (name: string) => (await (await rpc(access, "tools/call", { name, arguments: { dagar: 7 } })).json()).result.content[0].text as string;
+  const v = await anropa("varningar");
+  assert.match(v, /Röstvarningar de senaste 7 dagarna: 700 \(\+40 %\)/);
+  assert.match(v, /Fartkamera: 400 \(\+100 %\)/);
+  assert.match(v, /Halka: 300 \(oförändrat\)/);
+  assert.match(v, /under 400 m 50 %/);
+  const a = await anropa("appversioner");
+  assert.match(a, /iPhone 0\.4\.2: 932 \(98 %\), i går 130/);
+  assert.match(a, /plats_borta 12/);
+  const s = await anropa("samtycken");
+  assert.match(s, /bara i appversioner från 0\.4\.3/);
+  const m = await anropa("motorn");
+  assert.match(m, /road_conditions: 5 min sedan/);
+  assert.match(m, /halkvakt-gallring \(2\)/);
 });

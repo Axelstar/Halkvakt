@@ -15,6 +15,12 @@ export function medNamn(o: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
+/** Detaljsidorna (sql/160) med kommunernas namn i kommunparen. */
+export function detaljerMedNamn(o: Record<string, unknown>): Record<string, unknown> {
+  const par = Array.isArray(o.par) ? o.par as { a: string; b: string }[] : [];
+  return { ...o, par: par.map((x) => ({ ...x, a_namn: KOMMUNNAMN[x.a] ?? x.a, b_namn: KOMMUNNAMN[x.b] ?? x.b })) };
+}
+
 export type Kort = {
   id: number; rubrik: string; text: string; kolumn: Kolumn; omrade: string; agare: string; ordning: number;
   skapad: string; andrad: string; andrad_av: string;
@@ -25,6 +31,7 @@ export const KOLUMNNAMN: Record<Kolumn, string> = { nu: "Nu", nasta: "Nästa", s
 
 export type Data = {
   oversikt(dagar: number): Promise<Record<string, unknown>>;
+  detaljer(dagar: number): Promise<Record<string, unknown>>;
   tavlan(): Promise<Kort[]>;
   skapaKort(k: KortIn, vem: string): Promise<Kort>;
   andraKort(id: number, k: KortIn, vem: string): Promise<Kort | null>;
@@ -72,6 +79,9 @@ export function supabaseData(sb: string, nyckel: string, f: typeof fetch = fetch
   return {
     async oversikt(dagar) {
       return await las(await f(`${sb}/rest/v1/rpc/admin_oversikt`, { method: "POST", headers: H, body: JSON.stringify({ p_dagar: dagar }) }), "översikten");
+    },
+    async detaljer(dagar) {
+      return await las(await f(`${sb}/rest/v1/rpc/admin_detaljer`, { method: "POST", headers: H, body: JSON.stringify({ p_dagar: dagar }) }), "detaljerna");
     },
     async tavlan() {
       return await las(await f(`${sb}/rest/v1/admin_kort?select=${KORTFALT}&order=kolumn.asc,ordning.asc,id.asc`, { headers: H }), "tavlan");

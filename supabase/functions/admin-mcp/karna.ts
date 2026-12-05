@@ -61,6 +61,30 @@ export const VERKTYG: Verktyg[] = [
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
+    name: "varningar", title: "Röstvarningarna", menyval: "statistik",
+    description: "Röstvarningarna som spelades i bilarna, per fara (halka, olycka, frysrisk, vilt, fartkamera, prognos, småvägar), jämfört med perioden innan, och på vilket avstånd.",
+    inputSchema: { type: "object", properties: { dagar: { type: "integer", enum: [1, 7, 30], description: "Fönstret i dagar. Standard 7." } } },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "appversioner", title: "Appversionerna", menyval: "statistik",
+    description: "Vilka appversioner förarna kör, per plattform, räknat i vaktdagar (telefoner med vakten igång per dygn), och felen per version.",
+    inputSchema: { type: "object", properties: { dagar: { type: "integer", enum: [1, 7, 30], description: "Fönstret i dagar. Standard 7." } } },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "samtycken", title: "Samtyckena", menyval: "statistik",
+    description: "Hur många telefoner som delar kommunen, har notiser och kommunvarningar på och sagt ja till erbjudanden, och platsvalen i introduktionen (Alltid, Medan appen används, Nej).",
+    inputSchema: { type: "object", properties: { dagar: { type: "integer", enum: [1, 7, 30], description: "Fönstret i dagar. Standard 7." } } },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "motorn", title: "Motorn", menyval: "statistik",
+    description: "Om kedjan mår bra: senaste hämtningen per källa, senaste vädermätningen och de schemalagda jobbens senaste körning och fel det senaste dygnet.",
+    inputSchema: { type: "object", properties: {} },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
     name: "tavlan", title: "Projektkartans tavla", menyval: "prioriteringar",
     description: "Teamets tavla på admin.halkvakt.se: korten i Nu, Nästa, Sedan och Klart med id, område och ägare.",
     inputSchema: { type: "object", properties: { kolumn: { type: "string", enum: KOLUMNER, description: "Visa bara en kolumn." } } },
@@ -148,6 +172,71 @@ async function notiser(data: Data) {
   ].join("\n"), false, { utskick: u });
 }
 
+const FARA: Record<string, string> = { accident: "Olycka", slippery_segment: "Halka", icing_point: "Frysrisk", wildlife: "Vilt",
+  camera: "Fartkamera", kandidat: "Prognos", smavag: "Småvägar" };
+const AVSTAND: Record<string, string> = { under400: "under 400 m", "400-800": "400–800 m", "800-1200": "800–1 200 m", "1200-3000": "1,2–3 km", over3000: "över 3 km" };
+type Detaljer = {
+  idag: string; versioner: { app: string; version: string | null; vaktdagar: number; senaste_dygnet: number }[];
+  fel_per_version: { app: string; version: string | null; fel: string; antal: number }[];
+  varningar: { fara: string; nu: number; fore: number }[]; avstand: { avstand: string; antal: number }[];
+  banner: { visad: number; tyst: number } | null; ersatta: number;
+  val_per_dag: Record<string, number | string>[];
+  motorn: { kallor: { kalla: string; senast: string }[]; senaste_matning: string | null; jobb: { namn: string; aktiv: boolean; senast: string | null; status: string | null; fel_dygn: number }[] };
+};
+const fonsterArg = (arg: Record<string, unknown>) => [1, 7, 30].includes(Number(arg.dagar)) ? Number(arg.dagar) : 7;
+const sedan = (iso: string | null, nu: Date) => {
+  if (!iso) return "aldrig";
+  const min = Math.round((nu.getTime() - new Date(iso).getTime()) / 60000);
+  return min < 60 ? `${min} min sedan` : min < 2880 ? `${Math.round(min / 60)} h sedan` : `${Math.round(min / 1440)} dygn sedan`;
+};
+
+async function varningar(arg: Record<string, unknown>, data: Data) {
+  const dagar = fonsterArg(arg);
+  const d = await data.detaljer(dagar) as unknown as Detaljer;
+  const summa = d.varningar.reduce((s, x) => s + x.nu, 0), fore = d.varningar.reduce((s, x) => s + x.fore, 0);
+  const totAv = d.avstand.reduce((s, x) => s + x.antal, 0) || 1;
+  return text([
+    `Röstvarningar ${dagar === 1 ? "i dag" : `de senaste ${dagar} dagarna`}: ${tal(summa)} (${andring(summa, fore)}).`,
+    ...d.varningar.map((x) => `- ${FARA[x.fara] ?? x.fara}: ${tal(x.nu)} (${andring(x.nu, x.fore)})`),
+    `Avstånd när rösten talade: ${d.avstand.map((x) => `${AVSTAND[x.avstand] ?? x.avstand} ${Math.round(100 * x.antal / totAv)} %`).join(", ")}.`,
+    d.banner ? `Bannern visades ${tal(d.banner.visad)} gånger och var tyst ${tal(d.banner.tyst)}. Ersatta kort: ${tal(d.ersatta)}.` : "",
+  ].filter(Boolean).join("\n"), false, { varningar: d.varningar, avstand: d.avstand });
+}
+
+async function appversioner(arg: Record<string, unknown>, data: Data) {
+  const dagar = fonsterArg(arg);
+  const d = await data.detaljer(dagar) as unknown as Detaljer;
+  const tot = d.versioner.reduce((s, x) => s + x.vaktdagar, 0) || 1;
+  return text([
+    `Appversioner ${dagar === 1 ? "i dag" : `de senaste ${dagar} dagarna`}, i vaktdagar (telefoner med vakten igång per dygn):`,
+    ...d.versioner.map((x) => `- ${x.app === "ios" ? "iPhone" : "Android"} ${x.version ?? "okänd"}: ${tal(x.vaktdagar)} (${Math.round(100 * x.vaktdagar / tot)} %), i går ${tal(x.senaste_dygnet)}`),
+    d.fel_per_version.length ? `Fel: ${d.fel_per_version.slice(0, 8).map((x) => `${x.app} ${x.version ?? "?"} ${x.fel} ${tal(x.antal)}`).join(", ")}.` : "Inga fel räknade.",
+  ].join("\n"), false, { versioner: d.versioner, fel: d.fel_per_version });
+}
+
+async function samtycken(arg: Record<string, unknown>, data: Data) {
+  const dagar = fonsterArg(arg);
+  const o = await data.oversikt(dagar) as unknown as Oversikt;
+  const e = o.enheter ?? {}, nu = o.nu ?? {};
+  return text([
+    `Telefoner som delar kommunen: ${tal(e.delar ?? 0)} (iPhone ${tal(e.ios ?? 0)}, Android ${tal(e.android ?? 0)}), med notisadress ${tal(e.notisadress ?? 0)}, kommunvarningar på ${tal(e.kommunvarning ?? 0)}, ja till erbjudanden ${tal(e.erbjudanden ?? 0)}.`,
+    "Obs: frågan om kommunen finns bara i appversioner från 0.4.3, så talen gäller de telefoner som kör en sådan version. Den som säger nej skickar ingenting och räknas inte.",
+    `Platsvalen i introduktionen ${dagar === 1 ? "i dag" : `de senaste ${dagar} dagarna`}: Alltid ${tal(nu.alltid ?? 0)}, Medan appen används ${tal(nu.nar ?? 0)}, Nej ${tal(nu.nekad ?? 0)}. Notiser på ${tal(nu.notiser_pa ?? 0)}, nej ${tal(nu.notiser_nekad ?? 0)}.`,
+  ].join("\n"), false, { enheter: e, val: nu });
+}
+
+async function motorn(data: Data, nu = new Date()) {
+  const d = await data.detaljer(1) as unknown as Detaljer;
+  const m = d.motorn;
+  const felande = m.jobb.filter((j) => j.fel_dygn > 0 || j.status === "failed");
+  return text([
+    `Senaste vädermätningen: ${sedan(m.senaste_matning, nu)}.`,
+    "Senaste hämtningen per källa:",
+    ...m.kallor.map((k) => `- ${k.kalla}: ${sedan(k.senast, nu)}`),
+    `Schemalagda jobb: ${m.jobb.length}, varav ${m.jobb.filter((j) => j.aktiv).length} aktiva. ${felande.length ? `Med fel senaste dygnet: ${felande.map((j) => `${j.namn} (${j.fel_dygn})`).join(", ")}.` : "Inga fel senaste dygnet."}`,
+  ].join("\n"), false, m);
+}
+
 const kortRad = (k: Kort) => `- #${k.id} ${k.rubrik}${k.omrade ? ` [${k.omrade}]` : ""}${k.agare ? ` · ${k.agare}` : ""}${k.text ? `: ${k.text}` : ""}`;
 
 async function tavlan(arg: Record<string, unknown>, data: Data) {
@@ -212,6 +301,10 @@ export async function hantera(m: Rpc, jag: Jag, data: Data): Promise<object | nu
         if (namn === "oversikt") return svar(m.id, await oversikt(arg, data));
         if (namn === "kommuner") return svar(m.id, await kommuner(arg, data));
         if (namn === "notiser") return svar(m.id, await notiser(data));
+        if (namn === "varningar") return svar(m.id, await varningar(arg, data));
+        if (namn === "appversioner") return svar(m.id, await appversioner(arg, data));
+        if (namn === "samtycken") return svar(m.id, await samtycken(arg, data));
+        if (namn === "motorn") return svar(m.id, await motorn(data));
         if (namn === "tavlan") return svar(m.id, await tavlan(arg, data));
         if (namn === "skapa_kort") return svar(m.id, await skapaKort(arg, data, jag));
         if (namn === "andra_kort") return svar(m.id, await andraKort(arg, data, jag));

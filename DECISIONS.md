@@ -22894,3 +22894,21 @@ och den tystade delen mot basen.
 **Alternativ.** Öppna och blinda dygn samtidigt (väntar, punkt 5). En fast takt för regeländringar (genomlysningens §4.6; inte beslutat).
 
 **Stomdokument:** MAT (bokslutet som form för läsningarna av en regeländring), BED §4.2
+## #1065 (5/12 2026) Adminpanelens detaljsidor: Motorn, Varningar, Förare och kommuner, Samtycken, Appversioner, Notiser, Erbjudanden (kort #708)
+
+**Beslut (Axel 5/12, efter den nya panelen: statistiken *"känns svår att få en översikt över och många klick in för att se grejer"*,
+och mockuparnas menyval Motorn, Varningar, Förare och kommuner, Samtycken, Appversioner, Notiser, Erbjudanden och Halkvakt live):**
+statistiken delas upp efter menyn i stället för flikar. `admin_detaljer(p_dagar)` (sql/160) lämnar det de nya sidorna behöver i ett
+anrop, bakom menyvalet statistik: versionerna och felen per version, platsvalen per dag, varningarna per fara, avstånd och dag,
+bannern och de ersatta korten ur `app_raknare`; kommunparen ur `app_enhet_kommun` med samma gräns som kommunerna (minst 20 telefoner,
+avrundat, #977); och motorn (sync_state, senaste vädermätningen, pg_crons jobb). Statistiksidans delar Sajten, Annonser och Tidningar
+nås från menyn med `?vy=` och visas utan flikar med allt utfällt. Kurvorna visar sina tal (axeln, det högsta och det senaste värdet,
+varje dags tal när man pekar). Sidorna Förare och kommuner, Samtycken och Översikten säger att frågan om kommunen bara finns från 0.4.3
+och hur stor del av förarna som kör en sådan version, eftersom de 40 telefonerna 5/12 var testbyggen. Claude-kopplingen får verktygen
+`varningar`, `appversioner`, `samtycken` och `motorn`.
+
+**Alternativ.** Behålla flikarna och bara bredda sidan (inte valt: klicken var det Axel inte ville ha). Räkna nejen till kommundata
+(inte valt nu: den som säger nej skickar inget; det kräver en ny händelse i räknaren och en appversion, och står som en rad på sidan).
+Att skicka notiser från admin (inte valt: sidan Notiser läser bara, kommunvarningarna går av sig själva).
+
+**Stomdokument:** SYS adminpanelen och admin-mcp; BED §4.2 PR:erna väntar på Axels ord om driftsättning
