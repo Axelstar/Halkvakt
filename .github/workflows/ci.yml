@@ -114,6 +114,8 @@ jobs:
           node --experimental-strip-types scripts/domlarm.ts --sjalvtest
       - name: Kvalitetstavlans självtest — måtten på påhittade data (kort #682, DECISIONS #973)
         run: node --experimental-strip-types scripts/kvalitetstavlan.ts --sjalvtest
+      - name: Läsarprovet för kontrolläsningen av V8 — räkningen på påhittade data (DECISIONS #1009, #1061; kort #709)
+        run: node --experimental-strip-types scripts/matningar/vat-v8-kontroll-2026-12-22.ts --lasarprov
       - name: Grind V-B:s självtest — facit enligt §2 och bara räkningar under spärren (#349, #350)
         run: node --experimental-strip-types publish/grind-v-b.ts --sjalvtest
       # Knapparna som granskningen 25/9 ändrade (kort #252, DECISIONS #352) prövas i varje PR, inte bara när de körs.

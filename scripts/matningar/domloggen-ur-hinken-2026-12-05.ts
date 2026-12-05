@@ -76,11 +76,11 @@ export function valjDygn(bok: Bokfort[], iDb: Map<string, number>, idag: string)
 }
 
 /** The day files through the archive dump (dygn_hamta with `tabell`): the file's bytes and its text per day. */
-export async function hamtaDomloggen(dagar: string[], fn: string, key: string): Promise<Map<string, { gz: Buffer; text: string }>> {
+export async function hamtaDomloggen(dagar: string[], fn: string, key: string, tabell: string = TABELL): Promise<Map<string, { gz: Buffer; text: string }>> {
   const ut = new Map<string, { gz: Buffer; text: string }>();
   for (let i = 0; i < dagar.length; i += MAX_DYGN) {
     const r = await fetch(`${fn}?lage=dygn_hamta`, { method: "POST", headers: { "x-halkvakt-key": key, "Content-Type": "application/json" },
-      body: JSON.stringify({ dagar: dagar.slice(i, i + MAX_DYGN), tabell: TABELL }) });
+      body: JSON.stringify({ dagar: dagar.slice(i, i + MAX_DYGN), tabell }) });
     const j = await r.json().catch(() => ({})) as { filer?: { dag: string; url: string }[]; fel?: string };
     // The function's own words go in the log: "ogiltig tabell" here means that the deployed function is older than DECISIONS #1061.
     if (!r.ok || !j.filer) throw new Error(`arkivdumpen svarade ${r.status}: ${String(j.fel ?? "inget svar").slice(0, 120)}`);
