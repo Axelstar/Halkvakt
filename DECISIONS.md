@@ -22688,3 +22688,16 @@ bygget inte kommer under gränsen). Att höja gränsen eller rätta referensen (
 om en rättad referens är inte beslutat, DECISIONS #1016).
 
 **Stomdokument:** SYS 2 kandidatens veto; MAT 5 publiceringens byggtid; BED §4.2
+
+## #1058 (5/12 2026) Varningssidan svarar på "måttlig varning för snöfall och is"
+
+**Beslut (Axel 5/12, *"do it"*, på Claudes genomgång av halkvakt.se mot Search Console):** varningssidan (`varningar/index.html`,
+`publish/lanssidor.ts`) får titeln *Halkvarning idag: varning för snöfall och is från SMHI, län för län | Halkvakt*, rubriken
+*Halkvarning just nu: varning för snöfall och is* och en ny fråga i FAQ:n: *Vad betyder måttlig eller allvarlig varning för snöfall och
+is?* Skälet: sökningen gav sidan 2 637 visningar och 4 klick 6/11–3/12 (Search Console, `gsc_fraga`, position 7,8). Orden måttlig och
+allvarlig är inte SMHI:s (SMHI säger gul, orange och röd), så svaret säger det och pekar på väglaget län för län. Ingen egen prognos.
+
+**Alternativ.** Att sätta måttlig och allvarlig i titeln (inte valt: SMHI använder inte orden, och sidan ska bara ha SMHI:s ord om
+varningen). Att låta titeln stå (inte valt: frågan är billig och sökningen är sajtens största).
+
+**Stomdokument:** inga — en sidas text och titel, ingen regel, ingen data och inget användaren gör i appen

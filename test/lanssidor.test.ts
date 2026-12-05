@@ -394,8 +394,10 @@ test("varningssidan: SMHI:s ord, vägarna i det varnade länet, länkar dit frå
   const sidor = byggLanssidor({ ...d, smhi: SMHI });
   const s = sidor["varningar/index.html"];
   // 3/11: "halkvarning" först (den öppnaste sökningen), "varning för snöfall och is" kvar (Klarts största vägsökning).
-  assert.ok(s.includes("<title>Halkvarning idag: SMHI:s varningar för snöfall och is och väglaget län för län | Halkvakt</title>"));
-  assert.ok(s.includes("<h1>Halkvarning just nu</h1>"));
+  assert.ok(s.includes("<title>Halkvarning idag: varning för snöfall och is från SMHI, län för län | Halkvakt</title>"));
+  assert.ok(s.includes("<h1>Halkvarning just nu: varning för snöfall och is</h1>"));
+  // 5/12: sökordet ur Search Console står som en fråga i FAQ:n.
+  assert.ok(s.includes("Vad betyder måttlig eller allvarlig varning för snöfall och is?"));
   // Varje datamängd bär licensen (Search Console 4/11: "Missing field license" på SMHI:s).
   const ld = JSON.parse(s.match(/<script type="application\/ld\+json">(\{"@context":"https:\/\/schema.org","@type":"WebPage".*?)<\/script>/)![1]);
   assert.deepEqual(ld.isBasedOn.map((x: { license?: string }) => x.license),
