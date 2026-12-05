@@ -1,0 +1,35 @@
+name: domloggen-ur-hinken
+# DOMLOGGEN UR HINKEN (DECISIONS #1061, kort #709, körlistan C19). Beviset att den deployade arkivdumpen lämnar ut kandidatens domlogg
+# för dygn som databasen har raderat (efter 15 dygn, #1008), och att filen i hinken bär samma tal som databasen för ett dygn som finns
+# på båda ställena. Ett medvetet tryck, aldrig ett schema. Skriptet läser driften och hinken (arkivdump dygn_hamta, som
+# stationssno-kandidaten.yml), skriver ingenting och skriver bara dygn, antal och summor i loggen.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: domloggen-ur-hinken, cancel-in-progress: false }
+jobs:
+  las:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Självprovet (påhittade data)
+        run: node --experimental-strip-types scripts/matningar/domloggen-ur-hinken-2026-12-05.ts --sjalvprov
+      - name: Hämtningen och jämförelsen
+        shell: bash
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
+        run: |
+          set -euo pipefail
+          command -v psql >/dev/null || sudo apt-get -qq install -y postgresql-client >/dev/null
+          read -r FN KEY < <(psql "$DATABASE_URL" -At -F ' ' -c "select substring(command from '(https://[a-z0-9]+[.]supabase[.]co)') || '/functions/v1/arkivdump', substring(command from 'x-halkvakt-key[^A-Za-z0-9_-]+([A-Za-z0-9_-]+)') from cron.job where jobname = 'halkvakt-arkivexport'")
+          [ "${#KEY}" -ge 32 ] || { echo "::error::nyckeln gick inte att läsa ur cron.job (halkvakt-arkivexport)"; exit 1; }
+          echo "::add-mask::$KEY"
+          export FN KEY
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          node --experimental-strip-types scripts/matningar/domloggen-ur-hinken-2026-12-05.ts 2>&1 | grep -v ExperimentalWarning | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
