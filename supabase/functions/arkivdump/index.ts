@@ -12,8 +12,8 @@
 //   POST ?lage=kuvos_hamta      {filer: [...]}                                          → { filer: [{fil, url}] }
 // Arkivexportens dygnsfiler (sql/034) för grindarnas tillfälliga databas (kort #323), bara hämtning:
 //   POST ?lage=dygn_hamta       {dagar: ["2026-09-01", …], tabell?}                      → { filer: [{dag, url}] }
-//   tabell är weather_observations (standard), radar_precip, ny_kandidat_station eller kandidat_station (delar.ts DYGNTABELLER),
-//   aldrig annat.
+//   tabell är weather_observations (standard), radar_precip, ny_kandidat_station, kandidat_station eller ny_kandidat_skugga
+//   (delar.ts DYGNTABELLER), aldrig annat.
 // Kamerabilderna i facit-hinken, bara den öppna halvan (TROSKLAR-KVALITETSTAVLAN §10, DECISIONS #973), för kontaktarken:
 //   POST ?lage=kamera_hamta     {bilder: ["v2/2026-11-27/<kamera>-h<timme>.jpg", …]}         → { filer: [{bild, url}] }
 //   Ett namn utanför mönstret eller en bild i den blinda halvan avvisar hela anropet innan något signeras.
