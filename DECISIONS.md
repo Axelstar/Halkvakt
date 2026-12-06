@@ -22964,3 +22964,39 @@ kommunvarningar automatiskt efter SMHI:s varningar till telefoner som sagt ja.
 - En logg per telefon för dygnstaket: bryter #924 (ingen logg över vem som fått vad). Taket räknas i stället om ur dagens rader.
 
 **Stomdokument:** SYS jobbet med tabellerna och brytaren; APP kommunvarningarna; BED §4.2 skarpt och urvalet
+
+
+## #1067 (6/12 2026) Kommunvarningarna också efter röstens regel, i fönstren 05.30–08.00 och 14.30–17.00, och brytaren på adminsidan Notiser (kort #702)
+
+**Beslut (Axel 6/12 kl. 22.24–22.32).** Axel 22.24: *"Ja jag tror vi måste börja bygga detta men att vi kan slå av och på det via admin
+sidan"*. På tre frågor samma kväll valde han samma regel som rösten som utlösare, fönstren 05.30–08.00 och 14.30–17.00, och högst en
+kommunvarning per telefon och dygn. När han fick veta att DECISIONS #1066 (PR #2087) redan bygger kommunvarningarna på SMHI:s varningar
+för blixthalka och står i skugga i driften, valde han 22.32 (*"Ja vi gör det"*, på förslaget b) båda källorna.
+1. **Röstens regel som andra källa.** Funktionen `kommunvarning` (var tionde minut, :09, :19 …) läser `live.json` ur appens hink, samma
+   fil som telefonerna, genom `snapshotToHazards`, och `engine/src/kommunfara.ts` säger vilka kommuner som har halka (en sträcka som
+   talar: klassen Besvärligt eller sämre eller ett halkord, samma `SLIPPERY_INFO` och `SLIPPERY_STAM` som motorn) eller frysrisk (en
+   station som uppfyller röstens regel, samma som `frysriskGaller` i Engine.swift och Types.kt). En sträcka räknas i varje kommun där
+   en punkt på den ligger, med en punkt per kilometer. Svaret skrivs om i `kommun_rostfara` (sql/161).
+2. **SQL-jobbet från #1066 gör resten.** `kommunvarning_kandidater` tar med röstens kommuner som en varning per kommun och fönster
+   (warning_id negativt, nivå 1, ordet halka eller frysrisk), bara inom fönstren och bara när raden är högst 30 minuter gammal.
+   Skuggan, utskicket, brytaren och dygnstaket är desamma som för SMHI. Röstens nivå är SMHI:s gula, så en telefon får en av dem per
+   dygn; SMHI:s orange eller röda går fram också efter en röstvarning (#1066).
+3. **Texten säger inte mer än datan:** *Risk för halka i <kommun>*, och *Trafikverket rapporterar halt eller besvärligt väglag på vägar
+   i kommunen.* eller *Vägytan är nära noll och fuktig vid mätstationer i kommunen.*, följt av *Starta vakten innan du kör, så säger
+   Halkvakt till var.*
+4. **Brytaren på adminsidan Notiser:** Av, Skugga och Skarp, och jobbets beslut de senaste sju dygnen (delen `kommunvarning` i
+   admin-funktionen). Att läsa kräver menyvalet statistik; att byta läge kräver också menyvalet anvandare, eftersom Skarp skickar till
+   förarna. Bytet går genom `kommunvarningar_lage` och loggas i `admin_logg`.
+5. **Tystnad hellre än gammal data.** En lägesfil äldre än 90 minuter ger en tom tabell, och en tabellrad äldre än 30 minuter läses
+   inte. Torrkörningen ur arkivet tar inte med rösten, eftersom `live.json` inte arkiveras.
+
+**Mätt på lägesfilen 6/12 21.28 UTC.** 134 kommuner hade halka enligt röstens regel, och ingen kommun hade bara frysrisk. Med den
+regeln blir kommunvarningen en vardag i stora delar av landet på vintern, så skuggan ska läsas några morgnar innan läget blir skarpt.
+Beräkningen tog 4,4 s i Node.
+
+**Alternativ.** Ett eget system bredvid #1066 med en egen brytare och ett datum per telefon för taket (byggt först denna kväll och
+aldrig pushat: två system hade kunnat skicka till samma telefon, och #1066 undviker en rad per telefon). Bara SMHI (a och c i frågan):
+SMHI varnar sällan, och halka på morgonen utan varning hade tigit. Röstens regel i SQL i stället för motorns TypeScript: en andra
+kopia av regeln som kan glida isär.
+
+**Stomdokument:** SYS jobbet med funktionen kommunvarning och brytaren; APP kommunvarningarna; BED §4.2 skarpt efter skuggan

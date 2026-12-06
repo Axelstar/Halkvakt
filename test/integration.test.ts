@@ -6545,3 +6545,89 @@ test("#1066 kommunvarningarna: nya och höjda varningar per kommun, tysta timmar
     await pool.end();
   }
 });
+
+// DECISIONS #1067 (Axel 6/12): röstens regel som andra källa för kommunvarningarna (sql/161). Funktionen kommunvarning skriver
+// kommun_rostfara; SQL-steget gör en rad per kommun och fönster av den, i fönstren 05.30–08.00 och 14.30–17.00.
+//   KR1  morgonfönstret: halka i Göteborg ger en rad med röstens rubrik och text och två telefoner; samma fönster igen ger ingenting
+//   KR2  utanför fönstren och med en gammal tabellrad: ingenting
+//   KR3  eftermiddagsfönstret samma dag: en ny rad, men dygnstaket ger noll telefoner; frysrisk ger frysriskens text
+//   KR4  dygnstaket gäller mellan källorna: SMHI:s gula efter rösten samma dygn når ingen, SMHI:s orange når båda
+//   KR5  torrkörningen ur arkivet tar inte med rösten
+test("#1067 kommunvarningarna efter röstens regel: fönstren, raden per kommun och fönster, och dygnstaket mellan källorna", { skip: !url }, async () => {
+  const pg = (await import("pg")).default;
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const q = (s: string, p: unknown[] = []) => pool.query(s, p);
+  const id = (n: number) => `00000000-0000-4000-8000-00000001067${n}`;
+  const stad = async () => {
+    await q("DELETE FROM kommunvarning").catch(() => {});
+    await q("DELETE FROM kommun_rostfara").catch(() => {});
+    await q("DELETE FROM app_enhet WHERE id::text LIKE '00000000-0000-4000-8000-00000001067%'").catch(() => {});
+    await q("DELETE FROM smhi_warnings WHERE area_id >= 990670").catch(() => {});
+    await q("UPDATE kommunvarning_brytare SET lage = 'skugga'").catch(() => {});
+  };
+  const fara = async (kommun: string, halka: boolean, frys: boolean, t: string) =>
+    q(`INSERT INTO kommun_rostfara (kommun, halka, frys, uppdaterad) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (kommun) DO UPDATE SET halka = EXCLUDED.halka, frys = EXCLUDED.frys, uppdaterad = EXCLUDED.uppdaterad`, [kommun, halka, frys, t]);
+  const steg = async (t: string, lage = "skugga") => (await q("SELECT kommunvarningar_steg($1::timestamptz, $2, false) AS n", [t, lage])).rows[0].n;
+  const rader = async () => (await q(`SELECT warning_id::bigint AS w, kommun, niva, ord, status, telefoner, rubrik, text FROM kommunvarning
+    WHERE lage = 'skugga' ORDER BY nr`)).rows;
+  try {
+    for (const f of ["001_init.sql", "015_smhi_giltighet.sql", "024_smhi_senast_sedd.sql", "130_app_enhet.sql", "131_push_utskick.sql",
+                     "132_push_erbjudande.sql", "133_push_lank.sql", "153_app_enhet_kommuner.sql", "154_app_enhet_kommunvarning.sql",
+                     "155_app_enhet_12_manader.sql", "156_kommun_yta.sql", "157_kommunvarningar.sql", "161_kommunvarning_rosten.sql",
+                     "161_kommunvarning_rosten.sql"])
+      await q(readFileSync(new URL(`../sql/${f}`, import.meta.url), "utf8"));
+    await stad();
+    await q(`INSERT INTO app_enhet (id, app, pushtoken, kommun, kommunvarning) VALUES ($1, 'ios', 'a', '1480', true), ($2, 'android', 'b', '1480', true)`,
+      [id(1), id(2)]);
+    const r0 = (await q(`SELECT kommunvarning_rost_fonster('2026-12-07 04:29Z') a, kommunvarning_rost_fonster('2026-12-07 04:30Z') b,
+      kommunvarning_rost_fonster('2026-12-07 06:59Z') c, kommunvarning_rost_fonster('2026-12-07 07:00Z') d,
+      kommunvarning_rost_fonster('2026-12-07 13:30Z') e, kommunvarning_rost_fonster('2026-12-07 16:00Z') f,
+      kommunvarning_rost_fonster('2026-07-07 03:30Z') g`)).rows[0];
+    assert.deepEqual(r0, { a: null, b: 1, c: 1, d: null, e: 2, f: null, g: 1 }, "fönstren i svensk tid, vinter och sommar");
+    assert.ok((await q(`SELECT max(length(kommunvarning_rost_rubrik(namn))) AS n FROM kommun_yta`)).rows[0].n <= 60, "rubriken ryms");
+
+    // KR1: 06.10 svensk tid, halka i Göteborg sedan fem minuter.
+    await fara("1480", true, true, "2026-12-07 05:05Z");
+    assert.equal(await steg("2026-12-07 05:10Z"), 1, "KR1: en rad");
+    assert.deepEqual(await rader(), [{ w: "-202612071", kommun: "1480", niva: 1, ord: "halka", status: "skugga", telefoner: 2,
+      rubrik: "Risk för halka i Göteborg",
+      text: "Trafikverket rapporterar halt eller besvärligt väglag på vägar i kommunen. Starta vakten innan du kör, så säger Halkvakt till var." }], "KR1");
+    await fara("1480", true, true, "2026-12-07 05:15Z");
+    assert.equal(await steg("2026-12-07 05:20Z"), 0, "KR1: samma fönster igen ger ingenting");
+
+    // KR2: 12.00 svensk tid ligger utanför fönstren; 15.00 med en rad som är 40 minuter gammal är för gammal.
+    await fara("0180", true, false, "2026-12-07 10:55Z");
+    assert.equal(await steg("2026-12-07 11:00Z"), 0, "KR2: utanför fönstren");
+    await fara("0180", true, false, "2026-12-07 13:20Z");
+    assert.equal(await steg("2026-12-07 14:00Z"), 0, "KR2: en gammal rad");
+
+    // KR3: 15.10 svensk tid, frysrisk i Göteborg: en ny rad för eftermiddagen, men båda har fått en i dag.
+    await fara("1480", false, true, "2026-12-07 14:05Z");
+    assert.equal(await steg("2026-12-07 14:10Z"), 1, "KR3: eftermiddagens rad");
+    const kr3 = (await rader()).at(-1)!;
+    assert.deepEqual([kr3.w, kr3.ord, kr3.telefoner], ["-202612072", "frysrisk", 0], "KR3: dygnstaket");
+    assert.equal(kr3.text, "Vägytan är nära noll och fuktig vid mätstationer i kommunen. Starta vakten innan du kör, så säger Halkvakt till var.");
+
+    // KR4: SMHI samma dygn. Gul: ingen. Orange: båda.
+    await q("DELETE FROM kommun_rostfara");
+    const smhi = (area: number, warning: number, level: string) =>
+      q(`INSERT INTO smhi_warnings (area_id, warning_id, event_code, event_sv, level_code, level_sv, geom, approx_start, approx_end, published)
+         SELECT $1, $2, 'BLACK_ICE', 'prov', $3, 'prov', ST_Buffer(geom, 0.0001), '2026-12-07 14:00Z', '2026-12-07 22:00Z', now()
+         FROM kommun_yta WHERE kommun = '1480'`, [area, warning, level]);
+    await smhi(990671, 99671, "YELLOW");
+    assert.equal(await steg("2026-12-07 15:00Z"), 1, "KR4: SMHI:s gula skrivs");
+    assert.equal((await rader()).at(-1)!.telefoner, 0, "KR4: men når ingen efter rösten");
+    await smhi(990672, 99672, "ORANGE");
+    assert.equal(await steg("2026-12-07 15:10Z"), 1, "KR4: SMHI:s orange skrivs");
+    assert.equal((await rader()).at(-1)!.telefoner, 2, "KR4: och når båda");
+
+    // KR5: torrkörningen läser inte rösten.
+    await fara("1480", true, true, "2026-12-08 05:05Z");
+    assert.equal((await q(`SELECT count(*)::int AS n FROM kommunvarning_kandidater('2026-12-08 05:10Z', true) WHERE warning_id < 0`)).rows[0].n, 0, "KR5");
+    assert.equal((await q(`SELECT count(*)::int AS n FROM kommunvarning_kandidater('2026-12-08 05:10Z', false) WHERE warning_id < 0`)).rows[0].n, 1, "KR5: driften gör");
+  } finally {
+    await stad();
+    await pool.end();
+  }
+});
