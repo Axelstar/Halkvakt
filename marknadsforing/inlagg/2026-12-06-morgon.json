@@ -1,0 +1,33 @@
+{
+  "typ": "forandring",
+  "nyckel": "forandring",
+  "etikett": "Sedan i går",
+  "rubrik": "Halkan sprider sig",
+  "underrad": "vägavsnitt med halka, mot samma tid i går",
+  "lyft": {
+    "stort": "272 → 308",
+    "liten": "ny halka i Jönköpings län och Örebro län"
+  },
+  "text": "Trafikverket rapporterar halka på 308 vägavsnitt, mot 272 vid samma tid i går.\nNy halka sedan i går: Jönköpings län och Örebro län.\n\nNorrbotten: halka på 55 av 59 vägavsnitt, 56 stationer under noll, kallast −4,8 °C vid Vittangi.\nVästerbotten: halka på 46 av 46 vägavsnitt, 45 stationer under noll, kallast −4,0 °C vid Älgsjö.\nDalarna: halka på 34 av 38 vägavsnitt, 25 stationer under noll, kallast −7,1 °C vid Storbo/Idre.\nVästra Götaland: halka på 34 av 133 vägavsnitt, 1 station under noll, kallast 0,0 °C vid Skattebacka.\nVärmland: halka på 30 av 53 vägavsnitt, 26 stationer under noll, kallast −3,7 °C vid Storberget.\nHalka eller minusgrader även i 10 län till.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Dalarna #VästraGötaland #Värmland #halkvakt",
+  "textIg": "Trafikverket rapporterar halka på 308 vägavsnitt, mot 272 vid samma tid i går.\nNy halka sedan i går: Jönköpings län och Örebro län.\n\nNorrbotten: halka på 55 av 59 vägavsnitt, 56 stationer under noll, kallast −4,8 °C vid Vittangi.\nVästerbotten: halka på 46 av 46 vägavsnitt, 45 stationer under noll, kallast −4,0 °C vid Älgsjö.\nDalarna: halka på 34 av 38 vägavsnitt, 25 stationer under noll, kallast −7,1 °C vid Storbo/Idre.\nVästra Götaland: halka på 34 av 133 vägavsnitt, 1 station under noll, kallast 0,0 °C vid Skattebacka.\nVärmland: halka på 30 av 53 vägavsnitt, 26 stationer under noll, kallast −3,7 °C vid Storberget.\nHalka eller minusgrader även i 10 län till.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Dalarna #VästraGötaland #Värmland #halkvakt",
+  "pass": "morgon",
+  "datum": "2026-12-06",
+  "generated_at": "2026-12-06T04:00:07.333Z",
+  "lan": [
+    "norrbotten",
+    "vasterbotten",
+    "dalarna",
+    "vastra-gotaland",
+    "varmland",
+    "gavleborg",
+    "kalmar",
+    "vasternorrland",
+    "jamtland",
+    "uppsala",
+    "jonkoping",
+    "orebro",
+    "ostergotland",
+    "stockholm",
+    "blekinge"
+  ]
+}
