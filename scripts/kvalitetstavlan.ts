@@ -432,7 +432,7 @@ export function lasArkivdygn(text: string, ut: (v: Vader) => void): void {
 }
 
 // F1 med säsongsfacits ord (sql/099, sql/141): kod 2 eller högre eller ett halkord; en raderad rad är inte hal.
-const F1_SQL = `coalesce(NOT c.deleted AND (c.condition_code >= 2 OR EXISTS (SELECT 1 FROM unnest(c.condition_info) i
+export const F1_SQL = `coalesce(NOT c.deleted AND (c.condition_code >= 2 OR EXISTS (SELECT 1 FROM unnest(c.condition_info) i
   WHERE i ~* '(^|[^a-zåäö])(is|halka|halkrisk|halkig|halt|mycket besvärligt)' OR i ~* '(snö|frost)')), false)`;
 
 async function huvud(): Promise<void> {
