@@ -1,0 +1,44 @@
+// KOMMUNVARNING — röstens regel som källa för kommunvarningarna (Axel 6/12, DECISIONS #1067; sql/161).
+// Körs var tionde minut (:09, :19 …). Gör ingenting när kommunvarningarnas brytare är av (sql/157) eller utanför fönstren
+// 05.30–08.00 och 14.30–17.00. Annars läser den live.json ur appens hink, samma fil som telefonerna, och frågar kommunfara.ts
+// vilka kommuner som har en fara som rösten varnar för. Svaret skrivs om i kommun_rostfara. Resten gör SQL-jobbet
+// halkvakt-kommunvarningar (:01, :11 …): skuggan eller utskicket, dygnstaket och brytaren, som för SMHI:s varningar.
+// En lägesfil äldre än 90 minuter ger en tom tabell: då tiger rösten hellre än varnar för något som kanske inte gäller.
+//
+// index.ts är GENERERAD av scripts/bundle-kommunvarning.ts ur engine/src, data/kommuner/kommuner.json, regler.ts och den här filen.
+// Ändra aldrig i index.ts.
+import postgres from "https://deno.land/x/postgresjs@v3.4.4/mod.js";
+
+const SB = Deno.env.get("SUPABASE_URL")!;
+const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 1, prepare: false });
+const APP = `${SB}/storage/v1/object/app/v1/`;
+
+const svar = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return svar(405, { fel: "bara POST" });
+  try {
+    const nu = new Date();
+    const b = await sql`SELECT lage FROM kommunvarning_brytare`;
+    if (!b[0] || b[0].lage === "av") return svar(200, { brytare: "av" });
+    const f = fonster(nu);
+    if (!f) return svar(200, { fonster: null });
+    const r = await fetch(APP + "live.json", { headers: { Authorization: `Bearer ${SRK}`, apikey: SRK } });
+    if (!r.ok) throw new Error(`live.json ${r.status}`);
+    const live = await r.json() as LiveDoc;
+    const faror = farsk(live.generated_at, nu)
+      ? kommunerMedFara(snapshotToHazards({ schema: 1, cameras: [] }, live), KOMMUNER)
+      : new Map<string, KommunFara>();
+    const rader = [...faror].map(([kommun, x]) => ({ kommun, halka: x.halka, frys: x.frys, uppdaterad: nu }));
+    await sql.begin(async (t: typeof sql) => {
+      await t`DELETE FROM kommun_rostfara`;
+      if (rader.length) await t`INSERT INTO kommun_rostfara ${t(rader, "kommun", "halka", "frys", "uppdaterad")}`;
+    });
+    return svar(200, { fonster: f, lage: b[0].lage, generated_at: live.generated_at ?? null, kommuner: rader.length,
+      halka: rader.filter((x) => x.halka).length, frys: rader.filter((x) => x.frys && !x.halka).length });
+  } catch (e) {
+    return svar(500, { fel: String(e).slice(0, 160) });
+  }
+});

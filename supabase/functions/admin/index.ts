@@ -28,6 +28,8 @@
 // GET  ?del=kort                        (menyval prioriteringar) → teamets tavla under Projektkartan (sql/159, DECISIONS #1060)
 // POST {del:"kort", gor:"skapa", rubrik, text?, kolumn?, omrade?, agare?}
 // POST {del:"kort", gor:"andra", id, …fälten som ändras} | {del:"kort", gor:"tabort", id}
+// GET  ?del=kommunvarning              (menyval statistik) → {lage, andrad, rader}: brytaren och jobbets beslut i sju dygn (DECISIONS #1067)
+// POST {del:"kommunvarning", lage}      (menyval statistik och anvandare) → byter läge: av, skugga eller skarp
 // POST {del:"start", kod, epost, losen} → det första kontot, en gång, mot engångskoden i admin_start. Kräver ingen inloggning.
 import { olycksfacitSvar } from "./olycksfacit.ts";
 import { kvalitetSvar } from "./kvalitet.ts";
@@ -272,6 +274,34 @@ async function andraUtkast(jag: Jag, d: Record<string, unknown>) {
   return rad ? svar({ klart: true }) : fel("utkastet går inte att ändra längre", 409);
 }
 
+// Kommunvarningarnas brytare (sql/157, DECISIONS #1066, #1067): av, skugga eller skarp, och vad jobbet beslutat de senaste sju
+// dygnen. Att läsa kräver menyvalet statistik, som sidan Notiser. Att byta läge skickar notiser till förarna och kräver därför
+// menyvalet anvandare. Bytet går genom kommunvarningar_lage, som också stoppar det som väntar och slår på eller av app-push jobb.
+const LAGEN = ["av", "skugga", "skarp"];
+
+async function lasKommunvarning() {
+  const fran = new Date(Date.now() - 7 * 864e5).toISOString();
+  const [b, v] = await Promise.all([
+    fetch(`${SB}/rest/v1/kommunvarning_brytare?select=lage,andrad`, { headers: H }),
+    fetch(`${SB}/rest/v1/kommunvarning?select=warning_id,kommun,niva,ord,status,telefoner,rubrik,skickad,lage` +
+      `&lage=in.(skugga,skarp)&skickad=gt.${fran}&order=skickad.desc&limit=300`, { headers: H }),
+  ]);
+  if (!b.ok || !v.ok) return fel("kunde inte läsa kommunvarningarna", 500);
+  const [brytare] = await b.json();
+  const rader = (await v.json() as { warning_id: number }[]).map((r) => ({ ...r, kalla: r.warning_id < 0 ? "rosten" : "smhi" }));
+  return svar({ lage: brytare?.lage ?? null, andrad: brytare?.andrad ?? null, rader });
+}
+
+async function andraKommunvarning(jag: Jag, d: Record<string, unknown>) {
+  if (!jag.menyval.includes("anvandare")) return fel("bara den som har menyvalet Användare kan byta läge", 403);
+  const lage = typeof d.lage === "string" && LAGEN.includes(d.lage) ? d.lage : "";
+  if (!lage) return fel("läget är av, skugga eller skarp", 400);
+  const r = await fetch(`${SB}/rest/v1/rpc/kommunvarningar_lage`, { method: "POST", headers: H, body: JSON.stringify({ p_lage: lage }) });
+  if (!r.ok) return fel("kunde inte byta läge", 500);
+  await data.logg(jag.epost, "admin", "kommunvarning_lage", { lage });
+  return svar({ klart: true, lage });
+}
+
 // Teamets tavla (sql/159, DECISIONS #1060). Samma prövning som Claude-kopplingen (admin-mcp), och varje ändring loggas.
 const data = supabaseData(SB, SRK);
 async function andraKort(jag: Jag, d: Record<string, unknown>) {
@@ -316,7 +346,8 @@ Deno.serve(async (req) => {
     if (!jag) return fel("inte inloggad", 401);
     const del = req.method === "POST" ? String(d.del ?? "") : (u.searchParams.get("del") ?? "");
     if (del === "jag" && req.method === "GET") return svar({ epost: jag.epost, menyval: jag.menyval });
-    const meny = del === "oversikt" || del === "detaljer" ? "statistik" : del === "kort" ? "prioriteringar" : del;   // sql/159, DECISIONS #1060
+    const meny = del === "oversikt" || del === "detaljer" || del === "kommunvarning" ? "statistik"   // sql/159, DECISIONS #1060, #1067
+      : del === "kort" ? "prioriteringar" : del;
     if (!MENYVAL.includes(meny)) return fel("okänd del", 400);
     if (!jag.menyval.includes(meny)) return fel("saknar behörighet", 403);
     if (del === "oversikt" && req.method === "GET") {
@@ -328,6 +359,7 @@ Deno.serve(async (req) => {
       return svar(detaljerMedNamn(await data.detaljer(dagar)));
     }
     if (del === "kort") return req.method === "GET" ? svar(await data.tavlan()) : await andraKort(jag, d);
+    if (del === "kommunvarning") return req.method === "GET" ? await lasKommunvarning() : await andraKommunvarning(jag, d);
     if (del === "statistik" && req.method === "GET") return await statistik(u);
     if (del === "olyckor" && req.method === "GET") {   // menyvalet Olyckor (DECISIONS #936), och kvalitetstavlan under det (DECISIONS #973)
       return svar(u.searchParams.get("vy") === "kvalitet" ? await kvalitetSvar() : await olycksfacitSvar());

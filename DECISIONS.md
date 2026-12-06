@@ -22912,3 +22912,91 @@ och hur stor del av förarna som kör en sådan version, eftersom de 40 telefone
 Att skicka notiser från admin (inte valt: sidan Notiser läser bara, kommunvarningarna går av sig själva).
 
 **Stomdokument:** SYS adminpanelen och admin-mcp; BED §4.2 PR:erna väntar på Axels ord om driftsättning
+## #1066 (4/12 2026) Kommunvarningarna automatiskt efter SMHI:s varningar för plötslig ishalka, i skugga tills Axel säger skarpt (kort #702)
+
+**Beslut** (Axel 4/12 19.30: *"Detta måste vara automatiskt. Hur gör vi bästa för att det ska fungera smooth på riktigt?"*).
+Ett jobb i databasen (`halkvakt-kommunvarningar`, var tionde minut, `sql/157`) gör kommunvarningar av SMHI:s egna varningar och
+lägger dem i `push_utskick`, som `app-push` skickar. Det går i **skugga**: jobbet skriver vad det skulle skicka och till hur många
+telefoner, men lägger inget utskick. Skarpt är Axels beslut, med en rad: `SELECT kommunvarningar_lage('skarp');`.
+
+**Läget före.** Inget anropade `app-push` automatiskt: inget pg_cron-jobb, inget flöde och ingen funktion (cron.job läst med DB-knappen
+47398813824). Varje utskick (prov och erbjudanden 20/11) lades och skickades för hand.
+
+**Källan.** SMHI:s händelse `BLACK_ICE`: *Plötslig ishalka* (gul) och *Plötslig ishalka och isbeläggning* (orange), ur
+`smhi_warnings`, som hämtas en gång i timmen. Ordet i notisen är *blixthalka*. Snöfall (`SNOW`, `WIND_SNOW`) och vind tas inte med:
+SMHI kallar dem inte halka, och texten får inte säga mer än källan. Trafikverket har ingen halksignal per kommun. I arkivet finns 8
+BLACK_ICE-varningar 15/11–4/12, alla gula och i Norrland, Dalarna och Värmland.
+
+**Kommunerna.** `kommun_yta` (`sql/156`, genererad ur `data/kommuner/kommuner.json`, samma gränser som appens Kommunkarta; `--check` i
+ci). En kommun räknas när minst en fjärdedel av dess yta ligger i varningsytan. På de 12 BLACK_ICE-ytorna gav gränserna skärvor under 10 %,
+men kustytorna täcker stora kustkommuner bara delvis: Umeå 46 %, Piteå 32–43 %, Skellefteå 9–38 %. Med 25 % kommer Umeå och Piteå med,
+men inte Skellefteå när ytan bara är kustremsan. När ytan täcker under 90 % av kommunen börjar texten *Delar av kommunen.*
+
+**Reglerna.** En rad i `kommunvarning` per läge, varning, kommun och nivå. Ny rad bara för en ny varning eller en höjd nivå, aldrig för
+samma eller lägre. Tyst 22–06 svensk tid: ett beslut då väntar till 06.00 och går bara om varningen fortfarande gäller. En varning vars
+giltighet gått ut går aldrig. Högst en kommunvarning per telefon och svenskt dygn, utom när nivån är högre än den telefonen redan fått.
+Rubriken är *Gul varning för blixthalka i Göteborg*, och texten säger när, som SMHI anger det: *Från omkring lör 5/12 kl. 03 till
+omkring kl. 10, enligt SMHI.* Mottagarna räknas med app-push urval (notisadress, reglaget på, kommunen senast eller minst två dagar i
+listan) minus dygnstaket. `app-push` skickar en kommunvarning bara till de mottagarna (`kommunvarning_mottagare_utskick`), och andra
+utskick berörs inte. Ingen rad per telefon sparas.
+
+**Brytaren.** `kommunvarning_brytare`: `av`, `skugga` (från början) eller `skarp`. `kommunvarningar_lage('skarp')` slår också på jobbet
+`halkvakt-app-push`, som anropar app-push varje minut och skapades avstängt. `kommunvarningar_lage('av')` stoppar allt som väntar och
+stänger köade utskick som inte gått.
+
+**Bevis.** `sql/156` körd med DB-knappen 47400031432 (290 kommuner, inga ogiltiga ytor). `sql/157` körd 47401302724: brytaren skugga,
+`halkvakt-kommunvarningar` aktivt, `halkvakt-app-push` avstängt, torrkörningen av 14 dygn gav 81 rader för 5 varningar i 52 kommuner,
+och `push_utskick` hade 8 rader och inga öppna före och efter. `app-push` deployad ur 7398c54 (deploy-supabase 47401527176). Ett prov
+till en telefon som inte finns (utskick 10) gav `skickade 0`, alltså körde det nya urvalet utan att något skickades. Reglerna prövas
+i `test/integration.test.ts` (KV1–KV7, med motprov för dygnstaket, den sänkta nivån och giltigheten) och `test/app-push.test.ts`.
+Värdevakten har SMHI:s ordlistor för händelse och nivå.
+
+**Torrkörningen.** Alla 81 rader hade noll telefoner. De 33 telefonerna i `app_enhet` är alla i Skåne, och inga har en norrländsk kommun
+i listan. Hade läget varit skarpt de senaste 14 dygnen hade ingen notis gått.
+
+**Integritet.** Appen skickar inget nytt, så CLAUDE.md:s rad ändras inte. integritet.html (karta PR #57) bör säga att servern skickar
+kommunvarningar automatiskt efter SMHI:s varningar till telefoner som sagt ja.
+
+**Alternativ.**
+- Hela länet i stället för kommunerna (SMHI:s `affected_areas`): för grovt, en kustvarning i Norrbotten hade nått Kiruna.
+- Kommunens mittpunkt i varningsytan: mittpunkten är geometrisk och inte där folk bor (Skellefteås ligger 17 km från staden).
+- Snöfall som halka: SMHI skiljer på dem, och texten hade sagt mer än källan.
+- En logg per telefon för dygnstaket: bryter #924 (ingen logg över vem som fått vad). Taket räknas i stället om ur dagens rader.
+
+**Stomdokument:** SYS jobbet med tabellerna och brytaren; APP kommunvarningarna; BED §4.2 skarpt och urvalet
+
+
+## #1067 (6/12 2026) Kommunvarningarna också efter röstens regel, i fönstren 05.30–08.00 och 14.30–17.00, och brytaren på adminsidan Notiser (kort #702)
+
+**Beslut (Axel 6/12 kl. 22.24–22.32).** Axel 22.24: *"Ja jag tror vi måste börja bygga detta men att vi kan slå av och på det via admin
+sidan"*. På tre frågor samma kväll valde han samma regel som rösten som utlösare, fönstren 05.30–08.00 och 14.30–17.00, och högst en
+kommunvarning per telefon och dygn. När han fick veta att DECISIONS #1066 (PR #2087) redan bygger kommunvarningarna på SMHI:s varningar
+för blixthalka och står i skugga i driften, valde han 22.32 (*"Ja vi gör det"*, på förslaget b) båda källorna.
+1. **Röstens regel som andra källa.** Funktionen `kommunvarning` (var tionde minut, :09, :19 …) läser `live.json` ur appens hink, samma
+   fil som telefonerna, genom `snapshotToHazards`, och `engine/src/kommunfara.ts` säger vilka kommuner som har halka (en sträcka som
+   talar: klassen Besvärligt eller sämre eller ett halkord, samma `SLIPPERY_INFO` och `SLIPPERY_STAM` som motorn) eller frysrisk (en
+   station som uppfyller röstens regel, samma som `frysriskGaller` i Engine.swift och Types.kt). En sträcka räknas i varje kommun där
+   en punkt på den ligger, med en punkt per kilometer. Svaret skrivs om i `kommun_rostfara` (sql/161).
+2. **SQL-jobbet från #1066 gör resten.** `kommunvarning_kandidater` tar med röstens kommuner som en varning per kommun och fönster
+   (warning_id negativt, nivå 1, ordet halka eller frysrisk), bara inom fönstren och bara när raden är högst 30 minuter gammal.
+   Skuggan, utskicket, brytaren och dygnstaket är desamma som för SMHI. Röstens nivå är SMHI:s gula, så en telefon får en av dem per
+   dygn; SMHI:s orange eller röda går fram också efter en röstvarning (#1066).
+3. **Texten säger inte mer än datan:** *Risk för halka i <kommun>*, och *Trafikverket rapporterar halt eller besvärligt väglag på vägar
+   i kommunen.* eller *Vägytan är nära noll och fuktig vid mätstationer i kommunen.*, följt av *Starta vakten innan du kör, så säger
+   Halkvakt till var.*
+4. **Brytaren på adminsidan Notiser:** Av, Skugga och Skarp, och jobbets beslut de senaste sju dygnen (delen `kommunvarning` i
+   admin-funktionen). Att läsa kräver menyvalet statistik; att byta läge kräver också menyvalet anvandare, eftersom Skarp skickar till
+   förarna. Bytet går genom `kommunvarningar_lage` och loggas i `admin_logg`.
+5. **Tystnad hellre än gammal data.** En lägesfil äldre än 90 minuter ger en tom tabell, och en tabellrad äldre än 30 minuter läses
+   inte. Torrkörningen ur arkivet tar inte med rösten, eftersom `live.json` inte arkiveras.
+
+**Mätt på lägesfilen 6/12 21.28 UTC.** 134 kommuner hade halka enligt röstens regel, och ingen kommun hade bara frysrisk. Med den
+regeln blir kommunvarningen en vardag i stora delar av landet på vintern, så skuggan ska läsas några morgnar innan läget blir skarpt.
+Beräkningen tog 4,4 s i Node.
+
+**Alternativ.** Ett eget system bredvid #1066 med en egen brytare och ett datum per telefon för taket (byggt först denna kväll och
+aldrig pushat: två system hade kunnat skicka till samma telefon, och #1066 undviker en rad per telefon). Bara SMHI (a och c i frågan):
+SMHI varnar sällan, och halka på morgonen utan varning hade tigit. Röstens regel i SQL i stället för motorns TypeScript: en andra
+kopia av regeln som kan glida isär.
+
+**Stomdokument:** SYS jobbet med funktionen kommunvarning och brytaren; APP kommunvarningarna; BED §4.2 skarpt efter skuggan
