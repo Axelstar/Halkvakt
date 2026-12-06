@@ -61,3 +61,15 @@ test("app-push: begäran om Googles åtkomstnyckel gäller bara meddelanden och 
   assert.deepEqual(fcmAnsprak("konto@halkvakt.iam.gserviceaccount.com", 1000), { iss: "konto@halkvakt.iam.gserviceaccount.com",
     scope: "https://www.googleapis.com/auth/firebase.messaging", aud: "https://oauth2.googleapis.com/token", iat: 1000, exp: 4600 });
 });
+
+// DECISIONS #1066: en automatisk kommunvarning (sql/157) går bara till sina mottagare, och ett annat utskick berörs inte.
+test("app-push: urvalet för en kommunvarning är sql/157:s mottagare, med dygnstaket", () => {
+  const k = readFileSync(new URL("../supabase/functions/app-push/index.ts", import.meta.url), "utf8");
+  assert.ok(k.includes("NOT EXISTS (SELECT 1 FROM kommunvarning v WHERE v.utskick = ${u.id})"), "ett utskick som inte är en kommunvarning går som förut");
+  assert.ok(k.includes("app_enhet.id IN (SELECT m.id FROM kommunvarning_mottagare_utskick(${u.id}) m)"), "en kommunvarning går till mottagarna");
+  const s = readFileSync(new URL("../sql/157_kommunvarningar.sql", import.meta.url), "utf8");
+  for (const villkor of ["e.pushtoken IS NOT NULL", "e.kommunvarning", "k.dagar >= 2"])
+    assert.ok(s.includes(villkor), `sql/157 räknar mottagarna med app-push villkor: ${villkor}`);
+  for (const villkor of ["pushtoken IS NOT NULL", "OR kommunvarning)", "k.dagar >= 2"])
+    assert.ok(k.includes(villkor), `app-push bär villkoret: ${villkor}`);
+});

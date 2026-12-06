@@ -293,6 +293,7 @@ export const motornsSvar = (ord: string): Halt => (SLIPPERY_INFO.test(ord) || SL
  *  läser fältet vet inte vad ordet betyder. `precipitation` är skälet att listan finns: "no" betyder torrt, och Boolean("no") är
  *  sant (huvudet ovan). Bara deklarerade textfält skannas: de flesta textfält är fritext eller identifierare, och ett textfält som
  *  börjar bära en mätning deklareras här innan det används. */
+const SMHI_HANDELSER = ["thunder", "wind", "wind_mountains", "strong_cooling", "snow", "black_ice", "rain", "high_temperatures", "wind_sea", "ice_accretion", "low_sea_level", "high_sealevel", "water_shortage", "high_flow", "flooding", "fire"];
 export const ORD: Record<string, { ord: string[]; not: string }> = {
   precipitation: { ord: ["no", "dry", "rain", "snow", "sleet", "freezing_rain", "yes"],
     not: "stationens nederbördsklass: no och dry är torrt, yes är nederbörd av okänt slag. Aldrig ett sanningsvärde" },
@@ -333,6 +334,12 @@ export const ORD: Record<string, { ord: string[]; not: string }> = {
   "fuktskugga_olycka.dygn": { ord: ["dag", "natt"], not: "dag = 07–18 svensk tid (sql/138)" },
   "fuktskugga_timmar.hink": { ord: [...HINKAR], not: "väderhinken (sql/138, HINKAR i olycksfacit/vyn.ts)" },
   "fuktskugga_olycka.hink": { ord: [...HINKAR], not: "väderhinken vid olyckan; NULL utan station inom 15 km (sql/138)" },
+  // SMHI:s varningar (DECISIONS #1066): händelsen och nivån bär kommunvarningarnas urval (sql/157: black_ice; gul, orange, röd). Orden
+  // är SMHI:s hela lista ur metadata/events.json och metadata/warninglevels.json, läst 4/12 2026.
+  "smhi_warnings.event_code": { ord: SMHI_HANDELSER, not: "SMHI:s händelse; bara black_ice (plötslig ishalka) blir en kommunvarning" },
+  "smhi_warnings_history.event_code": { ord: SMHI_HANDELSER, not: "SMHI:s händelse i arkivet; torrkörningen läser black_ice" },
+  "smhi_warnings.level_code": { ord: ["message", "yellow", "orange", "red"], not: "SMHI:s nivå; message blir aldrig en kommunvarning" },
+  "smhi_warnings_history.level_code": { ord: ["message", "yellow", "orange", "red"], not: "SMHI:s nivå i arkivet" },
 };
 
 /** FLAGGOR (körlistan B3, 17/11 2026). Ett sanningsvärde som bär en mätning deklareras här med vad sant betyder. NULL betyder alltid
