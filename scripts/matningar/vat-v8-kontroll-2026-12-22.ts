@@ -400,8 +400,8 @@ async function huvud(): Promise<void> {
     console.log(`Domloggen: ${urHinken.length} dygn ur hinken (radantal och sha256 lika med bokföringen), ${urDb.length} ur databasen${utanRader.length ? `; utan rader på något ställe: ${utanRader.join(", ")}` : ""}. ${g.size} G-rader.`);
     console.log(`Dygn på båda ställena: ${bada.size}. Rad för rad: ${j.lika} lika, ${j.olika} olika, ${j.baraFilen} bara i filen, ${j.baraDatabasen} bara i databasen.`);
     console.log(`Radarn: ${rKalla[0]} dygn ur hinken, ${rKalla[1]} ur databasen, ${antal(radar)} rader med minst ${f(RADAR_MMH, 1)} mm/h. Stationerna: ${sKalla[0]} dygn ur hinken, ${sKalla[1]} ur databasen, ${antal(fukt)} rader med regn eller snö; ${par.size} sträckor med en station inom 15 km.`);
-    console.log(`Sträckor: ${strackor.length}, varav ${strackor.filter((x) => x.adt == null).length} utan ÅDT (deras olyckor räknas, inte deras trafik). Väglagsrader: ${[...vaglag.values()].reduce((a, x) => a + x.length, 0)}.`);
-    console.log(`Singelolyckor: ${rader.length} utan dubbletter, ${nara.length} inom 100 m från en sträcka, ${medTimme.length} med K-lagrets timme; väglaget okänt vid starten för ${svar.okantVaglag}.`);
+    console.log(`Sträckor: ${strackor.length}, varav ${strackor.filter((x) => x.adt == null).length} utan ÅDT (deras olyckor räknas, inte deras trafik). Väglagsrader från periodens start till nu: ${[...vaglag.values()].reduce((a, x) => a + x.length, 0)}.`);
+    console.log(`Singelolyckor från periodens start till nu: ${rader.length} utan dubbletter, ${nara.length} inom 100 m från en sträcka, ${medTimme.length} med K-lagrets timme; väglaget okänt vid starten för ${svar.okantVaglag}.`);
     console.log("");
     for (const l of tabell(svar, P.drift)) console.log(l);
     console.log("");
