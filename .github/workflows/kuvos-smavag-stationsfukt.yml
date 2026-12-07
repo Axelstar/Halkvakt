@@ -4,23 +4,16 @@ name: kuvos-smavag-stationsfukt
 # stationer, när de visar nederbörd nära en småvägspunkt, också skulle räknas som fukt för rösten:
 #   olyckor    (för hand, en gång) olyckorna vid en småvägspunkt i olycksfacit, i grindarnas tillfälliga databas, så att stationerna
 #              finns också för dygnen som raderats ur driften. Punkterna läses ur driften i en läsande transaktion.
-#   stickprov  (varannan timme, Bengts val 27/11) regelns besked i driften just nu, i en läsande transaktion. Startar efter
-#              ny-kandidat-timme, som kuvos-smavag-timme, och på schemat, men bara jämna timmar (UTC): GitHubs schema startade inte
-#              en enda körning i repot 27/11 mellan 04 och 09 UTC. Finns timmens stickprov redan på grenen görs inget nytt, så två starter
-#              samma timme ger ett stickprov.
+#   stickprov  (för hand sedan 7/12) regelns besked i driften just nu, i en läsande transaktion. Gick varannan timme 27/11–7/12
+#              (Bengts val 27/11) tills de 84 stickproven var lagrade; schemat och starten efter ny-kandidat-timme är borttagna.
+#              Finns timmens stickprov redan på grenen görs inget nytt.
 #   bakat      (för hand; Bengt 27/11: "kan man inte göra ett bakåttest") stickproven bakåt, ungefärligt: driftens del B och regel D
 #              körda timme för timme ur kedjans timfiler och underlag i den privata hinken, med ankarna ur grindarnas tillfälliga
 #              databas vid kuvösens klocka (kuvos/ankare-bakat.ts). Ankarna, timfilerna och underlagen lämnar aldrig jobbet.
 # Mätskriptet ur det privata repot läggs ovanpå utcheckningen, och spärren och självtestet går först. Talen går bara till grenen
 # resultat/smavag-stationsfukt i det privata repot, med KUVOS_SKRIVNYCKEL. Loggen är publik (#498) och säger bara klart eller vilket
-# steg som föll. Före signeringen och när förregistreringens vecka är slut gör stickprovsjobbet ingenting; schemat tas bort när resultatet
-# är bokfört.
+# steg som föll. Före signeringen och när alla stickprov är lagrade gör stickprovsjobbet ingenting.
 on:
-  schedule:
-    - cron: "25 */2 * * *"
-  workflow_run:
-    workflows: [ny-kandidat-timme]
-    types: [completed]
   workflow_dispatch:
     inputs:
       del:
