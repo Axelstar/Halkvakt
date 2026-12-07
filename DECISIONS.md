@@ -23000,3 +23000,37 @@ SMHI varnar sällan, och halka på morgonen utan varning hade tigit. Röstens re
 kopia av regeln som kan glida isär.
 
 **Stomdokument:** SYS jobbet med funktionen kommunvarning och brytaren; APP kommunvarningarna; BED §4.2 skarpt efter skuggan
+
+## #1068 (7/12 2026) Kontrollen i läsningen av V8 den 22/12 skrivs hel och delad efter gallringen av stationsraderna, med förväntan skriven före läsningen (kort #683, körlistan C16)
+
+Bengt 7/12: *"Bygg a"*, på frågan i bedömningen §4.2 från 6/12. Förregistreringens punkt 5 (#1009) jämför V8 räknad i efterhand med
+domloggens `varnar > 0`. Efterhandsräkningen läser stationernas rader med regn eller snö, och nattjobbet `halkvakt-gallring` lämnar en
+rad per station och halvtimme av allt äldre än sju dygn (sql/044, sql/072, `GALLRING_DYGN`); hinkens dygn exporteras gallrade. Driften
+räknade på hela rader. Generalrepetitionen 6/12 (körning 47621686734) gav 3 148 behållna sträcktimmar för V8 i efterhand mot 3 315
+den 1/12, på samma dagar.
+
+1. **Kontrollen skrivs hel, som förregistrerad, och delad på två.** En G-timme är *ogallrad* när hela dess sex timmar före loggens
+   skrivtid ligger efter gallringens gräns, annars *gallrad*. Gränsen är sluttiden för jobbets senaste lyckade körning minus
+   `GALLRING_DYGN` dygn, läst ur pg_crons körlogg. Står ingen lyckad körning i loggen räknas alla timmar som gallrade.
+2. **Förväntan, skriven före läsningen:** nära noll oeniga i den ogallrade delen, och i den gallrade bara åt ett håll (loggen varnar, efterhandsräkningen tiger).
+   Gallringen kan bara ta bort nederbördsrader, så efterhandsräkningen kan bara tiga där driften varnade.
+3. **Punkt 5 får ingen tröskel och ingen följd.** Utfallet (punkt 2, 4 och 6) delas efter domloggens `varnar > 0` och är orört.
+   Perioden, facit, basen och kraven står som i #1009.
+4. **Läsaren skriver ett bevis för gränsen:** hur många av stationernas halvtimmar som har mer än en rad med regn eller snö på var
+   sida om den. En gallrad halvtimme har en rad, utom givarrader som sparas för #75.
+5. **Bygget** är PR #2122: läsarprovet 33 fall gröna, åtta motprov fällda. Den väntar på Bengts ord om sammanslagningen och en
+   generalrepetition med `prov-a`. Inget av kontrollperioden är läst.
+
+**Rättelse av tidsbilden från 6/12.** Bokföringen 6/12 sa att väg (c), att spara stationernas nederbörd ogallrad, inte hjälper dygnen
+som redan är gallrade. Det gällde provperioden, inte kontrollperioden. Den 7/12 är inga av kontrollperiodens stationsrader gallrade:
+körningen 8/12 03.15 UTC tar raderna före 1/12 03.15 och rör högst kontrollens första timme, körningen 9/12 03.15 UTC tar det första
+dygnet, och sedan går ett dygn per natt. Utan en åtgärd är timmarna från 15/12 omkring 09 UTC ogallrade vid läsningen 22/12, ungefär en tredjedel av perioden.
+Väg (c) kan alltså rädda nästan hela perioden om den går i drift före 9/12 03.15 UTC. Den är inte beslutad: frågan står i bedömningen
+§4.2 med fristen `v8-stationsraderna-2026-12-08`.
+
+**Alternativ.** (b) Ingen ändring och en förklaring i texten 22/12: förklaringen hade stått obelagd, och ett fel i läsaren hade kunnat
+gömma sig i samma tal. (c) i stället för (a): delningen behövs ändå som mätare, och (c) är en driftändring som kräver ett eget ord. En
+gräns räknad ur kalendern (03.15 minus sju dygn): körloggen säger när jobbet faktiskt gick, och en natt utan körning hade annars gett
+fel gräns utan ett ord.
+
+**Stomdokument:** MAT (läsningarnas kontroll av V8: delad efter gallringen), BED §4.2 (frågan från 6/12 avgjord och väg (c) öppen)
