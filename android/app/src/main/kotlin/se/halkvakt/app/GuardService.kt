@@ -131,6 +131,7 @@ class GuardService : Service() {
         // Kort #357: insamlingen bara med brytaren på. På huvudtråden, som positionerna — de första fixarna före läsningen tappas.
         val app = applicationContext
         scope.launch(Dispatchers.Main) { Favoriter.lager(app).resanBorjar(Prefs.favErbjud(app).first()) }
+        runCatching { Volymen.vidStart(this) }   // DECISIONS #1071: rösten ska höras
         loadSnapshotAsync(force = true)
         startLocationUpdates()
         AlertBus.post("Tjänsten startad. Laddar vägdata …")

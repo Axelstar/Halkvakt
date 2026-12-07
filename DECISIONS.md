@@ -23123,3 +23123,39 @@ perioden). Det tillagda räknat mot regeln i drift i stället för V8 i efterhan
 V8:s, och en oenig timme hamnar i skillnaden; kontrollen i punkt 5 visar avståndet).
 
 **Stomdokument:** MAT (läsningarnas kontroll av V8: tillägget om det V8 lägger till utöver V4), BED §4.2 (frågan från 7/12 avgjord)
+
+
+## #1071 (7/12 2026) Volymen: rösten hörs inte när mediavolymen är låg, så appen säger till (iPhone) och höjer den (Android) (kort #712)
+
+**Bakgrund.** 7/12 fick Bengt och Malin bannern om en fartkamera i bilen men ingen röst, med ljudet på (STATUS 7/12, bedömningen
+§4.2). Axel hörde Testa rösten bara svagt på sin iPhone, och tydligt när han höjt. Rösten spelas på mediavolymen (iPhone `.playback`,
+`.voicePrompt`; Android `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`, som följer STREAM_MUSIC), inte på ringvolymen, och iPhone sparar en
+egen mediavolym för varje ljudväg. Knapparna höjer mediavolymen bara medan något spelas, annars ringvolymen. Axel 7/12: *"Jag var helt
+100 % säker på att teleljud och media ljud var samma sak"* och *"detta är ett problem som vi måste lösa"*. Koden läser eller ändrar
+inte volymen någonstans (läst 7/12).
+
+**Beslut (Axel 7/12, *"Ja det är smart"*, på förslaget i chatten):**
+1. **iPhone, när vakten startar** (`GuardManager.start` → `Volymen.vidStart`): mediavolymen för ljudvägen som gäller läses
+   (`AVAudioSession.outputVolume`, sessionen kort aktiv som `.ambient` med `.mixWithOthers`, aldrig medan rösten talar). Under 30 %
+   och appen i bakgrunden: en notis *Volymen är låg*, med ljud (ringvolymen), tidskänslig och på bilens skärm, högst en per dag och
+   bara med notiser tillåtna. Apple låter ingen app ändra volymen.
+2. **iPhone, körläget:** en gul rad *Volymen är låg* över raden om det senast sagda så länge volymen är under 30 % (läst var tredje
+   sekund). Ett tryck spelar rösten, så att knapparna höjer rätt volym medan den talar.
+3. **iPhone, introduktionens sista sida:** raden *Volymen är låg* med länken *Spela rösten*, bara när volymen är under 30 %. Inget
+   nytt steg: introduktionen blir inte längre.
+4. **Android, när vakten startar** (`GuardService.onStartCommand` → `Volymen.vidStart`): spelar inget och är mediavolymen under 30 %
+   höjs den till 70 %, aldrig till max, och en notis säger att det skett, högst en per dag. Spelar musik eller en podd rörs den inte:
+   föraren hör den, och rösten spelas på samma volym.
+
+Inget lämnar telefonen; integritetstexterna ändras inte. Mätningen av röstens utfall, ljudväg och volym i räknaren (bedömningen
+§4.2, Bengts underlag 7/12) är en egen fråga och inte byggd här. Gränsen 30 % och målet 70 % är satta av Claude och prövas på
+telefon.
+
+**Alternativ.** Höja volymen på iPhone med ett gömt volymreglage (avvisat: Apple avvisar appar som gör så). Höja till max på Android
+(avvisat: ett vrål i bilen). Ett eget steg med ljudprov i introduktionen (avvisat: introduktionen är redan lång, Axel 27/11; raden på
+sista sidan räcker när volymen är låg). Bara en rad i appen (avvisat: de flesta öppnar aldrig appen; notisen når dem).
+
+**Prövat.** Androids regel i JVM-provet `VolymenTest`. Inget är provat på en telefon: att `outputVolume` läses rätt i bakgrunden
+på iPhone, att notisen kommer, och att Android höjer på Bengts och Axels telefoner prövas i nästa samlade bygge.
+
+**Stomdokument:** APP rösten och körläget; BED §4.2 (frågan om röstens utfall står kvar)

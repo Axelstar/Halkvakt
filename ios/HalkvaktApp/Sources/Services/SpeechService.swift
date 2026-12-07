@@ -17,6 +17,9 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate {
         synth.delegate = self
     }
 
+    /// Volymen läser inte av medan rösten talar (DECISIONS #1071): då står rösten session.
+    var talar: Bool { synth.isSpeaking }
+
     func speak(_ text: String) {
         let session = AVAudioSession.sharedInstance()
         // .voicePrompt: CarPlay och Bluetooth spelar repliken som en navigationsröst, på navigationsvolymen
