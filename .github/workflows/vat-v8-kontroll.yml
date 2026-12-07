@@ -5,6 +5,8 @@ name: vat-v8-kontroll
 #   kontroll  förregistreringens period 1/12–21/12. Skriptet vägrar läsa den före 21/12 24.00 svensk tid.
 # Skriptet läser driften och hinken (arkivdump dygn_hamta, som domloggen-ur-hinken.yml), skriver ingenting och skriver bara antal och
 # summor i loggen.
+# Kontrollen (punkt 5) skrivs hel och delad efter gallringen av stationsraderna (DECISIONS #1068): sluttiden för gallringens senaste
+# lyckade körning läses ur pg_crons körlogg, aldrig kommandot.
 on:
   workflow_dispatch:
     inputs:
