@@ -6,7 +6,8 @@ name: vat-v8-kontroll
 # Skriptet läser driften och hinken (arkivdump dygn_hamta, som domloggen-ur-hinken.yml), skriver ingenting och skriver bara antal och
 # summor i loggen.
 # Kontrollen (punkt 5) skrivs hel och delad efter gallringen av stationsraderna (DECISIONS #1068): sluttiden för gallringens senaste
-# lyckade körning läses ur pg_crons körlogg, aldrig kommandot.
+# lyckade körning läses ur pg_crons körlogg, aldrig kommandot. Stationsraderna med regn eller snö som nattjobbet sparat hela
+# (vat_stationsnederbord, sql/162, DECISIONS #1069) läggs till stationernas, och delningen görs där raderna tillsammans är hela.
 on:
   workflow_dispatch:
     inputs:
