@@ -23086,3 +23086,40 @@ följdfråga, och storleken är inte mätt än. Stänga av gallringen av `weathe
 arkivet för en enda läsnings skull.
 
 **Stomdokument:** MAT (läsningarnas kontroll av V8: de sparade stationsraderna), SYS (tabellen `vat_stationsnederbord` och nattjobbet när de är i drift), BED §4.2 (väg (c) avgjord och driftsättningen öppen)
+
+## #1070 (7/12 2026) Tillägg till kontrolläsningen av V8 den 22/12: det V8 lägger till utöver V4 och den varnade trafiken, skrivet före läsningen (kort #683, körlistan C16)
+
+Bengt 7/12: *"ja, skriv in tillägget till läsningen 22/12"*, på frågan i bedömningen §4.2 från samma dag. Omräkningen 7/12 av grunden för V8, ur läsningens rådata
+(DB-knappen 46597496721 och 46597341657, DECISIONS #1008), gav samma tal som #1009. Men V8:s behållna del innehåller V4:s: i A och B
+ihop 13 singelolyckor på 29,4 miljoner fordonskm, 3,8 gånger basen. Det V8 lade till utöver V4 var 13 olyckor på 71,2 miljoner
+fordonskm, 1,6 gånger basen (exakt 95 %-intervall 0,8–2,9), och V8 varnade på 3,4 gånger så mycket trafik på *Normalt, Våt* som V4.
+Förregistreringen (#1009 punkt 4 och 6) jämför hela den behållna delen med basen, så den raden syns inte där.
+
+**Tillägget, skrivet före läsningen.**
+1. **(a) Det V8 lägger till utöver V4.** G-timmarna på *Normalt, Våt* som V8 räknad i efterhand behåller och V4 räknad i efterhand
+   tystar: sträcktimmar, fordonskm, singelolyckor, olyckor per miljon fordonskm med exakt 95 %-intervall, och kvoten mot basen med
+   exakt villkorat binomialintervall, som punkt 4. Båda reglerna räknas i efterhand, så att V4:s behållna timmar alltid är en del av
+   V8:s och skillnaden är ren. Kontrollen (punkt 5, #1068) säger hur nära V8 i efterhand ligger regeln i drift.
+2. **(b) Den varnade trafiken på *Normalt, Våt*** i miljoner fordonskm: den gamla regeln (hela G), regeln i drift, V8 i efterhand och
+   V4 i efterhand, och hur många gånger V4:s trafik V8 varnar på.
+3. **Ingen tröskel och ingen följd.** Punkt 6 i #1009 avgör som förut, på regeln i drift. Tillägget säger om det tillagda ligger
+   klart över basen (kvotens nedre 95 %-gräns över 1, som i punkt 6), inte klart över, eller om olyckorna är för få (färre än 10, som
+   i punkt 6). Läsningen ändrar ingen regel; Bengt och Axel avgör.
+4. **Hur det läses.** Ligger det tillagda klart över basen, har stationernas nederbörd visat egen förhöjd risk på nya dagar. Ligger
+   det inte klart över, är det inte visat, och V8:s behållna del bärs då till en del av V4:s. Det är underlag för ordet om en snävare
+   eller vidare variant, tillsammans med vad varianten kostar i fångade olyckor och i varnad trafik (#1064).
+5. **Förväntan** (Claudes): kvoten för det tillagda omkring 1,5 och inte klart över basen, och V8 varnar på två till fyra gånger V4:s
+   trafik. Liknar perioden A och B ger tre veckor omkring 20 olyckor i det tillagda, och nedre gränsen når över 1 först vid omkring 22.
+6. **Vad som är sett.** Inget av kontrollperioden är läst med läsaren. Av perioden har Claude sett olycksfacits dygn 3/12, domloggens
+   dygnssummor för 4/12 (kort #709) och adminpanelens sidor 7/12. Inget av det visar tilläggets tal. Det sägs också vid läsningen.
+
+**Bygget.** Läsaren skriver raderna själv, sist i utskriften (PR #2134, väntar på Bengts ord): läsarprovet 44 fall, sex nya, och 17 av
+17 motprov fällda. Går den inte ihop före 22/12 räknas (a) och (b) ur läsarens rader *Bredvid* (V8 i efterhand minus V4 i efterhand).
+Det är samma tal, eftersom V4:s behållna timmar alltid är V8:s.
+
+**Alternativ.** Att räkna raderna efter läsningen utan att ha skrivit dem före (avvisat: en rad som väljs när talen är lästa väger
+lättare, som gränsen 6 h i #972). Ett eget krav på det tillagda i punkt 6 (avvisat: kraven skrevs före bytet och ändras inte under
+perioden). Det tillagda räknat mot regeln i drift i stället för V8 i efterhand (avvisat: då är V4:s timmar inte säkert en del av
+V8:s, och en oenig timme hamnar i skillnaden; kontrollen i punkt 5 visar avståndet).
+
+**Stomdokument:** MAT (läsningarnas kontroll av V8: tillägget om det V8 lägger till utöver V4), BED §4.2 (frågan från 7/12 avgjord)
