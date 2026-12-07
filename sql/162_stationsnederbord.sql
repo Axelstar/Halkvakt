@@ -11,8 +11,12 @@
 -- stilla kortare tid än sju dygn tar igen allt i nästa körning. Tabellen är hel från sin första rad så länge jobbet inte har stått
 -- stilla längre än så. Omkörning ofarlig (ON CONFLICT DO NOTHING).
 -- NATTJOBBET halkvakt-stationsnederbord går 02.43 UTC, före gallringen 03.15. Vakthunden läser det som de andra jobben (cronjobb.ts).
--- FÖRSTA KÖRNINGEN görs här, när filen körs. Kontrollperioden börjar 1/12 08.30 UTC och läser sex timmar bakåt: körs filen före
--- 8/12 02.30 UTC bär tabellen hela perioden, och varje timme därefter kostar en timme i periodens början.
+-- FÖRSTA KÖRNINGEN görs här, när filen körs, och den tar också det som är äldre än sju dygn men ännu ogallrat: allt från gallringens
+-- gräns, som är sluttiden för halkvakt-gallrings senaste lyckade körning minus sju dygn, läst ur pg_crons körlogg som läsaren läser
+-- den (DECISIONS #1068). Utan körlogg eller utan en lyckad körning tas bara de senaste sju dygnen. Kontrollperioden börjar 1/12
+-- 08.30 UTC och läser sex timmar bakåt: körs filen före gallringen 8/12 03.15 UTC bär tabellen hela perioden, före 9/12 03.15 UTC
+-- allt från 1/12 03.15 UTC (högst kontrollens första timme berörs), och sedan kostar varje natt ett dygn. Kör inte filen
+-- medan gallringen går (03.15 UTC och några minuter framåt): gränsen läses då ur förra nattens körning.
 -- INGEN RADERING. Raderna står kvar tills kontrolläsningen och dess följdfrågor är avgjorda; vad tabellen ska bli sedan har en egen
 -- frist (docs/fristerna.json, stationsnederborden-2027-01-15).
 -- TILLBAKA: cron.unschedule på jobbet och DROP TABLE vat_stationsnederbord. Inget annat än kontrolläsningens läsare läser den.
@@ -61,8 +65,26 @@ BEGIN
   END IF;
 END $$;
 
--- Den första körningen: allt som ännu är helt.
+-- Den första körningen: de senaste sju dygnen, och sedan allt från gallringens gräns. Bara här: nattjobbet tar sju dygn.
+-- Vakten är to_regclass, som i sql/026, så att integrationsprovet kan spela körloggen med egna tabeller.
 SELECT spara_stationsnederbord();
+DO $$
+DECLARE g timestamptz;
+BEGIN
+  IF to_regclass('cron.job') IS NOT NULL AND to_regclass('cron.job_run_details') IS NOT NULL THEN
+    SELECT max(d.end_time) - interval '7 days' INTO g                                               -- GALLRING_DYGN
+    FROM cron.job_run_details d JOIN cron.job j ON j.jobid = d.jobid
+    WHERE j.jobname = 'halkvakt-gallring' AND d.status = 'succeeded';
+    IF g IS NOT NULL THEN
+      INSERT INTO vat_stationsnederbord (station_id, sample_time, rain_sum_mm, snow_wateq_mm)
+      SELECT w.station_id, w.sample_time, w.rain_sum_mm, w.snow_wateq_mm
+      FROM weather_observations w
+      WHERE w.sample_time >= g
+        AND (w.rain_sum_mm > 0 OR w.snow_wateq_mm > 0)
+      ON CONFLICT DO NOTHING;
+    END IF;
+  END IF;
+END $$;
 
 -- pg_cron finns bara i Supabase; CI:s PostGIS saknar den. Jobbnamnet ersätts vid omkörning.
 DO $$

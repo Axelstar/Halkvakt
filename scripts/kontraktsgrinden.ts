@@ -1009,12 +1009,13 @@ export const KONTRAKT: Kontrakt[] = [
     // sql/026 bär det gamla jobbet (7) som historik och ingår inte. DECISIONS #740 (28/10): sju dygn igen efter Supabase Pro;
     // nattjobbet sätts nu av sql/072, och sql/044 (3) är historik som 014 och 026. DECISIONS #1069 (7/12): sql/162 sparar
     // stationsraderna med regn eller snö från lika många dygn bakåt. Längre bakåt än så kan raderna vara gallrade, och kortare
-    // ger varje rad färre nätter på sig innan gallringen når den.
+    // ger varje rad färre nätter på sig innan gallringen når den. Filens första körning räknar gallringens gräns med samma tal.
     namn: "Gallringens dygn — minutupplösningen finns bara så länge",
     varfor: "Läser trenden eller frostflödena längre bakåt än gallringen lämnar, räknar de på halvtimmesrader och blir OAVGJORT. Sparar sql/162 längre bakåt än gallringen lämnar, bär tabellen gallrade rader som om de vore hela.",
-    former: [/GALLRING_DYGN = (\d+)/, /'SELECT gallra_arkiv\((\d+)\)'/, /w\.sample_time >= now\(\) - interval '(\d+) days'\s+-- GALLRING_DYGN/],
+    former: [/GALLRING_DYGN = (\d+)/, /'SELECT gallra_arkiv\((\d+)\)'/, /w\.sample_time >= now\(\) - interval '(\d+) days'\s+-- GALLRING_DYGN/,
+             /max\(d\.end_time\) - interval '(\d+) days' INTO g\s+-- GALLRING_DYGN/],
     filer: /frosttryck\.ts$|trendarkivet\.ts$|grind-t-a\.ts$|sql\/072_|sql\/162_/,
-    golv: 5,
+    golv: 6,
   },
   {
     // DECISIONS #741 punkt 3 (29/10): publicera går varannan minut och väljer GitHub och kartan på minuten med takten som fönster.
