@@ -23034,3 +23034,55 @@ gräns räknad ur kalendern (03.15 minus sju dygn): körloggen säger när jobbe
 fel gräns utan ett ord.
 
 **Stomdokument:** MAT (läsningarnas kontroll av V8: delad efter gallringen), BED §4.2 (frågan från 6/12 avgjord och väg (c) öppen)
+
+## #1069 (7/12 2026) Väg (c): stationsraderna med regn eller snö sparas hela innan gallringen når dem (kort #683, körlistan C16)
+
+Bengt 7/12: *"Godkänn väg c"*, på frågan i bedömningen §4.2 (DECISIONS #1068). Bygget är godkänt. Sammanslagningen av PR #2128 och
+migrationen i driften väntar på hans ord.
+
+**Vad.** Tabellen `vat_stationsnederbord` (sql/162) bär stationen, tiden och de två mängderna för varje rad i `weather_observations`
+med regn eller snö, med V8:s eget villkor (`rain_sum_mm > 0 OR snow_wateq_mm > 0`, sql/151). Funktionen `spara_stationsnederbord()`
+kopierar raderna från de senaste sju dygnen, och nattjobbet `halkvakt-stationsnederbord` kör den 02.43 UTC, före gallringen 03.15.
+Gallringen tar bara det som är äldre än sju dygn, så det som kopieras är alltid helt. Varje rad får sju nätter på sig, och ett jobb
+som stått stilla kortare tid än sju dygn tar igen allt i nästa körning. Tabellen är hel från sin första rad så länge jobbet inte har
+stått stilla längre än så. Vakthunden läser jobbet som de andra (`cronjobb.ts`). Tabellen rör inte regeln, inte gallringen och inte
+exporten, och ingen varnande del läser den. RLS utan policy, REVOKE och GRANT till `service_role`.
+
+**Första körningen** görs av filen, och den tar också det som är äldre än sju dygn men ännu ogallrat: allt från gallringens gräns,
+som är sluttiden för `halkvakt-gallring`s senaste lyckade körning minus sju dygn, läst ur pg_crons körlogg som läsaren läser den
+(#1068). Körs filen före gallringen 8/12 03.15 UTC bär tabellen hela kontrollperioden. Körs den före 9/12 03.15 UTC bär den allt
+från 1/12 03.15 UTC, så att högst kontrollens första timme berörs. Sedan kostar varje natt ett dygn. Det är tiden frågan i §4.2
+angav. Det första bygget (23ed9baf) tog bara sju dygn i första körningen, och varje timme efter 8/12 02.30 UTC hade då kostat en
+timme i periodens början. Det rättades i 7434ce94, innan något gick i drift.
+
+**Mängderna sparas också.** Förslaget i §4.2 sa station och tid. Tabellen bär dessutom `rain_sum_mm` och `snow_wateq_mm`: en smalare
+variant enligt förregistreringens punkt 6 (DECISIONS #1009) kan vara en tröskel på mängden, och gallrade mängder går inte att få
+tillbaka. Det är två kolumner till och inga fler rader.
+
+**Ingen radering.** Raderna står kvar tills kontrolläsningen 22/12 och dess följdfrågor är avgjorda. Vad tabellen ska bli sedan
+(stå kvar med nattjobbet, exporteras till hinken eller släppas) avgörs senast 15/1 2027: frist `stationsnederborden-2027-01-15`.
+Storleken mäts med bevisraderna när migrationen körs.
+
+**Läsaren** (`scripts/matningar/vat-v8-kontroll-2026-12-22.ts`) lägger de sparade raderna till stationernas, och samma rad från två
+håll räknas en gång. Når de sparade raderna fram till gallringens gräns görs delningen (#1068) vid den första sparade raden. Annars
+står gallringens gräns kvar, och skälet skrivs ut. Läsaren skriver också, per dygn efter gränsen, hur stor del av stationernas
+halvtimmar som har mer än en rad med regn eller snö, så att ett dygn där de sparade raderna saknas syns. Förregistreringen (#1009)
+ändras inte: punkt 5 läses som förut, på hela rader för den del tabellen bär. Raderna *Singelolyckor … utan dubbletter* och
+*Väglagsrader* säger nu att de räknar från periodens start till körningen (de växte för varje dygn, sett 7/12).
+
+**Bevis hittills.** PR #2128 (7434ce94), ci grön (47796446203); inte ihopslagen och inte i drift. Läsarprovet 38 fall, fem nya. Motprov på
+läsaren: 17 av 17 fällda. Integrationsprovet #1069 mot PostGIS i ci: filens första körning, jobbets kommando plockat ur filen,
+omkörning, gallringen som lämnar en av fyra rader i `weather_observations` medan tabellen bär alla fyra, och körloggen spelad med
+egna tabeller (regn en timme efter gränsen sparas av filen men inte av nattjobbet, och regn en timme före gränsen sparas inte).
+Kontraktet *Gallringens dygn* bär filens två kopior av talet. Inte prövat: integrationsprovet är inte motprövat, läsarens frågor mot
+tabellen körs först i flödet, första körningens fråga har inte gått mot den riktiga körloggen (läsaren ställde samma fråga i
+produktionen 7/12, 47784030732), och funktionen i full skala mäts först när migrationen körs. Beviset att tabellen ger hela rader i
+en läsning är en `prov-a` efter gallringen 9/12 03.15 UTC, som tar kontrollperiodens första dygn.
+
+**Alternativ.** Bara station och tid, som förslaget löd: det räcker för punkt 5 men inte för en variant med en tröskel på mängden.
+Låta nattjobbet läsa gränsen ur körloggen varje natt i stället för sju dygn: funktionen blir beroende av pg_crons tabeller, och sju
+dygn räcker så länge jobbet går. En automatisk gallring av tabellen efter ett antal dygn: då kunde raderna försvinna före en
+följdfråga, och storleken är inte mätt än. Stänga av gallringen av `weather_observations` under perioden: det rör driften av hela
+arkivet för en enda läsnings skull.
+
+**Stomdokument:** MAT (läsningarnas kontroll av V8: de sparade stationsraderna), SYS (tabellen `vat_stationsnederbord` och nattjobbet när de är i drift), BED §4.2 (väg (c) avgjord och driftsättningen öppen)
