@@ -28,6 +28,10 @@
 // och samma rad från två håll räknas en gång. De sparade raderna är hela från sin första rad. Når de fram till gallringens gräns är
 // raderna tillsammans hela från den första sparade raden, och delningen görs där; annars står gallringens gräns kvar. Läsaren skriver
 // halvtimmarna med mer än en rad per dygn efter gränsen: ett dygn där de sparade raderna saknas syns som en låg andel.
+// TILLÄGGET (DECISIONS #1070, Bengt 7/12: "ja, skriv in tillägget till läsningen 22/12"). V8:s behållna del innehåller V4:s. Läsaren
+// skriver därför också (a) det V8 lägger till utöver V4 på Normalt, Våt mot basen, och (b) den varnade trafiken för den gamla regeln,
+// regeln i drift, V8 och V4. Båda räknas i efterhand, så att V4:s behållna timmar alltid är V8:s. Ingen tröskel och ingen följd:
+// punkt 6 avgör som förut.
 // Skriptet skriver ingenting. Loggen är publik (#498): bara antal och summor.
 //
 // Run (i Actions, vat-v8-kontroll.yml):
@@ -67,8 +71,8 @@ export type Stracka = { id: string; km: number; adt: number | null; natt: number
 export type Summa = { sh: number; fkm: number; n: number };
 export const VARIANTER = ["drift", "v4", "v8"] as const;
 export type Variant = (typeof VARIANTER)[number];
-export type Grupp = "bas" | "halka" | "normalt_g" | `${Variant}_beh` | `${Variant}_tyst`;
-export const GRUPPER: Grupp[] = ["bas", "halka", "normalt_g", ...VARIANTER.flatMap((v) => [`${v}_beh`, `${v}_tyst`] as Grupp[])];
+export type Grupp = "bas" | "halka" | "normalt_g" | "v8_utover_v4" | `${Variant}_beh` | `${Variant}_tyst`;
+export const GRUPPER: Grupp[] = ["bas", "halka", "normalt_g", "v8_utover_v4", ...VARIANTER.flatMap((v) => [`${v}_beh`, `${v}_tyst`] as Grupp[])];
 
 /** Any time in (t − ms, t]. The times are sorted. */
 export function inom(tider: number[] | undefined, t: number, ms: number = FUKT_TIMMAR * H): boolean {
@@ -211,7 +215,7 @@ export function rakna(x: Underlag): Svar {
       const b = behalls(st.id, g), d = delAv(g.sk, x.grans);
       svar.g++; svar.gDel[d]++;
       for (const v of ["v4", "v8"] as const) if (b[v] !== g.varnar) { svar.oeniga[v][g.varnar ? 0 : 1]++; svar.delad[v][d][g.varnar ? 0 : 1]++; }
-      if (trv === "normalt_vat") for (const v of VARIANTER) in_(del(v, b[v]));
+      if (trv === "normalt_vat") { for (const v of VARIANTER) in_(del(v, b[v])); if (b.v8 && !b.v4) in_("v8_utover_v4"); }   // #1070
     }
     in_(trv === "halka" ? "halka" : g ? "normalt_g" : "bas");
   }
@@ -223,6 +227,7 @@ export function rakna(x: Underlag): Svar {
       const b = behalls(o.seg, g);
       svar.gOlyckor++;
       for (const v of VARIANTER) { if (!b[v]) svar.tystadeOlyckor[v]++; if (trv === "normalt_vat") s[del(v, b[v])].n++; }
+      if (trv === "normalt_vat" && b.v8 && !b.v4) s.v8_utover_v4.n++;
     }
     if (!trv) svar.okantVaglag++; else s[trv === "halka" ? "halka" : g ? "normalt_g" : "bas"].n++;
   }
@@ -239,6 +244,25 @@ export function tabell(svar: Svar, drift: string): string[] {
   return ["Grupp | sträcktimmar | miljoner fordonskm | singelolyckor | per miljon fordonskm | 95 %-intervall | kvot mot basen (95 %-intervall)",
     rad("Normalt utan G (basen)", svar.s.bas, false), rad("Trafikverkets halka", svar.s.halka), rad("Normalt i G, alla följeord", svar.s.normalt_g),
     ...VARIANTER.flatMap((v) => [rad(`${namn[v]}: behållen`, svar.s[`${v}_beh`]), rad(`${namn[v]}: tystad`, svar.s[`${v}_tyst`])])];
+}
+
+/** DECISIONS #1070: whether what V8 adds beyond V4 lies clearly above the base, with #1009 punkt 6's own words for clearly and for too few.
+ *  No threshold and no consequence: punkt 6 decides as before, on the rule in drift. */
+export function tillaggsord(u: Summa, bas: Summa): string {
+  if (u.n < MINST_TYSTADE) return `För få: ${u.n} singelolyckor i det tillagda, färre än ${MINST_TYSTADE}. Talen står utan slutsats.`;
+  const k = kvot(u, bas);
+  return k !== null && k.nedre > 1
+    ? "Klart över basen: stationsvittnet bär egen förhöjd risk i perioden."
+    : "Inte klart över basen: det är inte visat att det V8 lägger till utöver V4 bär förhöjd risk.";
+}
+/** DECISIONS #1070, written before the reading: (a) what V8 adds beyond V4 on Normalt, Våt, both counted afterwards, so that V4's kept
+ *  hours are always among V8's, and (b) the warned traffic there. */
+export function tillagg(s: Record<Grupp, Summa>): string[] {
+  const m = (g: Summa) => g.fkm / 1e6, u = s.v8_utover_v4, [a, b] = poissonIntervall(u.n), q = kvot(u, s.bas);
+  return [
+    `(a) Det V8 lägger till utöver V4 på Normalt, Våt (V8 i efterhand behåller, V4 i efterhand tystar): ${u.sh} sträcktimmar, ${f(m(u), 1)} miljoner fordonskm, ${u.n} singelolyckor, ${m(u) > 0 ? `${f(u.n / m(u))} per miljon fordonskm (${f(a / m(u))}–${f(b / m(u))})` : "–"}, kvot mot basen ${q ? `${f(q.kvot, 2)} (${f(q.nedre, 2)}–${f(q.ovre, 2)})` : "–"}. ${tillaggsord(u, s.bas)}`,
+    `(b) Varnad trafik på Normalt, Våt, miljoner fordonskm: den gamla regeln (hela G) ${f(m(s.drift_beh) + m(s.drift_tyst), 1)}, regeln i drift ${f(m(s.drift_beh), 1)}, V8 i efterhand ${f(m(s.v8_beh), 1)}, V4 i efterhand ${f(m(s.v4_beh), 1)}. V8 i efterhand varnar på ${s.v4_beh.fkm > 0 ? f(s.v8_beh.fkm / s.v4_beh.fkm, 1) : "–"} gånger V4:s trafik.`,
+  ];
 }
 
 /** A day file from the bucket (sql/034, sql/063): the first line is the column names, then one JSON list per row. Returns the row count. */
@@ -431,6 +455,11 @@ async function huvud(): Promise<void> {
       : "  Regeln i drift var V4, som inte läser stationerna: båda delarna ska vara noll.");
     if (namn === "kontroll") { console.log("\nUtfallet enligt förregistreringens punkt 6:"); for (const l of utfall(s.drift_beh, s.drift_tyst, s.bas)) console.log(`  ${l}`); console.log("  Läsningen ändrar ingen regel. Bengt och Axel avgör."); }
     else console.log("\nBokfört 1/12 för samma period (DECISIONS #1008): 104 timmar; basen 0,163 (32 olyckor), Trafikverkets halka 0,196 (21); V4 behållen 0 (0) och tystad 0,197 (12); V8 behållen 0,298 (5) och tystad 0,149 (7); G på Normalt, Våt 14 646 sträcktimmar, V4 behöll 903; kontrollen 0 oeniga.");
+    console.log("\nTillägget (DECISIONS #1070), skrivet 7/12 före läsningen. Ingen tröskel och ingen följd: punkt 6 avgör som förut.");
+    for (const l of tillagg(s)) console.log(`  ${l}`);
+    console.log(namn === "kontroll"
+      ? "  Förväntan, skriven 7/12 före läsningen: kvoten för det tillagda omkring 1,5 och inte klart över basen, och V8 varnar på två till fyra gånger V4:s trafik."
+      : "  Ur läsningen 1/12 för samma period (DB-knappen 46597496721): 5 singelolyckor på 14,0 miljoner fordonskm utöver V4, och V8 16,8 mot V4 2,8 miljoner fordonskm.");
     if (j.olika || j.baraFilen || j.baraDatabasen) throw new Error("domloggen i hinken och i databasen skiljer sig på ett dygn som finns på båda ställena");
   } finally { await db.end(); }
 }
@@ -516,6 +545,32 @@ function lasarprov(): boolean {
   k("räkningen: G-timmarna och kontrollen (loggen varnar men varianten tiger, och tvärtom)", [svar.g, svar.oeniga.v4, svar.oeniga.v8], [4, [1, 1], [1, 2]]);
   k("räkningen: G-timmarna och kontrollen per del (#1068)", [svar.gDel, svar.delad], [{ ogallrad: 2, gallrad: 2 }, { v4: { ogallrad: [1, 0], gallrad: [0, 1] }, v8: { ogallrad: [1, 1], gallrad: [0, 1] } }]);
   k("räkningen: olyckorna under G, de tystade per variant och väglaget okänt", [svar.gOlyckor, svar.tystadeOlyckor, svar.okantVaglag], [5, { drift: 3, v4: 3, v8: 1 }, 1]);
+
+  // #1070: what V8 adds beyond V4. In the grid above, A's second hour is the only one V8 keeps and V4 silences, with one accident on Normalt, Våt.
+  const tl = svar.s.v8_utover_v4, v4b = svar.s.v4_beh, v8b = svar.s.v8_beh;
+  k("tillägget (#1070): det V8 lägger till utöver V4 är timmen med bara en station, med dess trafik och dess olycka", [tl.sh, tl.fkm, tl.n], [1, 190, 1]);
+  k("tillägget (#1070): V4:s behållna och det tillagda är tillsammans V8:s behållna", [v4b.sh + tl.sh, v4b.fkm + tl.fkm, v4b.n + tl.n], [v8b.sh, v8b.fkm, v8b.n]);
+  // Four stretches in G, each with an accident. Only a station keeps the first three: Normalt, Våt, slippery, and Normalt with other
+  // words. The fourth is Normalt, Våt without a station, so V8 silences it too. Only the first counts.
+  const fyra = ["N", "H", "O", "U"], lag: Trv[] = ["normalt_vat", "halka", "normalt_ovrigt", "normalt_vat"];
+  const bara = rakna({
+    timmar: [T1], strackor: fyra.map((id) => ({ ...S, id })), vaglag: new Map(fyra.map((id, i) => [id, [{ fr: T1 - H, trv: lag[i] }]])),
+    g: new Map(fyra.map((id) => [`${id}|${T1}`, { sk: sk(T1), r60: false, varnar: true }])),
+    radar: new Map(), par: new Map(fyra.slice(0, 3).map((id) => [id, ["S1"]])), fukt: new Map([["S1", [sk(T1) - H]]]), grans: 0,
+    olyckor: fyra.map((id) => ({ seg: id, timme: T1, start: T1 })),
+  }).s.v8_utover_v4;
+  k("tillägget (#1070): bara Normalt, Våt som V8 behåller räknas: inte halka, inte Normalt med andra följeord och inte det som båda tystar", [bara.sh, bara.fkm, bara.n], [1, 190, 1]);
+  const ord = (antal: number) => tillaggsord({ sh: 0, fkm: 10e6, n: antal }, bas).split(":")[0];
+  k("tillägget (#1070): färre än 10 olyckor ger ingen slutsats, och klart över kräver att kvotens nedre gräns är över 1", [ord(9), ord(10), ord(12), ord(30)], ["För få", "Inte klart över basen", "Inte klart över basen", "Klart över basen"]);
+  // The expected interval and ratio are counted outside this file: exact Poisson for 30, and the exact conditional binomial for 30 against 100.
+  const sum = (a: number, fkm: number, antal: number): Summa => ({ sh: a, fkm, n: antal });
+  const ts = { ...svar.s, bas, v8_utover_v4: sum(50, 10e6, 30), v4_beh: sum(20, 5e6, 9), v8_beh: sum(70, 15e6, 39), drift_beh: sum(68, 14e6, 38), drift_tyst: sum(100, 26e6, 20) };
+  k("tillägget (#1070): raden (a) med antal, takt, intervall och kvot mot basen, och raden (b) med den varnade trafiken", tillagg(ts), [
+    "(a) Det V8 lägger till utöver V4 på Normalt, Våt (V8 i efterhand behåller, V4 i efterhand tystar): 50 sträcktimmar, 10,0 miljoner fordonskm, 30 singelolyckor, 3,000 per miljon fordonskm (2,024–4,283), kvot mot basen 3,00 (1,93–4,55). Klart över basen: stationsvittnet bär egen förhöjd risk i perioden.",
+    "(b) Varnad trafik på Normalt, Våt, miljoner fordonskm: den gamla regeln (hela G) 40,0, regeln i drift 14,0, V8 i efterhand 15,0, V4 i efterhand 5,0. V8 i efterhand varnar på 3,0 gånger V4:s trafik.",
+  ]);
+  const tom = tillagg({ ...ts, v8_utover_v4: sum(0, 0, 0), v4_beh: sum(0, 0, 0) });
+  k("tillägget (#1070): utan trafik i det tillagda och utan V4 står streck", [tom[0].includes("0 singelolyckor, –, kvot mot basen –. För få"), tom[1].endsWith("varnar på – gånger V4:s trafik.")], [true, true]);
 
   // #1068: one stretch and one station with a row every ten minutes. Drift counted on whole rows. Afterwards the rows before the limit are
   // thinned as in sql/044: the last row of each half hour stays. R1 and R3 are not the last of their half hours and are lost, R3 less than
