@@ -3402,6 +3402,102 @@ test("#1057 vetots ruta: samma utfall som sql/151, också vid rutans kanter, och
   }
 });
 
+// STATIONSRADERNA MED REGN ELLER SNÖ SPARAS HELA (sql/162, DECISIONS #1069, kort #683): väg (c). Nattjobbet kopierar raderna från de
+// senaste sju dygnen till vat_stationsnederbord, innan gallringen (sql/044, sql/072) lämnar en rad per station och halvtimme av dem.
+// Jobbets kommando plockas ur filen, så att det som schemaläggs är det som prövas.
+//   tN1  ett dygn var tionde minut för fem dygn sedan: regn 00.00, 00.10 och 00.20 (samma halvtimme), bara snö 00.40, 0 och 0 kl. 01.10,
+//        resten utan mängder. Fyra rader sparas, med mängderna. Gallringen lämnar en av dem i weather_observations (00.20): snöraden
+//        00.40 är inte sist i sin halvtimme och försvinner där, men står kvar i tabellen.
+//   tN2  regn för nio dygn sedan: äldre än sju dygn och före gallringens gräns, så den kopieras inte.
+//   tN3  körloggen spelas med egna tabeller (CI:s PostGIS saknar pg_cron): gallringen lyckades senast för tolv timmar sedan, och en
+//        senare körning föll. Gränsen är den lyckade körningens slut minus sju dygn. Regn en timme efter gränsen är äldre än sju dygn
+//        men ännu ogallrat: filens första körning tar det, nattjobbet gör det inte. Regn en timme före gränsen tas inte. Räknades
+//        den fallna körningen låg gränsen efter båda, och ingen togs.
+test("#1069 stationsnederbörden: raderna med regn eller snö sparas hela innan gallringen når dem, och omkörningen är ofarlig", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const q = (s: string, p: unknown[] = []) => pool.query(s, p);
+  const las = (f: string) => readFileSync(new URL(`../sql/${f}`, import.meta.url), "utf8");
+  const stad = async () => {
+    await q("DELETE FROM weather_observations WHERE station_id LIKE 'tN%'");
+    await q("DELETE FROM vat_stationsnederbord WHERE station_id LIKE 'tN%'").catch(() => {});
+  };
+  const riktiga = (await q("SELECT 1 FROM pg_extension WHERE extname = 'pg_cron'")).rowCount;
+  try {
+    for (const f of ["001_init.sql", "008_rain_sum.sql", "014_gallring.sql", "044_gallring_tre_dygn.sql"]) await q(las(f));
+    await stad();
+    const slut = (await q("SELECT now() - interval '12 hours' AS t")).rows[0].t;
+    if (!riktiga) {   // en riktig pg_cron rörs inte
+      await q("DROP SCHEMA IF EXISTS cron CASCADE");
+      await q(`CREATE SCHEMA cron; CREATE TABLE cron.job (jobid bigint, jobname text);
+        CREATE TABLE cron.job_run_details (jobid bigint, status text, end_time timestamptz)`);
+      await q("INSERT INTO cron.job VALUES (7, 'halkvakt-gallring'), (8, 'halkvakt-publicera')");
+      await q(`INSERT INTO cron.job_run_details VALUES (7, 'succeeded', $1::timestamptz - interval '1 day'), (7, 'succeeded', $1),
+        (7, 'failed', now() - interval '1 hour'), (8, 'succeeded', now())`, [slut]);
+      await q(`INSERT INTO weather_observations (station_id, name, geom, sample_time, rain_sum_mm, snow_wateq_mm)
+        SELECT 'tN3', 'Vid gränsen', ST_SetSRID(ST_MakePoint(17, 62), 4326), $1::timestamptz - interval '7 days' + d * interval '1 hour', 0.3, NULL
+        FROM (VALUES (-1), (1)) v(d)`, [slut]);
+    }
+    const fil = las("162_stationsnederbord.sql");
+    const jobb = fil.match(/cron\.schedule\('halkvakt-stationsnederbord', '43 2 \* \* \*', '(SELECT spara_stationsnederbord\(\))'\)/);
+    assert.ok(jobb, "sql/162 schemalägger jobbet 02.43 UTC, före gallringen 03.15");
+    await q(`
+      INSERT INTO weather_observations (station_id, name, geom, sample_time, rain_sum_mm, snow_wateq_mm)
+      SELECT 'tN1', 'Fem dygn', ST_SetSRID(ST_MakePoint(15, 60), 4326), date_trunc('day', now() - interval '5 days') + i * interval '10 min',
+             CASE WHEN i IN (0, 1, 2) THEN 0.2 WHEN i = 7 THEN 0 END, CASE WHEN i = 4 THEN 0.05 WHEN i = 7 THEN 0 END
+      FROM generate_series(0, 143) i
+      UNION ALL
+      SELECT 'tN2', 'Nio dygn', ST_SetSRID(ST_MakePoint(16, 61), 4326), date_trunc('day', now() - interval '9 days') + i * interval '10 min', 0.4, NULL
+      FROM generate_series(0, 5) i`);
+    const sparade = async () => (await q(`SELECT station_id, (extract(epoch FROM sample_time - date_trunc('day', now() - interval '5 days')) / 60)::int AS minut,
+        rain_sum_mm::float8 AS regn, snow_wateq_mm::float8 AS sno
+      FROM vat_stationsnederbord WHERE station_id IN ('tN1', 'tN2') ORDER BY station_id, sample_time`)).rows;
+    // tN3: the hours from the thinning's limit of every saved row. Only the row an hour after the limit may be there.
+    const vidGransen = async () => (await q(`SELECT (extract(epoch FROM sample_time - ($1::timestamptz - interval '7 days')) / 3600)::int AS h
+      FROM vat_stationsnederbord WHERE station_id = 'tN3' ORDER BY sample_time`, [slut])).rows.map((r) => r.h);
+    const fyra = [{ station_id: "tN1", minut: 0, regn: 0.2, sno: null }, { station_id: "tN1", minut: 10, regn: 0.2, sno: null },
+                  { station_id: "tN1", minut: 20, regn: 0.2, sno: null }, { station_id: "tN1", minut: 40, regn: null, sno: 0.05 }];
+    const vata = async () => (await q(`SELECT count(*)::int AS n FROM weather_observations
+      WHERE station_id = 'tN1' AND (rain_sum_mm > 0 OR snow_wateq_mm > 0)`)).rows[0].n;
+
+    // The file itself makes the first run: the four rows of tN1, with their amounts, and nothing of tN2.
+    await q(fil);
+    assert.deepEqual(await sparade(), fyra, "filens första körning tar de fyra raderna med regn eller snö, inte de torra och inte de nio dygn gamla");
+    assert.equal((await q("SELECT relrowsecurity FROM pg_class WHERE relname = 'vat_stationsnederbord'")).rows[0].relrowsecurity, true, "RLS på");
+    if (!riktiga) assert.deepEqual(await vidGransen(), [1], "filens första körning tar raden efter gallringens gräns fast den är äldre än sju dygn, och inte raden före");
+
+    // The job's command and the file once more: nothing new, nothing doubled.
+    assert.equal((await q(jobb![1])).rows[0].spara_stationsnederbord, 0, "jobbets körning har inget nytt att ta");
+    await q(fil);
+    assert.deepEqual(await sparade(), fyra, "filen går att köra om");
+    if (!riktiga) {
+      // The nightly job alone never reaches behind seven days: without the saved row it stays away.
+      await q("DELETE FROM vat_stationsnederbord WHERE station_id = 'tN3'");
+      assert.equal((await q(jobb![1])).rows[0].spara_stationsnederbord, 0, "nattjobbet tar inget som är äldre än sju dygn");
+      assert.deepEqual(await vidGransen(), []);
+      await q(fil);
+      assert.deepEqual(await vidGransen(), [1], "filen en gång till tar raden efter gränsen igen");
+    }
+
+    // The thinning reaches the day (four days here, seven in the nightly job): one of the four is left in weather_observations, all four in the table.
+    assert.equal(await vata(), 4);
+    await q("SELECT gallra_vader(4)");
+    assert.equal(await vata(), 1, "gallringen lämnar en av de fyra raderna med regn eller snö");
+    assert.deepEqual(await sparade(), fyra, "tabellen bär alla fyra efter gallringen");
+    assert.equal((await q(jobb![1])).rows[0].spara_stationsnederbord, 0, "en körning efter gallringen ändrar inget");
+
+    // A new row with snow an hour ago: the next run takes it, and only it.
+    await q(`INSERT INTO weather_observations (station_id, name, geom, sample_time, rain_sum_mm, snow_wateq_mm)
+      VALUES ('tN1', 'Fem dygn', ST_SetSRID(ST_MakePoint(15, 60), 4326), now() - interval '1 hour', 0, 0.1)`);
+    assert.equal((await q(jobb![1])).rows[0].spara_stationsnederbord, 1, "nästa körning tar den nya raden");
+    assert.equal((await sparade()).length, 5);
+  } finally {
+    await stad().catch(() => {});
+    if (!riktiga) await q("DROP SCHEMA IF EXISTS cron CASCADE").catch(() => {});
+    await pool.end();
+  }
+});
+
 // STORSTÄDERNAS PUNKTER (sql/089, DECISIONS #804, kort #378): tabellen och brytarna, och laddarens satser, mot riktig PostGIS.
 //   SP1  filen går att köra två gånger; RLS på båda tabellerna; fyra brytare, alla av
 //   SP2  laddarens skriv tar två punkter; en andra skrivning med samma värden ändrar inget; ett ändrat läge skrivs

@@ -23,6 +23,11 @@
 // är ogallrad när hela dess sex timmar ligger efter gallringens gräns (jobbets senaste lyckade körning minus GALLRING_DYGN dygn, läst
 // ur pg_crons körlogg), annars gallrad. Kontrollen skrivs hel, som förregistrerad, och delad på de två. Utfallet (punkt 2, 4 och 6)
 // delas efter domloggens varnar > 0 och berörs inte.
+// RADERNA SPARADE HELA (DECISIONS #1069, Bengt 7/12: "Godkänn väg c"). Nattjobbet halkvakt-stationsnederbord (sql/162) sparar varje
+// stationsrad med regn eller snö i vat_stationsnederbord innan gallringen når den. Läsaren lägger de sparade raderna till stationernas,
+// och samma rad från två håll räknas en gång. De sparade raderna är hela från sin första rad. Når de fram till gallringens gräns är
+// raderna tillsammans hela från den första sparade raden, och delningen görs där; annars står gallringens gräns kvar. Läsaren skriver
+// halvtimmarna med mer än en rad per dygn efter gränsen: ett dygn där de sparade raderna saknas syns som en låg andel.
 // Skriptet skriver ingenting. Loggen är publik (#498): bara antal och summor.
 //
 // Run (i Actions, vat-v8-kontroll.yml):
@@ -90,6 +95,29 @@ export function halvtimmar(fukt: Map<string, number[]>, grans: number): Record<D
     for (const [k, antal] of n) { const d = k.split("|")[0] as Del; ut[d][1]++; if (antal > 1) ut[d][0]++; }
   }
   return ut;
+}
+
+/** #1069: the same row read from two sources (the station rows and the saved rows) counts once. The times are sorted. */
+export const unika = (tider: number[]): number[] => tider.filter((t, i) => i === 0 || t - tider[i - 1] >= 1000);
+/** The first and the last of the saved rain and snow rows (vat_stationsnederbord, sql/162). */
+export type Sparat = { fran: number; till: number };
+/** #1069: the saved rows are whole from their first row, the station rows from the thinning's limit. Where the saved rows reach that
+ *  limit, the two together are whole from the first saved row. */
+export const helFran = (gallring: number, sparat: Sparat | null): number =>
+  sparat !== null && sparat.till >= gallring ? Math.min(gallring, sparat.fran) : gallring;
+/** Per UTC day, of the rows at or after the limit: [day, half hours with more than one rain or snow row, all]. A thinned half hour has
+ *  one row, so a day the saved rows miss shows as a low share. */
+export function dygnsHalvtimmar(fukt: Map<string, number[]>, grans: number): [string, number, number][] {
+  const dygn = new Map<string, [number, number]>();
+  for (const tider of fukt.values()) {
+    const n = new Map<number, number>();
+    for (const t of tider) if (t >= grans) { const h = Math.floor(t / (H / 2)); n.set(h, (n.get(h) ?? 0) + 1); }
+    for (const [h, antal] of n) {
+      const d = new Date(h * (H / 2)).toISOString().slice(0, 10), x = dygn.get(d) ?? [0, 0];
+      x[1]++; if (antal > 1) x[0]++; dygn.set(d, x);
+    }
+  }
+  return [...dygn].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([d, [flera, alla]]) => [d, flera, alla]);
 }
 
 /** Trafikverket's road condition at t: the last row at or before t. The rows are sorted. */
@@ -317,12 +345,21 @@ async function huvud(): Promise<void> {
       (v) => { if (v[2] === true || Number(v[2] ?? 0) >= RADAR_MMH) inR(radar)(v[0], tidAv(v[1])); });
     const sKalla = await kalla("weather_observations", ["station_id", "sample_time", "rain_sum_mm", "snow_wateq_mm"], "sample_time", "(rain_sum_mm > 0 OR snow_wateq_mm > 0)",
       (v) => { if (v[2] === true || Number(v[2] ?? 0) > 0 || Number(v[3] ?? 0) > 0) inR(fukt)(v[0], tidAv(v[1])); });
-    for (const l of [...radar.values(), ...fukt.values()]) l.sort((a, b) => a - b);
+    // #1069: the rain and snow rows saved whole before the thinning reaches them (sql/162). The table is missing before the migration.
+    let sparat: Sparat | null = null, sparade = 0;
+    if ((await db.query("SELECT to_regclass('public.vat_stationsnederbord') AS t")).rows[0].t) {
+      const o = (await db.query("SELECT extract(epoch FROM min(sample_time)) * 1000 AS fran, extract(epoch FROM max(sample_time)) * 1000 AS till FROM vat_stationsnederbord")).rows[0];
+      if (o.fran != null) sparat = { fran: Number(o.fran), till: Number(o.till) };
+      for (const r of (await db.query(`SELECT station_id, extract(epoch FROM sample_time) * 1000 AS t FROM vat_stationsnederbord
+        WHERE sample_time >= to_timestamp($1) AND sample_time < to_timestamp($2)`, [sek(A), sek(B)])).rows) { sparade++; inR(fukt)(r.station_id, Number(r.t)); }
+    }
+    for (const l of radar.values()) l.sort((a, b) => a - b);
+    for (const [st, l] of fukt) fukt.set(st, unika(l.sort((a, b) => a - b)));
     // #1068: the thinning's limit, read after the station rows, so that a run during the load can only make the whole part smaller.
     // Without a successful run in pg_cron's log the limit is unknown, and every G hour counts as thinned.
     const klar = (await db.query(`SELECT extract(epoch FROM max(d.end_time)) * 1000 AS t FROM cron.job_run_details d JOIN cron.job j ON j.jobid = d.jobid
       WHERE j.jobname = 'halkvakt-gallring' AND d.status = 'succeeded'`)).rows[0]?.t;
-    const grans = klar == null ? Infinity : gallringensGrans(Number(klar));
+    const gallring = klar == null ? Infinity : gallringensGrans(Number(klar)), grans = helFran(gallring, sparat);
     const par = new Map<string, string[]>();
     for (const r of (await db.query("SELECT segment_id, station_id FROM vat_stationspar")).rows) { const l = par.get(String(r.segment_id)); if (l) l.push(String(r.station_id)); else par.set(String(r.segment_id), [String(r.station_id)]); }
 
@@ -363,8 +400,8 @@ async function huvud(): Promise<void> {
     console.log(`Domloggen: ${urHinken.length} dygn ur hinken (radantal och sha256 lika med bokföringen), ${urDb.length} ur databasen${utanRader.length ? `; utan rader på något ställe: ${utanRader.join(", ")}` : ""}. ${g.size} G-rader.`);
     console.log(`Dygn på båda ställena: ${bada.size}. Rad för rad: ${j.lika} lika, ${j.olika} olika, ${j.baraFilen} bara i filen, ${j.baraDatabasen} bara i databasen.`);
     console.log(`Radarn: ${rKalla[0]} dygn ur hinken, ${rKalla[1]} ur databasen, ${antal(radar)} rader med minst ${f(RADAR_MMH, 1)} mm/h. Stationerna: ${sKalla[0]} dygn ur hinken, ${sKalla[1]} ur databasen, ${antal(fukt)} rader med regn eller snö; ${par.size} sträckor med en station inom 15 km.`);
-    console.log(`Sträckor: ${strackor.length}, varav ${strackor.filter((x) => x.adt == null).length} utan ÅDT (deras olyckor räknas, inte deras trafik). Väglagsrader: ${[...vaglag.values()].reduce((a, x) => a + x.length, 0)}.`);
-    console.log(`Singelolyckor: ${rader.length} utan dubbletter, ${nara.length} inom 100 m från en sträcka, ${medTimme.length} med K-lagrets timme; väglaget okänt vid starten för ${svar.okantVaglag}.`);
+    console.log(`Sträckor: ${strackor.length}, varav ${strackor.filter((x) => x.adt == null).length} utan ÅDT (deras olyckor räknas, inte deras trafik). Väglagsrader från periodens start till nu: ${[...vaglag.values()].reduce((a, x) => a + x.length, 0)}.`);
+    console.log(`Singelolyckor från periodens start till nu: ${rader.length} utan dubbletter, ${nara.length} inom 100 m från en sträcka, ${medTimme.length} med K-lagrets timme; väglaget okänt vid starten för ${svar.okantVaglag}.`);
     console.log("");
     for (const l of tabell(svar, P.drift)) console.log(l);
     console.log("");
@@ -374,14 +411,21 @@ async function huvud(): Promise<void> {
     const v = P.drift === "V8" ? "v8" : "v4", [a, b] = svar.oeniga[v];
     console.log(`Kontrollen (punkt 5): ${P.drift} räknad i efterhand och domloggens varnar > 0 är oeniga på ${a + b} av ${svar.g} G-timmar (${pct(a + b, svar.g)} %): ${a} där loggen varnar och efterhandsräkningen tiger, ${b} tvärtom.`);
     const ht = halvtimmar(fukt, grans), utc = (t: number) => `${new Date(t).toISOString().slice(0, 16)}Z`;
-    console.log(Number.isFinite(grans)
-      ? `Delad efter gallringen (DECISIONS #1068): stationsrader äldre än ${GALLRING_DYGN} dygn gallrades senast ${utc(Number(klar))} till en rad per station och halvtimme, så raderna är hela från ${utc(grans)}.`
+    console.log(Number.isFinite(gallring)
+      ? `Delad efter gallringen (DECISIONS #1068): stationsrader äldre än ${GALLRING_DYGN} dygn gallrades senast ${utc(Number(klar))} till en rad per station och halvtimme, så raderna är hela från ${utc(gallring)}.`
       : "Delad efter gallringen (DECISIONS #1068): gallringens senaste lyckade körning står inte i körloggen, så alla G-timmar räknas som gallrade.");
+    console.log(sparat === null
+      ? "  Sparade rader (DECISIONS #1069): tabellen vat_stationsnederbord saknas eller är tom, så gallringens gräns gäller."
+      : grans < gallring
+        ? `  Sparade rader (DECISIONS #1069): raderna med regn eller snö är sparade hela från ${utc(sparat.fran)} till ${utc(sparat.till)}, ${sparade} rader i fönstret. Delningen görs vid ${utc(grans)}.`
+        : `  Sparade rader (DECISIONS #1069): sparade från ${utc(sparat.fran)} till ${utc(sparat.till)}, ${sparade} rader i fönstret. De flyttar inte gränsen: ${!Number.isFinite(gallring) ? "gallringens gräns är okänd" : sparat.till >= gallring ? "de börjar efter gallringens gräns" : "de når inte fram till gallringens gräns"}.`);
     for (const d of DELAR) {
       const [c, e] = svar.delad[v][d], n = svar.gDel[d];
       console.log(`  ${d === "ogallrad" ? "Ogallrade (G-timmar vars sex timmar ligger efter gränsen)" : "Gallrade"}: oeniga på ${c + e} av ${n} G-timmar (${pct(c + e, n)} %): ${c} där loggen varnar och efterhandsräkningen tiger, ${e} tvärtom.`);
     }
     console.log(`  Stationernas halvtimmar med mer än en rad med regn eller snö: ${ht.ogallrad[0]} av ${ht.ogallrad[1]} efter gränsen, ${ht.gallrad[0]} av ${ht.gallrad[1]} före (en gallrad halvtimme har en rad, utom givarrader som sparas för #75).`);
+    const pd = dygnsHalvtimmar(fukt, grans);
+    if (pd.length) console.log(`  Per dygn efter gränsen, halvtimmar med mer än en rad av alla: ${pd.map(([d, a, b]) => `${d.slice(5)} ${pct(a, b)} % (${a}/${b})`).join(", ")}.`);
     console.log(P.drift === "V8"
       ? "  Förväntan, skriven 7/12 före läsningen: nära noll oeniga i den ogallrade delen, och i den gallrade bara åt ett håll (loggen varnar, efterhandsräkningen tiger)."
       : "  Regeln i drift var V4, som inte läser stationerna: båda delarna ska vara noll.");
@@ -431,6 +475,13 @@ function lasarprov(): boolean {
   k("delen: sex timmar efter gränsen är ogallrad, en millisekund tidigare gallrad, och en okänd gräns ger gallrad", [delAv(G + 6 * H, G), delAv(G + 6 * H - 1, G), delAv(G + 99 * DYGN, Infinity)], ["ogallrad", "gallrad", "gallrad"]);
   k("halvtimmarna: fler än en rad räknas per station och halvtimme, på var sin sida om gränsen, och två halvtimmar i samma timme är två",
     halvtimmar(new Map([["S1", [hh - 20 * M, hh - 10 * M, G - 1, G, G + M]], ["S2", [hh - 20 * M, hh + 20 * M, hh + 40 * M]]]), G), { ogallrad: [1, 3], gallrad: [1, 3] });
+  k("samma rad från två håll räknas en gång, och rader en sekund isär är två (#1069)", unika([1000, 1000, 1000.4, 5000, 6000, 6000]), [1000, 5000, 6000]);
+  k("hel från (#1069): utan sparade rader gäller gallringens gräns; når de sparade fram gäller deras första rad; når de inte fram, börjar de efter gränsen eller är gränsen okänd, står den kvar",
+    [helFran(G, null), helFran(G, { fran: G - 5 * DYGN, till: G }), helFran(G, { fran: G - 5 * DYGN, till: G - 1 }), helFran(G, { fran: G + H, till: G + DYGN }), helFran(Infinity, { fran: 0, till: G })],
+    [G, G - 5 * DYGN, G, G, Infinity]);
+  const d16 = Date.parse("2026-12-16T10:00:00Z");
+  k("per dygn efter gränsen (#1069): halvtimmar med fler än en rad av alla, per station och UTC-dygn, och rader före gränsen räknas inte",
+    dygnsHalvtimmar(new Map([["S1", [hh - 20 * M, G, G + M, d16]], ["S2", [hh + 40 * M, d16, d16 + 10 * M, d16 + 2 * H]]]), G), [["2026-12-15", 1, 2], ["2026-12-16", 1, 3]]);
 
   // Four stretches and three hours in the day. A is Normalt, Våt and turns slippery in the third hour, B has no ÅDT, C is Normalt, Våt.
   const [T1, T2, T3] = [T, T + H, T + 2 * H], sk = (t: number) => t + 50 * M, nv = (fr: number): { fr: number; trv: Trv } => ({ fr, trv: "normalt_vat" });
@@ -467,8 +518,8 @@ function lasarprov(): boolean {
   k("räkningen: olyckorna under G, de tystade per variant och väglaget okänt", [svar.gOlyckor, svar.tystadeOlyckor, svar.okantVaglag], [5, { drift: 3, v4: 3, v8: 1 }, 1]);
 
   // #1068: one stretch and one station with a row every ten minutes. Drift counted on whole rows. Afterwards the rows before the limit are
-  // thinned as in sql/044: the last row of each half hour stays. R1 and R2 are not the last of their half hours and are lost, R2 less than
-  // six hours before the limit. R3 is the last of its half hour and stays. R4 is after the limit and stays.
+  // thinned as in sql/044: the last row of each half hour stays. R1 and R3 are not the last of their half hours and are lost, R3 less than
+  // six hours before the limit. R2 is the last of its half hour and stays. R4 is after the limit and stays.
   const Gr = Date.parse("2026-12-15T03:15:00Z"), z = (s: string) => Date.parse(`2026-12-${s}:00Z`);
   const R = [z("14T17:10"), z("14T20:20"), z("15T02:10"), z("15T12:10")];
   const hela: number[] = []; for (let t = z("14T06:00"); t < z("15T20:00"); t += 10 * M) hela.push(t);
@@ -483,6 +534,23 @@ function lasarprov(): boolean {
   k("gallringen i provet: de två regnraderna som inte är sist i sin halvtimme före gränsen försvinner", R.map((t) => kvar.includes(t)), [false, true, false, true]);
   k("kontrollen efter gallringen: noll oeniga i den ogallrade delen, och i den gallrade bara där loggen varnar och efterhandsräkningen tiger",
     [efter.gDel, efter.delad.v8, efter.oeniga.v8], [{ ogallrad: 11, gallrad: 21 }, { ogallrad: [0, 0], gallrad: [9, 0] }, [9, 0]]);
+  // #1069: the same stretch, with rain rows saved before the thinning. All four saved: they reach the limit, so the rows together are whole
+  // from the first saved row, the split is made there, and the control is silent. Only the first two saved (the job stood still): they do not
+  // reach the limit, the split stays at the thinning's limit, and R3, lost in the thinning and never saved, is the only disagreement left.
+  const medSparade = (sparade: number[]) => {
+    const sp: Sparat = { fran: sparade[0], till: sparade[sparade.length - 1] };
+    return rakna({
+      timmar, strackor: [{ ...S, id: "P" }], vaglag: new Map([["P", [nv(z("14T00:00"))]]]),
+      g: new Map(timmar.map((t) => [`P|${t}`, { sk: sk(t), r60: false, varnar: inom(R, sk(t)) }])),
+      radar: new Map(), par: new Map([["P", ["S"]]]), fukt: new Map([["S", unika([...R.filter((t) => kvar.includes(t)), ...sparade].sort((a, b) => a - b))]]),
+      grans: helFran(Gr, sp), olyckor: [],
+    });
+  };
+  const alla = medSparade(R), tva = medSparade(R.slice(0, 2));
+  k("kontrollen med sparade rader (#1069): alla fyra sparade ger noll oeniga, och delningen flyttar till den första sparade raden",
+    [alla.gDel, alla.delad.v8, alla.oeniga.v8], [{ ogallrad: 21, gallrad: 11 }, { ogallrad: [0, 0], gallrad: [0, 0] }, [0, 0]]);
+  k("kontrollen med sparade rader (#1069): når de sparade inte fram till gallringens gräns står delningen kvar, och bara den förlorade raden skiljer",
+    [tva.gDel, tva.delad.v8, tva.oeniga.v8], [{ ogallrad: 11, gallrad: 21 }, { ogallrad: [0, 0], gallrad: [6, 0] }, [6, 0]]);
   k("tabellen: en rubrik och nio rader, basen utan kvot", [tabell(svar, "V8").length, tabell(svar, "V8")[1].endsWith("| –"), tabell(svar, "V8")[4].startsWith("Normalt, Våt i G, regeln i drift (V8): behållen | 1 | ")], [10, true, true]);
   console.log(ok ? "\nLÄSARPROVET OK" : "\nLÄSARPROVET FÄLLER");
   return ok;
