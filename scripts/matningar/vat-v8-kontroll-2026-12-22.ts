@@ -429,8 +429,8 @@ function lasarprov(): boolean {
   const G = Date.parse("2026-12-15T03:15:20Z"), hh = Date.parse("2026-12-15T03:00:00Z");
   k("gallringens gräns: sju dygn före jobbets slut", new Date(gallringensGrans(Date.parse("2026-12-22T03:15:20Z"))).toISOString(), "2026-12-15T03:15:20.000Z");
   k("delen: sex timmar efter gränsen är ogallrad, en millisekund tidigare gallrad, och en okänd gräns ger gallrad", [delAv(G + 6 * H, G), delAv(G + 6 * H - 1, G), delAv(G + 99 * DYGN, Infinity)], ["ogallrad", "gallrad", "gallrad"]);
-  k("halvtimmarna: fler än en rad räknas per station och halvtimme, på var sin sida om gränsen",
-    halvtimmar(new Map([["S1", [hh - 20 * M, hh - 10 * M, G - 1, G, G + M]], ["S2", [hh - 20 * M, hh + 40 * M]]]), G), { ogallrad: [1, 2], gallrad: [1, 3] });
+  k("halvtimmarna: fler än en rad räknas per station och halvtimme, på var sin sida om gränsen, och två halvtimmar i samma timme är två",
+    halvtimmar(new Map([["S1", [hh - 20 * M, hh - 10 * M, G - 1, G, G + M]], ["S2", [hh - 20 * M, hh + 20 * M, hh + 40 * M]]]), G), { ogallrad: [1, 3], gallrad: [1, 3] });
 
   // Four stretches and three hours in the day. A is Normalt, Våt and turns slippery in the third hour, B has no ÅDT, C is Normalt, Våt.
   const [T1, T2, T3] = [T, T + H, T + 2 * H], sk = (t: number) => t + 50 * M, nv = (fr: number): { fr: number; trv: Trv } => ({ fr, trv: "normalt_vat" });
