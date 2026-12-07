@@ -35,8 +35,10 @@ test("mätvakten watches kuvos-stad and kuvos-smavag-timme on the schedule of th
 });
 
 test("a flow with a schedule of its own keeps it, and a flow that follows unscheduled flows stays unwatched", () => {
-  assert.deepEqual(schema("kuvos-smavag-stationsfukt"), { w: { name: "kuvos-smavag-stationsfukt",
-    path: ".github/workflows/kuvos-smavag-stationsfukt.yml" }, crons: ["25 */2 * * *"], efter: [] });
+  // kuvos-smavag-stationsfukt had both 27/11–7/12; it is started by hand since its stickprov were done, so the case is a fixture here.
+  const bada = { w: { name: "bada", path: ".github/workflows/bada.yml" },
+    yaml: "name: bada\non:\n  schedule:\n    - cron: \"25 */2 * * *\"\n  workflow_run:\n    workflows: [ny-kandidat-timme]\n    types: [completed]\n" };
+  assert.deepEqual(scheman([...floden, bada], puls).find((x) => x.w.name === "bada"), { w: bada.w, crons: ["25 */2 * * *"], efter: [] });
   assert.equal(schema("synk-ihop"), undefined, "synk-ihop follows ci and md-vakt, which run on pushes, not on a schedule");
   // Every flow watched before keeps exactly its own schedule.
   for (const { w, yaml } of floden) {
@@ -49,7 +51,7 @@ test("a flow with a schedule of its own keeps it, and a flow that follows unsche
 test("every workflow_run flow in the repo is read, and follows flows that exist", () => {
   const namn = new Set(floden.map((f) => f.w.name));
   const efter = floden.filter((f) => /^\s+workflow_run:\s*$/m.test(f.yaml));
-  assert.ok(efter.length >= 4, "the repo's workflow_run flows are found");
+  assert.ok(efter.length >= 3, "the repo's workflow_run flows are found");
   for (const f of efter) {
     const e = startarEfter(f.yaml);
     assert.ok(e.length && e.every((n) => namn.has(n)), `${f.w.name}: ${JSON.stringify(e)} names existing flows`);
