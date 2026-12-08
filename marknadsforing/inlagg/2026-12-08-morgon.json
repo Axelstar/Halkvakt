@@ -1,0 +1,38 @@
+{
+  "typ": "forandring",
+  "nyckel": "forandring",
+  "etikett": "Sedan i går",
+  "rubrik": "Halkan sprider sig",
+  "underrad": "vägavsnitt med halka, mot samma tid i går",
+  "lyft": {
+    "stort": "301 → 511",
+    "liten": "ny halka i Kronoberg, Kalmar län, Skåne och Halland"
+  },
+  "text": "Trafikverket rapporterar halka på 511 vägavsnitt, mot 301 vid samma tid i går.\nNy halka sedan i går: Kronoberg, Kalmar län, Skåne och Halland.\n\nVästra Götaland: halka på 107 av 133 vägavsnitt, 101 stationer under noll, kallast −4,7 °C vid Bäckefors, 1 olycka.\nNorrbotten: halka på 58 av 59 vägavsnitt, 56 stationer under noll, kallast −7,6 °C vid Rimjokk.\nVärmland: halka på 53 av 53 vägavsnitt, 46 stationer under noll, kallast −11,5 °C vid Brattmon.\nVästerbotten: halka på 46 av 46 vägavsnitt, 45 stationer under noll, kallast −6,0 °C vid Adolfslund.\nJönköpings län: halka på 45 av 52 vägavsnitt, 32 stationer under noll, kallast −1,9 °C vid Boafall.\nHalka eller minusgrader även i 15 län till.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #VästraGötaland #Norrbotten #Värmland #Västerbotten #Jönköping #halkvakt",
+  "textIg": "Trafikverket rapporterar halka på 511 vägavsnitt, mot 301 vid samma tid i går.\nNy halka sedan i går: Kronoberg, Kalmar län, Skåne och Halland.\n\nVästra Götaland: halka på 107 av 133 vägavsnitt, 101 stationer under noll, kallast −4,7 °C vid Bäckefors, 1 olycka.\nNorrbotten: halka på 58 av 59 vägavsnitt, 56 stationer under noll, kallast −7,6 °C vid Rimjokk.\nVärmland: halka på 53 av 53 vägavsnitt, 46 stationer under noll, kallast −11,5 °C vid Brattmon.\nVästerbotten: halka på 46 av 46 vägavsnitt, 45 stationer under noll, kallast −6,0 °C vid Adolfslund.\nJönköpings län: halka på 45 av 52 vägavsnitt, 32 stationer under noll, kallast −1,9 °C vid Boafall.\nHalka eller minusgrader även i 15 län till.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #VästraGötaland #Norrbotten #Värmland #Västerbotten #Jönköping #halkvakt",
+  "pass": "morgon",
+  "datum": "2026-12-08",
+  "generated_at": "2026-12-08T04:00:25.260Z",
+  "lan": [
+    "vastra-gotaland",
+    "norrbotten",
+    "varmland",
+    "vasterbotten",
+    "jonkoping",
+    "stockholm",
+    "dalarna",
+    "halland",
+    "vastmanland",
+    "vasternorrland",
+    "kalmar",
+    "jamtland",
+    "gavleborg",
+    "uppsala",
+    "kronoberg",
+    "skane",
+    "gotland",
+    "sodermanland",
+    "ostergotland",
+    "orebro"
+  ]
+}
