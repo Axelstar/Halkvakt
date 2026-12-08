@@ -263,13 +263,13 @@ export function markdown(r: Rapport): string {
   ut.push("## 4. Radarkollen: prognosens nederbörd mot radarn, dygnet", "");
   if (!r.radarkollen) ut.push("Inget underlag för dygnet.", "");
   else {
-    ut.push(`${r.radarkollen.timmar_med_underlag} timmar med underlag.`, "", "| Region | Halkaläge av punkt-timmarna | Prognosen och radarn | Bara radarn | Prognosen, radarn torr senaste timmen | Prognosen utan radarrad | N3-fönstret: bekräftad | Motsagd | Okänd | Motsagd av avgjorda |",
-      "|:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|");
+    ut.push(`${r.radarkollen.timmar_med_underlag} timmar med underlag.`, "", "| Region | Halkaläge av punkt-timmarna | Prognosen och radarn | Bara radarn | Bara stationen | Prognosen, radarn torr senaste timmen | Prognosen utan radarrad | N3-fönstret: bekräftad | Motsagd | Okänd | Motsagd av avgjorda |",
+      "|:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|");
     for (const k of ["alla", "norr", "soder"]) {
       const x = r.radarkollen.regioner[k] as any; if (!x) continue;
-      ut.push(`| ${k === "soder" ? "söder" : k} | ${pct(x.andel_halkalage)} | ${x.vackt_av.prognosen_och_radarn} | ${x.vackt_av.bara_radarn} | ${x.vackt_av.prognosen_radarn_torr} | ${x.vackt_av.prognosen_utan_radarrad} | ${x.n3_fonstret.bekraftad} | ${x.n3_fonstret.motsagd} | ${x.n3_fonstret.okand} | ${pct(x.n3_fonstret.andel_motsagd_av_avgjorda)} |`);
+      ut.push(`| ${k === "soder" ? "söder" : k} | ${pct(x.andel_halkalage)} | ${x.vackt_av.prognosen_och_radarn} | ${x.vackt_av.bara_radarn} | ${x.vackt_av.bara_stationen ?? 0} | ${x.vackt_av.prognosen_radarn_torr} | ${x.vackt_av.prognosen_utan_radarrad} | ${x.n3_fonstret.bekraftad} | ${x.n3_fonstret.motsagd} | ${x.n3_fonstret.okand} | ${pct(x.n3_fonstret.andel_motsagd_av_avgjorda)} |`);
     }
-    ut.push("", "Radarn ser lätt snö dåligt och täcker inte allt. Motsagd betyder att radarn var torr i punktens bit i alla fyra timmarna.", "");
+    ut.push("", "Radarn ser lätt snö dåligt och täcker inte allt. Motsagd betyder att radarn var torr i punktens bit i alla fyra timmarna. Bara stationen: varken prognosen eller radarn, bara stationsfukten (DECISIONS #1075); 0 med brytaren av och i underlag från före den.", "");
   }
   ut.push("## 5. Driftkontrollen: röstens regel mot stationernas mätning", "");
   const s = r.driftkontrollen as any;

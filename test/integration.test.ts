@@ -3003,6 +3003,89 @@ test("#1004 småvägsröstens grundnivå: punkterna inom 15 km som talade vid st
   }
 });
 
+// STATIONSFUKTEN I OLYCKSFACITS SMÅVÄGSLAGER (sql/164, DECISIONS #1075). Punkterna längs 65,2° N, där inget annat prov har stationer;
+// var och en har en station 14 km norrut. Timmen 12:00 UTC 15/1 2025 skrevs 12:10, alla punkter fryser utan N3 och utan radar, gruppen
+// P1 är på, och olyckorna började 12:30, 0,3 km norr om sin punkt:
+//   SO1 r98821, stationens snö 09:00, stationsbrytaren av     → torr, station false; grundnivån 2 punkter, 0 talar
+//   SO2 r98821, samma, stationsbrytaren på                    → varnar och talar, station true; grundnivån 2 punkter, 2 talar
+//                                                               (grannen r98824 har samma station inom 15 km); olyckan blir VARNADE
+//   SO3 r98822, stationens snö 06:30, sex timmar före starten → torr (fönstret är de sex timmarna före starten, strikt)
+//   SO4 r98823, stationens snö 12:45, efter starten           → torr
+//   SO5 r98821, sql/110 och sql/150 körda om (TILLBAKA)       → torr med brytaren på, och lagret bär inte längre station
+test("#1075 stationsfukten i olycksfacits småvägslager och grundnivå: vid starten, och bara med brytaren på", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const q = (s: string, p: unknown[] = []) => pool.query(s, p);
+  const rensa = async () => {
+    await q("DELETE FROM olycksfacit WHERE deviation_id LIKE 'SO%'").catch(() => {});
+    for (const t of ["smavag_live", "smavag_korning", "radar_smavag", "smavagspunkt", "smavag_stationspar"]) await q(`DELETE FROM ${t}`).catch(() => {});
+    for (const t of ["weather_latest", "weather_observations"]) await q(`DELETE FROM ${t} WHERE station_id LIKE 'OF!_%' ESCAPE '!'`).catch(() => {});
+    await q("UPDATE smavagsbrytare SET pa = false").catch(() => {});
+    await q("UPDATE smavag_stationsbrytare SET pa = false").catch(() => {});
+  };
+  const norr = (lat: number, km: number) => lat + km / 111.2;
+  try {
+    for (const f of ["003_situation_archive.sql", "084_olycksfacit.sql", "085_olycksfacit_klassning.sql", "103_smavagspunkter.sql",
+                     "104_radar_smavag.sql", "105_smavagsregeln.sql", "108_olycksfacit_driftlarm.sql", "110_olycksfacit_upplagg.sql",
+                     "150_olycksfacit_smavag_grund.sql", "163_smavag_stationsfukt.sql", "164_olycksfacit_smavag_stationsfukt.sql"]) await q(sql842(f));
+    await rensa();
+    await q(`INSERT INTO smavagspunkt (punkt, grupp, vag, ordning, lon, lat) VALUES
+      ('r98821', 'P1', 'v98821', 0, 21.0, 65.2), ('r98822', 'P1', 'v98822', 0, 22.0, 65.2), ('r98823', 'P1', 'v98823', 0, 23.0, 65.2),
+      ('r98824', 'P1', 'v98824', 0, 21.05, 65.2)`);
+    for (const [id, lon, tid] of [["OF_A", 21.0, "2025-01-15T09:00Z"], ["OF_B", 22.0, "2025-01-15T06:30Z"], ["OF_C", 23.0, "2025-01-15T12:45Z"]] as const) {
+      await q("INSERT INTO weather_latest (station_id, name, geom, sample_time) VALUES ($1, $1, ST_SetSRID(ST_MakePoint($2, $3), 4326), now())",
+        [id, lon, norr(65.2, 14)]);
+      await q(`INSERT INTO weather_observations (station_id, name, geom, sample_time, rain_sum_mm, snow_wateq_mm)
+               VALUES ($1, $1, ST_SetSRID(ST_MakePoint($2, $3), 4326), $4, 0, 0.3)`, [id, lon, norr(65.2, 14), tid]);
+    }
+    await q("SELECT smavag_stationspar_bygg()");
+    assert.deepEqual((await q("SELECT punkt || ' ' || station_id AS p FROM smavag_stationspar WHERE station_id LIKE 'OF!_%' ESCAPE '!' ORDER BY 1"))
+      .rows.map((r: any) => r.p), ["r98821 OF_A", "r98822 OF_B", "r98823 OF_C", "r98824 OF_A"], "paren: grannen delar stationen");
+    await q(`INSERT INTO smavag_korning (tid, punkter, skriven_at) VALUES ('2025-01-15T12:00Z', 4, '2025-01-15T12:10Z')`);
+    await q(`INSERT INTO smavag_live (tid, punkt, ned) SELECT '2025-01-15T12:00Z', punkt, false FROM smavagspunkt`);
+    await q("UPDATE smavagsbrytare SET pa = (grupp = 'P1')");
+    const olycka = (id: string, lon: number) =>
+      q(`INSERT INTO olycksfacit (deviation_id, start_time, fangad_at, message, road_number, severity_code, geom, utfall, orsaker)
+         VALUES ($1, '2025-01-15T12:30Z', now(), 'Singelolycka', 'Väg 1', 4, ST_SetSRID(ST_MakePoint($2, $3), 4326), 'TYST_OTACKT',
+                 '{"A1: ingen sträcka","K: ingen vägpunkt","A2: ingen station inom 5 km"}')`, [id, lon, norr(65.2, 0.3)]);
+    const lager = async (id: string) => {
+      const r = (await q("SELECT orsak, talar, detalj FROM olycksfacit_lager WHERE lager = 'smavag' AND deviation_id = $1", [id])).rows[0];
+      return `${r.orsak} ${r.talar} ${r.detalj.station}`;
+    };
+    const grund = async (id: string) => {
+      const r = (await q("SELECT punkter, talar FROM olycksfacit_smavag_grund WHERE deviation_id = $1", [id])).rows[0];
+      return `${r.punkter} ${r.talar}`;
+    };
+    const fangst = async () => { await q("SELECT olycksfacit_smavag()"); await q("SELECT olycksfacit_smavag_grund()"); };
+
+    await olycka("SO1", 21.0);
+    await fangst();
+    assert.equal(await lager("SO1"), "torr false false", "SO1: brytaren av ⇒ stationen räknas inte");
+    assert.equal(await grund("SO1"), "2 0", "SO1: grundnivån utan stationen");
+
+    await q("UPDATE smavag_stationsbrytare SET pa = true");
+    await olycka("SO2", 21.0); await olycka("SO3", 22.0); await olycka("SO4", 23.0);
+    await fangst();
+    assert.deepEqual([await lager("SO2"), await lager("SO3"), await lager("SO4")], ["varnar true true", "torr false false", "torr false false"],
+      "SO2–SO4: snön inom sex timmar före starten väcker, snön exakt sex timmar före och snön efter starten gör det inte");
+    assert.equal(await lager("SO1"), "torr false false", "SO1 står kvar som den skrevs: en olycka prövas en gång");
+    assert.deepEqual([await grund("SO2"), await grund("SO3"), await grund("SO4")], ["2 2", "1 0", "1 0"], "grundnivån räknar stationsfukten som lagret");
+    assert.equal(await grund("SO1"), "2 0", "SO1:s grundnivå står kvar");
+    assert.deepEqual((await q("SELECT deviation_id, utfall FROM olycksfacit WHERE deviation_id IN ('SO2', 'SO3') ORDER BY 1")).rows,
+      [{ deviation_id: "SO2", utfall: "VARNADE" }, { deviation_id: "SO3", utfall: "TYST_OTACKT" }], "SO2: rösten talade, så appen varnade");
+
+    await q(sql842("110_olycksfacit_upplagg.sql")); await q(sql842("150_olycksfacit_smavag_grund.sql"));
+    await olycka("SO5", 21.0);
+    await fangst();
+    assert.equal(await lager("SO5"), "torr false undefined", "SO5: sql/110 kör regeln utan stationerna, också med brytaren på");
+    assert.equal(await grund("SO5"), "2 0", "SO5: sql/150 likaså");
+  } finally {
+    await rensa().catch(() => {});
+    for (const f of ["105_smavagsregeln.sql", "110_olycksfacit_upplagg.sql", "150_olycksfacit_smavag_grund.sql"]) await q(sql842(f)).catch(() => {});
+    await pool.end();
+  }
+});
+
 // OLYCKSFACITS K-LAGER FÖLJER DEN KANDIDAT SOM TALADE (sql/112, DECISIONS #856, TROSKLAR-OLYCKSFACIT §12). Kopiorna är sql/100:s
 // olycksfacit_k ord för ord: den nyas med bara namnet bytt, och den frystas med namnet och de tre tabellerna bytta.
 test("#856 olycksfacit_k_ny och olycksfacit_k_fryst i sql/112 är sql/100:s olycksfacit_k ord för ord", () => {
@@ -4060,7 +4143,7 @@ test("#828 småvägsröstens timrader: skrivningen, omskrivningen och gallringen
     await q("DELETE FROM smavag_live");
     await skrivTimme(c, tid, [{ punkt: "r99902", ned: false }, { punkt: "r99901", ned: true }, { punkt: "r99903", ned: false }], 3);
     await q(`INSERT INTO radar_smavag (bit, observed_at, rate_max_mmh, rate_mean_mmh) VALUES ('v99001-0', now() - interval '10 minutes', 0.4, 0.2)`);
-    assert.equal(await underlag(c, tid), "punkt,ned,radar_mmh\nr99901,1,0.2\nr99902,0,0.2\n", "SL7: N3 och radarn varnar, den torra står inte med");
+    assert.equal(await underlag(c, tid), "punkt,ned,radar_mmh,station\nr99901,1,0.2,0\nr99902,0,0.2,0\n", "SL7: N3 och radarn varnar, den torra står inte med");
     assert.equal(await underlag(c, new Date(Date.parse(tid) - 3600e3).toISOString().replace(".000Z", "Z")), null, "SL7: en annan timme ger ingenting");
     assert.equal(await jamfor(c, tid), true, "SL8: samma underlag som SL7");
     await q(`INSERT INTO smavagspunkt (punkt, grupp, vag, ordning, lon, lat) VALUES
@@ -4092,6 +4175,216 @@ test("#828 småvägsröstens timrader: skrivningen, omskrivningen och gallringen
   } finally {
     for (const t of ["smavag_live", "smavag_korning", "radar_smavag", "smavagspunkt"]) await q(`DELETE FROM ${t}`).catch(() => {});
     await q("INSERT INTO smavagsbrytare (grupp) VALUES ('N') ON CONFLICT (grupp) DO NOTHING").catch(() => {});
+    c.release();
+    await pool.end();
+  }
+});
+
+// SMÅVÄGSRÖSTENS STATIONSFUKT (sql/163–166, DECISIONS #1075, kort #714): fuktens tredje källa, mot riktig PostGIS. Påhittade punkter,
+// stationer och tal. Punkterna ligger längs 58,35° N och 59,35° N och vid 68,35° N, minst en grad isär, var och en med sin egen station:
+//   SS1  sql/163 och sql/164 går att köra två gånger; RLS på båda tabellerna; brytaren har en rad, står av och tar ingen andra rad
+//   SS2  paren: en station 14 km bort ger ett par och 16 km bort inget, också i norr, där 14 km österut är 0,34 grader och ryms i
+//        rutan; laddarens sats bygger om paren, och en punkt som tagits bort tappar sitt par
+//   SS3  brytaren av: stationernas snö och regn väcker ingen punkt, och underlagets station är 0
+//   SS4  brytaren på: snö för 5 h 50 min sedan väcker en punkt utan N3 och utan radar, och regn likaså; snö för 6 h 10 min sedan, en
+//        station 16 km bort, mängden 0 och en rad utan mängd väcker inte; en punkt utan rad i timmen får ingen rad; gruppernas
+//        brytare styr beskeden som förut
+//   SS5  underlaget bär station 1 för varje varnande punkt med stationsfukt, också när N3 redan varnar; regeln utanför databasen
+//        (smavag-regel.ts) ger samma underlag med brytaren av och på; motprov: sql/105:s regel med brytaren på ger olika
+//   SS6  sql/165 vägrar med sql/105:s regel, utan par, med sql/110:s lager och med sql/150:s grundnivå, och brytaren står kvar av;
+//        annars slår den på, en gång; sql/166 slår av, en gång
+//   SS7  full skala (CLAUDE.md, #783): 90 000 punkter och 2 400 stationer med en rad var trettionde minut i åtta timmar, nederbörd vid
+//        var tredje station; paren byggs, och regeln och beskeden räknas med brytaren av och på, före och efter ANALYZE, allt under
+//        10 s; regeln utanför databasen ger samma underlag; med brytaren av läses paren inte (planen)
+test("#1075 småvägsröstens stationsfukt: paren, brytaren, regeln, underlaget och påslaget, i full skala", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const { skrivTimme, underlag, jamfor } = await import("../ingest/smavag-live-db.ts");
+  const { SATS: LADDAREN } = await import("../ingest/smavagspunkter-db.ts");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const c = await pool.connect();
+  const q = (s: string, p: unknown[] = []) => c.query(s, p);
+  const las = (f: string) => q(readFileSync(new URL(`../sql/${f}`, import.meta.url), "utf8"));
+  const andrade = (r: any) => (Array.isArray(r) ? r[r.length - 1] : r).rowCount;
+  const station = (pa: boolean) => q("UPDATE smavag_stationsbrytare SET pa = $1", [pa]);
+  const grupper = (p1: boolean, n: boolean) =>
+    q("UPDATE smavagsbrytare SET pa = CASE grupp WHEN 'P1' THEN $1::boolean ELSE $2::boolean END", [p1, n]);
+  const brytaren = async () => (await q("SELECT pa, skal FROM smavag_stationsbrytare")).rows;
+  const regel = async () => Object.fromEntries((await q("SELECT punkt, utfall FROM smavag_regel()")).rows.map((r: any) => [r.punkt, r.utfall]));
+  const talar = async () => (await q("SELECT punkt FROM smavag_talar() ORDER BY punkt")).rows.map((r: any) => r.punkt);
+  const par = async () =>
+    (await q("SELECT punkt || ' ' || station_id AS p FROM smavag_stationspar WHERE station_id ~ '^SF_[A-Z]$' ORDER BY 1")).rows.map((r: any) => r.p);
+  const timmen = async () =>
+    (await q("SELECT to_char(date_trunc('hour', now()) AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:00:00\"Z\"') AS t")).rows[0].t as string;
+  const rensa = async () => {
+    for (const t of ["smavag_live", "smavag_korning", "radar_smavag", "smavagspunkt", "smavag_stationspar"]) await q(`DELETE FROM ${t}`).catch(() => {});
+    for (const t of ["weather_latest", "weather_observations"]) await q(`DELETE FROM ${t} WHERE station_id LIKE 'SF%'`).catch(() => {});
+    await q("UPDATE smavagsbrytare SET pa = false").catch(() => {});
+    await q("UPDATE smavag_stationsbrytare SET pa = false").catch(() => {});
+  };
+  const GRAD = 111.195;   // km per grad på sfären som ST_DistanceSphere räknar på
+  const norr = (lat: number, km: number) => lat + km / GRAD;
+  const ost = (lon: number, lat: number, km: number) => lon + km / (GRAD * Math.cos(lat * Math.PI / 180));
+  // En station med sina rader: [hur länge sedan, regn i mm, snö i mm vatten].
+  const stn = async (id: string, lon: number, lat: number, rader: [string, number | null, number | null][]) => {
+    await q("INSERT INTO weather_latest (station_id, name, geom, sample_time) VALUES ($1, $1, ST_SetSRID(ST_MakePoint($2, $3), 4326), now())", [id, lon, lat]);
+    for (const [sedan, regn, sno] of rader)
+      await q(`INSERT INTO weather_observations (station_id, name, geom, sample_time, rain_sum_mm, snow_wateq_mm)
+               VALUES ($1, $1, ST_SetSRID(ST_MakePoint($2, $3), 4326), now() - $4::interval, $5, $6)`, [id, lon, lat, sedan, regn, sno]);
+  };
+  try {
+    for (const f of ["003_situation_archive.sql", "084_olycksfacit.sql", "085_olycksfacit_klassning.sql", "103_smavagspunkter.sql",
+                     "104_radar_smavag.sql", "105_smavagsregeln.sql", "108_olycksfacit_driftlarm.sql", "110_olycksfacit_upplagg.sql",
+                     "150_olycksfacit_smavag_grund.sql"]) await las(f);
+    await las("163_smavag_stationsfukt.sql"); await las("163_smavag_stationsfukt.sql");
+    await las("164_olycksfacit_smavag_stationsfukt.sql"); await las("164_olycksfacit_smavag_stationsfukt.sql");
+    assert.deepEqual((await q("SELECT relname, relrowsecurity FROM pg_class WHERE relname IN ('smavag_stationspar', 'smavag_stationsbrytare') ORDER BY 1")).rows,
+      [{ relname: "smavag_stationsbrytare", relrowsecurity: true }, { relname: "smavag_stationspar", relrowsecurity: true }], "SS1: RLS");
+    assert.deepEqual((await q("SELECT id, pa FROM smavag_stationsbrytare")).rows, [{ id: true, pa: false }], "SS1: en rad, och den står av");
+    await assert.rejects(q("INSERT INTO smavag_stationsbrytare (id) VALUES (false)"), undefined, "SS1: ingen andra rad");
+    await assert.rejects(q("INSERT INTO smavag_stationsbrytare (id) VALUES (true)"), undefined, "SS1: ingen andra rad");
+    await rensa();
+
+    // SS2: paren.
+    await q(`INSERT INTO smavagspunkt (punkt, grupp, vag, ordning, lon, lat) VALUES
+      ('r97101', 'P1', 'v97101', 0, 13.55, 58.35), ('r97102', 'P1', 'v97102', 0, 14.55, 58.35), ('r97103', 'P1', 'v97103', 0, 15.55, 58.35),
+      ('r97104', 'P1', 'v97104', 0, 16.55, 58.35), ('r97105', 'P1', 'v97105', 0, 17.55, 58.35), ('r97106', 'P1', 'v97106', 0, 13.55, 59.35),
+      ('r97107', 'P1', 'v97107', 0, 14.55, 59.35), ('r97108', 'N', 'v97108', 0, 19.05, 68.35), ('r97109', 'N', 'v97109', 0, 21.05, 68.35),
+      ('r97110', 'P1', 'v97110', 0, 15.55, 59.35)`);
+    await stn("SF_A", 13.55, norr(58.35, 14), [["5 hours 50 minutes", 0, 0.3]]);
+    await stn("SF_B", 14.55, norr(58.35, 14), [["6 hours 10 minutes", 0, 0.3]]);
+    await stn("SF_C", 15.55, norr(58.35, 16), [["1 hour", 0, 0.3]]);
+    await stn("SF_D", 16.55, norr(58.35, 14), [["1 hour", 0, 0], ["2 hours", null, null]]);
+    await stn("SF_E", 17.55, norr(58.35, 14), [["1 hour", 0.2, 0]]);
+    await stn("SF_F", 13.55, norr(59.35, 14), [["1 hour", 0, 0.3]]);
+    await stn("SF_G", 14.55, norr(59.35, 14), [["1 hour", 0, 0.3]]);
+    await stn("SF_H", ost(19.05, 68.35, 14), 68.35, [["2 hours", 0, 0.3]]);
+    await stn("SF_I", ost(21.05, 68.35, 16), 68.35, [["2 hours", 0, 0.3]]);
+    await stn("SF_J", 15.55, norr(59.35, 14), [["1 hour", 0, 0.3]]);
+    assert.ok(Number((await q("SELECT smavag_stationspar_bygg() AS n")).rows[0].n) >= 8, "SS2: paren byggda");
+    assert.deepEqual(await par(), ["r97101 SF_A", "r97102 SF_B", "r97104 SF_D", "r97105 SF_E", "r97106 SF_F", "r97107 SF_G", "r97108 SF_H", "r97110 SF_J"],
+      "SS2: 14 km ger ett par och 16 km inget, också i norr");
+    assert.equal((await q(LADDAREN.finnsStationspar)).rows[0].ja, true, "SS2: laddaren ser funktionen");
+    await q("DELETE FROM smavagspunkt WHERE punkt = 'r97110'");
+    await q(LADDAREN.stationspar);
+    assert.deepEqual(await par(), ["r97101 SF_A", "r97102 SF_B", "r97104 SF_D", "r97105 SF_E", "r97106 SF_F", "r97107 SF_G", "r97108 SF_H"],
+      "SS2: laddaren bygger om paren, och den borttagna punkten tappar sitt");
+
+    // SS3: brytaren av. r97107 har ingen rad i timmen (regel D säger inte fryser), och r97106 har N3.
+    const tid = await timmen();
+    await skrivTimme(c, tid, [..."12345"].map((i) => ({ punkt: `r9710${i}`, ned: false }))
+      .concat([{ punkt: "r97106", ned: true }, { punkt: "r97108", ned: false }, { punkt: "r97109", ned: false }]), 9);
+    const AV = { r97101: "torr", r97102: "torr", r97103: "torr", r97104: "torr", r97105: "torr", r97106: "varnar", r97108: "torr", r97109: "torr" };
+    assert.deepEqual(await regel(), AV, "SS3: brytaren av ⇒ regeln som sql/105");
+    assert.equal(Number((await q("SELECT count(*) AS n FROM smavag_stationsfukt()")).rows[0].n), 0, "SS3: ingen stationsfukt med brytaren av");
+    assert.equal(await underlag(c, tid), "punkt,ned,radar_mmh,station\nr97106,1,,0\n", "SS3: underlagets station är 0 med brytaren av");
+    assert.equal(await jamfor(c, tid), true, "SS5: kopian ger samma underlag med brytaren av");
+
+    // SS4: brytaren på.
+    await station(true);
+    assert.deepEqual(await regel(), { ...AV, r97101: "varnar", r97105: "varnar", r97108: "varnar" },
+      "SS4: snö och regn inom sex timmar och 15 km väcker; äldre snö, en station längre bort och mängden 0 gör det inte");
+    assert.deepEqual((await q("SELECT punkt FROM smavag_stationsfukt() ORDER BY 1")).rows.map((r: any) => r.punkt),
+      ["r97101", "r97105", "r97106", "r97107", "r97108"], "SS4: stationsfukten per punkt, också för punkten utan rad i timmen");
+    await grupper(true, false);
+    assert.deepEqual(await talar(), ["r97101", "r97105", "r97106"], "SS4: gruppen P1 på ⇒ bara P1:s varnande");
+    await grupper(true, true);
+    assert.deepEqual(await talar(), ["r97101", "r97105", "r97106", "r97108"], "SS4: båda grupperna på ⇒ alla varnande");
+
+    // SS5: underlaget och regeln utanför databasen.
+    assert.equal(await underlag(c, tid), "punkt,ned,radar_mmh,station\nr97101,0,,1\nr97105,0,,1\nr97106,1,,1\nr97108,0,,1\n",
+      "SS5: station 1 för varje varnande punkt med stationsfukt, också den som N3 redan väckt");
+    assert.equal(await jamfor(c, tid), true, "SS5: kopian ger samma underlag med brytaren på");
+    await las("105_smavagsregeln.sql");
+    assert.equal(await jamfor(c, tid), false, "SS5 motprov: sql/105:s regel med brytaren på ger olika");
+
+    // SS6: påslaget. Regeln är sql/105:s efter motprovet.
+    await station(false);
+    const vagrar = async (moster: RegExp, namn: string) => {
+      await assert.rejects(las("165_smavag_stationsfukten_pa.sql"), moster, `SS6 ${namn}: filen vägrar`);
+      assert.equal((await brytaren())[0].pa, false, `SS6 ${namn}: brytaren står kvar av`);
+    };
+    await vagrar(/regeln läser inte stationsfukten/, "sql/105:s regel");
+    await las("163_smavag_stationsfukt.sql");
+    await q("DELETE FROM smavag_stationspar");
+    await vagrar(/stationsparen saknas/, "utan par");
+    await q(LADDAREN.stationspar);
+    await las("110_olycksfacit_upplagg.sql");
+    await vagrar(/olycksfacits lager räknar inte stationsfukten/, "sql/110:s lager");
+    await las("164_olycksfacit_smavag_stationsfukt.sql"); await las("150_olycksfacit_smavag_grund.sql");
+    await vagrar(/olycksfacits lager räknar inte stationsfukten/, "sql/150:s grundnivå");
+    await las("164_olycksfacit_smavag_stationsfukt.sql");
+    assert.equal(andrade(await las("165_smavag_stationsfukten_pa.sql")), 1, "SS6: sql/165 slår på");
+    assert.deepEqual(await brytaren(), [{ pa: true, skal: "på med sql/165 (DECISIONS #1075)" }], "SS6: brytaren på, med skälet");
+    assert.equal(andrade(await las("165_smavag_stationsfukten_pa.sql")), 0, "SS6: en andra körning ändrar inget");
+    assert.deepEqual(await talar(), ["r97101", "r97105", "r97106", "r97108"], "SS6: efter påslaget talar rösten med stationsfukten");
+    assert.equal(andrade(await las("166_smavag_stationsfukten_av.sql")), 1, "SS6: sql/166 slår av");
+    assert.deepEqual(await brytaren(), [{ pa: false, skal: "av med sql/166 (DECISIONS #1075)" }], "SS6: brytaren av, med skälet");
+    assert.equal(andrade(await las("166_smavag_stationsfukten_av.sql")), 0, "SS6: en andra körning ändrar inget");
+    assert.deepEqual(await talar(), ["r97106"], "SS6: av ⇒ rösten som före");
+
+    // SS7: full skala.
+    await rensa();
+    const N = 90000, S = 2400;
+    await q(`INSERT INTO smavagspunkt (punkt, grupp, vag, ordning, lon, lat)
+             SELECT 'r' || lpad(i::text, 5, '0'), CASE WHEN i % 3 = 0 THEN 'N' ELSE 'P1' END, 'v' || lpad((i / 40 + 1)::text, 5, '0'),
+                    i % 40, 11 + (i % 1000) * 0.012, 56 + (i / 1000) * 0.13
+             FROM generate_series(1, $1::int) AS i`, [N]);
+    await q(`INSERT INTO weather_latest (station_id, name, geom, sample_time)
+             SELECT 'SFS' || i, 'SFS' || i, ST_SetSRID(ST_MakePoint(11 + (i % 60) * 0.2, 56 + (i / 60) * 0.2925), 4326), now()
+             FROM generate_series(0, $1::int - 1) AS i`, [S]);
+    await q(`INSERT INTO weather_observations (station_id, name, geom, sample_time, rain_sum_mm, snow_wateq_mm)
+             SELECT w.station_id, w.name, w.geom, date_trunc('minute', now()) - k * interval '30 minutes', CASE WHEN k % 2 = 0 THEN 0 END,
+                    CASE WHEN substr(w.station_id, 4)::int % 3 = 0 AND k = 4 THEN 0.2 ELSE 0 END
+             FROM weather_latest w, generate_series(0, 15) AS k WHERE w.station_id LIKE 'SFS%'`);
+    const tidS = await timmen();
+    await q(`INSERT INTO smavag_live (tid, punkt, ned) SELECT $1::timestamptz, punkt, substr(punkt, 2)::int % 2 = 0 FROM smavagspunkt`, [tidS]);
+    await q("INSERT INTO smavag_korning (tid, punkter) VALUES ($1, $2)", [tidS, N]);
+    await q(`INSERT INTO radar_smavag (bit, observed_at, rate_max_mmh, rate_mean_mmh)
+             SELECT b.bit, now() - m * interval '1 minute', 0.5, 0.3
+             FROM (SELECT DISTINCT vag || '-' || (ordning / 5) AS bit FROM smavagspunkt WHERE (ordning / 5) % 3 = 0) b,
+                  unnest(ARRAY[5, 20, 35, 50]) AS m`);
+    let t = Date.now();
+    const nPar = Number((await q("SELECT smavag_stationspar_bygg() AS n")).rows[0].n);
+    const tPar = Date.now() - t;
+    assert.ok(nPar > N && tPar < 10000, `SS7: ${nPar} par byggda på ${tPar} ms`);
+    const matt = async () => {
+      let t = Date.now();
+      const r = (await q("SELECT count(*) AS n, count(*) FILTER (WHERE utfall = 'varnar') AS v FROM smavag_regel()")).rows[0];
+      const tRegel = Date.now() - t;
+      t = Date.now();
+      const nTalar = Number((await q("SELECT count(*) AS n FROM smavag_talar()")).rows[0].n);
+      return { n: Number(r.n), varnar: Number(r.v), nTalar, tRegel, tTalar: Date.now() - t };
+    };
+    await grupper(true, true);
+    const av = await matt();
+    const plan = (await q("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) SELECT count(*) FROM smavag_regel()"))
+      .rows.map((r: any) => r["QUERY PLAN"]).join("\n");
+    await station(true);
+    const fore = await matt();
+    for (const tab of ["smavagspunkt", "smavag_live", "radar_smavag", "smavag_stationspar", "weather_observations"]) await q(`ANALYZE ${tab}`);
+    const efter = await matt();
+    t = Date.now();
+    assert.equal(await jamfor(c, tidS), true, "SS7: kopian ger samma underlag i full skala");
+    const tJamfor = Date.now() - t;
+    await station(false);
+    const avEfter = await matt();
+    for (const [namn, m] of [["av före ANALYZE", av], ["på före ANALYZE", fore], ["på efter ANALYZE", efter], ["av efter ANALYZE", avEfter]] as const) {
+      assert.equal(m.n, N, `SS7 ${namn}: en rad per punkt`);
+      assert.equal(m.nTalar, m.varnar, `SS7 ${namn}: beskeden är de varnande`);
+      assert.ok(m.tRegel < 10000 && m.tTalar < 10000, `SS7 ${namn}: regeln ${m.tRegel} ms, beskeden ${m.tTalar} ms`);
+    }
+    assert.equal(av.varnar, avEfter.varnar, "SS7: samma besked med brytaren av före och efter ANALYZE");
+    assert.equal(fore.varnar, efter.varnar, "SS7: samma besked med brytaren på före och efter ANALYZE");
+    assert.ok(efter.varnar > av.varnar && efter.varnar < N, `SS7: ${av.varnar} varnar utan stationerna och ${efter.varnar} med`);
+    const laser = plan.includes("smavag_stationspar");
+    if (laser) assert.match(plan, /smavag_stationspar[^\n]*\(never executed\)/, "SS7: med brytaren av ska paren inte läsas");
+    console.log(`SS7: ${N} punkter, ${S} stationer och ${nPar} par, byggda på ${tPar} ms; regeln ${av.tRegel}/${avEfter.tRegel} ms med brytaren av och ` +
+                `${fore.tRegel}/${efter.tRegel} ms med den på, beskeden ${av.tTalar}/${avEfter.tTalar} och ${fore.tTalar}/${efter.tTalar} ms (före/efter ANALYZE); ` +
+                `${av.varnar} varnar utan stationerna och ${efter.varnar} med; jämförelsen ${tJamfor} ms; med brytaren av ` +
+                `${laser ? "läses paren inte (planen)" : "är regeln en funktionsskanning"}`);
+  } finally {
+    await rensa().catch(() => {});
+    for (const f of ["105_smavagsregeln.sql", "110_olycksfacit_upplagg.sql", "150_olycksfacit_smavag_grund.sql"]) await las(f).catch(() => {});
     c.release();
     await pool.end();
   }
