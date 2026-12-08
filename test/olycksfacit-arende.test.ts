@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ATERKOMMANDE, DYGN_EFTER, MARK, MARKV, type Olycka, arendeKropp, arendeTitel, bedomning, behoverAtgard, forifylld, kollision, omrade,
+import { ATERKOMMANDE, DYGN_EFTER, MARK, MARKV, type Olycka, arendeKropp, arendeTitel, arendetsAtgarder, atgardsnycklar, atgardsRader,
+  bedomning, behoverAtgard, forifylld, kollision, omrade,
   paminnelse, smavagText, svenskDag, svenskTid, vagbit, vagbitsRader, veckaKropp, veckaPaminnelse, veckaTitel, veckansForslag, veckansLasrader }
   from "../supabase/functions/olycksfacit/arende.ts";
 
@@ -110,15 +111,18 @@ test("veckaKropp (§9.5): bedömningarna, lagren, områdena, fallen, säsongen o
   assert.ok(k.includes("4 halkkopplade olyckor; Halkvakt hade rätt varning vid 1 av dem (25 %) och missade 3."));
   assert.ok(k.includes("**Säljregeln**"));
   const rader = k.split("\n").filter((r) => r.startsWith("- [ ] "));
-  assert.deepEqual(rader, ["- [ ] Fukten syntes inte — 2 missar — **Åtgärd:** "], "bara området med två missar är återkommande");
-  assert.deepEqual(veckansForslag(veckans.filter((x) => !x.dubblett)), [["Fukten syntes inte", 2]]);
+  assert.deepEqual(rader, ["- [ ] Fukten syntes inte — 2 missar den här veckan, 2 under säsongen — **Åtgärd:** "],
+    "bara området med två missar under säsongen är återkommande");
+  const egna = veckans.filter((x) => !x.dubblett);
+  assert.deepEqual(veckansForslag(egna, egna), [["Fukten syntes inte", 2, 2]]);
   assert.ok(!/pb|narmaste_pb|pb_min|frys_min/.test(k), "inga tal ur kandidaten");
 });
 
 test("veckaKropp: en vecka utan återkommande område stängs, och säsongen räknas för sig", () => {
   const sasong = [o({ tid: "2026-11-06T05:00:00.000Z", utfall: "VARNADE", talade: ["A1"] }), o({ tid: "2026-11-10T05:00:00.000Z" })];
   const k = veckaKropp("2026-V46", "2026-11-09", "2026-11-15", [sasong[1]], sasong);
-  assert.ok(k.includes("Inget förbättringsområde har 2 missar eller fler den här veckan.") && k.includes("Ingen rad att åtgärda. Ärendet stängs av funktionen."));
+  assert.ok(k.includes("Inget förbättringsområde har en miss den här veckan och 2 eller fler under säsongen.") &&
+    k.includes("Ingen rad att åtgärda. Ärendet stängs av funktionen."));
   assert.ok(!k.includes("- [ ] "));
   assert.ok(k.includes("**Säsongen sedan 2026-11-06:** 2 halkkopplade olyckor; Halkvakt hade rätt varning vid 1 av dem (50 %) och missade 1."));
   assert.ok(veckaPaminnelse("2026-V46", 7).startsWith(MARKV("2026-V46")));
@@ -153,7 +157,8 @@ test("D2: en kollision på frusen väg är TROLIG och en miss i statistiken, men
   assert.equal(behoverAtgard(k), false);
   assert.equal(bedomning(k), "MISS", "räknas som miss i statistiken");
   assert.equal(omrade(k), null);
-  assert.deepEqual(veckansForslag([k, { ...k, tid: "2026-11-06T06:00:00.000Z" }]), [], "två kollisioner gör inget återkommande område");
+  const tva = [k, { ...k, tid: "2026-11-06T06:00:00.000Z" }];
+  assert.deepEqual(veckansForslag(tva, tva), [], "två kollisioner gör inget återkommande område");
   const dag = arendeKropp("2026-11-06", [k, { ...k, tid: "2026-11-06T06:00:00.000Z", utfall: "VARNADE", orsaker: [], talade: ["A1"] }]);
   assert.ok(dag.includes("**Kollisioner på frusen väg** (TROLIG, flera fordon; TROSKLAR-OLYCKSFACIT §11): 2, varav 1 där Halkvakt varnade."));
   assert.ok(!dag.includes("- [ ] "), "ingen åtgärdsrad");
@@ -173,7 +178,7 @@ test("A: de förifyllda åtgärderna M1–M3, och fällorna där mönstret inte 
   assert.equal(forifylld(o({ ...otackt, smavag: null })), null, "M1 kräver lagret (olyckor före sql/110)");
   assert.equal(forifylld(o({ smavag: "varnar" })), null, "M1 gäller bara otäckta: en täckt miss har en egen orsak");
   const rimfrost = { klass: "TROLIG" as const, skal: "singelolycka, yta ≤ 0 °C och rimfrost" };
-  assert.match(forifylld(o(rimfrost)) ?? "", /^kort #46 — förifylld \(M2 rimfrost\)/);
+  assert.match(forifylld(o(rimfrost)) ?? "", /^kort #710 — förifylld \(M2 rimfrost\)/, "rimfrostdiagnosen sedan 8/12 (§16); kort #46 är stängt");
   assert.equal(forifylld(o({ ...rimfrost, utfall: "TYST_OTACKT" })), null, "M2 gäller bara täckta");
   assert.equal(forifylld(o({ klass: "TYDLIG", skal: "halkord i texten och yta ≤ +1 °C" })), null, "M2 kräver TROLIG");
   assert.equal(forifylld(o({})), null, "TROLIG på fukt utan fläckvis Våt passar inget mönster");
@@ -206,9 +211,11 @@ test("B: veckans ärende tar missarna utan förifylld åtgärd, bara från de dy
   assert.deepEqual(rader, [
     "- [ ] 2026-11-16 06:00 väg 134 (15.543, 57.983) — tyst, täckt, TROLIG (singelolycka, yta ≤ 0 °C och fukt) — A1: väglaget Normalt · " +
       "K: fukt saknades · A2: ingen station inom 5 km — område: Fukten syntes inte — **Åtgärd:** ",
-    "- [ ] Fukten syntes inte — 3 missar — **Åtgärd:** ",
+    "- [ ] Fukten syntes inte — 3 missar den här veckan, 3 under säsongen — **Åtgärd:** ",
   ], "missen att läsa, och det återkommande området räknar alla tre missar, också den förifyllda och den från dygnet utan veckoläsning");
   assert.ok(k.includes("**Stängningsregeln:**"));
+  assert.ok(k.includes("| kort #645 | 1 | 1 |") && k.includes("| läses i det här ärendet | 1 | 1 |"),
+    "per åtgärd (§16): den förifyllda på sitt kort, den att läsa här; dygnet utan veckoläsning står i sitt eget ärende");
   assert.equal(veckaKropp("2026-V47", "2026-11-16", "2026-11-22", veckans.slice(3), veckans, lasdagar).includes("Ingen rad att åtgärda."), true);
 });
 
@@ -307,4 +314,57 @@ test("veckaKropp: topplistorna per vägbit står i ärendet, halkolyckorna för 
   assert.ok(halk > 0 && alla > halk);
   assert.match(k.slice(halk, alla), /\| Väg 134 kring \([\d., ]+\) \| 2 \| 1 \| 0 \|/, "viltet räknas inte bland halkolyckorna");
   assert.match(k.slice(alla), /\| Väg 134 kring \([\d., ]+\) \| 3 \| 2 \| 0 \|/, "dubbletten räknas inte");
+});
+
+// ── Tillägget 8/12 (TROSKLAR-OLYCKSFACIT §16, DECISIONS #1072) ──
+test("§16: ett område med en miss i veckan är återkommande när säsongen har två, och ett område utan miss i veckan står inte med", () => {
+  const sparr = (tid: string) => o({ tid, orsaker: ["A1: väglaget Normalt", "K: spridningsspärren"] });
+  const veckans = [o({ tid: "2026-11-17T05:00:00.000Z" })];                                  // Fukten syntes inte, en i veckan
+  const sasong = [o({ tid: "2026-11-10T05:00:00.000Z" }), sparr("2026-11-10T06:00:00.000Z"), sparr("2026-11-11T06:00:00.000Z"), ...veckans];
+  assert.deepEqual(veckansForslag(veckans, sasong), [["Fukten syntes inte", 1, 2]], "spärren har två under säsongen men ingen i veckan");
+  const k = veckaKropp("2026-V47", "2026-11-16", "2026-11-22", veckans, sasong);
+  assert.deepEqual(k.split("\n").filter((r) => r.startsWith("- [ ] ")),
+    ["- [ ] Fukten syntes inte — 1 miss den här veckan, 2 under säsongen — **Åtgärd:** "]);
+  assert.deepEqual(veckansForslag(veckans, veckans), [], "en ensam miss under säsongen är inget mönster");
+});
+
+test("§16: åtgärden läses ur raderna i de tidigare ärendena", () => {
+  assert.deepEqual(atgardsnycklar("kort #645 och kort #647 — olyckan låg nära väg 86, se kort #9"), ["kort #645", "kort #647"],
+    "korten före första tankstrecket");
+  assert.deepEqual(atgardsnycklar("kort #675 (Ytan i modellen) och kort #46 (rimfrost vid stationen)."), ["kort #675", "kort #46"]);
+  assert.deepEqual(atgardsnycklar("kort #683 (orsaken är *K: uppehåll*; DECISIONS #1009)"), ["kort #683"], "ett besluts nummer är inget kort");
+  assert.deepEqual(atgardsnycklar("*ingen åtgärd* i regeln — kandidatens drift rättas i kort #642"), ["ingen åtgärd"]);
+  assert.deepEqual(atgardsnycklar("en fråga i bedömningens §4.2"), ["fråga i §4.2"]);
+  assert.deepEqual(atgardsnycklar("läst"), ["annat"]);
+  const rad = (kryss: string, dag: string, atgard: string) => `- [${kryss}] ${dag}05:23 väg 134 (15.543, 57.983) — tyst, täckt, ` +
+    `TROLIG (singelolycka) — K: fukt saknades — område: Fukten syntes inte — småvägsrösten: teg, torrt — **Åtgärd:** ${atgard}`;
+  const vecka = [rad("x", "2026-11-17 ", "kort #711 (daggpunktsvägen)"), rad(" ", "2026-11-18 ", ""),
+    "- [x] Fukten syntes inte — 2 missar — **Åtgärd:** kort #711", "text"].join("\n");
+  assert.deepEqual(arendetsAtgarder(vecka), [{ dag: "2026-11-17", nycklar: ["kort #711"] }, { dag: "2026-11-18", nycklar: ["ingen åtgärd än"] }],
+    "områdesraden räknas inte, och en rad utan kryss har ingen åtgärd än");
+  const dygn = [rad("x", "", "kort #46 — Trafikverket skrev bara fläckvis Torrt"), rad(" ", "", "i veckans ärende")].join("\n");
+  assert.deepEqual(arendetsAtgarder(dygn, "2026-11-08"), [{ dag: "2026-11-08", nycklar: ["kort #46"] }],
+    "dygnets rad som lämnades till veckans ärende räknas där");
+});
+
+test("§16: missarna per åtgärd, de förifyllda på sitt kort, veckans övriga lästa här och de tidigare ur raderna", () => {
+  const rimfrost = { klass: "TROLIG" as const, skal: "singelolycka, yta ≤ 0 °C och rimfrost" };
+  const sasong = [
+    o({ tid: "2026-11-10T05:00:00.000Z" }),                                       // dygn före veckoläsningen: i dygnets ärende
+    o({ ...rimfrost, tid: "2026-11-16T05:00:00.000Z" }),                          // förra veckan, förifylld (M2)
+    o({ tid: "2026-11-17T05:00:00.000Z" }),                                       // förra veckan, läst i förra veckans ärende
+    o({ ...rimfrost, tid: "2026-11-24T05:00:00.000Z" }),                          // veckan, förifylld (M2)
+    o({ tid: "2026-11-25T05:00:00.000Z" }),                                       // veckan, läses här
+    o({ tid: "2026-11-25T06:00:00.000Z", utfall: "VARNADE", talade: ["A1"] }),    // ingen miss
+  ];
+  const lasdagar = new Set(["2026-11-16", "2026-11-17", "2026-11-24", "2026-11-25"]);
+  const tidigare = [{ dag: "2026-11-10", nycklar: ["kort #46"] }, { dag: "2026-11-17", nycklar: ["kort #711", "kort #647"] }];
+  const tabell = (r: string[]) => r.filter((x) => x.startsWith("| ") && !x.startsWith("| Åtgärd") && !x.startsWith("| :--"));
+  assert.deepEqual(tabell(atgardsRader("2026-11-23", "2026-11-29", sasong, lasdagar, tidigare)), [
+    "| kort #46 | 0 | 1 |", "| kort #647 | 0 | 1 |", "| kort #710 | 1 | 2 |", "| kort #711 | 0 | 1 |", "| läses i det här ärendet | 1 | 1 |"]);
+  const k = veckaKropp("2026-V48", "2026-11-23", "2026-11-29", sasong.slice(3), sasong, lasdagar, tidigare);
+  const i = k.indexOf("**Missarna per åtgärd**");
+  assert.ok(i > k.indexOf("| Område (säsongen) | Missar |") && i < k.indexOf("**Säljregeln**"), "tabellen står efter säsongens områden");
+  assert.ok(k.includes("| kort #710 | 1 | 2 |"));
+  assert.deepEqual(atgardsRader("2026-11-23", "2026-11-29", [], new Set(), []), [], "ingen miss, ingen tabell");
 });

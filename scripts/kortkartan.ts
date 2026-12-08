@@ -159,6 +159,12 @@ export function genomgang(tavla: string): (Kort & { verify: string[]; kvar: stri
   return lista.map((k, n) => ({ ...k, ...efter(block[n] ?? "") }));
 }
 
+/** Korten som olycksfacits förifyllda åtgärder pekar på (Bengt 8/12, DECISIONS #1072). De ska vara öppna: kort #46 stängdes 29/11, och
+ *  olycksfacit förifyllde det på varje rimfrostmiss i nio dygn till, så att missarna samlades på ett stängt kort utan att någon läste dem. */
+export function forifylldaKort(kod: string): string[] {
+  return [...new Set([...kod.matchAll(/"kort (#\d+) — förifylld/gu)].map((m) => m[1]))];
+}
+
 // Projektkartan (scripts/projektkartan.ts) importerar läsarna ovan; resten körs bara när skriptet startas direkt.
 const direkt = (process.argv[1] ?? "").replace(/\\/g, "/").endsWith("scripts/kortkartan.ts");
 
@@ -189,6 +195,8 @@ if (direkt && process.argv[2] === "--sjalvtest") {
   const ok3 = g.length === 2 && g[0].verify.join("|") === "körningen grön. Verify-raden ovan gäller.|provet rött."
     && g[0].kvar === "ett steg mer." && g[1].verify.length === 0 && g[1].kvar === "mars.";
   if (!ok3) { console.error("✗ självtest 3: kortgenomgången", g); process.exit(1); }
+  const f = forifylldaKort('return "kort #46 — förifylld (M2)";\n  return "kort #7 — förifylld (M1)" + `x`; "kort #9 — annat"; "kort #46 — förifylld"');
+  if (f.join("|") !== "#46|#7") { console.error("✗ självtest 4: de förifyllda korten läses fel", f); process.exit(1); }
   console.log("✓ självtest: öppna kort läses med ägare, kort utan nummer får rubriken som nyckel, okänt avsnitt fälls, skrivningen är idempotent, genomgången läser Verify och Kvar och vad kortet väntar på");
   process.exit(0);
 }
@@ -217,6 +225,8 @@ function huvudprogram(): void {
   for (const k of alla) if (!karta.kort[k.nyckel]?.length) fel.push(`okopplat kort: ${k.nyckel} ${kort(80, k.titel)} (${k.agare})`);
   for (const n of Object.keys(karta.kort)) if (!oppna.has(n)) fel.push(`kopplat men inte öppet på tavlan: ${n}`);
   for (const [n, refs] of Object.entries(karta.kort)) for (const r of refs) if (!karta.sidor[r.split(" ")[0]]) fel.push(`${n}: okänd sida i "${r}"`);
+  for (const n of forifylldaKort(las("supabase/functions/olycksfacit/arende.ts"))) if (!oppna.has(n))
+    fel.push(`olycksfacits förifyllda åtgärd pekar på ${n}, som inte är öppet på tavlan: byt kortet i forifylld() (DECISIONS #1072)`);
   const check = process.argv[2] === "--check";
   const andrade: string[] = [];
   for (const [kod, sida] of Object.entries(karta.sidor)) {
