@@ -37,13 +37,13 @@ concurrency: { group: kuvos-smavag-stationsfukt, cancel-in-progress: false }
 jobs:
   matningen:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     env:
       DEL: "${{ inputs.del || 'stickprov' }}"
       TILL_VAL: "${{ inputs.till }}"
       TAKT_VAL: "${{ inputs.takt }}"
       TAKT: fysik/ny_kandidat/smavag_stationsfukt_takt.py
-      TAKT_COMMIT: 3cab6a1b42080f2adf19523aa31955ddcabd2806   # kuvösens commit med taktskriptet, den som förregistreringens §13 namnger
+      TAKT_COMMIT: 49fa05f0b994517c59498cc682176a351cb4cd03   # kuvösens commit med taktskriptet, den som förregistreringens §13 namnger
       HINK: kuvos-smavag-2026-27
       NYKAND_VARIANT: t4                     # som kuvos-smavag-timme: den rättade kandidatens par och kandidatfil (DECISIONS #720)
       HANDELSE: "${{ github.event_name }}"
