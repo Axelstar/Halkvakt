@@ -23123,3 +23123,31 @@ perioden). Det tillagda räknat mot regeln i drift i stället för V8 i efterhan
 V8:s, och en oenig timme hamnar i skillnaden; kontrollen i punkt 5 visar avståndet).
 
 **Stomdokument:** MAT (läsningarnas kontroll av V8: tillägget om det V8 lägger till utöver V4), BED §4.2 (frågan från 7/12 avgjord)
+
+## #1072 (8/12 2026) Olycksfacit: M2 till kort #710, missarna per åtgärd, återkommande över säsongen och kortregeln
+
+**Beslut** (Bengt 8/12: *"ja för 710 och ja till en regel och ja till punkterna 2 och 3 ovan"*, på Claudes förslag efter hans fråga om olycksfacit samlar de missade olyckorna per typ med en
+åtgärd). Tillägget står i TROSKLAR-OLYCKSFACIT §16. Numret #1071 hålls för Axels volym-PR #2139.
+1. **M2 rimfrost förifylls med kort #710**, rimfrostdiagnosen, i stället för kort #46. Kort #46 stängdes 29/11 (#993), men M2 skrev
+   det på varje rimfrostmiss nio dygn till, och en förifylld rad läses inte (§11.3). När diagnosen är läst 22/12 får M2 ett nytt kort
+   efter utfallet.
+2. **Missarna per åtgärd** står i veckans ärende, för veckan och säsongen (§16.3).
+3. **Återkommande räknas över säsongen:** minst en miss i veckan och minst två under säsongen (förut två samma vecka, §9.8 val 6).
+4. **Kortregeln** (TAVELREGELN 6 i CLAUDE.md): den som stänger ett kort söker `kort #NN` i koden i samma varv och rättar varje ställe
+   som fortfarande skickar arbete dit, eller ger det ett eget kort. Kortkartans kontroll fäller en förifylld åtgärd i olycksfacit
+   som pekar på ett kort som inte är öppet.
+
+**Bygget.** PR #2146: koden och proven (33 av 33 olycksfacitprov gröna; motprovet med kort #46 tillbaka fälls av kortkartan). Den
+väntar på Bengts ord om sammanslagning och sedan på driftsättningen av `olycksfacit` och `admin` (deploy-supabase). Beviset är nästa
+veckoärende med tabellen *Missarna per åtgärd*.
+
+**Vad som inte ändras.** Ingen klass, bedömning, regel eller varning. De dagsärenden som redan är skrivna behåller sin text. Adminvyn
+räknar kortet ur funktionen och visar kort #710 för alla rimfrostmissar efter driftsättningen. Dagsärendet 7/12 (#2144) skrevs om
+för hand 8/12.
+
+**Alternativ.** M2 utan förifyllning, så att varje rimfrostmiss läses i veckans ärende (avvisat: rimfrostdiagnosen läser just de
+missarna, och en människa skulle skriva samma kort varje vecka). Återkommande vid tre i veckan eller i ett glidande fönster om fyra
+veckor (avvisat: säsongen är det Bengt sa ja till, och den kräver inget nytt tal; två är redan det minsta mönstret, §9.8). Räkningen
+per åtgärd bara för de förifyllda (avvisat: då syns inte de kort som en människa skrev).
+
+**Stomdokument:** MAT (olycksfacit: M2 till kort #710 och de nya raderna i veckans ärende)

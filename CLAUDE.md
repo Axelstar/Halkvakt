@@ -239,6 +239,11 @@ Varje arbetsvarv AVSLUTAS med att TAVLA.md synkas mot verkligheten:
    Verify-rad och "Kvar". Vart och ett prövas mot beviset: ett kort vars Verify är uppfylld med ett bevis som går att följa flyttas
    till 🟢 med beviset på raden **i samma commit** (kortkartan.json och delens `kort` i projektkartan.json följer med), och ett kort
    utan Verify-rad får en. Kortvakten i CI (#449) fäller det kartan själv vet; genomgången tar resten.
+6. **Ett kort som stängs söks i koden (Bengts ja 8/12, DECISIONS #1072).** Innan ett kort flyttas till 🟢 körs
+   `git grep -n "kort #NN"` utanför TAVLA, DECISIONS och arkiven. Ett ställe där koden fortfarande skickar arbete till kortet (en
+   förifylld åtgärd, ett larm, en länk) rättas i samma commit eller får ett eget kort. Skälet: kort #46 stängdes 29/11, och
+   olycksfacit förifyllde det på varje rimfrostmiss nio dygn till, utan att någon läste missarna. Kortkartans kontroll fäller
+   sedan dess en förifylld åtgärd i olycksfacit som pekar på ett kort som inte är öppet.
 Tavlan är människolagret; bedömningen, STATUS och DECISIONS är djuplagren.
 
 ## STOMREGELN (Bengts order 2026-10-01 — sex stomdokument sedan 31/10, DECISIONS #415, #425, #445, #557, #768, #769)

@@ -224,7 +224,8 @@ Två tillägg i ärendet från §5:
   9. veckans och säsongens missar delade på facit som inte bygger på stationen och facit bara på stationen (tillagt 21/11, §14).
   10. topplistorna per vägbit för säsongen, halkolyckorna (TYDLIG och TROLIG) för sig och alla olyckor, med veckans antal och hur
       många där Halkvakt varnade (tillagt 23/11, §15).
-- **Förslagen.** Ett område med minst **två** missar under veckan är återkommande. Det står som en rad att åtgärda, med ett kort på tavlan, en fråga i bedömningens §4.2 eller *ingen åtgärd* med skälet.
+  11. missarna per åtgärd, för veckan och säsongen (tillagt 8/12, §16).
+- **Förslagen.** Ett område med minst en miss under veckan och minst **två** under säsongen, veckan medräknad, är återkommande. Det står som en rad att åtgärda, med ett kort på tavlan, en fråga i bedömningens §4.2 eller *ingen åtgärd* med skälet. (Ändrat 8/12, §16. Förut: *minst **två** missar under veckan*.)
 - **Stängning.** Ärendet stängs när varje rad har sin åtgärd. Utan ett återkommande område och utan en miss att läsa stängs det direkt. Ett öppet ärende påminns var sjunde dygn, som dagens. (Ändrat 13/11, §11. Förut: *Utan ett återkommande område stängs det direkt*.)
 - **Publikt.** Som i §5 bär ärendet bara väg, tid, läge, koder och antal.
 
@@ -248,7 +249,7 @@ Claude rekommenderar. Bengt och Axel väljer, och valen förs in här före sign
 
 | # | Val | Claudes rekommendation | Alternativet | Valt |
 | :-- | :-- | :-- | :-- | :-- |
-| 6 | När ett område är återkommande | **Två missar samma vecka.** Varje miss har redan en åtgärd i dagens ärende, så veckan söker mönster, och två är det minsta mönstret | Tre i veckan, eller räknat över säsongen | Som rekommenderat |
+| 6 | När ett område är återkommande | **Två missar samma vecka.** Varje miss har redan en åtgärd i dagens ärende, så veckan söker mönster, och två är det minsta mönstret | Tre i veckan, eller räknat över säsongen | Som rekommenderat; ändrat 8/12 till räknat över säsongen (§16) |
 | 7 | Säljregelns ord | **Som §9.6**: *"aktiv varning på platsen när olyckan började"*, med lagret och säsongens andel | Kortare: *"Halkvakt varnade"* | Som rekommenderat |
 | 8 | Trafikverkets olyckstext i ärendena | **Nej.** Ärendet bär bara koder (§5). Texten hämtas ur databasen när ett fall ska visas utåt | Ja, för RÄTT VARNING | Som rekommenderat |
 | 9 | Säsongsfacit per variant (§9.7) | **Inför marsdomen**, som eget tillägg | Nu | Som rekommenderat |
@@ -356,7 +357,7 @@ inuti ett annat. Den första raden som stämmer gäller; orden står ordagrant i
 | Mönster | Villkor | Åtgärd |
 | :-- | :-- | :-- |
 | M1 småväg | tyst och otäckt, och en punkt i småvägsröstens punktfil inom 0,5 km (§11.4) | kort #647 |
-| M2 rimfrost | tyst och täckt, TROLIG på rimfrost utan fukt | kort #46 |
+| M2 rimfrost | tyst och täckt, TROLIG på rimfrost utan fukt | kort #710 (ändrat 8/12, §16; förut kort #46, stängt 29/11) |
 | M3 fläckvis Våt | tyst och täckt, K:s sträcka hade *fläckvis Våt* i A1:s text, och K räknade sträckan torr | kort #645 |
 
 En förifylld rad räknas som åtgärdad och kan skrivas om. Det som inte passar ett mönster läses av en människa i veckans ärende.
@@ -564,4 +565,46 @@ redan väg och läge per olycka. Listan samlar dem per vägbit, så att en vägb
 | Vem | Datum | Hur |
 | :-- | :-- | :-- |
 | Bengt | 23/11 2026 | *"jamen sätt igång"*, på förslaget om topplistan per vägbit i veckans ärende |
+| Axel | — | inte signerat |
+
+## 16. Tillägg 8/12 2026: åtgärderna och säsongen (DECISIONS #1072)
+
+**Status:** INFÖRT 8/12 på Bengts ord (*"ja för 710 och ja till en regel och ja till punkterna 2 och 3 ovan"*), efter hans fråga om olycksfacit samlar de missade olyckorna per typ och åtgärd så att
+erfarenheten går att räkna. Det gäller från det första veckoärende som funktionen skriver efter driftsättningen (PR #2146). Det är
+åtgärdsrader och redovisning, som §9.5 punkt 8–10.
+
+### 16.1 Varför
+
+- Kort #46 stängdes 29/11 när R-B föll (DECISIONS #993), men M2 förifyllde det på varje rimfrostmiss nio dygn till. En förifylld rad
+  räknas som åtgärdad och läses inte av någon (§11.3), så missarna samlades på ett stängt kort.
+- Veckans ärende räknade missarna per område men inte per åtgärd, så det gick inte att se hur många missar ett kort hade samlat.
+- Ett område var återkommande först vid två missar samma vecka. Ett område som kom en gång i veckan fick aldrig en rad att åtgärda.
+
+### 16.2 Vad som ändras
+
+| Del | § | Förut | Nu |
+| :-- | :-- | :-- | :-- |
+| M2 | 11.3 | kort #46 | kort #710, rimfrostdiagnosen. När den är läst 22/12 får M2 ett nytt kort efter utfallet, i samma varv som kort #710 stängs |
+| Per åtgärd | 9.5 | – | punkt 11: missarna per åtgärd, för veckan och säsongen (16.3) |
+| Återkommande | 9.5, 9.8 val 6 | två missar samma vecka | minst en miss i veckan och minst två under säsongen, veckan medräknad |
+| Kortvakten | – | – | kortkartans kontroll fäller en förifylld åtgärd som pekar på ett kort som inte är öppet på tavlan |
+
+### 16.3 Hur åtgärden räknas
+
+- En förifylld miss räknas på sitt mönsters kort, som funktionen räknar ut när ärendet skrivs.
+- Veckans övriga missar står som *läses i det här ärendet*.
+- De tidigare övriga läses ur raderna i dygnens ärenden före veckoläsningen (§11, B) och i de tidigare veckornas ärenden: korten före
+  första tankstrecket, annars *ingen åtgärd*, *fråga i §4.2* eller *annat*. En rad utan kryss är *ingen åtgärd än*.
+- En rad som nämner två kort räknas vid båda, så kolumnerna summerar inte till missarna. Områdesraderna räknas inte.
+
+### 16.4 Vad det inte är
+
+- Ingen klass, bedömning, regel eller varning ändras. Rimfrostdiagnosen läser klassningen, inte åtgärden (DECISIONS #1063).
+- Fler rader att åtgärda är ingen lättnad enligt regel L (§7).
+
+### 16.5 Signaturer
+
+| Vem | Datum | Hur |
+| :-- | :-- | :-- |
+| Bengt | 8/12 2026 | *"ja för 710 och ja till en regel och ja till punkterna 2 och 3 ovan"* |
 | Axel | — | inte signerat |
