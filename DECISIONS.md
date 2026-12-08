@@ -23137,8 +23137,8 @@ inte volymen någonstans (läst 7/12).
 **Beslut (Axel 7/12, *"Ja det är smart"*, på förslaget i chatten):**
 1. **iPhone, när vakten startar** (`GuardManager.start` → `Volymen.vidStart`): mediavolymen för ljudvägen som gäller läses
    (`AVAudioSession.outputVolume`, sessionen kort aktiv som `.ambient` med `.mixWithOthers`, aldrig medan rösten talar). Under 30 %
-   och appen i bakgrunden: en notis *Volymen är låg*, med ljud (ringvolymen), tidskänslig och på bilens skärm, högst en per dag och
-   bara med notiser tillåtna. Apple låter ingen app ändra volymen.
+   och appen i bakgrunden: en notis *Volymen är låg*, med ljud (ringvolymen), tidskänslig och på bilens skärm, högst en per pass och
+   tre per dag (tillägget 8/12) och bara med notiser tillåtna. Apple låter ingen app ändra volymen.
 2. **iPhone, körläget:** en gul rad *Volymen är låg* över raden om det senast sagda så länge volymen är under 30 % (läst var tredje
    sekund). Ett tryck spelar rösten, så att knapparna höjer rätt volym medan den talar.
 3. **iPhone, introduktionens sista sida:** raden *Volymen är låg* med länken *Spela rösten*, bara när volymen är under 30 %. Inget
@@ -23157,5 +23157,17 @@ sista sidan räcker när volymen är låg). Bara en rad i appen (avvisat: de fle
 
 **Prövat.** Androids regel i JVM-provet `VolymenTest`. Inget är provat på en telefon: att `outputVolume` läses rätt i bakgrunden
 på iPhone, att notisen kommer, och att Android höjer på Bengts och Axels telefoner prövas i nästa samlade bygge.
+
+**Tillägg 8/12 (Bengts underlag del A, Axel: *"Ja gör det"*):**
+- **A1:** kontrollen körs också när en ljudenhet kopplar upp medan vakten går (iPhone `routeChangeNotification` med
+  `newDeviceAvailable`, två sekunders väntan; Android `AudioDeviceCallback`). Startar föraren för hand före färd läses och
+  höjs annars aldrig bilens volym.
+- **A2:** notisen på iPhone högst en per vaktpass och högst tre per dag (Bengt: en per pass, så att hemresan också påminns;
+  Axel: tak på tre, eftersom vakten startar själv vid varje kort ärende). Ersätter en per dag ovan.
+- **A3:** går ljudsessionen inte att slå på används inte värdet (`las()` svarar false), i stället för att `try?` döljer felet.
+- Läsningen går på händelser, inte på en timer (Bengts regel): körläget och introduktionen läser när de visas, vid byte av
+  ljudväg och när rösten tystnat efter *Spela rösten*. Läsningen var tredje sekund i körläget är borttagen.
+Del B (ljudprovet per ljudväg), C (hjälpen) och D (räkningen) i Bengts underlag är inte byggda här; D kräver ny integritetstext
+och bådas ja.
 
 **Stomdokument:** APP rösten och körläget; BED §4.2 (frågan om röstens utfall står kvar)

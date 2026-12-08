@@ -51,13 +51,8 @@ struct OnboardingView: View {
         }
         .preferredColorScheme(.dark)
         .task { notifStatus = await HeadsUpService.shared.status() }
-        // DECISIONS #1071: volymen läses om medan sista sidan står, så att raden går bort när föraren höjer.
-        .task(id: steg) {
-            while steg == .klar, !Task.isCancelled {
-                volymen.las()
-                try? await Task.sleep(for: .seconds(2))
-            }
-        }
+        // DECISIONS #1071: volymen läses när sista sidan visas, och igen efter Spela rösten. Ingen timer.
+        .task(id: steg) { if steg == .klar { volymen.las() } }
         // Tillbaka från Inställningar: läs om notisläget, annars står sidan kvar på "avslagna".
         .onChange(of: scenePhase) { _, fas in
             if fas == .active { Task { notifStatus = await HeadsUpService.shared.status() } }
@@ -328,7 +323,10 @@ struct OnboardingView: View {
                     // DECISIONS #1071: rösten spelas på mediavolymen. Raden står bara när den är för låg för att höras.
                     if volymen.lag {
                         StegRad(bock: false, titel: "Volymen är låg", text: "Då hör du inte varningarna. Höj med volymknappen medan rösten talar.",
-                                lank: "Spela rösten", lankAction: { SpeechService.shared.speak("Så här låter Halkvakt när den varnar.") })
+                                lank: "Spela rösten", lankAction: {
+                                    SpeechService.shared.speak("Så här låter Halkvakt när den varnar.")
+                                    volymen.lasEfterRosten()
+                                })
                     }
                     if notiserPa {
                         StegRad(bock: true, titel: "Pushnotiser under resans gång", text: "För alla aktiva varningar.", divider: false)

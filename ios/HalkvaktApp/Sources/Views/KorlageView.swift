@@ -108,12 +108,8 @@ struct KorlageView: View {
             }
         }
         .animation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.38), value: (guardM.currentWarning ?? demoWarning).map(Self.warningID))
-        .onReceive(clock) { t in
-            now = t
-            // DECISIONS #1071: var tredje sekund, så att raden går bort när föraren höjer
-            if Int(t.timeIntervalSince1970) % 3 == 0 { volymen.las() }
-        }
-        .onAppear { volymen.las() }
+        .onReceive(clock) { now = $0 }
+        .onAppear { volymen.las() }   // DECISIONS #1071: sedan vid byte av ljudväg och efter Spela rösten, ingen timer
         .preferredColorScheme(.dark)
         .persistentSystemOverlays(.hidden)
     }
@@ -132,6 +128,7 @@ struct KorlageView: View {
     private var volymRad: some View {
         Button {
             SpeechService.shared.speak("Så här låter Halkvakt. Höj volymen nu tills du hör mig tydligt.")
+            volymen.lasEfterRosten()
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 MonoLabel(text: "Volymen är låg", color: Brand.yellow)
