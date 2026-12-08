@@ -23207,3 +23207,14 @@ Startsidan i kartrepot fick samma ruta och text under sökningen, och filtren Al
 när det är lugnt, och att sidan alltid börjar med kartan och sedan rutan (4/12).
 
 **Stomdokument:** inga — sajtens text och layout, ingen del av appen, motorn eller mätningarna
+
+## #1076 (8/12 2026) Läns-, väg- och ortssidorna: appen i en högerspalt på datorn
+
+**Beslut** (Axel 8/12: *"On web i feel like we have space to the right"*). Sidornas text står i en kolumn på 760 px, och på en skärm
+från 1 100 px bred står appens ruta i en spalt till höger som följer med när man scrollar: rubriken från DECISIONS #1075, tre rader om
+vad appen gör och knapparna App Store och Google Play (spårkod `<sida>-sida`). Rutan under kartan döljs då, så att appen inte står två
+gånger. På mobilen är allt som förut: rutan under kartan.
+
+**Alternativ.** Bredda textkolumnen: raderna blir för långa att läsa. Lägga kartan bredare: kartan är redan läsbar i 760 px.
+
+**Stomdokument:** inga — sajtens layout, ingen del av appen, motorn eller mätningarna

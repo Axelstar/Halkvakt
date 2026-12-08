@@ -214,13 +214,28 @@ const LS_STIL = `.dok{max-width:760px}.svar{font:500 19px/1.5 var(--sans);color:
 .approta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 24px;margin:18px 0 8px;padding:20px 22px;background:var(--panel);border:1px solid var(--gul);border-radius:18px}
 .approta div{display:grid;gap:4px;flex:1 1 280px}.approta p{margin:0}.approta .et{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gul)}
 .approta b{font-size:20px;line-height:1.25;letter-spacing:-.01em}.approta .under{color:var(--text2);font-size:15px}
-.butiker{display:flex;flex-wrap:wrap;gap:10px}.dok a.knapp.sek{background:transparent;color:var(--text);border:1px solid #34424A}`;
+.butiker{display:flex;flex-wrap:wrap;gap:10px}
+.sidospalt{display:none}
+@media (min-width:1100px){.sidmed{display:grid;grid-template-columns:minmax(0,760px) 340px;gap:56px;justify-content:space-between;align-items:start}
+.sidmed .dok .approta{display:none}.sidospalt{display:grid;gap:14px;position:sticky;top:96px;margin-top:64px;padding:24px;background:var(--panel);border:1px solid var(--gul);border-radius:20px}
+.sidospalt p{margin:0}.sidospalt .et{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gul)}
+.sidospalt b{font-size:22px;line-height:1.2;letter-spacing:-.01em}.sidospalt .under{color:var(--text2);font-size:15px}
+.sidospalt ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px}.sidospalt li{position:relative;padding-left:20px}
+.sidospalt li::before{content:"";position:absolute;left:2px;top:8px;width:8px;height:8px;border-radius:50%;background:var(--gul)}
+.sidospalt .butiker{display:grid}.sidospalt .butiker .knapp{justify-content:center;color:var(--mark);text-decoration:none}}.dok a.knapp.sek{background:transparent;color:var(--text);border:1px solid #34424A}`;
 // App Store med kampanjkod per knapp (27/10, DECISIONS #732), samma som sajtens övriga sidor.
 const lsApp = (ct: string) => `https://apps.apple.com/se/app/halkvakt/id6806939784?ct=${ct}`;
 const LS_PLAY = "https://play.google.com/store/apps/details?id=se.halkvakt.app";
 // Appens ruta (Axel 8/12, DECISIONS #1075): direkt under kartan, eller under svaret där sidan saknar karta. Två knappar, App Store och
 // Google Play (regeln 13/11). data-plattform säger åt assets/besok.js att knappen redan gäller en butik, annars gör skriptet
 // ett par av App Store-knappen och Google Play står två gånger (8/12). Texten är Axels: läget i bilen i realtid, utan att behöva kolla sidan igen.
+// Högerspalten på datorn (Axel 8/12, DECISIONS #1076): sidans kolumn är 760 px, och den tomma ytan till höger bär appens ruta,
+// som står kvar när man scrollar. På mobilen syns den inte, och rutan under kartan står kvar.
+const lsSidospalt = (ct: string) => `<aside class="sidospalt" aria-label="Appen Halkvakt"><p class="et">När du kör</p><b>Ladda ned appen och få väglaget i realtid i bilen.</b>
+<ul><li>Rösten varnar för halka, olyckor, vilt och fartkameror</li><li>Planera resan och se läget längs vägen</li><li>Vakten vaknar själv när du kör</li></ul>
+<p class="under">Gratis för iPhone och Android. Inget konto.</p>
+<div class="butiker"><a class="knapp" data-plattform="ios" href="${lsApp(ct + "-sida")}">App Store</a><a class="knapp" data-plattform="android" href="${LS_PLAY}">Google Play</a></div></aside>
+`;
 const lsAppRuta = (ct: string) => `<div class="approta"><div><p class="et">När du kör</p><b>Ladda ned appen och få väglaget i realtid i bilen.</b>
 <p class="under">Gratis för iPhone och Android. Rösten varnar medan du kör, du behöver inte titta på skärmen.</p></div>
 <div class="butiker"><a class="knapp" data-plattform="ios" href="${lsApp(ct)}">App Store</a><a class="knapp" data-plattform="android" href="${LS_PLAY}">Google Play</a></div></div>
@@ -292,12 +307,12 @@ ${lsJsonLd(o)}${o.extra ?? ""}
     <a class="knapp" href="${lsApp("huvud")}">Hämta appen</a>
   </div>
 </header>
-<main class="wrap">
+<main class="wrap sidmed">
 <div class="dok">
 ${o.innehall}
 <div class="ladda"><b>${lsEsc(o.ladda?.rubrik ?? "Kör du här ofta?")}</b><p>${lsEsc(o.ladda?.text ?? "Appen säger till med rösten innan du är framme vid halkan. Samma data som på den här sidan. Gratis för iPhone och Android.")}</p><div class="butiker"><a class="knapp" data-plattform="ios" href="${lsApp(o.ct)}">App Store</a><a class="knapp" data-plattform="android" href="${LS_PLAY}">Google Play</a></div></div>
 </div>
-</main>
+${lsSidospalt(o.ct)}</main>
 <footer class="fot">
   <div class="wrap">
     <a class="logo" href="${o.rot}">${LS_MARKE}<b>HALKVAKT</b></a>
