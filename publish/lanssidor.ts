@@ -203,7 +203,10 @@ const LS_STIL = `.dok{max-width:760px}.svar{font:500 19px/1.5 var(--sans);color:
 .ladda{display:grid;gap:12px;background:var(--panel);border:1px solid var(--kant);border-radius:18px;padding:22px 24px;margin-top:44px}
 .ladda b{font-size:19px}.ladda p{margin:0}.ladda .knapp{justify-self:start}
 .dok a.knapp{color:var(--mark);text-decoration:none}
-.svar-app{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:0 0 8px}.svar-app p{margin:0;color:var(--text2);flex:1 1 280px}
+.tvasteg{display:grid;gap:12px;background:var(--panel);border:1px solid var(--kant);border-radius:18px;padding:14px 18px 16px;margin:12px 0 20px}
+.tvasteg .fraga{margin:0;font:700 21px/1.2 var(--sans);color:var(--text)}.tvasteg .nytta{margin:0;color:var(--text);font-size:16px;line-height:1.45}
+.tvasteg>.knapp,.tvasteg>.apppar{justify-self:start}.tvasteg .fortroende{margin:0;font-size:13px;line-height:1.5;color:var(--dampad)}.tvasteg .fortroende span{color:var(--text2)}
+@media (max-width:520px){.tvasteg .apppar{display:grid;grid-template-columns:1fr 1fr;width:100%}.tvasteg .apppar .knapp{padding:10px 12px;font-size:14px;gap:7px}}
 .lankarta{position:relative;display:block;height:min(62vw,440px);margin:22px 0 6px;background:var(--panel);border:1px solid var(--kant);border-radius:18px;overflow:hidden}
 .kartforklaring{font-size:13px;margin:4px 0 0}.kartforklaring .gul{color:#FFC94A}.kartforklaring .prognos{color:#FF8F6B}.kartforklaring .grans{color:#C9D3D8;letter-spacing:-1px}
 .ortlive iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -214,6 +217,14 @@ const LS_STIL = `.dok{max-width:760px}.svar{font:500 19px/1.5 var(--sans);color:
 .varnad{background:var(--panel);border:1px solid var(--kant);border-radius:14px;padding:12px 16px;margin:10px 0}`;
 // App Store med kampanjkod per knapp (27/10, DECISIONS #732), samma som sajtens övriga sidor.
 const lsApp = (ct: string) => `https://apps.apple.com/se/app/halkvakt/id6806939784?ct=${ct}`;
+/** Halkvakt i två steg (Bengt 4/12, DECISIONS #1035): efter svaret på "Är det halt … just nu?" ställer bandet följdfrågan som sidan
+ *  inte kan svara på, varje dag och inte bara när det är halt. Knappen följer regeln från 13/11: besok.js gör den till två gula,
+ *  App Store och Google Play. Ett eget steg med en stor knapp väntar på Axels svar (förslagets fråga 2b). */
+const lsBand = (halt: boolean) => `<div class="tvasteg"><p class="fraga">Och under resan?</p><p class="nytta">${halt
+  ? "Då säger appen till med rösten innan du är framme vid halkan."
+  : "Det kan ändras innan du är framme. Rapporteras halka på vägen framför dig säger appen till med rösten."}</p>` +
+  `<a class="knapp" href="${lsApp("band")}">Få varningar i appen</a><p class="fortroende"><span>Du behöver inte titta på telefonen.</span> ` +
+  `Gratis · inget konto · ingen reklam · din position skickas aldrig till Halkvakt av sig själv</p></div>\n`;
 const LS_MARKE = `<svg viewBox="3 3 94 83" aria-hidden="true"><path fill-rule="evenodd" fill="#FFC94A" d="M55.196 6 L96.196 77 A6 6 0 0 1 91 86 L9 86 A6 6 0 0 1 3.804 77 L44.804 6 A6 6 0 0 1 55.196 6 Z M46.4 32 L53.6 32 L52 58 L48 58 Z M45.6 68 A4.4 4.4 0 1 0 54.4 68 A4.4 4.4 0 1 0 45.6 68 Z"/></svg>`;
 
 const LS_TRV_DATA = { "@type": "Dataset", name: "Trafikverkets öppna data: väglag, vägväderstationer och olyckor",
@@ -284,7 +295,7 @@ ${lsJsonLd(o)}${o.extra ?? ""}
 <main class="wrap">
 <div class="dok">
 ${o.innehall}
-<div class="ladda"><b>${lsEsc(o.ladda?.rubrik ?? "Kör du här ofta?")}</b><p>${lsEsc(o.ladda?.text ?? "Appen säger till med rösten innan du är framme vid halkan. Samma data som på den här sidan. Gratis för iPhone.")}</p><a class="knapp" href="${lsApp(o.ct)}">Få varningar i appen</a></div>
+<div class="ladda"><b>${lsEsc(o.ladda?.rubrik ?? "Kör du här ofta?")}</b><p>${lsEsc(o.ladda?.text ?? "Appen säger till med rösten innan du är framme vid halkan. Samma data som på den här sidan. Gratis för iPhone och Android.")}</p><a class="knapp" href="${lsApp(o.ct)}">Få varningar i appen</a></div>
 </div>
 </main>
 <footer class="fot">
@@ -415,7 +426,7 @@ function lsVagsida(vag: (typeof VAGAR)[number], l: LanLage, now: Date, d: { vagl
   const innehall = `<p class="dim">Uppdaterad ${lsTid(now)}</p>
 <h1>Är det halt på ${lsEsc(vag.rubrik)} just nu?</h1>
 <p class="svar">${lsEsc(lsSvar(l, `${vag.rubrik}:s`, "vid vägen", now))}</p>
-${lsVarnadRad(varn.filter((v) => v.lan.some((k) => langs.has(k))), "längs vägen", "../../", true)}<h2>Väglaget enligt Trafikverket</h2>
+${lsVarnadRad(varn.filter((v) => v.lan.some((k) => langs.has(k))), "längs vägen", "../../", true)}${lsBand(l.halt.length > 0)}<h2>Väglaget enligt Trafikverket</h2>
 ${l.halt.length ? `<ul>\n${halt}\n</ul>${l.halt.length > 20 ? `\n<p class="dim">och ${l.halt.length - 20} till.</p>` : ""}`
     : `<p>Inget av vägens ${l.vagavsnitt} vägavsnitt har halka eller vinterväglag i Trafikverkets rapport.</p>`}
 <h2>Vägbanans temperatur</h2>
@@ -661,7 +672,7 @@ function lsFragor(namn: string, var_ = `i ${namn}`): { fraga: string; svar: stri
     { fraga: `Hur ofta uppdateras väglaget ${var_}?`, svar: "Sidan skrivs om var 30:e minut med Trafikverkets senaste väglagsrapport, vägbanans temperatur vid vägväderstationerna och pågående olyckor." },
     { fraga: "Vad räknas som halka på sidan?", svar: "En sträcka räknas som hal när Trafikverkets väglagsrapport anger besvärligt väglag eller nämner is, snö, modd, frost eller halka. Det är samma regel som får appen att varna. Ny halkrisk är en sträcka som har blivit hal det senaste dygnet, och vinterväglag en som har varit hal längre än så." },
     { fraga: "Var mäts vägbanans temperatur?", svar: "Vid Trafikverkets vägväderstationer längs de större vägarna. Mellan stationerna mäts ingenting, så vägen kan vara kallare eller varmare där." },
-    { fraga: "Kan jag få en varning medan jag kör?", svar: "Ja. Halkvakt för iPhone säger till med rösten när halka är rapporterad på vägen framför dig. Appen är gratis, och din position skickas aldrig till Halkvakt av sig själv." },
+    { fraga: "Kan jag få en varning medan jag kör?", svar: "Ja. Halkvakt för iPhone och Android säger till med rösten när halka är rapporterad på vägen framför dig. Appen är gratis, och din position skickas aldrig till Halkvakt av sig själv." },
   ];
 }
 const lsFragorHtml = (f: { fraga: string; svar: string }[]) =>
@@ -1060,7 +1071,7 @@ ${lsFragorHtml(LS_VARN_FRAGOR)}
     beskrivning, adress: `${SIDBAS}/varningar/`, rot: "../", innehall, now, ct: "varningar", smhi: true,
     extra: LS_VARN_STIL + lsFragorLd(LS_VARN_FRAGOR),
     kallor: "Halkvakt är ett stöd, inte en garanti. Källor: SMHI:s öppna data om vädervarningar och Trafikverkets öppna data (CC0) om väglag, vägväderstationer och olyckor. Sidan skrivs om var 30:e minut. Fristående från myndigheterna.",
-    ladda: { rubrik: "Ska du ut på vägarna?", text: "Appen säger till med rösten innan du är framme vid halkan. Samma data från Trafikverket. Gratis för iPhone, och din position skickas aldrig till Halkvakt av sig själv." },
+    ladda: { rubrik: "Ska du ut på vägarna?", text: "Appen säger till med rösten innan du är framme vid halkan. Samma data från Trafikverket. Gratis för iPhone och Android, och din position skickas aldrig till Halkvakt av sig själv." },
   });
 }
 
@@ -1155,9 +1166,9 @@ function lsOrtsida(ort: (typeof ORTER)[number], lan: (typeof LAN)[number], lanLa
   const innehall = `<p class="dim">Uppdaterad ${lsTid(now)}</p>
 <h1>Är det halt i ${n} just nu?</h1>
 <p class="svar">${lsEsc(svar)}</p>
-${lsOrtKarta(ort, lan)}
-${lsVarnadRad(varn.filter((v) => v.lan.includes(ort.lan)), `i ${lsSoknamn(lan.kort)}`, "../../")}<p class="dim">Väglaget och trafikläget i ${visas} idag: vägarna ${avNara ? `runt ${ort.tatort ? "kommunens centralort" : "orten"}` : "till och från orten"} enligt Trafikverket, uppdaterat var 30:e minut.</p>
-${halt.length ? `<div class="svar-app"><p>Kör du i ${n} idag? Appen säger till med rösten innan du är framme vid halkan.</p><a class="knapp" href="${lsApp("ort-halt")}">Få varningar i appen</a></div>\n` : ""}<h2>Vägarna ${avNara ? "runt" : "till och från"} ${n}</h2>
+${lsVarnadRad(varn.filter((v) => v.lan.includes(ort.lan)), `i ${lsSoknamn(lan.kort)}`, "../../")}${lsBand(halt.length > 0)}${lsOrtKarta(ort, lan)}
+<p class="dim">Väglaget och trafikläget i ${visas} idag: vägarna ${avNara ? `runt ${ort.tatort ? "kommunens centralort" : "orten"}` : "till och från orten"} enligt Trafikverket, uppdaterat var 30:e minut.</p>
+<h2>Vägarna ${avNara ? "runt" : "till och från"} ${n}</h2>
 ${vagLista}
 <h2>Vägbanan runt ${n} just nu</h2>
 ${nara.length ? `<p>Vägbanans temperatur kl. ${lsTid(now, false)} vid Trafikverkets vägväderstationer inom ${LS_NARA_KM} km från ${n}, kallast först:</p>
@@ -1198,9 +1209,8 @@ function lsLanssida(lan: (typeof LAN)[number], l: LanLage, now: Date, d: { vagla
   const innehall = `<p class="dim">Uppdaterad ${lsTid(now)}</p>
 <h1>Är det halt i ${lsEsc(lan.kort)} just nu?</h1>
 <p class="svar">${lsEsc(lsSvar(l, "länets", "i länet", now))}</p>
-${lsVarnadRad(varn.filter((v) => v.lan.includes(lan.kod)), "i länet", "../../")}<p class="dim">Väglaget och trafikläget i ${lsEsc(lsSoknamn(lan.kort))} idag: halka, vägbanans temperatur och pågående olyckor enligt Trafikverket, uppdaterat var 30:e minut.</p>
-${l.halt.length ? `<div class="svar-app"><p>Kör du i ${lsEsc(lan.kort)} idag? Appen säger till med rösten innan du är framme vid halkan.</p><a class="knapp" href="${lsApp("lan-halt")}">Få varningar i appen</a></div>
-` : ""}${lsLanKarta(lan, l)}
+${lsVarnadRad(varn.filter((v) => v.lan.includes(lan.kod)), "i länet", "../../")}${lsBand(l.halt.length > 0)}<p class="dim">Väglaget och trafikläget i ${lsEsc(lsSoknamn(lan.kort))} idag: halka, vägbanans temperatur och pågående olyckor enligt Trafikverket, uppdaterat var 30:e minut.</p>
+${lsLanKarta(lan, l)}
 <h2>Stora vägar i ${lsEsc(lan.kort)} just nu</h2>
 ${lsVagarILanet(lan.kod, d)}
 <h2>Pendla i ${lsEsc(lan.kort)}</h2>
