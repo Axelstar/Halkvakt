@@ -23173,3 +23173,23 @@ var riktig för dess fråga. Ett kort utan frist: då kan missarna samlas utan a
 **Inte ändrat.** DECISIONS #947 och #948, olycksfacits kod, klasser och regler, motorn och appen.
 
 **Stomdokument:** MAT §3 olycksfacit där missarna under Ytan i modellen samlas på kort #713
+
+## #1074 (8/12 2026) Fläckvis Våt som fukt: vinterprovets förregistrering rättad efter V8 och signerad (kort #645)
+
+**Beslut** (Bengt 8/12, för sig och Axel: *"förregistrera 645"* och *"Vi signerar"*). Förregistreringen av vinterprovet för val A
+(halkvakt-kuvos F99; utkastet F43, DECISIONS #825) är signerad med Claudes rekommendationer i alla valen. Den rättades före
+signeringen efter två regeländringar sedan utkastet 9/11: *Våt* räknas som fukt bara efter nederbörd i radarn (#972, 26/11) eller
+vid en station inom 15 km (V8, #1009, 1/12).
+- A prövas med samma villkor: *fläckvis Våt*, ensamt eller med *fläckvis Torrt* och utanför storstäderna, räknas som fukt bara när
+  sträckan har haft nederbörd enligt V8.
+- Fönstret börjar 1/12 08.30 UTC, när V8 var i drift, i stället för 10/11. A utan villkoret räknas bredvid.
+- Läsdagarna står: 15/1 2027, vid OAVGJORT 15/2 och 15/3, sist 1/4 2027.
+- `vat_stationsnederbord` (#1069) står kvar tills läsningen är gjord, senast 1/4 2027.
+
+**Alternativ.** A utan nederbördsvillkoret från 10/11, som i utkastet: då bytte *Våt* ensamt regel två gånger i fönstret, och A hade
+prövats mot en strängare grupp än den själv.
+
+**Inte ändrat.** Regeln: *fläckvis Våt* räknas inte som fukt (#573), och PR #1474 ligger kvar som utkast. Inget är läst. Mätskriptet
+och steget i `kuvos-ny-kandidat.yml` byggs och fryses med sha256 före 15/1 2027.
+
+**Stomdokument:** MAT §5 vinterprovet för fläckvis Våt rättat efter V8 och signerat
