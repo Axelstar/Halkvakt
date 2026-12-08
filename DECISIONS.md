@@ -23193,3 +23193,17 @@ prövats mot en strängare grupp än den själv.
 och steget i `kuvos-ny-kandidat.yml` byggs och fryses med sha256 före 15/1 2027.
 
 **Stomdokument:** MAT §5 vinterprovet för fläckvis Våt rättat efter V8 och signerat
+
+## #1075 (8/12 2026) Läns-, väg- och ortssidorna: appens ruta under kartan, med App Store och Google Play
+
+**Beslut** (Axel 8/12, samma kväll som 0.4.3 släpptes: *"Lets just do it all in one go"*). Appens ruta står direkt under kartan på
+varje länssida och ortssida, och under svaret på vägsidorna, som saknar karta. Den står där halt eller inte (förut bara när länet
+eller orten hade halka, DECISIONS #732). Texten är Axels: etiketten *När du kör*, rubriken *Ladda ned appen och få väglaget i realtid
+i bilen.* och raden *Gratis för iPhone och Android. Rösten varnar medan du kör, du behöver inte titta på skärmen.* Rutan och
+sidornas sista ruta har två knappar, App Store och Google Play (regeln 13/11). Spårkoderna är `lan-karta`, `vag` och `ort`.
+Startsidan i kartrepot fick samma ruta och text under sökningen, och filtren Alla, Halka, Olyckor och Fartkameror (commit 8a32f9b där).
+
+**Alternativ.** Appraden bara när det är halt, som förut: Axel vill att besökaren förstår att appen tar över väglaget i bilen också
+när det är lugnt, och att sidan alltid börjar med kartan och sedan rutan (4/12).
+
+**Stomdokument:** inga — sajtens text och layout, ingen del av appen, motorn eller mätningarna
