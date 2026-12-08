@@ -23218,3 +23218,18 @@ gånger. På mobilen är allt som förut: rutan under kartan.
 **Alternativ.** Bredda textkolumnen: raderna blir för långa att läsa. Lägga kartan bredare: kartan är redan läsbar i 760 px.
 
 **Stomdokument:** inga — sajtens layout, ingen del av appen, motorn eller mätningarna
+
+## #1077 (8/12 2026) Appen på mobilen: kompakt ruta med besökarens butik och en list längst ned
+
+**Beslut** (Axel 8/12: *"Ja jag tror det är smart! Bygg det"*, efter prototypen *Halkvakt: appen på mobilen, tre förslag*). Appens ruta
+på läns-, väg- och ortssidorna och på startsidan blir kompakt: en knapp för besökarens telefon och en liten länk till den andra
+butiken (förslag A). HTML:en bär App Store; `assets/besok.js` i kartrepot byter till Google Play på Android. På läns-, väg- och
+ortssidorna glider en list upp längst ned på en smal skärm när svaret har rullat förbi (förslag B), med besökarens butik och ett
+kryss, och den döljs medan appens ruta syns. Krysset gäller sidan: sajten sparar inget i webbläsaren. Spårkoder: rutan som förut
+(`lan-karta`, `vag`, `ort`, `start-ruta`), listen `lista-<lan|vag|ort>`, och appklicken i besöksräknaren bär nu knappens kod.
+Apples app-banner fanns redan på sidorna.
+
+**Alternativ.** C, appens varningskort som glider in: prövas om listen ger få nedladdningar. Listen redan vid första rullningen:
+den täcker svaret medan besökaren läser.
+
+**Stomdokument:** inga — sajtens text och layout, ingen del av appen, motorn eller mätningarna

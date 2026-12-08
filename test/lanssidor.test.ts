@@ -291,7 +291,7 @@ test("läns- och vägsidorna bär sajtens ram: samma meny, spårkod per knapp, a
     assert.ok(s.indexOf("?ct=lan-karta") > s.indexOf('class="lankarta'), `${lan}: appens ruta efter kartan`);
     assert.ok(s.includes("Ladda ned appen och få väglaget i realtid i bilen."), lan);
   }
-  assert.ok(sidor["vag/e6/index.html"].includes("?ct=vag\">App Store</a>"), "vägsidan har rutan");
+  assert.ok(sidor["vag/e6/index.html"].includes("?ct=vag\">Hämta i App Store</a>"), "vägsidan har rutan");
   // 8/12 (DECISIONS #1076): högerspalten med appen på varje sida, egen spårkod.
   for (const [namn, ct] of [["lan/skane/index.html", "lan"], ["vag/e6/index.html", "vag"]]) assert.ok(sidor[namn].includes('<aside class="sidospalt"') && sidor[namn].includes(`?ct=${ct}-sida`), namn);
   assert.ok(sidor["lan/index.html"].includes('<h2 id="vagar">Stora vägar</h2>'), "sidfotens Stora vägar har ett mål");

@@ -211,9 +211,11 @@ const LS_STIL = `.dok{max-width:760px}.svar{font:500 19px/1.5 var(--sans);color:
 .vaglista b{font:600 13px var(--mono);letter-spacing:.08em;margin-right:10px}.vaglista .halt{color:var(--gul)}.vaglista small{display:block;color:var(--dampad);font-size:14px;margin-top:2px}
 .fragor h3{font-size:17px;margin:20px 0 4px}.fragor p{margin:0}
 .varnad{background:var(--panel);border:1px solid var(--kant);border-radius:14px;padding:12px 16px;margin:10px 0}
-.approta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 24px;margin:18px 0 8px;padding:20px 22px;background:var(--panel);border:1px solid var(--gul);border-radius:18px}
-.approta div{display:grid;gap:4px;flex:1 1 280px}.approta p{margin:0}.approta .et{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gul)}
-.approta b{font-size:20px;line-height:1.25;letter-spacing:-.01em}.approta .under{color:var(--text2);font-size:15px}
+.approta{display:grid;gap:12px;max-width:560px;margin:18px 0 8px;padding:16px;background:var(--panel);border:1px solid var(--gul);border-radius:18px}
+.approta .huvud{display:flex;gap:12px;align-items:center}.approta .ikon{flex:none;width:46px;height:46px;border-radius:12px;background:var(--gul);display:grid;place-items:center}
+.approta .ikon svg{width:26px}.approta p{margin:0}.approta .et{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gul)}
+.approta b{display:block;font-size:17px;line-height:1.25;letter-spacing:-.01em}.dok .approta a.knapp{display:flex;justify-content:center;min-height:48px;color:var(--mark);text-decoration:none}
+.approta .liten{font-size:13px;color:var(--dampad);text-align:center}.approta .liten a{color:var(--text2)}
 .butiker{display:flex;flex-wrap:wrap;gap:10px}
 .sidospalt{display:none}
 @media (min-width:1100px){.sidmed{display:grid;grid-template-columns:minmax(0,760px) 340px;gap:56px;justify-content:space-between;align-items:start}
@@ -236,9 +238,12 @@ const lsSidospalt = (ct: string) => `<aside class="sidospalt" aria-label="Appen 
 <p class="under">Gratis för iPhone och Android. Inget konto.</p>
 <div class="butiker"><a class="knapp" data-plattform="ios" href="${lsApp(ct + "-sida")}">App Store</a><a class="knapp" data-plattform="android" href="${LS_PLAY}">Google Play</a></div></aside>
 `;
-const lsAppRuta = (ct: string) => `<div class="approta"><div><p class="et">När du kör</p><b>Ladda ned appen och få väglaget i realtid i bilen.</b>
-<p class="under">Gratis för iPhone och Android. Rösten varnar medan du kör, du behöver inte titta på skärmen.</p></div>
-<div class="butiker"><a class="knapp" data-plattform="ios" href="${lsApp(ct)}">App Store</a><a class="knapp" data-plattform="android" href="${LS_PLAY}">Google Play</a></div></div>
+// Kompakt (Axel 8/12, förslag A, DECISIONS #1077): en knapp för besökarens telefon och en liten länk till den andra butiken.
+// HTML:en bär App Store; assets/besok.js byter till Google Play på Android, så sidan fungerar också utan skript.
+const LS_APPIKON = `<svg viewBox="3 3 94 83" aria-hidden="true"><path fill-rule="evenodd" fill="#080B0D" d="M55.196 6 L96.196 77 A6 6 0 0 1 91 86 L9 86 A6 6 0 0 1 3.804 77 L44.804 6 A6 6 0 0 1 55.196 6 Z M46.4 32 L53.6 32 L52 58 L48 58 Z M45.6 68 A4.4 4.4 0 1 0 54.4 68 A4.4 4.4 0 1 0 45.6 68 Z"/></svg>`;
+const lsAppRuta = (ct: string) => `<div class="approta appval"><div class="huvud"><span class="ikon">${LS_APPIKON}</span><div><p class="et">När du kör</p><b>Ladda ned appen och få väglaget i realtid i bilen.</b></div></div>
+<a class="knapp appval-knapp" data-plattform="ios" href="${lsApp(ct)}">Hämta i App Store</a>
+<p class="liten">Gratis · rösten varnar medan du kör · <a class="appval-annan" href="${LS_PLAY}">Har du Android? Google Play</a></p></div>
 `;
 const LS_MARKE = `<svg viewBox="3 3 94 83" aria-hidden="true"><path fill-rule="evenodd" fill="#FFC94A" d="M55.196 6 L96.196 77 A6 6 0 0 1 91 86 L9 86 A6 6 0 0 1 3.804 77 L44.804 6 A6 6 0 0 1 55.196 6 Z M46.4 32 L53.6 32 L52 58 L48 58 Z M45.6 68 A4.4 4.4 0 1 0 54.4 68 A4.4 4.4 0 1 0 45.6 68 Z"/></svg>`;
 
