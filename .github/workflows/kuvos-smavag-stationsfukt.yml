@@ -10,6 +10,8 @@ name: kuvos-smavag-stationsfukt
 #   bakat      (för hand; Bengt 27/11: "kan man inte göra ett bakåttest") stickproven bakåt, ungefärligt: driftens del B och regel D
 #              körda timme för timme ur kedjans timfiler och underlag i den privata hinken, med ankarna ur grindarnas tillfälliga
 #              databas vid kuvösens klocka (kuvos/ankare-bakat.ts). Ankarna, timfilerna och underlagen lämnar aldrig jobbet.
+#              Med valet takt räknas också takten med tillägget mot avbrottsgränsen, bakåt, med taktskriptet ur kuvösen vid sin
+#              commit (kuvösens förregistrering §13, 8/12). Bara på den här grenen, som inte slås ihop.
 # Mätskriptet ur det privata repot läggs ovanpå utcheckningen, och spärren och självtestet går först. Talen går bara till grenen
 # resultat/smavag-stationsfukt i det privata repot, med KUVOS_SKRIVNYCKEL. Loggen är publik (#498) och säger bara klart eller vilket
 # steg som föll. Före signeringen och när alla stickprov är lagrade gör stickprovsjobbet ingenting.
@@ -25,6 +27,10 @@ on:
         description: "bara med bakat: periodens slut, ÅÅÅÅ-MM-DDTHH:00:00Z. Tomt = gårdagen kl. 23 UTC. Med ett slut skrivs resultatet i mappen perioder, och sammanställningen står orörd (kuvösens förregistrering §13, 8/12)"
         type: string
         default: ""
+      takt:
+        description: "bara med bakat och ett slut: räkna också takten med tillägget mot avbrottsgränsen, bakåt (kuvösens förregistrering §13, 8/12)"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency: { group: kuvos-smavag-stationsfukt, cancel-in-progress: false }
@@ -35,6 +41,9 @@ jobs:
     env:
       DEL: "${{ inputs.del || 'stickprov' }}"
       TILL_VAL: "${{ inputs.till }}"
+      TAKT_VAL: "${{ inputs.takt }}"
+      TAKT: fysik/ny_kandidat/smavag_stationsfukt_takt.py
+      TAKT_COMMIT: 3cab6a1b42080f2adf19523aa31955ddcabd2806   # kuvösens commit med taktskriptet, den som förregistreringens §13 namnger
       HINK: kuvos-smavag-2026-27
       NYKAND_VARIANT: t4                     # som kuvos-smavag-timme: den rättade kandidatens par och kandidatfil (DECISIONS #720)
       HANDELSE: "${{ github.event_name }}"
@@ -49,6 +58,15 @@ jobs:
         with: { repository: Axelstar/halkvakt-kuvos, token: "${{ secrets.KUVOS_LASNYCKEL }}", path: .kuvos-privat, persist-credentials: false }
       - name: Koden ur det privata repot ovanpå
         run: rsync -a --exclude .git --exclude '/*.md' .kuvos-privat/ ./ && rm -rf .kuvos-privat
+      - uses: actions/checkout@v4
+        if: ${{ env.DEL == 'bakat' && inputs.takt }}
+        with: { repository: Axelstar/halkvakt-kuvos, ref: "${{ env.TAKT_COMMIT }}", token: "${{ secrets.KUVOS_LASNYCKEL }}", path: .kuvos-takt, persist-credentials: false }
+      - name: Taktskriptet ur kuvösen vid sin commit, bara den filen
+        if: ${{ env.DEL == 'bakat' && inputs.takt }}
+        shell: bash
+        run: |
+          [ -n "$TILL_VAL" ] || { echo "::error::takten kräver ett slut (till), så att sammanställningen står orörd"; exit 1; }
+          cp ".kuvos-takt/$TAKT" "$TAKT" && rm -rf .kuvos-takt && echo "taktskriptet: klart"
       - name: Spärren
         id: sparren
         shell: bash
@@ -84,6 +102,9 @@ jobs:
             for x in "python3 fysik/ny_kandidat/smavag_drift.py" "node --experimental-strip-types kuvos/ankare-bakat.ts" "node --experimental-strip-types ingest/smavagskedjan.ts" "node --experimental-strip-types ingest/hinken.ts"; do
               if $x --sjalvtest > /dev/null 2>&1; then echo "självtestet för ${x##* }: klart"; else echo "::error::självtestet för ${x##* }: fel"; exit 1; fi
             done
+            if [ "$TAKT_VAL" = true ]; then
+              if python3 "$TAKT" --sjalvtest > /dev/null 2>&1; then echo "självtestet för $TAKT: klart"; else echo "::error::självtestet för $TAKT: fel"; exit 1; fi
+            fi
           fi
       - uses: ./.github/actions/tillfalliga-arkivet
         if: ${{ steps.sparren.outputs.ok == 'ja' && (env.DEL == 'olyckor' || env.DEL == 'bakat') }}
@@ -120,7 +141,7 @@ jobs:
           done < "$A/filer.txt"
           echo "hinkens filer: klart"
           steg "urvalet" env DATABASE_URL="$TILLFALLIG_URL" node --experimental-strip-types "$MATNING" bakat-urval --dir "$A/arbete" --in "$A/in" --till "$TILL"
-          rm -rf "$A/in"
+          if [ "$TAKT_VAL" = true ]; then rm -f "$A/in"/timmar_*.csv.gz; else rm -rf "$A/in"; fi
           while read -r H TID; do
             python3 fysik/ny_kandidat/levande.py --del-b --ph "$A/arbete/$H/ph.csv" --punkter "$A/arbete/lagen.csv" --ankare "$A/ank/ankare_$H.csv" \
               --tid "$TID" --ut "$A/arbete/$H/live.csv" > /dev/null 2>&1 || { echo "::error::bakåt: fel i del B"; exit 1; }
@@ -129,6 +150,21 @@ jobs:
           done < "$A/arbete/python.txt"
           rm -rf "$A/ank"
           echo "del B och regel D bakåt: klart"
+          if [ "$TAKT_VAL" = true ]; then
+            # Takten med tillägget mot avbrottsgränsen (kuvösens förregistrering §13, 8/12). En resefil som saknas i hinken är en
+            # timme utan resor i driften: kontrollen räknar bara timmarna som har en.
+            mkdir -p "$A/resor"
+            while read -r H; do
+              K=0; node --experimental-strip-types ingest/hinken.ts hamta "$HINK/resor_$H.csv.gz" "$A/resor/resor_$H.csv.gz" > /dev/null 2>&1 || K=$?
+              [ "$K" = 0 ] || [ "$K" = 3 ] || { echo "::error::bakåt: fel i hinken"; exit 1; }
+            done < <(sed -n 's/^underlag_\(.*\)[.]csv[.]gz$/\1/p' "$A/filer.txt")
+            echo "driftens resefiler: klart"
+            RC=0; python3 "$TAKT" rakna --punkter data/vagdata/smavagsrosten-punkter.json --arbete "$A/arbete" --underlag "$A/in" --resor "$A/resor" \
+              --ut "$A/takt.json" > takt.log 2>&1 || RC=$?
+            grep -E '^(takten: klart|TAKTEN FÖLL: (räkningen|filen))$' takt.log || true
+            rm -rf takt.log "$A/in" "$A/resor"
+            [ "$RC" = 0 ] || { echo "::error::bakåt: fel i takten"; exit 1; }
+          fi
       - name: Mätningen, och filerna till grenen resultat/smavag-stationsfukt i kuvösen
         if: ${{ steps.sparren.outputs.ok == 'ja' }}
         shell: bash
@@ -155,11 +191,12 @@ jobs:
           # Bara skriptets egna ord, aldrig talen: raderna klart och veckan är slut, och vilket steg som föll.
           grep -E '^(stickprovet|olyckorna|bakåt|sammanställningen): (klart|veckan är slut)$' mat.txt || true
           PROVET=$(sed -n 's/^STATIONSFUKT FÖLL: \(argumenten\|spärren\|databasen\|punkterna\|olyckorna\|väderarkivet\|regeln\|stationerna\|underlaget\|timfilen\|räkningen\|sammanställningen\)$/\1/p' mat.txt | tail -1)
+          if [ "$DEL" = bakat ] && [ "$RC" -eq 0 ] && [ -f "$RUNNER_TEMP/bakat/takt.json" ]; then cp "$RUNNER_TEMP/bakat/takt.json" "$UT/takt-$GITHUB_RUN_NUMBER.json"; fi
           rm -rf mat.txt "$RUNNER_TEMP/bakat"
           if [ "$RC" -eq 3 ]; then echo "stickprovet: förregistreringens vecka är slut, ingenting skrivs: klart"; exit 0; fi
           if [ "$RC" -ne 0 ]; then echo "::error::stationsfukten: fel i ${PROVET:-skriptet, utan besked (kod $RC)}"; exit "$RC"; fi
           git -C "$K" add "$G"
           if git -C "$K" diff --cached --quiet; then echo "ingenting nytt att skriva: klart"; exit 0; fi
-          git -C "$K" commit -q -m "Stationsfukten: $DEL, körning $GITHUB_RUN_NUMBER${TILL_VAL:+, till $TILL_VAL} (BESLUT F93)"
+          git -C "$K" commit -q -m "Stationsfukten: $DEL, körning $GITHUB_RUN_NUMBER${TILL_VAL:+, till $TILL_VAL}$([ "$TAKT_VAL" != true ] || echo ", med takten") (BESLUT F93)"
           for i in 1 2 3; do git -C "$K" push -q origin "$G" 2>/dev/null && { echo "filerna till kuvösen, grenen $G: klart"; exit 0; }; sleep $((i * 5)); done
           echo "::error::pushen till kuvösen föll"; exit 1
