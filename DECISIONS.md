@@ -23151,3 +23151,25 @@ veckor (avvisat: säsongen är det Bengt sa ja till, och den kräver inget nytt 
 per åtgärd bara för de förifyllda (avvisat: då syns inte de kort som en människa skrev).
 
 **Stomdokument:** MAT (olycksfacit: M2 till kort #710 och de nya raderna i veckans ärende)
+
+## #1073 (8/12 2026) Ytan i modellen: missarna samlas på ett nytt kort, #713
+
+**Beslut** (Bengt 8/12: *"jag vet inte varför vi stängt ytan i modellen känns också fel men om det behövs kan du väl lägga alla
+ytan i modellen till ett nytt kort"*). Missarna i olycksfacit under området *Ytan i modellen* (TROSKLAR-OLYCKSFACIT §9.3) samlas på
+kort #713. Raderna i ärendena pekar dit, med den gamla åtgärden kvar i texten (*förut #675*, *förut ingen åtgärd*), och V48:s och
+V49:s öppna rader för området har fått kortet. De fyra raderna med rimfrost (M2) bär också sitt rimfrostkort. Frist 15/1 2027: då
+beslutar Bengt och Axel vad missarna leder till, en ny läsning förregistrerad i halkvakt-kuvos eller *ingen åtgärd* med skälet.
+
+**Skälet.** Kort #675 stängdes 21/11 med *ingen ändring i modellen* (DECISIONS #947): den förregistrerade rättelsen av kandidatens
+yta klarade inte de villkor som signerats före läsningen. Det beslutet står, och missarna står kvar under sitt område (#948). Men
+området har inte haft något öppet kort sedan dess, och missarna fortsätter: 16 olyckor 6/11–5/12 bär området, fem av dem efter
+stängningen. Olycksfacit ska samla varje miss under en åtgärd, så att det syns hur många av samma slag som missas (§16, DECISIONS
+#1072); en rad som pekar på ett stängt kort ser åtgärdad ut. Kortregeln i #1072 söker `kort #NN` i koden och såg därför inte
+raderna i ärendena.
+
+**Alternativ.** Låta raderna peka på #675: då ser området åtgärdat ut. Öppna #675 igen: dess Verify är uppfylld, och stängningen
+var riktig för dess fråga. Ett kort utan frist: då kan missarna samlas utan att någon tar ställning.
+
+**Inte ändrat.** DECISIONS #947 och #948, olycksfacits kod, klasser och regler, motorn och appen.
+
+**Stomdokument:** MAT §3 olycksfacit där missarna under Ytan i modellen samlas på kort #713
