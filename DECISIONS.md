@@ -23233,3 +23233,17 @@ Apples app-banner fanns redan på sidorna.
 den täcker svaret medan besökaren läser.
 
 **Stomdokument:** inga — sajtens text och layout, ingen del av appen, motorn eller mätningarna
+
+## #1078 (8/12 2026) Startsidan på mobilen: det gula appbandet stannar och skärmarna byts medan man scrollar
+
+**Beslut** (Axel 8/12: *"Då gillar jag nog D bäst"* och *"Detta är bätte, ska vi updatera?"*, efter prototypen *Halkvakt: det gula
+appbandet på mobilen*). På en smal skärm (högst 640 px) stannar bandet *Så ser appen ut* strax under menyn, och medan besökaren
+scrollar cirka 700 px byts skärmen i telefonen (startsidan, Planera resa, varningen) och en mening under den. GSAP 3.12.5 med
+ScrollTrigger laddas från cdnjs först när bandet närmar sig, bara på mobilen och bara när telefonen inte har slagit av animationer.
+Laddas skriptet inte står telefonerna kvar att svepa, som förut. Texten och bilderna står i HTML:en, och kopian i animationen är
+`aria-hidden`. Datorn är oförändrad (halkvakt-karta cd5bae9).
+
+**Alternativ.** A (en telefon i taget med knappar), B (svep med prickar), C (solfjäder som vecklas ut): kortare, men Axel valde D.
+Bandet centrerat i hela skärmhöjden: lämnade för mycket tomt ovanför telefonen.
+
+**Stomdokument:** inga — sajtens text och layout, ingen del av appen, motorn eller mätningarna
