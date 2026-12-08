@@ -1047,10 +1047,11 @@ const LS_STIL = `.dok{max-width:760px}.svar{font:500 19px/1.5 var(--sans);color:
 const lsApp = (ct: string) => `https://apps.apple.com/se/app/halkvakt/id6806939784?ct=${ct}`;
 const LS_PLAY = "https://play.google.com/store/apps/details?id=se.halkvakt.app";
 // Appens ruta (Axel 8/12, DECISIONS #1075): direkt under kartan, eller under svaret där sidan saknar karta. Två knappar, App Store och
-// Google Play (regeln 13/11). Texten är Axels: läget i bilen i realtid, utan att behöva kolla sidan igen.
+// Google Play (regeln 13/11). data-plattform säger åt assets/besok.js att knappen redan gäller en butik, annars gör skriptet
+// ett par av App Store-knappen och Google Play står två gånger (8/12). Texten är Axels: läget i bilen i realtid, utan att behöva kolla sidan igen.
 const lsAppRuta = (ct: string) => `<div class="approta"><div><p class="et">När du kör</p><b>Ladda ned appen och få väglaget i realtid i bilen.</b>
 <p class="under">Gratis för iPhone och Android. Rösten varnar medan du kör, du behöver inte titta på skärmen.</p></div>
-<div class="butiker"><a class="knapp" href="${lsApp(ct)}">App Store</a><a class="knapp" href="${LS_PLAY}">Google Play</a></div></div>
+<div class="butiker"><a class="knapp" data-plattform="ios" href="${lsApp(ct)}">App Store</a><a class="knapp" data-plattform="android" href="${LS_PLAY}">Google Play</a></div></div>
 `;
 const LS_MARKE = `<svg viewBox="3 3 94 83" aria-hidden="true"><path fill-rule="evenodd" fill="#FFC94A" d="M55.196 6 L96.196 77 A6 6 0 0 1 91 86 L9 86 A6 6 0 0 1 3.804 77 L44.804 6 A6 6 0 0 1 55.196 6 Z M46.4 32 L53.6 32 L52 58 L48 58 Z M45.6 68 A4.4 4.4 0 1 0 54.4 68 A4.4 4.4 0 1 0 45.6 68 Z"/></svg>`;
 
@@ -1122,7 +1123,7 @@ ${lsJsonLd(o)}${o.extra ?? ""}
 <main class="wrap">
 <div class="dok">
 ${o.innehall}
-<div class="ladda"><b>${lsEsc(o.ladda?.rubrik ?? "Kör du här ofta?")}</b><p>${lsEsc(o.ladda?.text ?? "Appen säger till med rösten innan du är framme vid halkan. Samma data som på den här sidan. Gratis för iPhone och Android.")}</p><div class="butiker"><a class="knapp" href="${lsApp(o.ct)}">App Store</a><a class="knapp" href="${LS_PLAY}">Google Play</a></div></div>
+<div class="ladda"><b>${lsEsc(o.ladda?.rubrik ?? "Kör du här ofta?")}</b><p>${lsEsc(o.ladda?.text ?? "Appen säger till med rösten innan du är framme vid halkan. Samma data som på den här sidan. Gratis för iPhone och Android.")}</p><div class="butiker"><a class="knapp" data-plattform="ios" href="${lsApp(o.ct)}">App Store</a><a class="knapp" data-plattform="android" href="${LS_PLAY}">Google Play</a></div></div>
 </div>
 </main>
 <footer class="fot">

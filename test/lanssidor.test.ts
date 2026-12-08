@@ -282,7 +282,7 @@ test("läns- och vägsidorna bär sajtens ram: samma meny, spårkod per knapp, a
     // 8/11: samma meny som startsidan, med Storstäderna och Vägar (Axel: "storstäderna fliken i toppen inte alltid är där").
     assert.match(s, /Livekartan<\/a>\s*<a [^>]*#storstader">Storstäderna<\/a>\s*<a [^>]*>Länen<\/a>\s*<a [^>]*#vagar">Vägar<\/a>\s*<a [^>]*>Appen<\/a>\s*<a [^>]*>Om Halkvakt<\/a>/, namn);
     assert.ok(s.includes("?ct=huvud\">Hämta appen</a>"), namn);
-    assert.ok(s.includes(`?ct=${ct}">App Store</a><a class="knapp" href="https://play.google.com/store/apps/details?id=se.halkvakt.app">Google Play</a>`), namn);
+    assert.ok(s.includes(`data-plattform="ios" href="https://apps.apple.com/se/app/halkvakt/id6806939784?ct=${ct}">App Store</a><a class="knapp" data-plattform="android" href="https://play.google.com/store/apps/details?id=se.halkvakt.app">Google Play</a>`), namn);
     assert.equal((s.match(/aria-label="Halka per län"/g) ?? []).length, 1, namn);
   }
   // 8/12 (DECISIONS #1075): appens ruta står direkt under kartan på varje länssida, halt eller inte, och under svaret på vägsidan.
