@@ -48,9 +48,9 @@ on:
   workflow_dispatch:
     inputs:
       steg:
-        description: "indata (en äldre vinter) → fyll (T2) → forberedning → traning → provning (bakom spärren) → samman; paritet (§4, den levande kedjan); osakerhet (#707, omdragning på 2022/23); identitet och dom bara med variant smavagar eller okanda; mars (marsprövningen, halkvakt-kuvos F8: prov (b), halvvintrarna och domen, bara till hinken); trafikmangd (halkvakt-kuvos F21, trafikmängdens betydelse, bara med variant okanda, bara till hinken); dfbakat (fuktvarianten D-F bakåt, halkvakt-kuvos F47, och radarns bakåtprov, F59); radarstn (radarn kring stationen 2024/25 ur SMHI:s arkiv till hinken, halkvakt-kuvos F59 §12); friktionen (källa 3 i fukten i storstäderna, halkvakt-kuvos F38 §8: läsfrågan framåt ur driften, tidigast 6/12, bara till hinken); stadsmiljon (stadsmiljöns dom, halkvakt-kuvos F32 och F78: självtestet alltid, domen först efter domfönstret, bara till hinken); rattelsen (rättelsen av kandidatens yta, halkvakt-kuvos F82, bara med variant t4: sex vintrar, till hinken och kuvösen)"
+        description: "indata (en äldre vinter) → fyll (T2) → forberedning → traning → provning (bakom spärren) → samman; paritet (§4, den levande kedjan); osakerhet (#707, omdragning på 2022/23); identitet och dom bara med variant smavagar eller okanda; mars (marsprövningen, halkvakt-kuvos F8: prov (b), halvvintrarna och domen, bara till hinken); trafikmangd (halkvakt-kuvos F21, trafikmängdens betydelse, bara med variant okanda, bara till hinken); dfbakat (fuktvarianten D-F bakåt, halkvakt-kuvos F47, och radarns bakåtprov, F59); radarstn (radarn kring stationen 2024/25 ur SMHI:s arkiv till hinken, halkvakt-kuvos F59 §12); friktionen (källa 3 i fukten i storstäderna, halkvakt-kuvos F38 §8: läsfrågan framåt ur driften, tidigast 6/12, bara till hinken); stadsmiljon (stadsmiljöns dom, halkvakt-kuvos F32 och F78: självtestet alltid, domen först efter domfönstret, bara till hinken); rattelsen (rättelsen av kandidatens yta, halkvakt-kuvos F82, bara med variant t4: sex vintrar, till hinken och kuvösen); flackvisvinter (fläckvis Våt som fukt, val A, i vinterns drift, halkvakt-kuvos F99 och F100: frysningen, självtestet och planeringen alltid, läsningen tidigast första läsdagen, bara till hinken)"
         type: choice
-        options: ["indata", "fyll", "t4", "forberedning", "traning", "provning", "samman", "paritet", "osakerhet", "identitet", "dom", "mars", "trafikmangd", "sparren", "vetot", "fukten", "friktionen", "flackvis", "dfbakat", "radarstn", "stadsmiljon", "rattelsen"]
+        options: ["indata", "fyll", "t4", "forberedning", "traning", "provning", "samman", "paritet", "osakerhet", "identitet", "dom", "mars", "trafikmangd", "sparren", "vetot", "fukten", "friktionen", "flackvis", "dfbakat", "radarstn", "stadsmiljon", "rattelsen", "flackvisvinter"]
         default: "forberedning"
       vinter:
         description: "bara för indata och fyll: vintern som hämtas (2017-18 och 2023-24 är marsprövningens halvvintrar, halkvakt-kuvos F8)"
@@ -2882,6 +2882,124 @@ jobs:
           rm -rf ut
           if [ "$RC" -ne 0 ]; then echo "::error::friktionen i storstäderna: fel i ${PROVET:-skriptet, utan besked (kod $RC)}"; exit "$RC"; fi
           echo "friktionen i storstäderna: klart"
+
+  # ── flackvisvinter (fläckvis Våt som fukt, val A, i vinterns drift: halkvakt-kuvos BESLUT F99 och F100, kort #645) ────────────────
+  # Mätskriptet scripts/matningar/kuvos-flackvis-vintern-2026-27.ts räknar förregistreringens grupper ur kandidatens domlogg sedan
+  # bytet, med väglaget, radarn, stationernas nederbörd och olyckorna ur driften och de dygn som redan gallrats ur hinkens dygnsfiler
+  # (arkivdump dygn_hamta). Skriptet är FRYST: listan bredvid det ska ha summan i FRYST (F100), som domskriptet i
+  # kandidat-sakerhetslasning.yml (F96). Frysningen, självtestet och planeringen (EXPLAIN mot driften, ingen rad läses) körs varje gång,
+  # så att steget går att pröva före läsdagen. Läsdagen läses ur skriptet, så att datumen står på ett ställe: före den första hämtas
+  # ingenting och läsningen körs inte, och jobbet säger det. Talen går bara till hinken
+  # (kuvos/kuvos-flackvis-vintern-2026-27-<körningens nummer>/), också skälet när ett steg faller; loggen säger bara klart eller vilket
+  # steg som föll.
+  flackvisvinter:
+    if: ${{ inputs.steg == 'flackvisvinter' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      UT_HINK: "kuvos-flackvis-vintern-2026-27-${{ github.run_number }}"
+      MATNING: scripts/matningar/kuvos-flackvis-vintern-2026-27.ts
+      LISTA: scripts/matningar/kuvos-flackvis-vintern-2026-27.sha256
+      FRYST: 4fba57dd6decca68e7a1591ad679b1dc21a9ba8d66594813074b9d3d95d541f7
+    steps:
+      - uses: actions/checkout@v4
+      # Fysiken och kuvösen ligger i det privata repot Axelstar/halkvakt-kuvos (DECISIONS #768): koden läggs ovanpå utcheckningen.
+      - uses: actions/checkout@v4
+        with: { repository: Axelstar/halkvakt-kuvos, token: "${{ secrets.KUVOS_LASNYCKEL }}", path: .kuvos-privat, persist-credentials: false }
+      - name: Koden ur det privata repot ovanpå
+        run: rsync -a --exclude .git --exclude '/*.md' .kuvos-privat/ ./ && rm -rf .kuvos-privat
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Frysningen, självtestet, planeringen och läsdagen
+        id: lasdagen
+        shell: bash
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
+        run: |
+          set -euo pipefail
+          prov() { if "${@:2}" > /dev/null 2>&1; then echo "$1: klart"; else echo "::error::$1: fel"; return 1; fi; }
+          prov "frysningen (F100): listans summa" sh -c 'echo "$FRYST  $LISTA" | sha256sum -c --quiet'
+          prov "frysningen (F100): mätskriptet i listan" sha256sum -c --quiet "$LISTA"
+          prov "mätskriptets självtest (påhittade data)" node --experimental-strip-types "$MATNING" --sjalvtest
+          # Planeringen: bara frågans namn ur skriptets sista rad, aldrig felets text.
+          RC=0; node --experimental-strip-types "$MATNING" --planera > plan.txt 2>&1 || RC=$?
+          FRAGAN=$(sed -n 's/^FLÄCKVIS-VINTERN FÖLL: planeringen (\([A-Za-z]*\))$/\1/p' plan.txt | tail -1); rm -f plan.txt
+          if [ "$RC" -ne 0 ]; then echo "::error::planeringen mot driften: fel i ${FRAGAN:-skriptet, utan besked (kod $RC)}"; exit 1; fi
+          echo "planeringen mot driften (EXPLAIN, ingen rad läses): klart"
+          read -r LASDAG FRAN < <(node --experimental-strip-types --input-type=module -e "const m = await import('./$MATNING'); console.log(m.lasdagen(new Date()) ?? '-', m.ARKIV_FRAN)") || true
+          [[ "${FRAN:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && ( "${LASDAG:-}" == "-" || "${LASDAG:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ) ]] \
+            || { echo "::error::läsdagen gick inte att läsa ur mätskriptet"; exit 1; }
+          if [ "$LASDAG" = "-" ]; then
+            echo "::notice::fläckvis Våt i vinterns drift: datumspärren — den första läsdagen har inte kommit; frysningen, självtestet och planeringen är klara, och ingenting är hämtat ur hinken"
+            echo "las=nej" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          { echo "las=ja"; echo "lasdag=$LASDAG"; echo "fran=$FRAN"; } >> "$GITHUB_OUTPUT"
+          echo "läsdagen: $LASDAG"
+      - name: Dygnsfilerna ur hinken, läsningen och filen till hinken
+        if: ${{ steps.lasdagen.outputs.las == 'ja' }}
+        shell: bash
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}", LASDAG: "${{ steps.lasdagen.outputs.lasdag }}", FRAN: "${{ steps.lasdagen.outputs.fran }}" }
+        run: |
+          set -euo pipefail
+          command -v psql >/dev/null || sudo apt-get -qq install -y postgresql-client
+          read -r FN KEY < <(psql "$DATABASE_URL" -At -F ' ' -c "select substring(command from '(https://[a-z0-9]+[.]supabase[.]co)') || '/functions/v1/arkivdump', substring(command from 'x-halkvakt-key[^A-Za-z0-9_-]+([A-Za-z0-9_-]+)') from cron.job where jobname = 'halkvakt-arkivexport'")
+          [ "${#KEY}" -ge 32 ] || { echo "::error::nyckeln gick inte att läsa ur cron.job (halkvakt-arkivexport)"; exit 1; }
+          echo "::add-mask::$KEY"
+          export FN KEY
+          lagg() {   # lagg <fil …>: till $UT_HINK/<filnamn>; skrivs aldrig över, och det som ligger i hinken ska vara byte för byte filen
+            node -e '
+              const { execFileSync } = require("child_process"), fs = require("fs"), c = require("crypto"), filer = process.argv.slice(1);
+              const sha = (b) => c.createHash("sha256").update(b).digest("hex"), namn = filer.map((f) => process.env.UT_HINK + "/" + f.split("/").pop());
+              // execFileSync:s fel bär kommandoraden och därmed nyckeln eller den signerade adressen: fångas, bara statusen skrivs ut.
+              const curl = (a, vad) => { try { return execFileSync("curl", ["-sS", "--fail", ...a], { maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] }); }
+                catch (e) { if (vad) { console.error(`${vad} föll (curl ${e.status})`); process.exit(1); } return null; } };
+              const anrop = (lage, vad) => { const b = curl(["-X", "POST", `${process.env.FN}?lage=${lage}`, "-H", `x-halkvakt-key: ${process.env.KEY}`,
+                "-H", "Content-Type: application/json", "-d", JSON.stringify({ filer: namn })], vad); return b && JSON.parse(b); };
+              if (!filer.length || filer.length > 20) { console.error("lagg: 1–20 filer per anrop"); process.exit(1); }
+              let h = anrop("kuvos_hamta");
+              if (h) console.log("filerna finns redan i hinken (en omkörning): de jämförs, ingenting skrivs över");
+              else {
+                const u = anrop("kuvos_ladda_upp", "adresserna för uppladdningen").urls;
+                filer.forEach((f, i) => curl(["-X", "PUT", "-H", "Content-Type: application/octet-stream", "--data-binary", "@" + f, u[i]],
+                  `uppladdningen av ${namn[i]} (finns filen redan i hinken skrivs den inte över)`));
+                h = anrop("kuvos_hamta", "hämtningen tillbaka");
+              }
+              let fel = 0;
+              h.filer.forEach((d, i) => { const ok = sha(curl([d.url], `hämtningen av ${d.fil}`)) === sha(fs.readFileSync(filer[i])); fel += !ok;
+                console.log(`${d.fil}: ${ok ? "klart, i hinken byte för byte den skrivna" : "FEL: i hinken med annat innehåll"}`); });
+              process.exit(fel ? 1 : 0);' "$@"
+          }
+          # Domloggens och radarns dygnsfiler ur hinken (arkivdump dygn_hamta): de dygn från skriptets första arkivdygn till dygnet före
+          # läsdagen som driftens arkiv_export_tabell bokför. Skriptet prövar varje fil mot bokföringen (sha256 och antalet rader) och
+          # läser dygnen som ännu inte gallrats ur driften.
+          psql "$DATABASE_URL" -At -F ' ' -c "SELECT tabell, dag::text FROM arkiv_export_tabell WHERE tabell IN ('ny_kandidat_skugga', 'radar_precip') AND dag >= '$FRAN'::date AND dag < '$LASDAG'::date ORDER BY 1, 2" > dygnen.txt
+          node -e '
+            const { execFileSync } = require("child_process"), fs = require("fs");
+            const curl = (a, vad) => { try { return execFileSync("curl", ["-sS", "--fail", ...a], { maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] }); }
+              catch (e) { console.error(`${vad} föll (curl ${e.status})`); process.exit(1); } };
+            const per = new Map();
+            for (const rad of fs.readFileSync("dygnen.txt", "utf8").split("\n").filter(Boolean)) { const [t, d] = rad.split(" "); (per.get(t) ?? per.set(t, []).get(t)).push(d); }
+            let n = 0;
+            for (const [t, dagar] of per) {
+              fs.mkdirSync(`arkiv/${t}`, { recursive: true });
+              for (let i = 0; i < dagar.length; i += 70) {   // arkivdumps MAX_DYGN
+                const s = JSON.parse(curl(["-X", "POST", `${process.env.FN}?lage=dygn_hamta`, "-H", `x-halkvakt-key: ${process.env.KEY}`,
+                  "-H", "Content-Type: application/json", "-d", JSON.stringify({ dagar: dagar.slice(i, i + 70), tabell: t })], `adresserna för ${t}`));
+                for (const f of s.filer) { curl(["-o", `arkiv/${t}/${f.dag}.ndjson.gz`, f.url], `hämtningen av ${t} ${f.dag}`); n++; }
+              }
+            }
+            console.log(`domloggens och radarns dygnsfiler ur hinken: klart (${n} filer)`);'
+          rm dygnen.txt
+          mkdir -p ut
+          RC=0; NODE_OPTIONS=--max-old-space-size=12288 node --experimental-strip-types "$MATNING" \
+            --arkiv arkiv --lasdag "$LASDAG" --ut ut/flackvis-vintern.json > mat.txt 2>&1 || RC=$?
+          # Vilket steg som föll: bara ordet ur skriptets sista rad, aldrig talen; skälet står i filen i hinken.
+          PROVET=$(sed -n 's/^FLÄCKVIS-VINTERN FÖLL: \(datumspärren\|argumenten\|spärren\|databasen\|sträckorna\|arkivet\|domloggen\|nederbörden\|väglaget\|olyckorna\|räkningen\)$/\1/p' mat.txt | tail -1)
+          rm -rf mat.txt arkiv
+          if [ -f ut/flackvis-vintern.json ]; then lagg ut/flackvis-vintern.json; fi
+          rm -rf ut
+          if [ "$RC" -ne 0 ]; then echo "::error::fläckvis Våt i vinterns drift: fel i ${PROVET:-skriptet, utan besked (kod $RC)}"; exit "$RC"; fi
+          echo "fläckvis Våt i vinterns drift: klart"
 
   # ── stadsmiljon (stadsmiljöns dom, halkvakt-kuvos BESLUT F27, F32 och F78) ───────────────────────────────────────────────────────
   # Domskriptet (fysik/ny_kandidat/stadsmiljon_dom.py) på kuvos-stad:s dygnsfiler i hinken (kuvos/kuvos-stad-2026-27/). Självtestet körs
