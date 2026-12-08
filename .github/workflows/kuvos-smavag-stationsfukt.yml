@@ -21,6 +21,10 @@ on:
         type: choice
         options: [olyckor, stickprov, bakat]
         default: olyckor
+      till:
+        description: "bara med bakat: periodens slut, ÅÅÅÅ-MM-DDTHH:00:00Z. Tomt = gårdagen kl. 23 UTC. Med ett slut skrivs resultatet i mappen perioder, och sammanställningen står orörd (kuvösens förregistrering §13, 8/12)"
+        type: string
+        default: ""
 permissions:
   contents: read
 concurrency: { group: kuvos-smavag-stationsfukt, cancel-in-progress: false }
@@ -30,6 +34,7 @@ jobs:
     timeout-minutes: 180
     env:
       DEL: "${{ inputs.del || 'stickprov' }}"
+      TILL_VAL: "${{ inputs.till }}"
       HINK: kuvos-smavag-2026-27
       NYKAND_VARIANT: t4                     # som kuvos-smavag-timme: den rättade kandidatens par och kandidatfil (DECISIONS #720)
       HANDELSE: "${{ github.event_name }}"
@@ -92,6 +97,11 @@ jobs:
         run: |
           set -euo pipefail
           IGAR=$(date -u -d yesterday +%F); TILL="${IGAR}T23:00:00Z"
+          # K3 per period (kuvösens förregistrering §13, 8/12): ett eget slut. Ankarna räknas som förut, till gårdagen.
+          if [ -n "$TILL_VAL" ]; then
+            [[ "$TILL_VAL" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:00:00Z$ ]] && [[ ! "$TILL_VAL" > "$TILL" ]] || { echo "::error::bakåt: slutet är inte en hel timme till och med gårdagen"; exit 1; }
+            TILL="$TILL_VAL"
+          fi
           A="$RUNNER_TEMP/bakat"; mkdir -p "$A/in"
           steg() { local namn="$1"; shift; if "$@" > steg.log 2>&1; then rm -f steg.log; echo "$namn: klart"; else rm -f steg.log; echo "::error::bakåt: fel i $namn"; exit 1; fi; }
           steg "klockan" psql "$TILLFALLIG_URL" -q -v ON_ERROR_STOP=1 -f kuvos/klocka.sql
@@ -134,7 +144,8 @@ jobs:
           if [ "$DEL" = olyckor ]; then
             ARG=(olyckor --dir "$K/$G" --nr "$GITHUB_RUN_NUMBER"); export DATABASE_URL="$TILLFALLIG_URL"
           elif [ "$DEL" = bakat ]; then
-            ARG=(bakat-rakna --dir "$K/$G" --arbete "$RUNNER_TEMP/bakat/arbete" --nr "$GITHUB_RUN_NUMBER")
+            UT="$K/$G"; [ -z "$TILL_VAL" ] || UT="$K/$G/perioder"
+            ARG=(bakat-rakna --dir "$UT" --arbete "$RUNNER_TEMP/bakat/arbete" --nr "$GITHUB_RUN_NUMBER")
           else
             # Ett stickprov per timme: har schemat eller timkörningen redan tagit timmens, görs inget nytt.
             if compgen -G "$K/$G/kostnad/$(date -u +%Y%m%dT%H)*.json" > /dev/null; then echo "stickprovet: timmens finns redan: klart"; exit 0; fi
@@ -149,6 +160,6 @@ jobs:
           if [ "$RC" -ne 0 ]; then echo "::error::stationsfukten: fel i ${PROVET:-skriptet, utan besked (kod $RC)}"; exit "$RC"; fi
           git -C "$K" add "$G"
           if git -C "$K" diff --cached --quiet; then echo "ingenting nytt att skriva: klart"; exit 0; fi
-          git -C "$K" commit -q -m "Stationsfukten: $DEL, körning $GITHUB_RUN_NUMBER (BESLUT F93)"
+          git -C "$K" commit -q -m "Stationsfukten: $DEL, körning $GITHUB_RUN_NUMBER${TILL_VAL:+, till $TILL_VAL} (BESLUT F93)"
           for i in 1 2 3; do git -C "$K" push -q origin "$G" 2>/dev/null && { echo "filerna till kuvösen, grenen $G: klart"; exit 0; }; sleep $((i * 5)); done
           echo "::error::pushen till kuvösen föll"; exit 1
