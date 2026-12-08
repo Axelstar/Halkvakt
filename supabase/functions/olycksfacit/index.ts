@@ -9,8 +9,8 @@
 // skriva något. Med ?drift=1 skriver den i stället driftlarmets ärenden (drift.ts, sql/142, DECISIONS #959).
 import postgres from "https://deno.land/x/postgresjs@v3.4.4/mod.js";
 import { nyckelGiltig } from "../_shared/nyckel.ts";
-import { DYGN_EFTER, ETIKETT, FORSTA_DAG, MARK, MARKV, PAMINN_DYGN, TILLDELAD, arendeKropp, arendeTitel, behoverAtgard, forifylld,
-  paminnelse, veckaKropp, veckaPaminnelse, veckaTitel, veckansForslag, veckansLasrader } from "./arende.ts";
+import { type Atgardsrad, DYGN_EFTER, ETIKETT, FORSTA_DAG, MARK, MARKV, PAMINN_DYGN, TILLDELAD, arendeKropp, arendeTitel, arendetsAtgarder,
+  behoverAtgard, forifylld, paminnelse, veckaKropp, veckaPaminnelse, veckaTitel, veckansForslag, veckansLasrader } from "./arende.ts";
 import { hamta as hamtaOlyckor } from "./hamta.ts";
 import { DRIFT_ETIKETT, DRIFT_FELTYPER, type Driftrad, driftKommentar, driftKropp, driftMark, driftTitel } from "./drift.ts";
 
@@ -125,11 +125,18 @@ Deno.serve(async (req) => {
     for (const v of veckor as any[]) {
       if (v.okontrollerade > 0) { vantar.push(v.vecka); continue; }
       const veckans = await hamta(v.fran, v.till), sasong = await hamta(FORSTA_DAG, v.till);
+      // Säsongens dygn vars missar läses i veckans ärende (§11, B); veckans rader väljs ur dem av veckansLasrader.
       const lasdagar = new Set((await sql`SELECT dag::text AS dag FROM olycksfacit_arenden
-        WHERE veckolasning AND dag BETWEEN ${v.fran}::date AND ${v.till}::date`).map((r: any) => r.dag as string));
+        WHERE veckolasning AND dag <= ${v.till}::date`).map((r: any) => r.dag as string));
+      // §16 (DECISIONS #1072): åtgärderna som en människa skrev, ur dygnens ärenden före veckoläsningen och de tidigare veckornas.
+      const tidigare: Atgardsrad[] = [];
+      for (const r of await sql`SELECT dag::text AS dag, nr FROM olycksfacit_arenden WHERE NOT veckolasning AND dag <= ${v.till}::date ORDER BY dag`)
+        tidigare.push(...arendetsAtgarder(String((await gh(`/issues/${r.nr}`)).body ?? ""), r.dag));
+      for (const r of await sql`SELECT nr FROM olycksfacit_veckor WHERE vecka < ${v.vecka} ORDER BY vecka`)
+        tidigare.push(...arendetsAtgarder(String((await gh(`/issues/${r.nr}`)).body ?? "")));
       const egna = veckans.filter((o) => !o.dubblett);
-      const forslag = veckansForslag(egna).length + veckansLasrader(egna, lasdagar).length;   // raderna att åtgärda (§9.5, §11)
-      const titel = veckaTitel(v.vecka), kropp = veckaKropp(v.vecka, v.fran, v.till, veckans, sasong, lasdagar);
+      const forslag = veckansForslag(egna, sasong).length + veckansLasrader(egna, lasdagar).length;   // raderna att åtgärda (§9.5, §11, §16)
+      const titel = veckaTitel(v.vecka), kropp = veckaKropp(v.vecka, v.fran, v.till, veckans, sasong, lasdagar, tidigare);
       if (torrt) { veckorna.push({ vecka: v.vecka, titel, forslag, kropp }); continue; }
       const nr = await skrivArende(titel, MARKV(v.vecka), kropp, forslag);
       await sql`INSERT INTO olycksfacit_veckor (vecka, nr, forslag, stangd) VALUES (${v.vecka}, ${nr}, ${forslag}, ${!forslag})
