@@ -23774,3 +23774,15 @@ utanför repot, och rösten i ett steg. Avvisat av Bengt 9/12.
 **Varför:** hemsidan och appen ska inte kunna säga olika saker om samma sträcka, och 290 sidor med historik hör inte hemma i
 funktionen som skriver om läget var 30:e minut (avsnitt 19.3).
 **Stomdokument:** inga — upplägget styr ett bygge som inte är i drift; stomdokumenten får sin text när sidorna publiceras
+
+## #1095 (10/12 2026) Rösten: panelen med volymen och Testa rösten direkt under Inställningar, raden Rösten borta (kort #712)
+**Beslut (Axel 10/12 00.17, förslag C på designen *Halkvakt: Röstens volym under Inställningar*: *"C is by far the best one, lets build and release this"*):**
+Inställningars första panel slutar med Start; raden Rösten tas bort. Direkt under den står panelen *Rösten*: volymreglaget
+(DECISIONS #1092), raden om låg volym, en grå knapp *Testa rösten* och länken *Fler val →* till sidan Rösten. Sidan Rösten bär
+bara det som inte står i panelen: var rösten byts och, på iPhone, *Testa i bakgrunden* som gul knapp med en rad om vad den gör.
+iPhone och Android.
+**Alternativ:** A (reglaget i en egen panel, raden Rösten kvar) och B (reglaget sist i första panelen). Axel: skillnaden mellan A och
+B syns knappt; C samlar det föraren behöver för att höra rösten på ett ställe.
+**Varför:** på undersidan hittar föraren volymen bara om hen redan letar; volymen var skälet till att rösten inte hördes 7/12.
+Knappen i panelen är grå: en gul knapp per skärm (varumärkesguiden).
+**Stomdokument:** APP

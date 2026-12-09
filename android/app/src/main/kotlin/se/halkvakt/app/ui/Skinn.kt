@@ -650,11 +650,13 @@ private fun SettingsRoot(activity: MainActivity, onIntro: (() -> Unit)?, open: (
         RowPanel {
             NavRow("Varna för", "${5 - disabled.size} av 5") { open(Sida.VARNA_FOR) }
             NavRow("Förvarning", avstand(warn)) { open(Sida.FORVARNING) }
-            if (!harPlats) NavRow("Start", Ord.START_UTAN_PLATS, sub = Ord.START_AV_PLATSEN, subColor = Brand.yellow) { open(Sida.START) }
-            else if (vaknar) NavRow("Start", Ord.START_AUTOMATISK, sub = Ord.START_AUTOMATISK_TEXT) { open(Sida.START) }
-            else NavRow("Start", Ord.START_MANUELL, sub = Ord.START_MANUELL_TEXT, subColor = Brand.yellow) { open(Sida.START) }
-            NavRow("Rösten", "Android", divider = false) { open(Sida.ROSTEN) }
+            if (!harPlats) NavRow("Start", Ord.START_UTAN_PLATS, divider = false, sub = Ord.START_AV_PLATSEN, subColor = Brand.yellow) { open(Sida.START) }
+            else if (vaknar) NavRow("Start", Ord.START_AUTOMATISK, divider = false, sub = Ord.START_AUTOMATISK_TEXT) { open(Sida.START) }
+            else NavRow("Start", Ord.START_MANUELL, divider = false, sub = Ord.START_MANUELL_TEXT, subColor = Brand.yellow) { open(Sida.START) }
         }
+        // Axel 10/12 (förslag C, DECISIONS #1095): panelen Rösten med volymen och Testa rösten direkt under Inställningar;
+        // raden Rösten är borta, och Fler val leder till sidan Rösten.
+        RostVolym(activity) { open(Sida.ROSTEN) }
         NotisGrupp(activity, harPlats)
         Spacer(Modifier.height(14.dp))
         RowPanel {
@@ -762,10 +764,9 @@ private fun Undersida(sida: Sida, activity: MainActivity, back: () -> Unit) {
                         .clickable { runCatching { ctx.startActivity(android.content.Intent("com.android.settings.TTS_SETTINGS")
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
                         .padding(horizontal = 20.dp, vertical = 16.dp))
-                RostVolym(activity)
                 Box(Modifier.fillMaxWidth().padding(top = 32.dp), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        YellowPill("Testa rösten", play = true) { activity.testVoice() }
+                        // Förslag C (DECISIONS #1095): Testa rösten står i panelen under Inställningar.
                         Problemrader(activity)
                     }
                 }
@@ -830,7 +831,7 @@ private val KALLOR = listOf(
  * provrepliken, så att nivån hörs. Läses om när sidan kommer fram, så att volymknapparna syns här.
  */
 @Composable
-private fun RostVolym(activity: MainActivity) {
+private fun RostVolym(activity: MainActivity, flerVal: () -> Unit) {
     val ctx = LocalContext.current
     var andel by remember { mutableFloatStateOf(se.halkvakt.app.Volymen.andel(ctx)) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
@@ -841,7 +842,7 @@ private fun RostVolym(activity: MainActivity) {
     Column(Modifier.padding(top = 14.dp).fillMaxWidth().background(Brand.panel, RoundedCornerShape(18.dp))
         .padding(horizontal = 20.dp, vertical = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Röstens volym", color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 16.sp,
+            Text("Rösten", color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 16.sp,
                 modifier = Modifier.weight(1f))
             Text("${Math.round(andel * 100)} %", color = Brand.dim, fontFamily = Typo.mono, fontSize = 12.sp)
         }
@@ -854,6 +855,17 @@ private fun RostVolym(activity: MainActivity) {
             modifier = Modifier.padding(top = 4.dp).semantics { contentDescription = "Röstens volym" })
         Text(if (lag) "Låg volym. Du hör kanske inte varningarna." else "Samma volym som musik och media i telefonen. I bilen gäller bilens volym.",
             color = if (lag) Brand.yellow else Brand.dim, fontFamily = Typo.sans, fontSize = 13.sp, lineHeight = 19.sp)
+        Row(Modifier.padding(top = 10.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // Grå, inte gul: en gul knapp per skärm (varumärkesguiden).
+            Row(Modifier.height(44.dp).background(Color(0xFF1A2327), RoundedCornerShape(22.dp)).clickable(role = Role.Button) { activity.testVoice() }
+                .padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("▶", color = Brand.text, fontSize = 12.sp)
+                Text("Testa rösten", color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 16.sp)
+            }
+            Spacer(Modifier.weight(1f))
+            Text("FLER VAL →", color = Brand.dim, fontFamily = Typo.mono, fontSize = 11.sp, letterSpacing = 0.12.em,
+                modifier = Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) { flerVal() }.padding(vertical = 14.dp))
+        }
     }
 }
 
