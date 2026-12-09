@@ -26,7 +26,7 @@ struct VaktenView: View {
     @State private var plats: (lon: Double, lat: Double)?
     @State private var valdFara: String?   // DECISIONS #922: faran föraren tryckt på
     @State private var info: Infoblad.Slag?   // bladet bakom ⓘ i rutan För bästa upplevelse
-    @State private var volymen = Volymen.shared   // DECISIONS #1096: raden om låg volym på startsidan
+    @State private var volymen = Volymen.shared   // DECISIONS #1097: raden om låg volym på startsidan
     @State private var bedomer = false   // bladet Du kör, du bedömer väglaget (DECISIONS #1046)
     @Environment(\.scenePhase) private var fas
 
@@ -121,7 +121,7 @@ struct VaktenView: View {
             }
             .padding(.top, 28)
 
-            // DECISIONS #1096 (Axel 10/12): volymen ändras under dagen. Under gränsen står reglaget här, och raden går bort när
+            // DECISIONS #1097 (Axel 10/12): volymen ändras under dagen. Under gränsen står reglaget här, och raden går bort när
             // föraren drar upp det. Läses när sidan kommer fram och när appen kommer tillbaka.
             if volymen.lag && !nekad { LagVolymPanel().padding(.top, 20) }
             Color.clear.frame(height: 0)

@@ -567,7 +567,7 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
             AlertEntry(t: nu, kind: alert.kind.rawValue, text: alert.text, id: alert.hazardId))
         history.insert(alert, at: 0)
         if history.count > 50 { history.removeLast() }
-        Volymen.shared.foreVarning(alert.text)   // DECISIONS #1096: låg volym just när rösten talar
+        Volymen.shared.foreVarning(alert.text)   // DECISIONS #1097: låg volym just när rösten talar
         SpeechService.shared.speak(alert.text)
         headsUpTask?.cancel()
         headsUpTask = Task {

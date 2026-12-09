@@ -385,7 +385,7 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: 
             MonoLabel("Planerad resa", modifier = Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 10.dp, start = 4.dp))
             PlaneradRad(p) { se.halkvakt.app.AvreseNotis.visaResan.value = true }
         }
-        // DECISIONS #1096 (Axel 10/12): volymen ändras under dagen. Under gränsen står reglaget här, och raden går bort när
+        // DECISIONS #1097 (Axel 10/12): volymen ändras under dagen. Under gränsen står reglaget här, och raden går bort när
         // föraren drar upp det.
         if (!nekad) LagVolymPanel(activity)
         Spacer(Modifier.height(32.dp))
@@ -861,7 +861,7 @@ private fun RostVolym(activity: MainActivity, flerVal: () -> Unit) {
     }
 }
 
-/** Startsidan när mediavolymen är låg (DECISIONS #1096): syns bara under gränsen och går bort när föraren drar upp den. */
+/** Startsidan när mediavolymen är låg (DECISIONS #1097): syns bara under gränsen och går bort när föraren drar upp den. */
 @Composable
 private fun LagVolymPanel(activity: MainActivity) {
     val andel = volymAndel()

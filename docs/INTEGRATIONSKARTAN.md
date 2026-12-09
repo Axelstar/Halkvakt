@@ -91,7 +91,7 @@ ligger på +1…+3 °C, har fallit minst 0,8 °C på 30 minuter och mätaren set
 - [Rapporterad halka (A1)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-halka): klar
 - [Frysrisk vid stationer och broar (A2)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-frysrisk): klar
 - [Djur på vägen (A4)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-vilt): klar
-- [Viltsträckan (statistik per sträcka)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-viltstracka): delvis, 64 % · kvar: Viltsidorna på hemsidan: publiceras tidigast januari 2027 som ett eget släpp (DECISIONS #1028); bygget påbörjat 9/12 (DECISIONS #1093) och talen per kommun räknas av kod i repot (PR #2180); sträckfilen, generatorn för sidorna, Bengts val bland förbättringarna, sidan för allmänheten och Bengts ord om publiceringen återstår (kort #687)
+- [Viltsträckan (statistik per sträcka)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-viltstracka): delvis, 63 % · kvar: Viltsidorna på hemsidan: publiceras tidigast januari 2027 som ett eget släpp (DECISIONS #1028); bygget påbörjat 9/12 (DECISIONS #1093) och talen per kommun räknas av kod i repot (PR #2180); sträcklagret väntar på Bengts ord (PR #2186, DECISIONS #1096); var sträckfilen ska ligga, generatorn för sidorna, Bengts val bland förbättringarna, sidan för allmänheten och Bengts ord om publiceringen återstår (kort #687)
 - [Fartkameror (A5)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-kameror): klar
 - [Storstäderna: B och C som K](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-storstaderna): delvis, 89 % · kvar: Fuktskuggan ett helt dygn i drift och friktionens läsfråga körd, tidigast 6/12 (körlistan C4, kort #672)
 

@@ -25,7 +25,7 @@ final class Volymen {
     private(set) var niva: Float = 1
     var lag: Bool { niva < Self.lagGrans }
     private var notisIPasset = false
-    /// DECISIONS #1096: notisen när en varning läses upp med låg volym, högst en per pass.
+    /// DECISIONS #1097: notisen när en varning läses upp med låg volym, högst en per pass.
     private var varningsnotisIPasset = false
 
     /// Läsningen går på händelser, inte på en timer (Bengt 8/12): när ljudvägen byts. Kopplar en bil eller hörlurar upp
@@ -60,10 +60,10 @@ final class Volymen {
         return true
     }
 
-    /// Systemets volymreglage i appen (DECISIONS #1092, #1096) visar volymen för ljudvägen som gäller nu; dess värde är samma tal.
+    /// Systemets volymreglage i appen (DECISIONS #1092, #1097) visar volymen för ljudvägen som gäller nu; dess värde är samma tal.
     func satt(_ v: Float) { niva = v }
 
-    /// Precis innan en varning läses upp (DECISIONS #1096, Axel 10/12): volymen kan ha sänkts mitt i resan. Är den låg och appen
+    /// Precis innan en varning läses upp (DECISIONS #1097, Axel 10/12): volymen kan ha sänkts mitt i resan. Är den låg och appen
     /// i bakgrunden kommer en notis med repliken, högst en per pass. Med appen framme visar körläget raden. Läser inte medan rösten
     /// talar (då står dess session); då gäller förra läsningen.
     func foreVarning(_ replik: String) {

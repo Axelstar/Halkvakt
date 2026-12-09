@@ -321,7 +321,7 @@ class GuardService : Service() {
 
     private fun speak(text: String) {
         if (!ttsReady) { pendingSpeech = text; return }
-        // DECISIONS #1096: volymen kan ha sänkts mitt i resan. Under gränsen och utan annat ljud höjs den före repliken.
+        // DECISIONS #1097: volymen kan ha sänkts mitt i resan. Under gränsen och utan annat ljud höjs den före repliken.
         runCatching { Volymen.vidStart(this) }
         requestFocus()
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "hv-${System.nanoTime()}")

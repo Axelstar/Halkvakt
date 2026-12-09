@@ -26,7 +26,7 @@ struct OnboardingView: View {
     // Platsdelningen (DECISIONS #917, #979): ett eget steg efter platsen, för den som inte redan svarat. Bara i TestFlight (#918).
     @State private var plats = Platsdelning.shared
     @State private var volymen = Volymen.shared   // DECISIONS #1071
-    /// DECISIONS #1096: raden med reglaget står kvar när volymen en gång varit låg på sista sidan, så bocken syns när den höjs.
+    /// DECISIONS #1097: raden med reglaget står kvar när volymen en gång varit låg på sista sidan, så bocken syns när den höjs.
     @State private var volymRadVisad = false
     @State private var medKommun = Platsdelning.tillaten && Platsdelning.shared.svar == nil
 
@@ -328,7 +328,7 @@ struct OnboardingView: View {
                     // Raden om kommunen står bara där frågan om kommunen ställs (Platsdelning.tillaten).
                     if Platsdelning.tillaten { kommunRad }
                     // DECISIONS #1071: rösten spelas på mediavolymen. Raden står bara när den är för låg för att höras.
-                    // DECISIONS #1096 (Axel 10/12 efter Bengts bild): reglaget i raden när volymen har varit låg; rösten spelas när
+                    // DECISIONS #1097 (Axel 10/12 efter Bengts bild): reglaget i raden när volymen har varit låg; rösten spelas när
                     // föraren släpper det, och raden får bock över gränsen. Var den bra från början: bara bocken.
                     if volymRadVisad {
                         StegRad(bock: !volymen.lag, titel: volymen.lag ? "Volymen är låg" : "Volymen är bra",

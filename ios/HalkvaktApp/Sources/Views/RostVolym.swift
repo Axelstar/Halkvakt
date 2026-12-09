@@ -1,4 +1,4 @@
-// Röstens volym (Axel 9–10/12, DECISIONS #1092, #1095, #1096). Apple låter ingen app ändra volymen själv, men appen får visa
+// Röstens volym (Axel 9–10/12, DECISIONS #1092, #1095, #1097). Apple låter ingen app ändra volymen själv, men appen får visa
 // systemets eget volymreglage (MPVolumeView). Det ställer volymen för den ljudväg som gäller nu: högtalaren, Bluetooth eller
 // CarPlay, så i bilen ställs bilens volym. Samma reglage står i panelen Rösten under Inställningar, på startsidan när volymen är
 // låg och på introduktionens sista sida. När föraren släpper reglaget spelas en provreplik, så att nivån hörs.
@@ -49,7 +49,7 @@ struct RostVolym: View {
     }
 }
 
-/// Startsidan när volymen är låg (DECISIONS #1096): syns bara under gränsen och går bort när föraren drar upp den.
+/// Startsidan när volymen är låg (DECISIONS #1097): syns bara under gränsen och går bort när föraren drar upp den.
 struct LagVolymPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
