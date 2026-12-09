@@ -23786,3 +23786,31 @@ B syns knappt; C samlar det föraren behöver för att höra rösten på ett st�
 **Varför:** på undersidan hittar föraren volymen bara om hen redan letar; volymen var skälet till att rösten inte hördes 7/12.
 Knappen i panelen är grå: en gul knapp per skärm (varumärkesguiden).
 **Stomdokument:** APP
+
+## #1096 (10/12 2026) Viltsidorna: sträcklagret bär Trafikverkets länkar och hotspots, lagda i sin kommun inom det län Trafikverket anger (kort #687)
+**Beslut (Claude 10/12, i bygget som Bengt beställde: *"fortsätt med nästa del av bygget"*):** andra delen av datalagret bakom viltsidorna (#1094) är
+sträcklagret, byggt i PR #2186, som väntar på Bengts ord. `scripts/vilt-strackfil.ts` och `publish/vilt-strackor.ts` läser
+Trafikverkets viltolyckskartor för klövvilt 2020–2024 (Lastkajen, CC0). Fyra saker är valda i koden:
+- **Båda lagren, ingen sträcka.** Filen bär Trafikverkets två lager som de är: väglänkarna, med olyckor per km och år, och
+  hotspotarna, med en rad per väg. Vilken av dem sajten och appen kallar en sträcka är val 3 i utredningens avsnitt 19.7, och det
+  avgörs inte här.
+- **Kommunen inom länet.** Raden läggs i den kommun linjens mitt ligger i, med samma regel som talen per kommun (#1093), men bara
+  bland kommunerna i det län Trafikverket anger för raden.
+- **En länk över en länsgräns används en gång.** Trafikverkets fil har den en gång per län (449 rader). Kommunen söks då i båda
+  länen.
+- **Hotspotens väg** hämtas från närmaste länk inom 1 km från hotspotradens mitt, för lagret har inget vägnummer.
+
+Körd 10/12 mot filen: 61 071 länkrader ger 60 622 länkar, och de 9 594 hotspotraderna används alla. Ingen rad ligger utanför de
+deklarerade spannen, ingen saknar geometri och varje hotspotrad har en länk inom 1 km. Alla 290 kommuner får minst en länk. 16
+länkar och 8 hotspotrader får ingen kommun: för 12 av länkarna och alla 8 hotspotraderna ligger mitten i en förenklad yta i
+grannlänet, mer än 15 km från närmaste kommun i det egna länet, och 4 länkar ligger utanför alla ytor. Avstämd mot pilotens data för
+Norrtälje (2/12): samma 570 länkar och samma tio största hotspotrader.
+
+Hela landets fil är 81 MB. Den skrivs utanför repot, där publikvakten har ett tak på 20 MB per fil. Var filen ska ligga och hur
+mycket av den sidorna behöver är inte bestämt.
+**Alternativ:** (a) kommunen fritt efter linjens mitt, utan länet: då hamnar 19 länkar och 16 hotspotrader i en kommun i ett annat
+län än Trafikverkets, för kommungränserna i repot är förenklade. (b) Bara det ena lagret: det hade avgjort val 3 i koden. (c) Bygga
+vidare på mätskriptet för steg 0: mätskripten är frysta med sin förregistrering (#860).
+**Varför:** en kommuns sida ska inte visa en väg som Trafikverket lägger i ett annat län, och sträckans definition är Bengts och
+Axels val (#1094).
+**Stomdokument:** inga — bygget är inte i drift; stomdokumenten får sin text när sidorna publiceras
