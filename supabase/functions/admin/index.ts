@@ -33,7 +33,7 @@
 // GET  ?del=trender                   (menyval social) → {konton, trender, tips} (sql/169, DECISIONS #1083)
 // POST {del:"trender", gor:"lagg_till" | "ta_bort", anvandarnamn} → bevakar ett Instagramkonto, eller slutar bevaka det
 // GET  ?del=textmallar                (menyval social) → [{nyckel, text, andrad, andrad_av}]: inläggens fasta rader ändrade i admin
-// POST {del:"textmallar", gor:"spara", nyckel, text} | {del:"textmallar", gor:"aterstall", nyckel} (sql/170, FÖRSLAG DECISIONS #1084)
+// POST {del:"textmallar", gor:"spara", nyckel, text} | {del:"textmallar", gor:"aterstall", nyckel} (sql/170, DECISIONS #1084)
 //                                       posta.mjs tar bara en känd rad som ryms och bara har sina egna {fält} (textmallar.mjs)
 // GET  ?del=bildtexter                 (menyval social) → [{nyckel, text, andrad, andrad_av}]: bildernas ord som ändrats i admin
 // POST {del:"bildtexter", gor:"spara", nyckel, text} | {del:"bildtexter", gor:"aterstall", nyckel}
@@ -408,7 +408,7 @@ async function andraTips(jag: Jag, d: Record<string, unknown>) {
 // Bildernas ord (sql/168): en rad per ändrat ord. Nyckeln och längden prövas också av posta.mjs mot bildmall.mjs BILDTEXTER,
 // som tar standardordet för en nyckel den inte känner och ett ord som inte ryms. Här stoppas bara det som aldrig kan vara ett ord.
 const BILDNYCKEL = /^[a-z]+(\.[a-z]+)?$/;
-// The text lines (sql/170, FÖRSLAG DECISIONS #1084) are stored the same way under text:<nyckel>, and may hold line breaks.
+// The text lines (sql/170, DECISIONS #1084) are stored the same way under text:<nyckel>, and may hold line breaks.
 const PREFIX = { bildtexter: "bildtext:", textmallar: "text:" } as const;
 async function lasBildtexter(del: keyof typeof PREFIX = "bildtexter") {
   const inst = await data.installningar(), p = PREFIX[del];

@@ -1,4 +1,4 @@
-// Halkvakt live, inläggens fasta textrader (FÖRSLAG DECISIONS #1084). Ren modul utan Node, så att admin.halkvakt.se visar och
+// Halkvakt live, inläggens fasta textrader (DECISIONS #1084). Ren modul utan Node, så att admin.halkvakt.se visar och
 // ändrar samma rader som posta.mjs skriver (Sociala medier → Mallar). Siffrorna, länen, klockslagen och länens rader skrivs
 // alltid av Halkvakt: de står som {fält} i raden och fylls i när inlägget skapas.
 // `mall` är bilden raden hör till på sidan Mallar ("alla" står i varje inlägg). `falt` är de fält raden får använda; en sparad

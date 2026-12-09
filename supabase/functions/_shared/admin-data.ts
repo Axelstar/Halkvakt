@@ -101,7 +101,7 @@ export type Trender = { konton: Konto[]; trender: Trend[]; tips: Pick<Tips, "id"
 export const ANVANDARNAMN = /^[a-z0-9._]{1,30}$/;
 const TIPSFALT = "id,kategori,rubrik,underrad,text,text_ig,status,foreslagen_av,skapad,andrad,andrad_av,godkand,godkand_av,postad,namn,inspiration," +
   "bakgrund,bakgrund_av,stat,stat_text,kalla,kalla_url";
-// A photo comes from Unsplash or Pexels, whose licences allow commercial use (sql/170, FÖRSLAG DECISIONS #1084).
+// A photo comes from Unsplash or Pexels, whose licences allow commercial use (sql/170, DECISIONS #1084).
 export const FOTO = /^https:\/\/images\.(unsplash|pexels)\.com\/[^\s"'<>]+$/;
 
 /** Prövar och rensar ett tips. `ny` kräver kategori, rubrik och båda texterna. Gränserna är tabellens (sql/168). */

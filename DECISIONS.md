@@ -23464,7 +23464,9 @@ när Claude-kopplingen till admin.halkvakt.se är inlagd på kontot som kör den
 
 **Stomdokument:** SYS (Halkvakt live: trenderna ur Business Discovery och inspirationen till tipsen), BED §4.2 (avgjort 9/12)
 
-## #1084 (9/12 2026) FÖRSLAG (Claude, Malins beställning): inläggens fasta textrader går att ändra i admin, och Säker körning får foto som bakgrund och tal med källa
+## #1084 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): inläggens fasta textrader går att ändra i admin, och Säker körning får foto som bakgrund och tal med källa
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 15.14: förslaget nedan gäller och driftsätts.
 
 **Beställt** 9/12 av Malin: (1) texten i mallarna ska gå att ändra inför kommande inlägg (hennes val: *inläggens fasta textrader*),
 (2) Säker körning-tipsen ska kunna ha en bild som bakgrund, eftersom flödet är statiskt och gult och svart (hennes val: *fria
@@ -23495,4 +23497,4 @@ räcker. Att låta oberoende-raden vara fri: #610 kräver den.
 **Driftsättning** efter ja: sql/170 med DB-knappen (migrera), deploy-knappen `admin` och `admin-mcp`, och admin-PR:en ihopslagen
 efter Halkvakt-PR:en (sidorna läser `textmallar.mjs` från main).
 
-**Stomdokument:** SYS (Halkvakt live: inläggens fasta rader i admin och tipsens foto och tal med källa), BED §4.2
+**Stomdokument:** SYS (Halkvakt live: inläggens fasta rader i admin och tipsens foto och tal med källa), BED §4.2 (avgjort 9/12)
