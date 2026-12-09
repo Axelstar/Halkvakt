@@ -1325,6 +1325,14 @@ export const KONTRAKT: Kontrakt[] = [
     filer: /supabase\/functions\/vakthund\/cronjobb\.ts$|sql\/052_|sql\/068_|sql\/108_|sql\/110_|sql\/150_|sql\/164_/,   // 164: sql/110:s och sql/150:s funktioner med stationsfukten (#1079)
     golv: 8,
   },
+  {
+    // Viltaggregatet (kort #687) lägger en olycka i den kommun appen skulle säga för samma plats (Kommunkarta, DECISIONS #917).
+    namn: "Kommunkartans reserv i meter — appens två kopior och viltaggregatets",
+    varfor: "Driver de isär räknar viltsidan en olycka vid kusten eller gränsen till en annan kommun än den appen säger för samma plats.",
+    former: [/const val RESERV_M = ([\d_.]+)/, /static let reservM = ([\d_.]+)/, /export const RESERV_M = ([\d_.]+);/],
+    filer: /engine\/Kommunkarta\.kt$|HalkvaktEngine\/Kommunkarta\.swift$|publish\/vilt-aggregat\.ts$/,
+    golv: 3,
+  },
 ];
 
 // ── SJÄLVTEST mot känd sanning, utan disk ──────────────────────────────────────────────
