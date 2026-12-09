@@ -31,6 +31,14 @@
   #rost .staplar i{display:block;width:9px;border-radius:5px;background:#080B0D}
   #rost .t{font-size:36px;font-weight:600;line-height:1.25}
   #text{left:80px;right:80px;top:1650px;text-align:center;font-size:58px;font-weight:600;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+  /* The cover (Malin 9/12): the first scene is a finished picture from the first frame, because Instagram and Facebook show the
+     first frame in the feed before anyone opens the film. A headline over the phone, and a list with emojis if the film has one. */
+  #omslag{left:80px;right:80px;top:300px}   /* inside the 4:5 and 3:4 crops of the feed and the profile grid */
+  #lista:empty{display:none}
+  #omslag h1{font-size:86px;font-weight:600;line-height:1.04;letter-spacing:-.035em;text-wrap:balance}
+  #lista{left:110px;right:110px;top:1150px;background:rgba(15,21,24,.95);border:2px solid #253036;border-radius:40px;padding:26px 38px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+  #lista div{display:flex;align-items:center;gap:26px;font-size:46px;font-weight:600;line-height:1.55}
+  #lista span.e{font-family:"Noto Color Emoji","Apple Color Emoji",sans-serif;width:64px;text-align:center}
   #slut{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:#080B0D}
   #slut .namn{font-size:120px;font-weight:600;letter-spacing:-.04em}
   #slut .rad{font-size:44px;font-weight:500;color:#A9B5BB}
@@ -40,6 +48,8 @@
   <div id="telefon" class="abs"><div id="skarm"></div></div>
   <div id="rost" class="abs"><div class="staplar"></div><div class="t"></div></div>
   <div id="text" class="abs"></div>
+  <div id="omslag" class="abs"><h1></h1></div>
+  <div id="lista" class="abs"></div>
   <div id="slut" class="abs"><div class="mark"></div><div class="namn">Halkvakt</div><div class="rad">Gratis för iPhone och Android</div><div class="mono">halkvakt.se</div></div>
 </div>
 <script>
@@ -72,6 +82,9 @@ window.visa = function (film, bas) {
     ${sc.notis ? `<div class="notis" id="n${i}"${sc.las ? ' style="top:420px"' : ""}><div class="ikon">${mark(38, "#FFC94A")}</div><div style="flex:1">
       <div class="rad1"><span>${esc(sc.notis.titel)}</span><span>nu</span></div><span class="t">${esc(sc.notis.text)}</span></div></div>` : ""}
   </div>`).join("");
+  const o = film.scener[0].omslag ? film.scener[0] : null;
+  $("omslag").querySelector("h1").textContent = o ? o.rubrik : "";
+  $("lista").innerHTML = o && o.lista ? o.lista.map(r => { const [e, ...ord] = r.split(" "); return `<div><span class="e">${esc(e)}</span><span>${esc(ord.join(" "))}</span></div>`; }).join("") : "";
   return LANGD;
 };
 
@@ -105,7 +118,7 @@ window.seek = function (t) {
       r.style.boxShadow = `0 0 ${18 + 22 * puls}px rgba(255,201,74,${0.35 + 0.35 * puls})`;
     }
     if (s.notis) {
-      const k = ease(prog(t, START[i] + 0.6, START[i] + 1.1));
+      const k = s.omslag ? 1 : ease(prog(t, START[i] + 0.6, START[i] + 1.1));
       const n = $("n" + i);
       n.style.transform = `translateY(${(1 - k) * -260}px)`;
       n.style.opacity = k;
@@ -124,13 +137,18 @@ window.seek = function (t) {
   } else rost.style.opacity = 0;
   // The caption follows the scene.
   const txt = $("text"), kt = ease(prog(t, START[aktiv] + 0.2, START[aktiv] + 0.65));
-  if (txt.dataset.i !== String(aktiv)) { txt.textContent = sc[aktiv].text; txt.dataset.i = String(aktiv); }
+  if (txt.dataset.i !== String(aktiv)) { txt.textContent = sc[aktiv].text || ""; txt.dataset.i = String(aktiv); }
   txt.style.opacity = t < slutStart ? kt : 0;
   txt.style.transform = `translateY(${(1 - kt) * 30}px)`;
   // In from black at the start; the end card last.
   const ks = ease(prog(t, slutStart, slutStart + 0.5));
   $("slut").style.opacity = ks;
-  $("stage").style.opacity = ease(prog(t, 0, 0.4));
+  // The cover: whole from frame 0, the phone smaller and lower under the headline, then out as the next scene comes in.
+  const om = sc[0].omslag ? 1 - ease(prog(t, START[1] ?? LANGD, (START[1] ?? LANGD) + BYTE)) : 0;
+  $("omslag").style.opacity = om; $("lista").style.opacity = om;
+  $("lista").style.transform = `translateY(${(1 - om) * 60}px)`;
+  $("telefon").style.transform = `translateY(${om * 380}px) scale(${1 - om * 0.24})`;
+  $("telefon").style.transformOrigin = "50% 0";
 };
 
 // Real-time playback for the preview, looping.

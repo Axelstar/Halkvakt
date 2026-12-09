@@ -1,6 +1,6 @@
 // Records a tip's film (filmer.mjs, tipsfilm/film.html) frame by frame to an mp4, as reels.mjs does (DECISIONS #1087).
 //   node marknadsforing/tipsfilm.mjs <nyckel> <ut.mp4>     e.g. rosten /tmp/rosten.mp4
-// The film starts recording at START seconds, after the fade from black, so the cover Instagram and Facebook show is a picture.
+// The film is recorded from its first frame, which is the cover Instagram and Facebook show in the feed (filmer.mjs `omslag`).
 // A silent sound track goes with it: the film has no voice of its own, and a reel without sound is a gamble on the platforms.
 import { renameSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -9,8 +9,10 @@ import { spawn, execFileSync } from "node:child_process";
 import { FILMER, langd } from "./filmer.mjs";
 
 const HAR = dirname(fileURLToPath(import.meta.url));
-const FPS = 30, START = 0.5;
+const FPS = 30, START = 0;   // from frame 0: the first frame is the cover (Malin 9/12)
 const BAS = pathToFileURL(join(HAR, "..", "docs", "produktbok")).href + "/";
+
+export const omslagFil = ut => ut.replace(/\.mp4$/, "") + "-omslag.jpg";
 
 export async function filma(nyckel, ut) {
   const film = FILMER[nyckel];
@@ -32,6 +34,8 @@ export async function filma(nyckel, ut) {
   const kod = await new Promise(r => ff.on("close", r));
   await browser.close();
   if (kod !== 0) throw new Error(`ffmpeg föll med ${kod}`);
+  // The cover as its own picture, for Facebook (reels.mjs facebook): the film's first frame.
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", tyst, "-frames:v", "1", "-q:v", "2", omslagFil(ut)], { stdio: "inherit" });
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", tyst, "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
     "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", ut + ".part.mp4"], { stdio: "inherit" });
   renameSync(ut + ".part.mp4", ut);
