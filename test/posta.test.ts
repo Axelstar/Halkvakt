@@ -308,7 +308,10 @@ test("bildens ord: svepmallens egna ord är desamma som standardorden i bildmall
 
 test("tipsets bild: kategorin, rubriken och texten, gult bara som yta, ingen vikt 700", () => {
   const b = tipsHtml({ kategori: "sakerhet", rubrik: "Bron fryser först", underrad: "Släpp på gasen <före> bron." });
-  assert.ok(b.includes(KATEGORIER.sakerhet) && b.includes("Bron fryser först") && b.includes("&lt;före&gt;"));
+  assert.ok(b.includes("Bron fryser först") && b.includes("&lt;före&gt;"));
+  // Ingen kategorietikett i bilden, och en tom rubrik ger ingen rubrik (Malin 9/12, FÖRSLAG DECISIONS #1086).
+  assert.ok(!b.includes(KATEGORIER.sakerhet));
+  assert.ok(!tipsHtml({ kategori: "sakerhet", rubrik: "", underrad: "u" }).includes("<h1>"));
   assert.ok(!/color:\s*#FFC94A/i.test(b), "gult som textfärg");
   assert.ok(!/font:\s*700|font-weight:\s*700/.test(b));
   assert.ok(!b.includes("—"));
@@ -376,6 +379,7 @@ test("tipsets bild: fotot bara från bildbankerna, talet med sin källa, fotogra
     stat: "72 320", stat_text: "viltolyckor 2025", kalla: "Nationella viltolycksrådet" });
   assert.ok(b.includes(`src="${foto.replace(/&/g, "&amp;")}"`) || b.includes(`src="${foto}"`));
   assert.ok(b.includes("72 320") && b.includes("viltolyckor 2025") && /NATIONELLA VILTOLYCKSRÅDET/.test(b) && b.includes("K G / Unsplash"));
+  assert.ok(!tipsHtml({ kategori: "sakerhet", rubrik: "r", underrad: "u", bakgrund: foto, visa_bild: false }).includes("<img"), "bilden avslagen");
   const fel = tipsHtml({ kategori: "sakerhet", rubrik: "r", underrad: "u", bakgrund: "https://example.com/x.jpg" });
   assert.ok(!fel.includes("example.com"), "en okänd värd ritas aldrig");
   assert.ok(!b.includes("—"));

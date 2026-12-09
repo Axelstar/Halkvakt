@@ -23524,3 +23524,33 @@ då finns två kategorier om samma sak.
 tre kategorierna på sidan Tips.
 
 **Stomdokument:** SYS (Halkvakt live: tre kategorier för tipsen), BED §4.2 (avgjort 9/12)
+
+## #1086 (9/12 2026) FÖRSLAG (Claude, Malins beställning): tipsens texter knyts till Halkvakt, bilden går att slå av, rubriken får vara tom, ingen kategorietikett, och ett tips om de stora resdagarna
+
+**Beställt** 9/12 av Malin, 15.42–15.53: (1) ett inlägg om de stora resdagarna kring jul och nyår och myndigheternas råd, (2) i alla
+tips mer om vad Halkvakt är och varför den behövs, och särskilt i Säker körning hur appen varnar för halka, vilt, olyckor med
+rösten och en notis så att föraren kan fokusera på körningen, och att varningarna bygger på Trafikverket och väderstationerna,
+(3) passande bilder i alla tips, med ett val per tips mellan bild och mörk bakgrund, (4) rubriken får vara tom, (5) etiketten med
+kategorin uppe till vänster i tipsens bild tas bort.
+
+**Förslag** (sql/173, `bildmall.mjs`, `rensaTips`, `foresla_inlagg`, sidan Tips).
+1. **Texterna:** alla 25 tips som inte är postade får nya texter. Varje text börjar med ämnet och knyter det sedan till vad Halkvakt
+   gör: varnar för halka, frysrisk, olyckor, vilt och fartkameror med rösten och en notis, så att föraren kan hålla blicken på
+   vägen, och varningarna bygger på Trafikverkets rapporter och vägväderstationernas mätningar. Säker körning säger vad appen gör
+   just med ämnet (broarna, frysrisken kring noll, vilt). Ett godkänt tips blir förslag igen, eftersom texten ändras (#1082).
+   `foresla_inlagg` säger detsamma till Claude.
+2. **De stora resdagarna** (Säker körning): 21–22 december, 27 december och 4–5 januari, ur Transportstyrelsens pressmeddelande
+   9/12 2025, och råden att planera i god tid, välja mötesfria vägar, anpassa hastighet och avstånd och använda broddar och reflex
+   (Transportstyrelsen och Trafikverket). Talet i *Håll längre avstånd* byts från 13 (medeltal 2015–2024) till Transportstyrelsens
+   senaste, 10 omkomna i snitt 20 december–12 januari (2020–2025).
+3. **Bilden:** varje tips utan foto får ett av de sju vinterfotona från #1084, i tur och ordning, och kolumnen `visa_bild` (på från
+   början) väljer per tips mellan fotot och den mörka bilden utan att fotot försvinner.
+4. **Rubriken** får vara tom (0–60 tecken); bilden visar då talet och texten. Listorna visar texten i bilden i stället.
+5. **Kategorin** står inte längre i bildens övre vänstra hörn. Kategorierna finns kvar i admin.
+
+**Alternativ.** En gemensam rad om Halkvakt som posta.mjs lägger till varje tips: då skiljer sig texten i admin från den som postas.
+Nya foton per tips: de måste hittas och prövas ett och ett; Malin kan byta foto i varje tips.
+
+**Driftsättning** efter ja: sql/173 med DB-knappen, deploy-knappen `admin` och `admin-mcp`, och admin-PR:en.
+
+**Stomdokument:** SYS (Halkvakt live: tipsens texter, bilden av och på, tom rubrik), BED §4.2
