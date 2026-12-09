@@ -336,9 +336,9 @@ async function sjalvtest(): Promise<number> {
     k(lagen(pf) === "sid,lat,lon\nr00001,60,15\nr00002,60.5,15.25\n", "lagen: id-ordning, som smavagspunkt");
     const radar = "bit,observed_at,rate_max_mmh,rate_mean_mmh\nv00001-1,2024-01-01T06:45:00.000Z,0.3,0.2\nv00001-0,2024-01-01T05:45:00.000Z,9,9\n";
     const nu = new Date("2024-01-01T06:50:00Z");
-    k(underlagBakat("punkt,ned\nr00001,0\nr00002,0\n", 2, pf, radar, nu) === "punkt,ned,radar_mmh\nr00002,0,0.2\n",
+    k(underlagBakat("punkt,ned\nr00001,0\nr00002,0\n", 2, pf, radar, nu) === "punkt,ned,radar_mmh,station\nr00002,0,0.2,0\n",
       "underlaget: radarn i punktens bit inom fönstret, inte kompositen före");
-    k(underlagBakat("punkt,ned\nr00001,1\n", 2, pf, radar, nu) === "punkt,ned,radar_mmh\nr00001,1,\n", "underlaget: N3 utan radar");
+    k(underlagBakat("punkt,ned\nr00001,1\n", 2, pf, radar, nu) === "punkt,ned,radar_mmh,station\nr00001,1,,0\n", "underlaget: N3 utan radar");
     k(underlagBakat("punkt,ned\nr00001,1\n", 1, pf, radar, nu) === null, "underlaget: under 95 % av punkterna ger null");
   } finally { rmSync(rot, { recursive: true, force: true }); }
   console.log(`självtest smavagskedjan: ${fel.length ? "FEL" : "klart"}`);

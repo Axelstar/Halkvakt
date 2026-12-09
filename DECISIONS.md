@@ -23247,3 +23247,47 @@ Laddas skriptet inte står telefonerna kvar att svepa, som förut. Texten och bi
 Bandet centrerat i hela skärmhöjden: lämnade för mycket tomt ovanför telefonen.
 
 **Stomdokument:** inga — sajtens text och layout, ingen del av appen, motorn eller mätningarna
+
+## #1079 (8/12 2026) Småvägsrösten: stationernas nederbörd som en tredje fukt, byggd bakom en egen brytare som står av (kort #714)
+
+**Beslut** (Bengt 8/12, för sig och Axel: *"jag vill att vi jobbar fram så att vi kan slå på den så fort som möjligt det finns inte
+något att vänta på. Axel och jag säger ja"* och *"bygg på men vi slår inte på förrän bakåttestet kommit"*). Småvägsröstens fukt får en
+tredje källa bredvid prognosens nederbörd och radarn, med samma definition som V8 (#1009): en Trafikverket-station inom 15 km från
+punkten har haft regn eller snö över 0 de senaste sex timmarna. Tillägget byggs nu bakom en egen brytare, som byggs av. Villkoren för
+påslaget och avslaget står i halkvakt-kuvos (F101) och skrevs före läsningen av kuvösens bakåttest. Ingenting slås på med det här
+beslutet.
+
+**Bygget** (rörarbetet i driften, DECISIONS #910; grenen `claude/smavag-stationsfukt-regeln`):
+- `sql/163`: tabellen `smavag_stationspar` bär paren punkt–station inom 15 km. Den byggs av `smavag_stationspar_bygg()`, i
+  migrationen och varje gång punktladdaren (`ingest/smavagspunkter-db.ts`) har laddat punkterna; en ny väderstation kommer alltså
+  med först då. Brytaren `smavag_stationsbrytare` har en rad och byggs av. `smavag_stationsfukt()` ger punkterna med stationsfukt,
+  och `smavag_regel()` räknar den som ett tredje villkor. Med brytaren av räknar regeln som i `sql/105` och läser inte stationerna.
+- `sql/164`: olycksfacits småvägslager och grundnivå (`sql/110`, `sql/150`) räknar samma villkor vid olyckans start, med brytarens
+  läge när raden skrivs (TROSKLAR-OLYCKSFACIT §17).
+- `sql/165` slår på, med tre vakter: paren finns, regeln läser stationsfukten och olycksfacits lager räknar den. `sql/166` slår av.
+  Ingen av filerna 163–166 körs av sig själv. De körs med DB-knappen: 163 och 164 på Bengts ord, 165 på Bengts och Axels.
+- Timmens underlag får en fjärde kolumn, `station`: 1 när punkten har stationsfukt, annars 0, och alltid 0 med brytaren av. Varje
+  varnande punkt bär därmed vad som väckte den. Regeln utanför databasen (`ingest/smavag-regel.ts`) och timmens jämförelse följer,
+  och dygnsrapportens radartabell får kolumnen *Bara stationen*.
+- Kontraktsgrinden vaktar de nya kopiorna av 15 km, sex timmar och rutan kring stationen.
+- Integrationsproven: paren, brytaren, regeln, underlaget och påslaget (SS1–SS7, med full skala i SS7), och olycksfacits lager och
+  grundnivå med brytaren av och på. De går bara i CI:s PostGIS, så SQL:en är prövad först när ci har gått i PR:en.
+
+**Avslaget är bestämt i förväg** (halkvakt-kuvos F101): tillägget slås av med `sql/166` om takten går över avbrottsgränsen i
+avbrottskontrollen (#868, #869), eller om V8 faller i sin kontrolläsning 22/12 (#1009 punkt 5, #1068).
+
+**Alternativ.**
+- Att vänta med bygget tills bakåttestet var läst. Bengt: *"bygg på"*.
+- En ny kolumn i `smavag_regel()` för stationen. Det kräver att funktionen tas bort och skapas om, och den läses av skuggan, beskedet
+  och fångsten. Underlaget bär kolumnen i stället, och regelns form står kvar.
+- Avståndet räknat vid varje anrop i stället för en partabell. Regeln går varje timme över alla punkter, och paren ändras bara när
+  punkterna eller stationerna ändras.
+
+**Inte ändrat.** Rösten i drift, regeln som talar, gruppernas brytare (`smavagsbrytare`) och appen. Inget är migrerat, och inget är
+påslaget.
+
+**Väntar.** Bengts *"slå ihop"*: halkvakt-kuvos PR 133 först, eftersom Halkvakts flöden hämtar kuvösens main, och sedan den här
+grenens PR. Migrationerna `sql/163` och `sql/164` med DB-knappen på Bengts ord. Påslaget avgör Bengt och Axel efter bakåttestet
+(halkvakt-kuvos F101).
+
+**Stomdokument:** SYS (småvägsröstens fukt: stationerna som tredje källa bakom en egen brytare som står av), MAT (underlagets kolumn station och dygnsrapportens Bara stationen), BED §4.2 (bygget och påslaget väntar på Bengts och Axels ord)
