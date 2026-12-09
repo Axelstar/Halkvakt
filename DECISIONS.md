@@ -23291,3 +23291,56 @@ grenens PR. Migrationerna `sql/163` och `sql/164` med DB-knappen på Bengts ord.
 (halkvakt-kuvos F101).
 
 **Stomdokument:** SYS (småvägsröstens fukt: stationerna som tredje källa bakom en egen brytare som står av), MAT (underlagets kolumn station och dygnsrapportens Bara stationen), BED §4.2 (bygget och påslaget väntar på Bengts och Axels ord)
+
+## #1080 (9/12 2026) Småvägsrösten: stationsfukten påslagen som prov, med avsteg från #1064 och bokslutet i efterhand senast 15/1 2027 (kort #714, #715)
+
+**Beslut** (Bengt 9/12: *"Ja, regeln gäller"*; efter läsningen, för sig och Axel, *"Ja, slå på"*; och på frågan om avsteget från
+#1064 *"Ja, slå på nu"*). Stationsfukten (#1079) slås på som prov, som den är byggd: en Trafikverket-station inom 15 km från punkten
+med regn eller snö över 0 de senaste sex timmarna väcker småvägsrösten, bredvid prognosens nederbörd och radarn. Avslaget i #1079
+gäller oförändrat.
+
+**Vägen dit.** Villkoret för påslaget i halkvakt-kuvos F101 gav inget påslag 8/12, och enligt samma villkor avgjorde Bengt och Axel
+då på nytt. Det gjorde de 9/12, på en ny mätning i kuvösen som lästes mot en regel skriven och pushad före öppnandet (Bengt: *"Ja,
+regeln gäller"*). Mätningen, regeln och utfallet står i halkvakt-kuvos F102 (#768).
+
+**Avsteg från #1064** (bokslut per regeländring, före driftsättningen). Påslaget görs före bokslutet i den formen.
+- **Det som fanns före påslaget:** kuvösens bakåttest och mätning, med gammal och ny regel sida vid sida på samma dygn och den nya
+  tyst (halkvakt-kuvos F101, F102).
+- **Det som saknas i #1064:s form:** priset i fordonskilometer, det som läggs till mot singelolyckorna per miljon fordonskilometer
+  med intervall, förarens öra per 100 km och domen efter #1064 punkt 2.
+- **Hur det gick till.** Claude rekommenderade påslaget utan att pröva det mot #1064, och Bengts första ja 9/12 byggde på den
+  rekommendationen. Claude såg krocken före påslaget, höll `sql/165` och frågade: *"Ska jag slå på nu som ett avsteg från #1064,
+  med bokslutet senast 15/1?"*. Bengt: *"Ja, slå på nu"*.
+- **Bokslutet i #1064:s form görs senast 15/1 2027** och bokförs i ett eget beslut, med talen i halkvakt-kuvos (#768). Kort #715 och
+  körlistan C23 bär det.
+- **Axels ord om avsteget** är inte inhämtat särskilt. Hans ja till påslaget gavs genom Bengt, före frågan om #1064.
+- **Inte avgjort:** vad ett oavgjort bokslut betyder för ett tillägg som redan är på. #1064 säger att en oavgjord ändring står kvar
+  i skugga. Bengt och Axel avgör det på bokslutet.
+
+**Genomfört 9/12.**
+- halkvakt-kuvos PR 133 sammanslagen först, eftersom Halkvakts flöden hämtar kuvösens main. Sedan PR #2152 (`acba8d70`), på grön ci
+  och md-vakt på exakt huvudet; ci gick en andra gång mot kuvösens nya main före sammanslagningen.
+- `sql/163` och `sql/164` körda med DB-knappen (körningarna 48244538131 och 48244656691). Bevisraderna: brytaren av, paren finns,
+  stationsfukten tom med brytaren av, och regeln och olycksfacits lager och grundnivå läser stationsfukten.
+- Timkörningen med brytaren av (`kuvos-smavag-timme` 48246724311) gick grön, med underlaget i hinken och jämförelsen mot regeln utanför
+  databasen.
+- `sql/165` körd med DB-knappen kl. 06.52 UTC (körning 48247102215): de tre vakterna höll, och brytaren står på.
+- Den publika lägesfilen bär fler besked för småvägarna från publiceringen 06.52.02 UTC, den första efter påslaget, än i
+  publiceringen 06.50.03 UTC, och manifestets kontrollsumma stämmer med filen (läst 06.54.01 UTC).
+- Timkörningen efter påslaget går omkring 07.50 UTC. Dess utfall bokförs i STATUS.
+
+**Följder.**
+- Olycksfacits småvägslager och grundnivå räknar stationsfukten från påslaget (`sql/164`, TROSKLAR-OLYCKSFACIT §17).
+- Avbrottskontrollen (#868, #869) ser från påslaget takten med tillägget, mot den oförändrade gränsen. Går takten över slås
+  tillägget av med `sql/166`.
+- **Avstämning 22/12**, med V8:s kontrolläsning (#1009 punkt 5, #1068): faller V8 där slås tillägget av. Kuvösens mätningar av
+  stationsfukten på småvägspunkterna är sedda före den läsningen, och det sägs i läsningen.
+
+**Alternativ.**
+- Bokslutet i #1064:s form före påslaget, med brytaren av tills det var räknat. Bengt valde avsteget.
+- En snävare variant av tillägget, efter ombyggnad (halkvakt-kuvos F102). Regeln för läsningen pekade inte dit.
+- Att vänta till V8:s kontrolläsning 22/12.
+
+**Inte ändrat.** Regeln i övrigt, gruppernas brytare (`smavagsbrytare`), avbrottsgränsen, V8 i kandidatens regel och appen.
+
+**Stomdokument:** SYS (småvägsröstens fukt: stationerna som tredje källa är påslagen som prov sedan 9/12), MAT (underlagets kolumn station och olycksfacits småvägslager räknar stationsfukten från påslaget 9/12), BED §4.2 (påslaget avgjort och kort #715 bär avstämningen 22/12 och bokslutet senast 15/1 2027)
