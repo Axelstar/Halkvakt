@@ -23774,3 +23774,11 @@ utanför repot, och rösten i ett steg. Avvisat av Bengt 9/12.
 **Varför:** hemsidan och appen ska inte kunna säga olika saker om samma sträcka, och 290 sidor med historik hör inte hemma i
 funktionen som skriver om läget var 30:e minut (avsnitt 19.3).
 **Stomdokument:** inga — upplägget styr ett bygge som inte är i drift; stomdokumenten får sin text när sidorna publiceras
+
+## #1095 (10/12 2026) Röstens volym: reglaget direkt under Inställningar (kort #712)
+**Beslut (Axel 10/12 00.10, efter att ha sett 0.4.4 (97) på telefonen: *"would it make sense to move it one step before so users can see it clearer under settings?"*):**
+panelen *Röstens volym* (DECISIONS #1092) flyttas från sidan Rösten till Inställningars första sida, direkt under panelen med Varna för,
+Förvarning, Start och Rösten, på iPhone och Android. Sidan Rösten behåller Testa rösten.
+**Alternativ:** reglaget på båda ställena. Avvisat: två reglage för samma volym är ett mer att hålla i fas och ger inget.
+**Varför:** på undersidan hittar föraren det bara om hen redan letar; volymen är skälet till att rösten inte hördes 7/12.
+**Stomdokument:** APP

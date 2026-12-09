@@ -250,9 +250,10 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
   *STOPPAR SJÄLV EFTER 15 MIN PARKERAD*. På iOS dessutom *Starta med Genvägar (valfritt)* i två spår — med CarPlay eller
   Bluetooth, och utan (fokus *Kör*) — fyra steg vardera, knappen *Öppna Genvägar* och, när en automation har startat
   vakten, *FUNGERAR — STARTAD SENAST …*. (Den gamla guiden med frågan om bilkopplingen är borta.)
-- *Rösten* — var rösten byts i systemet, raden *Röstens volym* med ett volymreglage (iPhone: systemets eget, som ställer volymen
+- *Röstens volym* (direkt under den första panelen, DECISIONS #1092, flyttad dit 10/12) — ett volymreglage (iPhone: systemets eget, som ställer volymen
   för högtalaren, Bluetooth eller CarPlay; Android: mediavolymen, och provrepliken spelas när reglaget släpps) och under det
-  *"Låg volym. Du hör kanske inte varningarna."* i gult under 30 % (DECISIONS #1092), och den gula knappen *Testa rösten*, som säger en riktig motorreplik:
+  *"Låg volym. Du hör kanske inte varningarna."* i gult under 30 % (DECISIONS #1092).
+- *Rösten* — var rösten byts i systemet och den gula knappen *Testa rösten*, som säger en riktig motorreplik:
   *"Fartkamera om 500 meter. Gränsen är 80."* Under den länken *TESTA I BAKGRUNDEN (TALAR OM 5 S)*: samma replik efter fem
   sekunder, så man hinner gå till hemskärmen och höra att rösten hörs i bakgrunden (Apple 2.5.4, DECISIONS #460).
 - ~~*Betatest*~~ (borttaget 4/12, DECISIONS #1041, med *Mätningen*) (*PÅ/AV*) — vippan *Svara på varningarna* och kvittot *VAD SKICKAS*: *Skickas* varningens id, klockslag,

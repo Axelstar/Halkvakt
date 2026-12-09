@@ -42,6 +42,9 @@ struct InstallningarView: View {
                     }
                     .padding(.top, 28)
 
+                    // Axel 10/12: reglaget direkt under Inställningar, inte bara på sidan Rösten.
+                    RostVolym().padding(.top, 14)
+
                     MonoLabel(text: "Notiser").padding(.top, 24).padding(.horizontal, 4)
                     RowPanel {
                         // Reglaget om kommunen står bara där frågan om kommunen ställs (#918).
@@ -235,7 +238,6 @@ struct InstallningarView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
                 .padding(.top, 24)
-            RostVolym().padding(.top, 14)
             HStack {
                 Spacer()
                 // En riktig replik ur motorn (DECISIONS #444) — aldrig en påhittad.

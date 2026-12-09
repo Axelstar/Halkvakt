@@ -655,6 +655,7 @@ private fun SettingsRoot(activity: MainActivity, onIntro: (() -> Unit)?, open: (
             else NavRow("Start", Ord.START_MANUELL, sub = Ord.START_MANUELL_TEXT, subColor = Brand.yellow) { open(Sida.START) }
             NavRow("Rösten", "Android", divider = false) { open(Sida.ROSTEN) }
         }
+        RostVolym(activity)   // Axel 10/12: direkt under Inställningar, inte bara på sidan Rösten
         NotisGrupp(activity, harPlats)
         Spacer(Modifier.height(14.dp))
         RowPanel {
@@ -762,7 +763,6 @@ private fun Undersida(sida: Sida, activity: MainActivity, back: () -> Unit) {
                         .clickable { runCatching { ctx.startActivity(android.content.Intent("com.android.settings.TTS_SETTINGS")
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
                         .padding(horizontal = 20.dp, vertical = 16.dp))
-                RostVolym(activity)
                 Box(Modifier.fillMaxWidth().padding(top = 32.dp), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         YellowPill("Testa rösten", play = true) { activity.testVoice() }
