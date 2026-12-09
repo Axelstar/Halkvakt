@@ -30,7 +30,7 @@
 // POST {del:"tips", gor:"godkann", id, …fälten?} → godkänner, med texterna som de står; bara ett godkänt tips postas
 // POST {del:"tips", gor:"slang" | "aterta", id} → slänger ett förslag, eller tar tillbaka det
 // POST {del:"tips", gor:"installning", takt, kl} → takten (dag, varannan, av) och klockslaget för tipsen
-// GET  ?del=bilder                    (menyval social) → [bild]: bildbanken, tio foton per tema (sql/175, FÖRSLAG DECISIONS #1088)
+// GET  ?del=bilder                    (menyval social) → [bild]: bildbanken, tio foton per tema (sql/175, DECISIONS #1088)
 // POST {del:"bilder", gor:"lagg_till", tema, url, fotograf} | {del:"bilder", gor:"aktiv", id, aktiv}
 // GET  ?del=santfalskt                (menyval social) → [påstående]: Sant eller falskt för stories
 // POST {del:"santfalskt", gor:"skapa" | "spara" | "godkann" | "slang" | "aterta", ...} | {gor:"postad", id, bakgrund?}

@@ -23585,7 +23585,9 @@ röst: rösten i appen är telefonens egen, och en inspelad röst finns inte.
 
 **Stomdokument:** SYS (Halkvakt live: tipsens filmer), BED §4.2
 
-## #1088 (9/12 2026) FÖRSLAG (Claude, Malins beställning): bildbank med tio foton per tema som turas om, och Sant eller falskt som stories
+## #1088 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): bildbank med tio foton per tema som turas om, och Sant eller falskt som stories
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 20.27: förslaget nedan gäller och driftsätts.
 
 **Beställt** 9/12 20.05 av Malin: (1) samma bakgrundsfoto ska inte komma för ofta: tio foton att välja mellan, med när vart och ett
 senast användes, och att kunna stänga av foton och få svart bakgrund, (2) stories, med eget innehåll som *Sant eller falskt*: ett
@@ -23612,4 +23614,4 @@ inlägg eller en reel, som Instagrams API kan sedan september 2026: Malin valde 
 **Kvar.** Fotona är valda efter sin beskrivning, inte sedda ett och ett; Malin stänger av den som inte passar. Claude-kopplingen kan
 ännu inte föreslå Sant eller falskt.
 
-**Stomdokument:** SYS (Halkvakt live: bildbanken och Sant eller falskt), BED §4.2
+**Stomdokument:** SYS (Halkvakt live: bildbanken och Sant eller falskt), BED §4.2 (avgjort 9/12)

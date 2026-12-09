@@ -1,4 +1,4 @@
--- 175: bildbanken med tio foton per tema som turas om, och Sant eller falskt för Instagrams stories (Malin 9/12, FÖRSLAG DECISIONS #1088).
+-- 175: bildbanken med tio foton per tema som turas om, och Sant eller falskt för Instagrams stories (Malin 9/12, DECISIONS #1088).
 -- Idempotent.
 
 -- 1. Bildbanken. Ett tips med tema får det aktiva fotot i temat som användes för längst sedan (eller aldrig) när det postas, och
