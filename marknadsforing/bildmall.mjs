@@ -143,7 +143,7 @@ export const TIPS_MAX = { rubrik: 60, underrad: 160 };
 // Med ett foto (FÖRSLAG DECISIONS #1084, Malin 9/12: flödet är för statiskt) fyller fotot bilden, tonat mörkt så att texten
 // alltid går att läsa, och fotografen står i foten. Fotot kommer från Unsplash eller Pexels, vars licenser tillåter kommersiellt
 // bruk. Ett statistiktal står stort med sin källa i foten; talet och källan skrivs i admin och godkänns med tipset.
-export const FOTOVARDAR = /^https:\/\/images\.(unsplash|pexels)\.com\/[^\s"'<>]+$/;
+export const FOTOVARDAR = /^https:\/\/(images\.(unsplash|pexels)\.com\/[^\s"'<>]+|raw\.githubusercontent\.com\/Axelstar\/halkvakt\/main\/marknadsforing\/bakgrunder\/[\w.-]+)$/;
 
 export function tipsHtml(t, T = BILDTEXT) {
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

@@ -123,7 +123,7 @@ export const VERKTYG: Verktyg[] = [
         text: { type: "string", description: "Facebook-texten, högst 2200 tecken, med länkarna till butikerna." },
         text_ig: { type: "string", description: "Instagram-texten, högst 2200 tecken, utan länkar. X får den, kortad till 280 tecken." },
         inspiration: { type: "string", description: "Valfritt: id för det trendande inlägg (ur social_trender) som förslaget tog inspiration av." },
-        bakgrund: { type: "string", description: "Valfritt, främst för sakerhet: ett foto som bakgrund, en direktlänk på images.unsplash.com eller images.pexels.com (fria licenser). Ange fotografen i bakgrund_av." },
+        bakgrund: { type: "string", description: "Valfritt, främst för sakerhet: ett foto som bakgrund, en direktlänk på images.unsplash.com eller images.pexels.com (fria licenser), eller en av Halkvakts egna bilder i marknadsforing/bakgrunder på main (bakgrund_av: Halkvakt). Ange fotografen i bakgrund_av." },
         bakgrund_av: { type: "string", description: "Fotografen och bildbanken, t.ex. 'Kristaps Grundsteins / Unsplash'." },
         stat: { type: "string", description: "Valfritt, främst för sakerhet: ett tal som visas stort i bilden, högst 12 tecken, t.ex. '72 320' eller '30 %'. Kräver kalla." },
         stat_text: { type: "string", description: "Vad talet betyder, högst 90 tecken." },

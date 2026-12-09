@@ -23498,3 +23498,26 @@ räcker. Att låta oberoende-raden vara fri: #610 kräver den.
 efter Halkvakt-PR:en (sidorna läser `textmallar.mjs` från main).
 
 **Stomdokument:** SYS (Halkvakt live: inläggens fasta rader i admin och tipsens foto och tal med källa), BED §4.2 (avgjort 9/12)
+
+## #1085 (9/12 2026) FÖRSLAG (Claude, Malins beställning): Halkvakts egna bilder som bakgrund i tipsen, och fyra förslag om appen
+
+**Beställt** 9/12 av Malin: (1) tipset *Bron fryser först* ska ha den svartvita bron ur designen *Sociala medier utkast* i stället
+för bildbankens foto, (2) fyra inlägg om appen: att den startar själv och säger till med rösten så att föraren kan fokusera på
+vägen, vilka varningar som finns och att föraren väljer dem och hur tidigt, Planera resa före avfärd, och varningarna inom
+kommunen före körningen.
+
+**Förslag.**
+1. **Egna bilder** ligger i `marknadsforing/bakgrunder/` på main och får vara bakgrund bredvid Unsplash och Pexels (#1084): bara den
+   mappen på main i `Axelstar/halkvakt`, i kolumnens CHECK (sql/171), `rensaTips` och `tipsHtml`. Den första är bron, en
+   illustration som Halkvakt själv gjort; fotot krediteras *Halkvakt*. sql/171 ger *Bron fryser först* bilden så länge tipset inte
+   är postat.
+2. **Fyra förslag** i kategorin *Om appen* (sql/172), skrivna ur produktboken och appens kod (de fem rutorna under *Varna för*,
+   förvarningen 400 m, 800 m eller 1,2 km, *Planera resa*, *Varningar inom kommunen*). De godkänns som alla tips. Kommunnotisen
+   godkänns först när versionen med *Varningar inom kommunen* finns i App Store och Google Play (som startbankens nyheter, #1082).
+
+**Alternativ.** Ladda upp den egna bilden till Unsplash för att den ska passa #1084: onödigt, och bilden blir allas. Lägga bilderna
+i Supabase Storage: ännu ett ställe att hålla i fas, när repot redan är publikt och bilden är vår.
+
+**Driftsättning** efter ja: sql/171 och sql/172 med DB-knappen, deploy-knappen `admin` och `admin-mcp`.
+
+**Stomdokument:** SYS (Halkvakt live: egna bakgrunder i tipsen), BED §4.2

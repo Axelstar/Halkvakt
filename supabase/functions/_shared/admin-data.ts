@@ -102,7 +102,7 @@ export const ANVANDARNAMN = /^[a-z0-9._]{1,30}$/;
 const TIPSFALT = "id,kategori,rubrik,underrad,text,text_ig,status,foreslagen_av,skapad,andrad,andrad_av,godkand,godkand_av,postad,namn,inspiration," +
   "bakgrund,bakgrund_av,stat,stat_text,kalla,kalla_url";
 // A photo comes from Unsplash or Pexels, whose licences allow commercial use (sql/170, DECISIONS #1084).
-export const FOTO = /^https:\/\/images\.(unsplash|pexels)\.com\/[^\s"'<>]+$/;
+export const FOTO = /^https:\/\/(images\.(unsplash|pexels)\.com\/[^\s"'<>]+|raw\.githubusercontent\.com\/Axelstar\/halkvakt\/main\/marknadsforing\/bakgrunder\/[\w.-]+)$/;
 
 /** Prövar och rensar ett tips. `ny` kräver kategori, rubrik och båda texterna. Gränserna är tabellens (sql/168). */
 export function rensaTips(d: Record<string, unknown>, ny: boolean): { fel: string } | { tips: TipsIn } {
@@ -123,7 +123,7 @@ export function rensaTips(d: Record<string, unknown>, ny: boolean): { fel: strin
   }
   // The photo and the statistic with its source are optional; an empty value takes them away.
   const valfria: [keyof TipsIn, number, RegExp | null, string][] = [
-    ["bakgrund", 500, FOTO, "fotot ska vara en bild från images.unsplash.com eller images.pexels.com"],
+    ["bakgrund", 500, FOTO, "fotot ska vara en bild från images.unsplash.com, images.pexels.com eller Halkvakts egna i marknadsforing/bakgrunder"],
     ["bakgrund_av", 80, null, "fotografen får vara högst 80 tecken"], ["stat", 12, null, "talet får vara högst 12 tecken"],
     ["stat_text", 90, null, "texten till talet får vara högst 90 tecken"], ["kalla", 80, null, "källan får vara högst 80 tecken"],
     ["kalla_url", 500, /^https:\/\/\S+$/, "källans länk ska börja med https://"],
