@@ -10,7 +10,7 @@ struct RostVolym: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Röstens volym").font(Typo.sans(16, .medium)).foregroundStyle(Brand.text)
+            Text("Rösten").font(Typo.sans(16, .medium)).foregroundStyle(Brand.text)
             HStack(spacing: 12) {
                 Image(systemName: "speaker.fill").foregroundStyle(Brand.dim)
                 SystemVolym().frame(height: 34)
@@ -20,6 +20,26 @@ struct RostVolym: View {
                              : "Samma volym som musik och media i telefonen. I bilen gäller bilens volym.")
                 .font(Typo.sans(13)).lineSpacing(4)
                 .foregroundStyle(volymen.lag ? Brand.yellow : Brand.dim)
+            HStack {
+                // Grå, inte gul: en gul knapp per skärm (varumärkesguiden). En riktig replik ur motorn (DECISIONS #444).
+                Button {
+                    SpeechService.shared.speak("Fartkamera om 500 meter. Gränsen är 80.")
+                    volymen.lasEfterRosten()
+                } label: {
+                    Label("Testa rösten", systemImage: "play.fill")
+                        .font(Typo.sans(16, .medium)).foregroundStyle(Brand.text)
+                        .padding(.horizontal, 18).frame(height: 44)
+                        .background(Brand.raisedSolid, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                Spacer()
+                NavigationLink(value: InstallningarView.Sida.rosten) {
+                    Text("FLER VAL →").font(Typo.mono(11)).tracking(1.3).foregroundStyle(Brand.dim)
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.top, 6)
         }
         .padding(.horizontal, 20).padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)

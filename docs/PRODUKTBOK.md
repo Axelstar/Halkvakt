@@ -250,12 +250,15 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
   *STOPPAR SJÄLV EFTER 15 MIN PARKERAD*. På iOS dessutom *Starta med Genvägar (valfritt)* i två spår — med CarPlay eller
   Bluetooth, och utan (fokus *Kör*) — fyra steg vardera, knappen *Öppna Genvägar* och, när en automation har startat
   vakten, *FUNGERAR — STARTAD SENAST …*. (Den gamla guiden med frågan om bilkopplingen är borta.)
-- *Röstens volym* (direkt under den första panelen, DECISIONS #1092, flyttad dit 10/12) — ett volymreglage (iPhone: systemets eget, som ställer volymen
-  för högtalaren, Bluetooth eller CarPlay; Android: mediavolymen, och provrepliken spelas när reglaget släpps) och under det
-  *"Låg volym. Du hör kanske inte varningarna."* i gult under 30 % (DECISIONS #1092).
-- *Rösten* — var rösten byts i systemet och den gula knappen *Testa rösten*, som säger en riktig motorreplik:
-  *"Fartkamera om 500 meter. Gränsen är 80."* Under den länken *TESTA I BAKGRUNDEN (TALAR OM 5 S)*: samma replik efter fem
-  sekunder, så man hinner gå till hemskärmen och höra att rösten hörs i bakgrunden (Apple 2.5.4, DECISIONS #460).
+- *Start* är sista raden i första panelen; raden *Rösten* är borttagen 10/12 (DECISIONS #1095).
+- Panelen *Rösten* (direkt under den första panelen, DECISIONS #1092, #1095) — ett volymreglage (iPhone: systemets eget, som ställer
+  volymen för högtalaren, Bluetooth eller CarPlay; Android: mediavolymen, och provrepliken spelas när reglaget släpps), under det
+  *"Låg volym. Du hör kanske inte varningarna."* i gult under 30 %, annars *"Samma volym som musik och media i telefonen. I bilen
+  gäller bilens volym."*, sedan den grå knappen *Testa rösten* (en riktig motorreplik: *"Fartkamera om 500 meter. Gränsen är 80."*)
+  och länken *FLER VAL →* till sidan Rösten.
+- Sidan *Rösten* (via *Fler val*) — var rösten byts i systemet; på iPhone rutan *Hörs rösten i bakgrunden?* och den gula knappen
+  *Testa i bakgrunden*, som säger samma replik efter fem sekunder, så man hinner gå till hemskärmen (Apple 2.5.4, DECISIONS #460);
+  på Android problemraderna om talmotorn saknas.
 - ~~*Betatest*~~ (borttaget 4/12, DECISIONS #1041, med *Mätningen*) (*PÅ/AV*) — vippan *Svara på varningarna* och kvittot *VAD SKICKAS*: *Skickas* varningens id, klockslag,
   ditt svar · *Vid missad* klockslag, närmaste mätstation, vad det var · *Aldrig* konto, resa, position. *"Ett varnings-id
   pekar på en fara på kartan, så vi ser ungefär var du var just då. Appens namn och version följer med. Bara för

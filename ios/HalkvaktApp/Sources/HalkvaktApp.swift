@@ -36,13 +36,13 @@ struct InstallningarView: View {
                                         sub: platsAv ? "Platsen är avstängd för Halkvakt. Vakten kan inte varna."
                                             : sjalvstart ? "Vakten känner av när du kör och startar själv."
                                             : "Starta vakten i appen före varje körning. Välj Alltid för platsen så startar den själv.",
-                                        subColor: sjalvstart && !platsAv ? Brand.dim : Brand.yellow)
+                                        subColor: sjalvstart && !platsAv ? Brand.dim : Brand.yellow, divider: false)
                         }
-                        NavigationLink(value: Sida.rosten) { NavRowLabel(title: "Rösten", value: "iOS", divider: false) }
                     }
                     .padding(.top, 28)
 
-                    // Axel 10/12: reglaget direkt under Inställningar, inte bara på sidan Rösten.
+                    // Axel 10/12 (förslag C, DECISIONS #1095): panelen Rösten med volymen och Testa rösten direkt under
+                    // Inställningar; raden Rösten är borta, och Fler val leder till sidan Rösten.
                     RostVolym().padding(.top, 14)
 
                     MonoLabel(text: "Notiser").padding(.top, 24).padding(.horizontal, 4)
@@ -238,21 +238,25 @@ struct InstallningarView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
                 .padding(.top, 24)
+            // Förslag C (DECISIONS #1095): Testa rösten står i panelen under Inställningar; här provet i bakgrunden.
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Hörs rösten i bakgrunden?").font(Typo.sans(18, .medium)).foregroundStyle(Brand.text)
+                Text("Tryck, gå till hemskärmen eller öppna Kartor. Rösten talar om 5 sekunder.")
+                    .font(Typo.sans(14)).lineSpacing(4).foregroundStyle(Brand.text2)
+            }
+            .padding(.horizontal, 20).padding(.vertical, 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
+            .padding(.top, 14)
             HStack {
                 Spacer()
                 // En riktig replik ur motorn (DECISIONS #444) — aldrig en påhittad.
-                YellowPill(title: "Testa rösten", playIcon: true) { SpeechService.shared.speak("Fartkamera om 500 meter. Gränsen är 80.") }
-                Spacer()
-            }
-            .padding(.top, 32)
-            HStack {
-                Spacer()
-                MonoLink(title: "Testa i bakgrunden (talar om 5 s)") {
+                YellowPill(title: "Testa i bakgrunden", playIcon: true) {
                     SpeechService.shared.speakLater("Fartkamera om 500 meter. Gränsen är 80.")
                 }
                 Spacer()
             }
-            .padding(.top, 16)
+            .padding(.top, 32)
         case .integritet:
             Rubrik(titel: "Integritet", text: nil)
             VStack(alignment: .leading, spacing: 12) {
