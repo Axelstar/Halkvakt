@@ -6,6 +6,7 @@
 //
 // GET  ?del=jag                         → {epost, menyval}
 // GET  ?del=statistik&fran=&till= | &dagar=   (menyval statistik) → samma svar som besok ger statistiksidan
+// GET  ?del=app&fran=&till=             (menyval statistik) → sidan App ur admin_app() (sql/167, DECISIONS #1081)
 // GET  ?del=olyckor                     (menyval olyckor) → sidan Olyckor, olycksfacit/vyn.ts (DECISIONS #936)
 // GET  ?del=olyckor&vy=kvalitet         (menyval olyckor) → sidan Kvalitet, kvalitetstavlan ur kvalitet_dag (DECISIONS #973)
 // GET  ?del=anvandare                   (menyval anvandare) → [{id, epost, menyval, skapad}]
@@ -127,6 +128,16 @@ async function start(d: Record<string, unknown>) {
     return fel(k.fel ?? "kontot kunde inte skapas", 400);
   }
   return svar({ klart: true });
+}
+
+// Sidan App (DECISIONS #1081): nedladdningar, aktiva telefoner, varningar och introduktionen per dygn och app, sql/167.
+async function appen(u: URL) {
+  const fran = u.searchParams.get("fran") ?? "", till = u.searchParams.get("till") ?? "";
+  const spann = (Date.parse(till + "T00:00:00Z") - Date.parse(fran + "T00:00:00Z")) / 86400000;
+  if (!arDatum(fran) || !arDatum(till) || spann < 0 || spann > 400) return fel("fel datum", 400);
+  const r = await fetch(`${SB}/rest/v1/rpc/admin_app`, { method: "POST", headers: H, body: JSON.stringify({ p_fran: fran, p_till: till }) });
+  if (!r.ok) return fel("appens tal kunde inte läsas", 502);
+  return svar(await r.json());
 }
 
 async function statistik(u: URL) {
@@ -346,7 +357,7 @@ Deno.serve(async (req) => {
     if (!jag) return fel("inte inloggad", 401);
     const del = req.method === "POST" ? String(d.del ?? "") : (u.searchParams.get("del") ?? "");
     if (del === "jag" && req.method === "GET") return svar({ epost: jag.epost, menyval: jag.menyval });
-    const meny = del === "oversikt" || del === "detaljer" || del === "kommunvarning" ? "statistik"   // sql/159, DECISIONS #1060, #1067
+    const meny = del === "oversikt" || del === "detaljer" || del === "kommunvarning" || del === "app" ? "statistik"   // sql/159, DECISIONS #1060, #1067, #1081
       : del === "kort" ? "prioriteringar" : del;
     if (!MENYVAL.includes(meny)) return fel("okänd del", 400);
     if (!jag.menyval.includes(meny)) return fel("saknar behörighet", 403);
@@ -361,6 +372,7 @@ Deno.serve(async (req) => {
     if (del === "kort") return req.method === "GET" ? svar(await data.tavlan()) : await andraKort(jag, d);
     if (del === "kommunvarning") return req.method === "GET" ? await lasKommunvarning() : await andraKommunvarning(jag, d);
     if (del === "statistik" && req.method === "GET") return await statistik(u);
+    if (del === "app" && req.method === "GET") return await appen(u);
     if (del === "olyckor" && req.method === "GET") {   // menyvalet Olyckor (DECISIONS #936), och kvalitetstavlan under det (DECISIONS #973)
       return svar(u.searchParams.get("vy") === "kvalitet" ? await kvalitetSvar() : await olycksfacitSvar());
     }

@@ -23344,3 +23344,43 @@ regeln gäller"*). Mätningen, regeln och utfallet står i halkvakt-kuvos F102 (
 **Inte ändrat.** Regeln i övrigt, gruppernas brytare (`smavagsbrytare`), avbrottsgränsen, V8 i kandidatens regel och appen.
 
 **Stomdokument:** SYS (småvägsröstens fukt: stationerna som tredje källa är påslagen som prov sedan 9/12), MAT (underlagets kolumn station och olycksfacits småvägslager räknar stationsfukten från påslaget 9/12), BED §4.2 (påslaget avgjort och kort #715 bär avstämningen 22/12 och bokslutet senast 15/1 2027)
+
+## #1081 (9/12 2026) BESLUTAT (Axel 9/12): sidan App i adminpanelen, introduktionen i steg i räknaren och Google Plays installationer
+
+**Beställt** 9/12 i en session om adminpanelen: en undersida *App* som samlar det som finns om iPhone och Android — nedladdningar,
+aktiva telefoner och varningar, som summa och som en graf per plattform över tid — och en graf som följer introduktionen över tid:
+hur många som hoppar av i varje steg och vad de väljer (platsen, notiserna, kommundata), så att en ny version av introduktionen kan
+jämföras med den förra. Beställaren valde att appen ska skicka nya händelser för stegen och att Google Play kopplas för Androids
+nedladdningar. Räknaren ändras, så beslutet väntar på Axels ja (CLAUDE.md, produktlöftet) innan apparna byggs för release.
+
+**Förslag.**
+1. **Två nya ord i räknaren** (`app-raknare`, samma form `{h, v, app, ver, k}`, en gång per enhet och värde, som område 1 i #787):
+   - `intro_steg` = `introversion:steg`, när ett steg i introduktionen visas: `valkommen`, `platsen`, `fragan` (kommundata), `notiser`, `klar`.
+   - `intro_val` = `introversion:val`, när introduktionen gås igenom första gången: platsen (`plats_alltid | plats_nar |
+     plats_ungefar | plats_ingen`), notiserna (`notiser_pa | notiser_av`) och svaret om kommundata (`kommun_ja | kommun_nej |
+     kommun_ingen` = inte tillfrågad).
+   Introversionen är ett tal i appen (`Raknare.introVersion` / `Raknare.INTROVERSION`, båda `1`) som höjs i samma commit som
+   introduktionen byggs om. Servern tar versionerna 1–20. Inget id, ingen tid, ingen position: talen säger hur många, aldrig vem.
+   Det nya är att ett nej till kommundata räknas (förut gick det inte, sidan Samtycken sa det) och att valen bär introduktionens version.
+2. **Google Play:** `marknadsforing/annonsdata.mjs` hämtar Play Consoles månadsfil med installationer per dygn ur rapporthinken
+   (`stats/installs/installs_se.halkvakt.app_ÅÅÅÅMM_overview.csv`, kolumnen *Daily Device Installs*) till `play_dag` (`sql/167`), som
+   App Store-raderna till `appstore_dag`. Kräver hemligheten `PLAY_SA_JSON` (ett tjänstekonto i Google Cloud med läsrätt till
+   rapporterna, inbjudet i Play Console) och variabeln `PLAY_BUCKET`. Utan dem hoppas Play över med en rad i loggen. Gratis.
+3. **`admin_app(fran, till)`** (`sql/167`) och delen `app` i edge-funktionen `admin`, bakom menyvalet statistik; sidan `app.html` i
+   Axelstar/halkvakt-admin under FÖRARE.
+
+**Alternativ.** Bara det som finns (introduktionen klar och valen per appversion, utan avhopp per steg); att räkna introduktionens
+version ur appversionen (0.4.3 bär två introduktioner på iPhone); nya appräknare för Androids nedladdningar i stället för Play
+(räknaren ser inte en installation förrän introduktionen gåtts igenom).
+
+**Beslut.** Axel 9/12 12.17: *"Ja till allt!"* — förslaget som det står, alla tre delarna.
+
+**Google Play kopplat 9/12** (Axel, guidad): i stället för ett nytt tjänstekonto används det befintliga `halkvakt-gsc` i
+Google Cloud-projektet Halkvakt (Search Console, 3/12), inbjudet i Play Console med kontobehörigheten *Visa appinformation och
+ladda ned massrapporter (skrivskyddad)*. Hemligheten `PLAY_SA_JSON` (kontots nyckel) och variabeln `PLAY_BUCKET`
+(Play Consoles rapporthink) ligger i repots Actions. Googles behörighet kan ta upp till ett dygn att slå igenom.
+
+**Kvar före release.** integritet.html i kartrepot (egen PR i Axelstar/halkvakt-karta 9/12, slås ihop när apparna släpps); deploy av `app-raknare` och `admin` och `sql/167` med
+DB-knappen, i den ordningen, före appversionerna som skickar orden (en okänd händelse ger 400 och kastas av appen).
+
+**Stomdokument:** APP (räknarens vägen in: introduktionens steg och val med introversion), SYS (play_dag och admin_app bakom sidan App i adminpanelen)

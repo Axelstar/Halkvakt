@@ -5,7 +5,8 @@
 // finns på servern är "i dag valde 14 iPhone-ägare Alltid", aldrig vem. Alltid på (variant A); står i integritet.html och i
 // appens Integritet. ver = appens version; k = ny (telefonen började räkna med en tom app) eller befintlig (den hade appen förut).
 // Händelserna, i sex områden (värdelistan bor i supabase/functions/app-raknare/index.ts):
-//   1 vägen in       onboarding_klar, behorighet (alltid | nar | nekad), notiser (pa | nekad), forsta_starten, forsta_varningen
+//   1 vägen in       onboarding_klar, behorighet (alltid | nar | nekad), notiser (pa | nekad), forsta_starten, forsta_varningen,
+//                    intro_steg introversion:steg och intro_val introversion:val (DECISIONS #1081)
 //   2 aktiva förare  aktiv_dag: en gång per dygn som vakten gick, med dagar sedan telefonen började räkna (0 | 1-7 | 8-30 | over30)
 //   3 vaktpasset     vakt_startad (hand | sjalv) och resa_slut start:längd:slut — sjalv|knapp|intent, längd i fyra hinkar
 //                    (okand när appen dog mitt i), parkerad|hand|avbruten. Aldrig sträcka.
@@ -31,7 +32,30 @@ enum Raknare {
     static let url = URL(string: "https://xmpfztykhyvhmrzsnjrc.supabase.co/functions/v1/app-raknare")!
     static let maxKo = 50
 
-    @MainActor static func onboardingKlar() { raknaEnGang("onboarding_klar") }
+    /// Introduktionens version (DECISIONS #1081). Höjs när introduktionen byggs om, så att sidan App i adminpanelen kan jämföra
+    /// hur många som tar sig igenom och vad de väljer i två versioner.
+    static let introVersion = "1"
+
+    /// Ett steg i introduktionen visades: valkommen | platsen | fragan | notiser | klar. En gång per enhet och steg.
+    @MainActor static func introSteg(_ steg: String) { raknaEnGang("intro_steg", "\(introVersion):\(steg)") }
+
+    /// Introduktionen gicks igenom. Första gången också valen just då (#1081): platsen, notiserna och svaret om kommundata.
+    @MainActor static func onboardingKlar() {
+        guard aktiv, !Prefs.shared.raknat.contains("onboarding_klar") else { return }
+        raknaEnGang("onboarding_klar")
+        let plats = switch GuardManager.shared.authStatus {
+        case .authorizedAlways: "alltid"
+        case .authorizedWhenInUse: "nar"
+        default: "ingen"
+        }
+        let kommun = Platsdelning.shared.svar.map { $0 == .ja ? "ja" : "nej" } ?? "ingen"
+        lagg("intro_val", "\(introVersion):plats_\(plats)")
+        lagg("intro_val", "\(introVersion):kommun_\(kommun)")
+        Task {
+            let pa = [.authorized, .provisional, .ephemeral].contains(await HeadsUpService.shared.status())
+            lagg("intro_val", "\(introVersion):notiser_\(pa ? "pa" : "av")")
+        }
+    }
     @MainActor static func forstaVarningen() { raknaEnGang("forsta_varningen") }
 
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""

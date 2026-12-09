@@ -1341,7 +1341,8 @@ ett ord per händelse när introduktionen gått igenom, när platsbehörigheten 
 vakten startar (för hand eller av sig själv) och vid enhetens första varning. Från nästa version (DECISIONS #787) sex områden: vägen
 in (också notisbehörigheten och första starten), en gång per dygn som vakten gick, varje vaktpass med startsätt, längd i fyra hinkar
 och hur det slutade, varje varning med fara och avstånd i hinkar, ändrade inställningar och fel (positionen borta, gammal väglagsdata,
-misslyckad hämtning). Varje ord bär appens version och om installationen är ny eller fanns före räknaren. Servern räknar upp en rad per
+misslyckad hämtning). Från versionen efter 0.4.3 (DECISIONS #1081, Axel 9/12) också varje steg i introduktionen du når, och när du
+gått igenom den första gången vad du valde om platsen, notiserna och kommundata, med introduktionens versionsnummer. Varje ord bär appens version och om installationen är ny eller fanns före räknaren. Servern räknar upp en rad per
 dygn, version, kohort och händelse; inget id, ingen tid, ingen position och ingen sträcka — talen säger *hur många*, aldrig *vem*. Alltid på, och det står i Integritet och i
 integritetspolicyn. Vägar du kört sparas bara om du slår på
 det under Favoriter, och bara i telefonen. Hela ärliga

@@ -129,9 +129,14 @@ fun IntroScreen(activity: MainActivity, startSteg: Int = 0, onKlar: () -> Unit) 
         if (activity.platsLage() == Plats.EXAKT && activity.bakgrundOk()) activity.introBegarSjalvstart()
     }
 
+    // #1081: each step the driver reaches, once per phone, so the admin page can show where drivers stop.
+    LaunchedEffect(steg) { withContext(Dispatchers.IO) { runCatching { Raknare.introSteg(ctx, steg.name.lowercase()) } } }
+
     fun klar() {
+        val platsVal = when { exakt && bakgrund -> "alltid"; exakt -> "nar"; plats == Plats.UNGEFARLIG -> "ungefar"; else -> "ingen" }
+        val kommunVal = when (pd.svar) { true -> "ja"; false -> "nej"; null -> "ingen" }
         scope.launch {
-            withContext(Dispatchers.IO) { runCatching { Prefs.setIntroKlar(ctx); Raknare.onboardingKlar(ctx) } }
+            withContext(Dispatchers.IO) { runCatching { Prefs.setIntroKlar(ctx); Raknare.onboardingKlar(ctx, platsVal, notiserPa, kommunVal) } }
             onKlar()
         }
     }
