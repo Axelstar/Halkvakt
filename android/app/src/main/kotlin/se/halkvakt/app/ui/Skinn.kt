@@ -850,7 +850,7 @@ private fun RostVolym(activity: MainActivity) {
             onValueChange = { andel = it; se.halkvakt.app.Volymen.stall(ctx, it) },
             onValueChangeFinished = { activity.testVoice() },
             colors = androidx.compose.material3.SliderDefaults.colors(
-                thumbColor = Brand.yellow, activeTrackColor = Brand.yellow, inactiveTrackColor = Brand.divider),
+                thumbColor = Brand.yellow, activeTrackColor = Brand.yellow, inactiveTrackColor = Divider),
             modifier = Modifier.padding(top = 4.dp).semantics { contentDescription = "Röstens volym" })
         Text(if (lag) "Låg volym. Du hör kanske inte varningarna." else "Samma volym som musik och media i telefonen. I bilen gäller bilens volym.",
             color = if (lag) Brand.yellow else Brand.dim, fontFamily = Typo.sans, fontSize = 13.sp, lineHeight = 19.sp)
