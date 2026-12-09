@@ -428,13 +428,23 @@ async function tips(bara_koll) {
   if (!process.env.DATABASE_URL) { utdata("har", "nej"); return console.log("Tips: ingen DATABASE_URL, inget att läsa."); }
   const { inst, rad } = await databas(async db => ({
     inst: (await db.query("SELECT varde FROM social_installning WHERE nyckel = 'tips'")).rows[0]?.varde ?? null,
-    rad: (await db.query("SELECT id, kategori, rubrik, underrad, text, text_ig, bakgrund, bakgrund_av, visa_bild, stat, stat_text, kalla, kalla_url, film FROM social_tips WHERE status = 'godkand' ORDER BY godkand, id LIMIT 1")).rows[0] ?? null,
+    rad: (await db.query("SELECT id, kategori, rubrik, underrad, text, text_ig, bakgrund, bakgrund_av, visa_bild, stat, stat_text, kalla, kalla_url, film, tema FROM social_tips WHERE status = 'godkand' ORDER BY godkand, id LIMIT 1")).rows[0] ?? null,
   }));
   const stopp = tipsDags(nu, inst, postat) ?? (rad ? null : "inget godkänt tips väntar");
   utdata("har", stopp ? "nej" : "ja");
   if (stopp) return console.log(`Tips ${dag(nu)}: inget inlägg (${stopp}).`);
   if (bara_koll) return console.log(`Tips att posta: #${rad.id} ${rad.rubrik || rad.underrad}`);
   ({ T, X } = await lasOrd());
+  // The photo bank (sql/175, DECISIONS #1088): a tip with a theme gets the theme's active photo used longest ago, or never, and the
+  // photo is marked as used now, so that the same photo does not come back until the others in the theme have had their turn.
+  if (rad.tema && rad.visa_bild !== false) await databas(async db => {
+    const b = (await db.query("SELECT id, url, fotograf FROM social_bilder WHERE tema = $1 AND aktiv ORDER BY senast_anvand NULLS FIRST, id LIMIT 1", [rad.tema])).rows[0];
+    if (!b) return console.log(`Temat ${rad.tema} har inget aktivt foto; tipset behåller sitt eget.`);
+    await db.query("UPDATE social_bilder SET senast_anvand = now() WHERE id = $1", [b.id]);
+    await db.query("UPDATE social_tips SET bakgrund = $2, bakgrund_av = $3 WHERE id = $1", [rad.id, b.url, b.fotograf]);
+    Object.assign(rad, { bakgrund: b.url, bakgrund_av: b.fotograf });
+    console.log(`Fotot ur temat ${rad.tema}: ${b.fotograf}.`);
+  });
   const { chromium } = await import("playwright");
   const browser = await chromium.launch(process.env.HV_CHROMIUM ? { executablePath: process.env.HV_CHROMIUM } : {});
   mkdirSync(dir, { recursive: true });

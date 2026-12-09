@@ -46,6 +46,12 @@ export type Data = {
   trender(): Promise<Trender>;
   laggTillKonto(anvandarnamn: string, vem: string): Promise<void>;
   taBortKonto(anvandarnamn: string): Promise<boolean>;
+  bilder(): Promise<Bild[]>;
+  laggTillBild(b: Pick<Bild, "tema" | "url" | "fotograf">, vem: string): Promise<Bild | null>;
+  andraBild(id: number, andring: Partial<Pick<Bild, "aktiv" | "senast_anvand">>): Promise<Bild | null>;
+  santfalskt(): Promise<SantFalskt[]>;
+  skapaSantfalskt(s: SantFalsktIn, vem: string): Promise<SantFalskt>;
+  andraSantfalskt(id: number, andring: Record<string, unknown>, fran: TipsStatus[]): Promise<SantFalskt | null>;
 };
 export type KortIn = Partial<Pick<Kort, "rubrik" | "text" | "kolumn" | "omrade" | "agare" | "ordning">>;
 
@@ -87,9 +93,9 @@ export type Tips = {
   id: number; kategori: Kategori; rubrik: string; underrad: string; text: string; text_ig: string; status: TipsStatus;
   foreslagen_av: string; skapad: string; andrad: string | null; andrad_av: string | null; godkand: string | null;
   godkand_av: string | null; postad: string | null; namn: string | null; inspiration: string | null;
-  bakgrund: string | null; bakgrund_av: string | null; visa_bild: boolean; film: string | null; stat: string | null; stat_text: string | null; kalla: string | null; kalla_url: string | null;
+  bakgrund: string | null; bakgrund_av: string | null; visa_bild: boolean; film: string | null; tema: Tema | null; stat: string | null; stat_text: string | null; kalla: string | null; kalla_url: string | null;
 };
-export type TipsIn = Partial<Pick<Tips, "kategori" | "rubrik" | "underrad" | "text" | "text_ig" | "inspiration" | "bakgrund" | "bakgrund_av" | "visa_bild" | "film" | "stat" | "stat_text" | "kalla" | "kalla_url">>;
+export type TipsIn = Partial<Pick<Tips, "kategori" | "rubrik" | "underrad" | "text" | "text_ig" | "inspiration" | "bakgrund" | "bakgrund_av" | "visa_bild" | "film" | "tema" | "stat" | "stat_text" | "kalla" | "kalla_url">>;
 
 // ---------- Trendar (sql/169, DECISIONS #1083) ----------
 // Instagramkonton om trafik och säkerhet, deras inlägg som går bättre än vanligt, och Halkvakts tips som tog inspiration av dem.
@@ -100,8 +106,41 @@ export type Trend = { id: string; konto: string; tid: string; typ: string | null
 export type Trender = { konton: Konto[]; trender: Trend[]; tips: Pick<Tips, "id" | "rubrik" | "status" | "inspiration">[] };
 export const ANVANDARNAMN = /^[a-z0-9._]{1,30}$/;
 const TIPSFALT = "id,kategori,rubrik,underrad,text,text_ig,status,foreslagen_av,skapad,andrad,andrad_av,godkand,godkand_av,postad,namn,inspiration," +
-  "bakgrund,bakgrund_av,visa_bild,film,stat,stat_text,kalla,kalla_url";
+  "bakgrund,bakgrund_av,visa_bild,film,tema,stat,stat_text,kalla,kalla_url";
 // A photo comes from Unsplash or Pexels, whose licences allow commercial use (sql/170, DECISIONS #1084).
+// ---------- Bildbanken och Sant eller falskt (sql/175, DECISIONS #1088) ----------
+// Tio foton per tema som turas om: posta.mjs tar det aktiva fotot som användes för längst sedan. Sant eller falskt ritas i admin
+// som två storybilder, fråga och svar, och postas av en människa från telefonen med Instagrams omröstning.
+export const TEMAN = ["vintervag", "natt", "bro", "vilt", "frost", "dack", "appen", "familj"] as const;
+export type Tema = typeof TEMAN[number];
+export type Bild = { id: number; tema: Tema; url: string; fotograf: string; aktiv: boolean; senast_anvand: string | null; skapad: string; tillagd_av: string };
+export type SantFalskt = { id: number; pastaende: string; sant: boolean; forklaring: string; kalla: string; kalla_url: string | null; tema: Tema;
+  visa_bild: boolean; bakgrund: string | null; status: TipsStatus; foreslagen_av: string; skapad: string; andrad: string | null; andrad_av: string | null;
+  godkand: string | null; godkand_av: string | null; postad: string | null; postad_av: string | null };
+export type SantFalsktIn = Partial<Pick<SantFalskt, "pastaende" | "sant" | "forklaring" | "kalla" | "kalla_url" | "tema" | "visa_bild">>;
+
+/** Prövar och rensar ett Sant eller falskt. `ny` kräver påståendet, svaret, förklaringen och källan. Gränserna är tabellens. */
+export function rensaSantfalskt(d: Record<string, unknown>, ny: boolean): { fel: string } | { s: SantFalsktIn } {
+  const s: SantFalsktIn = {};
+  for (const [k, max, namn] of [["pastaende", 140, "påståendet"], ["forklaring", 260, "förklaringen"], ["kalla", 80, "källan"]] as const) {
+    const v = d[k];
+    if (v === undefined) { if (ny) return { fel: `${namn} behövs` }; continue; }
+    if (typeof v !== "string" || !v.trim() || v.trim().length > max) return { fel: `${namn} ska vara 1–${max} tecken` };
+    s[k] = v.trim();
+  }
+  if (d.sant !== undefined) { if (typeof d.sant !== "boolean") return { fel: "svaret ska vara sant eller falskt" }; s.sant = d.sant; }
+  else if (ny) return { fel: "svaret behövs" };
+  if (d.kalla_url !== undefined) {
+    if (d.kalla_url === null || d.kalla_url === "") s.kalla_url = null;
+    else if (typeof d.kalla_url !== "string" || !/^https:\/\/\S+$/.test(d.kalla_url.trim())) return { fel: "källans länk ska börja med https://" };
+    else s.kalla_url = d.kalla_url.trim();
+  }
+  if (d.tema !== undefined) { if (!TEMAN.includes(d.tema as Tema)) return { fel: `temat ska vara ett av ${TEMAN.join(", ")}` }; s.tema = d.tema as Tema; }
+  if (d.visa_bild !== undefined) { if (typeof d.visa_bild !== "boolean") return { fel: "visa_bild ska vara sant eller falskt" }; s.visa_bild = d.visa_bild; }
+  return { s };
+}
+const SFFALT = "id,pastaende,sant,forklaring,kalla,kalla_url,tema,visa_bild,bakgrund,status,foreslagen_av,skapad,andrad,andrad_av,godkand,godkand_av,postad,postad_av";
+
 export const FILMER = ["rosten", "varningar", "planera", "kommun"];
 export const FOTO = /^https:\/\/images\.(unsplash|pexels)\.com\/[^\s"'<>]+$/;
 
@@ -141,6 +180,11 @@ export function rensaTips(d: Record<string, unknown>, ny: boolean): { fel: strin
   if (d.film !== undefined) {
     if (d.film !== null && d.film !== "" && !(typeof d.film === "string" && FILMER.includes(d.film))) return { fel: `filmen ska vara en av ${FILMER.join(", ")}` };
     t.film = d.film || null;
+  }
+  // A theme gives the tip the photo bank's photos in turn (sql/175); none keeps the tip's own photo.
+  if (d.tema !== undefined) {
+    if (d.tema !== null && d.tema !== "" && !TEMAN.includes(d.tema as Tema)) return { fel: `temat ska vara ett av ${TEMAN.join(", ")}` };
+    t.tema = (d.tema || null) as Tema | null;
   }
   if (d.visa_bild !== undefined) {
     if (typeof d.visa_bild !== "boolean") return { fel: "visa_bild ska vara sant eller falskt" };
@@ -242,6 +286,36 @@ export function supabaseData(sb: string, nyckel: string, f: typeof fetch = fetch
         method: "DELETE", headers: { ...H, Prefer: "return=representation" },
       }), "kontot");
       return rader.length > 0;
+    },
+    async bilder() {
+      return await las(await f(`${sb}/rest/v1/social_bilder?select=*&order=tema.asc,id.asc`, { headers: H }), "bilderna");
+    },
+    async laggTillBild(b, vem) {
+      const rader = await las(await f(`${sb}/rest/v1/social_bilder?on_conflict=tema,url&select=*`, {
+        method: "POST", headers: { ...H, Prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify({ ...b, tillagd_av: vem }),
+      }), "bilden");
+      return rader[0] ?? null;
+    },
+    async andraBild(id, andring) {
+      const rader = await las(await f(`${sb}/rest/v1/social_bilder?id=eq.${id}&select=*`, {
+        method: "PATCH", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify(andring),
+      }), "bilden");
+      return rader[0] ?? null;
+    },
+    async santfalskt() {
+      return await las(await f(`${sb}/rest/v1/social_santfalskt?select=${SFFALT}&order=id.desc&limit=300`, { headers: H }), "påståendena");
+    },
+    async skapaSantfalskt(s, vem) {
+      const [rad] = await las(await f(`${sb}/rest/v1/social_santfalskt?select=${SFFALT}`, {
+        method: "POST", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify({ ...s, foreslagen_av: vem }),
+      }), "påståendet");
+      return rad;
+    },
+    async andraSantfalskt(id, andring, fran) {
+      const rader = await las(await f(`${sb}/rest/v1/social_santfalskt?id=eq.${id}&status=in.(${fran.join(",")})&select=${SFFALT}`, {
+        method: "PATCH", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify(andring),
+      }), "påståendet");
+      return rader[0] ?? null;
     },
     async logg(vem, kanal, gor, detalj) {
       await f(`${sb}/rest/v1/admin_logg`, {

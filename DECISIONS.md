@@ -23584,3 +23584,34 @@ röst: rösten i appen är telefonens egen, och en inspelad röst finns inte.
 **Kvar.** Filmerna visar skärmbilderna som de ser ut i produktboken; när en skärm ändras byts bilden där, och filmen följer med.
 
 **Stomdokument:** SYS (Halkvakt live: tipsens filmer), BED §4.2
+
+## #1088 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): bildbank med tio foton per tema som turas om, och Sant eller falskt som stories
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 20.27: förslaget nedan gäller och driftsätts.
+
+**Beställt** 9/12 20.05 av Malin: (1) samma bakgrundsfoto ska inte komma för ofta: tio foton att välja mellan, med när vart och ett
+senast användes, och att kunna stänga av foton och få svart bakgrund, (2) stories, med eget innehåll som *Sant eller falskt*: ett
+påstående om trafiksäkerhet som många tror är sant men är falskt, eller tvärtom, med en omröstning och sedan svaret. Hennes val:
+tio foton per *tema* (inte per tips), och omröstningen läggs av henne själv, eftersom Instagrams API inte kan sätta en omröstning på
+en story; inget får gå ut utan att ha granskats och godkänts, och frågan och svaret postas för hand samtidigt.
+
+**Förslag** (sql/175).
+1. **Bildbanken** `social_bilder`: åtta teman (vinterväg, natt och mörker, broar, vilt, frost och is, däck, appen och telefonen,
+   familj och vänner) med tio foton var från Unsplash, valda efter sin beskrivning i Unsplash sökningar, med fotograf, på eller av och
+   *senast använd*. Ett tips med tema (`social_tips.tema`; alla 25 som inte är postade får ett) får när det postas det aktiva fotot i
+   temat som användes för längst sedan eller aldrig, och fotot får dagens datum (`posta.mjs`). Ett tips utan tema behåller sitt eget
+   foto, och *Visa fotot* av ger den mörka bilden som förut. Sidan *Bilder* i admin visar varje tema med datumen och nästa i tur,
+   stänger av och på och lägger till foton.
+2. **Sant eller falskt** `social_santfalskt`: påståendet, svaret, förklaringen och källan, med tema och samma gång som tipsen
+   (förslag, godkänt, slängt). Sidan *Stories* ritar frågan och svaret som två bilder i storyformat (1080 × 1920) med ett foto ur
+   temat, och efter godkännandet laddar Malin ner dem och postar dem från telefonen med Instagrams omröstning. *Markera som postad*
+   bokför det och räknar fotot som använt. Flödet postar inga stories. Startbanken har tio påståenden som Claude läst hos källan
+   9/12: Trafikverket, Polisen, SMHI, SVT och Folksam (via Vi Bilägare).
+
+**Alternativ.** Tio foton per tips: omkring 250 foton att hitta och pröva, och många skulle likna varandra. En omröstning i ett vanligt
+inlägg eller en reel, som Instagrams API kan sedan september 2026: Malin valde stories. Två stories utan omröstning: ingen röstar.
+
+**Kvar.** Fotona är valda efter sin beskrivning, inte sedda ett och ett; Malin stänger av den som inte passar. Claude-kopplingen kan
+ännu inte föreslå Sant eller falskt.
+
+**Stomdokument:** SYS (Halkvakt live: bildbanken och Sant eller falskt), BED §4.2 (avgjort 9/12)
