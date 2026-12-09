@@ -186,7 +186,8 @@ async function main() {
   const dagar = fonster();
   const m = await meta(dagar);
   const a = await appstore(dagar);
-  const p = await play(dagar);
+  // Ett fel hos Google får inte stoppa Meta och App Store: det skrivs ut, de andra skrivs, och körningen blir röd till sist.
+  const p = await play(dagar).catch((e) => { console.error(e.message); process.exitCode = 1; return null; });
   const sum = (rs, f) => (rs ?? []).reduce((s, r) => s + r[f], 0);
   console.log(`${dagar[0]}–${dagar.at(-1)}`);
   if (m) console.log(`Meta: ${m.length} rader, ${sum(m, "visningar")} visningar, ${sum(m, "lankklick")} länkklick, ${sum(m, "kostnad").toFixed(2)} ${m[0]?.valuta ?? ""}.`);
