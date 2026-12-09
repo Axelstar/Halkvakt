@@ -23345,7 +23345,7 @@ regeln gäller"*). Mätningen, regeln och utfallet står i halkvakt-kuvos F102 (
 
 **Stomdokument:** SYS (småvägsröstens fukt: stationerna som tredje källa är påslagen som prov sedan 9/12), MAT (underlagets kolumn station och olycksfacits småvägslager räknar stationsfukten från påslaget 9/12), BED §4.2 (påslaget avgjort och kort #715 bär avstämningen 22/12 och bokslutet senast 15/1 2027)
 
-## #1081 (9/12 2026) FÖRSLAG, väntar på Axel: sidan App i adminpanelen, introduktionen i steg i räknaren och Google Plays installationer
+## #1081 (9/12 2026) BESLUTAT (Axel 9/12): sidan App i adminpanelen, introduktionen i steg i räknaren och Google Plays installationer
 
 **Beställt** 9/12 i en session om adminpanelen: en undersida *App* som samlar det som finns om iPhone och Android — nedladdningar,
 aktiva telefoner och varningar, som summa och som en graf per plattform över tid — och en graf som följer introduktionen över tid:
@@ -23373,8 +23373,14 @@ nedladdningar. Räknaren ändras, så beslutet väntar på Axels ja (CLAUDE.md, 
 version ur appversionen (0.4.3 bär två introduktioner på iPhone); nya appräknare för Androids nedladdningar i stället för Play
 (räknaren ser inte en installation förrän introduktionen gåtts igenom).
 
-**Kvar före release.** Axels ja; integritet.html i kartrepot (sessionen nådde inte repot: texten om räknaren säger redan att
-introduktionen och valen räknas, men kommundata och stegen ska stå med); deploy av `app-raknare` och `admin` och `sql/167` med
+**Beslut.** Axel 9/12 12.17: *"Ja till allt!"* — förslaget som det står, alla tre delarna.
+
+**Google Play kopplat 9/12** (Axel, guidad): i stället för ett nytt tjänstekonto används det befintliga `halkvakt-gsc` i
+Google Cloud-projektet Halkvakt (Search Console, 3/12), inbjudet i Play Console med kontobehörigheten *Visa appinformation och
+ladda ned massrapporter (skrivskyddad)*. Hemligheten `PLAY_SA_JSON` (kontots nyckel) och variabeln `PLAY_BUCKET`
+(Play Consoles rapporthink) ligger i repots Actions. Googles behörighet kan ta upp till ett dygn att slå igenom.
+
+**Kvar före release.** integritet.html i kartrepot (egen PR i Axelstar/halkvakt-karta 9/12, slås ihop när apparna släpps); deploy av `app-raknare` och `admin` och `sql/167` med
 DB-knappen, i den ordningen, före appversionerna som skickar orden (en okänd händelse ger 400 och kastas av appen).
 
 **Stomdokument:** APP (räknarens vägen in: introduktionens steg och val med introversion), SYS (play_dag och admin_app bakom sidan App i adminpanelen)

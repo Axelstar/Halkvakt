@@ -34,7 +34,7 @@ Define success criteria. Loop until verified.
   anonymous counter: one word per event
   (`{h, v, app, ver, k}` to `app-raknare`; the six areas since DECISIONS #787: the way in, active days, the guard session,
   the warnings, settings changed and what went wrong — the value list lives in `supabase/functions/app-raknare/index.ts`;
-  since DECISIONS #1081, PROPOSED 9/12, the way in also carries the steps of the introduction and the choices when it is first
+  since DECISIONS #1081 (Axel 9/12), the way in also carries the steps of the introduction and the choices when it is first
   completed — location, notifications and the yes or no to kommundata — each with the introduction's version number),
   counted as one row per day, app, app version, cohort (new or existing install), event and value — no id, no time finer
   than the day, no position and no distance: a guard session is only its start method, its length in four buckets and how
