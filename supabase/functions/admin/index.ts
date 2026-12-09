@@ -30,6 +30,11 @@
 // POST {del:"tips", gor:"godkann", id, …fälten?} → godkänner, med texterna som de står; bara ett godkänt tips postas
 // POST {del:"tips", gor:"slang" | "aterta", id} → slänger ett förslag, eller tar tillbaka det
 // POST {del:"tips", gor:"installning", takt, kl} → takten (dag, varannan, av) och klockslaget för tipsen
+// GET  ?del=bilder                    (menyval social) → [bild]: bildbanken, tio foton per tema (sql/175, FÖRSLAG DECISIONS #1088)
+// POST {del:"bilder", gor:"lagg_till", tema, url, fotograf} | {del:"bilder", gor:"aktiv", id, aktiv}
+// GET  ?del=santfalskt                (menyval social) → [påstående]: Sant eller falskt för stories
+// POST {del:"santfalskt", gor:"skapa" | "spara" | "godkann" | "slang" | "aterta", ...} | {gor:"postad", id, bakgrund?}
+//                                       postad markerar att storyn är postad för hand och fotot som använt
 // GET  ?del=trender                   (menyval social) → {konton, trender, tips} (sql/169, DECISIONS #1083)
 // POST {del:"trender", gor:"lagg_till" | "ta_bort", anvandarnamn} → bevakar ett Instagramkonto, eller slutar bevaka det
 // GET  ?del=textmallar                (menyval social) → [{nyckel, text, andrad, andrad_av}]: inläggens fasta rader ändrade i admin
@@ -48,7 +53,8 @@
 // POST {del:"start", kod, epost, losen} → det första kontot, en gång, mot engångskoden i admin_start. Kräver ingen inloggning.
 import { olycksfacitSvar } from "./olycksfacit.ts";
 import { kvalitetSvar } from "./kvalitet.ts";
-import { ANVANDARNAMN, detaljerMedNamn, medNamn, rensaKort, rensaTips, supabaseData } from "../_shared/admin-data.ts";
+import { ANVANDARNAMN, detaljerMedNamn, FOTO, medNamn, rensaKort, rensaSantfalskt, rensaTips, supabaseData, TEMAN } from "../_shared/admin-data.ts";
+import type { Tema } from "../_shared/admin-data.ts";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -434,6 +440,69 @@ async function andraBildtexter(jag: Jag, d: Record<string, unknown>, del: keyof 
   return svar({ klart: true });
 }
 
+// Bildbanken (sql/175): ett foto läggs till i ett tema eller stängs av; inget tas bort, så att historiken finns kvar.
+async function andraBilder(jag: Jag, d: Record<string, unknown>) {
+  if (d.gor === "lagg_till") {
+    const tema = TEMAN.includes(d.tema as Tema) ? d.tema as Tema : null;
+    const url = typeof d.url === "string" ? d.url.trim() : "", fotograf = typeof d.fotograf === "string" ? d.fotograf.trim() : "";
+    if (!tema) return fel(`temat ska vara ett av ${TEMAN.join(", ")}`, 400);
+    if (!FOTO.test(url)) return fel("fotot ska vara en bild från images.unsplash.com eller images.pexels.com", 400);
+    if (!fotograf || fotograf.length > 80) return fel("fotografen ska vara 1–80 tecken", 400);
+    const b = await data.laggTillBild({ tema, url, fotograf }, jag.epost);
+    if (!b) return fel("fotot finns redan i temat", 409);
+    await data.logg(jag.epost, "admin", "lagg_till_bild", { id: b.id, tema });
+    return svar(b);
+  }
+  if (d.gor === "aktiv") {
+    const id = Number(d.id);
+    if (!Number.isInteger(id) || id < 1 || typeof d.aktiv !== "boolean") return fel("fel uppgifter", 400);
+    const b = await data.andraBild(id, { aktiv: d.aktiv });
+    if (!b) return fel("fotot finns inte", 404);
+    await data.logg(jag.epost, "admin", d.aktiv ? "bild_pa" : "bild_av", { id });
+    return svar(b);
+  }
+  return fel("okänd åtgärd", 400);
+}
+
+// Sant eller falskt (sql/175): samma gång som tipsen. Ett ändrat godkänt påstående blir förslag igen; postad sätts för hand.
+async function andraSantfalskt(jag: Jag, d: Record<string, unknown>) {
+  if (d.gor === "skapa") {
+    const r = rensaSantfalskt(d, true);
+    if ("fel" in r) return fel(r.fel, 400);
+    const s = await data.skapaSantfalskt(r.s, jag.epost);
+    await data.logg(jag.epost, "admin", "skapa_santfalskt", { id: s.id });
+    return svar(s);
+  }
+  const id = Number(d.id);
+  if (!Number.isInteger(id) || id < 1) return fel("fel uppgifter", 400);
+  const nu = new Date().toISOString();
+  let andring: Record<string, unknown>, fran: ("forslag" | "godkand" | "slangd")[];
+  if (d.gor === "spara" || d.gor === "godkann") {
+    const { id: _i, del: _d, gor: _g, ...falt } = d;
+    const r = Object.keys(falt).length ? rensaSantfalskt(falt, false) : { s: {} };
+    if ("fel" in r) return fel(r.fel, 400);
+    andring = { ...r.s, andrad: nu, andrad_av: jag.epost, ...(d.gor === "godkann"
+      ? { status: "godkand", godkand: nu, godkand_av: jag.epost } : { status: "forslag", godkand: null, godkand_av: null }) };
+    fran = ["forslag", "godkand"];
+  } else if (d.gor === "postad") {
+    const bakgrund = typeof d.bakgrund === "string" && FOTO.test(d.bakgrund) ? d.bakgrund : null;
+    andring = { status: "postad", postad: nu, postad_av: jag.epost, bakgrund }; fran = ["godkand"];
+  } else if (d.gor === "slang") {
+    andring = { status: "slangd", godkand: null, godkand_av: null, andrad: nu, andrad_av: jag.epost }; fran = ["forslag", "godkand"];
+  } else if (d.gor === "aterta") {
+    andring = { status: "forslag", andrad: nu, andrad_av: jag.epost }; fran = ["slangd"];
+  } else return fel("okänd åtgärd", 400);
+  const s = await data.andraSantfalskt(id, andring, fran);
+  if (!s) return fel("påståendet går inte att ändra (postat redan, inte godkänt, eller finns inte)", 409);
+  // The photo the story used counts as used, so that the theme's next story gets another one.
+  if (d.gor === "postad" && s.bakgrund) {
+    const b = (await data.bilder()).find((x) => x.url === s.bakgrund && x.tema === s.tema);
+    if (b) await data.andraBild(b.id, { senast_anvand: nu });
+  }
+  await data.logg(jag.epost, "admin", `${d.gor}_santfalskt`, { id });
+  return svar(s);
+}
+
 // Trendar (sql/169, DECISIONS #1083): kontona som bevakas. Ett namn skrivs som på Instagram, med eller utan @.
 async function andraTrender(jag: Jag, d: Record<string, unknown>) {
   const namn = typeof d.anvandarnamn === "string" ? d.anvandarnamn.trim().replace(/^@/, "").toLowerCase() : "";
@@ -467,7 +536,7 @@ Deno.serve(async (req) => {
     const del = req.method === "POST" ? String(d.del ?? "") : (u.searchParams.get("del") ?? "");
     if (del === "jag" && req.method === "GET") return svar({ epost: jag.epost, menyval: jag.menyval });
     const meny = del === "oversikt" || del === "detaljer" || del === "kommunvarning" || del === "app" ? "statistik"   // sql/159, DECISIONS #1060, #1067, #1081
-      : del === "kort" ? "prioriteringar" : del === "tips" || del === "bildtexter" || del === "trender" || del === "textmallar" ? "social" : del;   // sql/168–170, #1082–#1084
+      : del === "kort" ? "prioriteringar" : del === "tips" || del === "bildtexter" || del === "trender" || del === "textmallar" || del === "bilder" || del === "santfalskt" ? "social" : del;   // sql/168–175, #1082–#1088
     if (!MENYVAL.includes(meny)) return fel("okänd del", 400);
     if (!jag.menyval.includes(meny)) return fel("saknar behörighet", 403);
     if (del === "oversikt" && req.method === "GET") {
@@ -488,6 +557,8 @@ Deno.serve(async (req) => {
     if (del === "anvandare") return req.method === "GET" ? await listaAnvandare() : await andraAnvandare(jag, d);
     if (del === "social") return req.method === "GET" ? await lasUtkast() : await andraUtkast(jag, d);
     if (del === "tips") return req.method === "GET" ? await lasTips() : await andraTips(jag, d);
+    if (del === "bilder") return req.method === "GET" ? svar(await data.bilder()) : await andraBilder(jag, d);
+    if (del === "santfalskt") return req.method === "GET" ? svar(await data.santfalskt()) : await andraSantfalskt(jag, d);
     if (del === "trender") return req.method === "GET" ? svar(await data.trender()) : await andraTrender(jag, d);
     if (del === "bildtexter") return req.method === "GET" ? await lasBildtexter() : await andraBildtexter(jag, d);
     if (del === "textmallar") return req.method === "GET" ? await lasBildtexter("textmallar") : await andraBildtexter(jag, d, "textmallar");

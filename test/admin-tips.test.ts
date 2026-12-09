@@ -25,6 +25,9 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   anrop.push({ url, metod, kropp: typeof init?.body === "string" ? JSON.parse(init.body) : undefined });
   if (url.includes("social_tips") && metod === "PATCH") return Response.json(url.includes("id=eq.99") ? [] : [{ id: 3 }]);
   if (url.includes("social_tips") && metod === "POST") return Response.json([{ id: 3 }]);
+  if (url.includes("social_santfalskt") && metod !== "GET") return Response.json([{ id: 5, tema: "bro", bakgrund: "https://images.unsplash.com/photo-1?w=1080" }]);
+  if (url.includes("social_bilder") && metod === "GET") return Response.json([{ id: 7, tema: "bro", url: "https://images.unsplash.com/photo-1?w=1080" }]);
+  if (url.includes("social_bilder")) return Response.json([{ id: 7 }]);
   if (url.includes("social_installning") && metod === "GET")
     return Response.json([{ nyckel: "tips", varde: { takt: "dag", kl: "19:00" }, andrad: "x", andrad_av: "y" },
       { nyckel: "bildtext:appraden", varde: "Ladda ner appen", andrad: "x", andrad_av: "y" }]);
@@ -170,4 +173,41 @@ test("filmerna: samma lista i admin och i filmer.mjs, och varje skärmbild finns
   assert.equal(patch().kropp!.film, "rosten");
   assert.equal((await post({ del: "tips", gor: "spara", id: 3, film: "" })).status, 200);
   assert.equal(patch().kropp!.film, null);
+});
+
+test("bildbanken och Sant eller falskt: kräver social, prövas, och en postad story räknar fotot som använt (DECISIONS #1088)", async () => {
+  const { TEMAN } = await import("../supabase/functions/_shared/admin-data.ts");
+  const sql = readFileSync(new URL("../sql/175_social_bildbank_sant_falskt.sql", import.meta.url), "utf8");
+  assert.equal(sql.split(`CHECK (tema IN (${TEMAN.map((t) => `'${t}'`).join(", ")}))`).length - 1, 3, "samma teman i alla tre CHECK");
+  for (const t of TEMAN) assert.equal(sql.split(`('${t}', 'https://images.unsplash.com/`).length - 1, 10, `tio foton i ${t}`);
+  menyval = ["statistik"];
+  assert.equal((await get("del=bilder")).status, 403);
+  assert.equal((await get("del=santfalskt")).status, 403);
+  menyval = ["social"];
+  anrop = [];
+  const foto = "https://images.unsplash.com/photo-1?w=1080";
+  assert.equal((await post({ del: "bilder", gor: "lagg_till", tema: "okant", url: foto, fotograf: "A" })).status, 400);
+  assert.equal((await post({ del: "bilder", gor: "lagg_till", tema: "bro", url: "https://example.com/a.jpg", fotograf: "A" })).status, 400);
+  assert.equal((await post({ del: "bilder", gor: "aktiv", id: 4, aktiv: "nej" })).status, 400);
+  assert.equal(anrop.filter((a) => a.metod !== "GET").length, 0);
+  // A tip gets a theme, and an unknown theme is stopped.
+  assert.equal((await post({ ...nytt, tema: "havet" })).status, 400);
+  assert.equal((await post({ del: "tips", gor: "spara", id: 3, tema: "bro" })).status, 200);
+  assert.equal(patch().kropp!.tema, "bro");
+  // Sant eller falskt.
+  const sf = { del: "santfalskt", gor: "skapa", pastaende: "Broar fryser först.", sant: true, forklaring: "De kyls från två håll.", kalla: "Trafikverket" };
+  assert.equal((await post({ ...sf, sant: "ja" })).status, 400);
+  assert.equal((await post({ ...sf, kalla: "" })).status, 400);
+  assert.equal((await post({ ...sf, pastaende: "x".repeat(141) })).status, 400);
+  assert.equal((await post({ ...sf, kalla_url: "http://x" })).status, 400);
+  const fore = anrop.length;
+  assert.equal((await post(sf)).status, 200);
+  const skapad = anrop.slice(fore).find((a) => a.metod === "POST" && a.url.includes("social_santfalskt"))!;
+  assert.deepEqual([skapad.kropp!.sant, skapad.kropp!.foreslagen_av], [true, "malin@exempel.se"]);
+  const sfPatch = () => anrop.filter((a) => a.metod === "PATCH" && a.url.includes("social_santfalskt")).at(-1)!;
+  await post({ del: "santfalskt", gor: "postad", id: 5, bakgrund: foto });
+  assert.ok(sfPatch().url.includes("status=in.(godkand)"), "bara ett godkänt kan markeras postat");
+  assert.deepEqual([sfPatch().kropp!.status, sfPatch().kropp!.postad_av, sfPatch().kropp!.bakgrund], ["postad", "malin@exempel.se", foto]);
+  const anvand = anrop.filter((a) => a.metod === "PATCH" && a.url.includes("social_bilder")).at(-1)!;
+  assert.ok(anvand.url.includes("id=eq.7") && typeof anvand.kropp!.senast_anvand === "string", "fotot räknas som använt");
 });
