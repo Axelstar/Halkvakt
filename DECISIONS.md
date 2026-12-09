@@ -23732,3 +23732,26 @@ starkare, och 7/12 var det just mediavolymen som stod lågt.
 **Varför:** #1071 säger till när volymen är låg; reglaget låter föraren ställa och prova nivån när som helst. Följer med samma release
 som #1071 (grenen `claude/volymreglaget` ovanpå `claude/volymen`). Inget lämnar telefonen.
 **Stomdokument:** APP
+
+## #1093 (9/12 2026) Viltsidorna: bygget påbörjas efter upplägget i utredningens avsnitt 19, och första delen är talen per kommun för hela landet (kort #687)
+**Beslut (Bengt 9/12: *"Jag vill också att vi påbörjar bygget av det här"*):** bygget av viltolyckorna på hemsidan och i appen påbörjas, i den ordning upplägget anger.
+Upplägget är avsnitt 19 i utredningen under Förslag utbyggnad i admin (DECISIONS #1029), inlagt 9/12 som en påbyggnad av utredningen
+från 3/12 (Bengt: *"Jag vill att det läggs in i utredningen från den3 december som en påbyggnad"*). Avsnitt 1–18 är oförändrade, och
+där avsnitt 19 säger något annat gäller avsnitt 19. Läst på admin.halkvakt.se/utbyggnad efter omladdning: 19 avsnitt, 25 tabeller och
+6 bilder. Ordningen: det som står öppet röjs (kort #688, PR #2032, Bengts val bland förbättringarna), sedan datalagret, hemsidan,
+appen som visar sträckorna utan röst, tröskeldokumentet, skuggan, Beslut B, rösten i beta och viltfacit. Datalagret och hemsidan
+väntar inte på trafikflödet (#1026).
+**Första delen** är byggd 9/12 och står i PR #2180, som väntar på Bengts ord: räkningen av viltolyckor per kommun för alla 290
+kommuner (`publish/vilt-aggregat.ts`, `scripts/vilt-kommunaggregat.ts`, sex prov på påhittade rader). Urvalet är backtestets (#1025).
+Kommunen är den som koordinaterna ligger i, med appens regel (Kommunkarta, #917), inte rådatas kolumn *Kommun*, som bär 291 namn.
+Rådata och talen per kommun ligger kvar utanför repot, och skriptet vägrar en utfil i repot. Körd lokalt mot rådata 9/12: 725 907
+olyckor i urvalet till och med 1/12 2026 och 327 562 i fönstret 2021–2025 (samma tal som räkningen 2/12); 99,7 % ligger i en kommuns
+yta, och kolumnen *Kommun* säger samma namn som koordinaterna för 94,8 %.
+**Beslutet avgör inte** de åtta valen i avsnitt 19.7, bland dem sträckans definition, sidornas form och adresser, appens första steg,
+röstens text och kommunernas gränser. De avgörs vart och ett för sig innan det de styr byggs: av Bengt, och av Axel för appens kod och
+hemsidans form. Publiceringen kräver Bengts ord och sker tidigast i januari 2027 (#1028).
+**Alternativ:** (a) vänta med bygget tills trafikflödet är läst (kort #688) och PR #2032 är sammanslagen. Avvisat: datalagret och
+sidorna beror inte på trafikflödet (#1026), och sidorna ska visas för Bengt 15/1 2027. (b) Bygga vidare på pilotens engångsskript
+utanför repot. Avvisat: de räknar en kommun, efter rådatas kolumn och utan prov, och sajten byggs av TypeScript i repot.
+**Varför:** Bengts ord 9/12. Datalagret kommer först för att hemsidan och appen ska läsa samma tal (upplägget, val 1).
+**Stomdokument:** inga — bygget är påbörjat och inget är i drift; stomdokumenten får sin text när sidorna publiceras
