@@ -213,3 +213,15 @@ test("bildbanken och Sant eller falskt: kräver social, prövas, och en postad s
   const anvand = anrop.filter((a) => a.metod === "PATCH" && a.url.includes("social_bilder")).at(-1)!;
   assert.ok(anvand.url.includes("id=eq.7") && typeof anvand.kropp!.senast_anvand === "string", "fotot räknas som använt");
 });
+
+test("förslagen går att ordna: bara förslag flyttas, och en trasig lista stoppas (DECISIONS #1090)", async () => {
+  menyval = ["social"];
+  anrop = [];
+  for (const ider of [[], [1, 1], [1, "x"], "1,2"]) assert.equal((await post({ del: "tips", gor: "ordning", ider })).status, 400);
+  assert.equal(anrop.filter((a) => a.metod === "PATCH").length, 0);
+  assert.equal((await post({ del: "tips", gor: "ordning", ider: [9, 4, 12] })).status, 200);
+  const p = anrop.filter((a) => a.metod === "PATCH" && a.url.includes("social_tips"));
+  assert.deepEqual(p.map((a) => [a.url.match(/id=eq\.(\d+)/)![1], a.kropp!.ordning]), [["9", 1], ["4", 2], ["12", 3]]);
+  assert.ok(p.every((a) => a.url.includes("status=eq.forslag")));
+  assert.equal(anrop.filter((a) => a.url.includes("admin_logg")).at(-1)!.kropp!.gor, "ordna_tips");
+});
