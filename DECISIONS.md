@@ -23194,6 +23194,60 @@ och steget i `kuvos-ny-kandidat.yml` byggs och fryses med sha256 före 15/1 2027
 
 **Stomdokument:** MAT §5 vinterprovet för fläckvis Våt rättat efter V8 och signerat
 
+## #1075 (8/12 2026) Läns-, väg- och ortssidorna: appens ruta under kartan, med App Store och Google Play
+
+**Beslut** (Axel 8/12, samma kväll som 0.4.3 släpptes: *"Lets just do it all in one go"*). Appens ruta står direkt under kartan på
+varje länssida och ortssida, och under svaret på vägsidorna, som saknar karta. Den står där halt eller inte (förut bara när länet
+eller orten hade halka, DECISIONS #732). Texten är Axels: etiketten *När du kör*, rubriken *Ladda ned appen och få väglaget i realtid
+i bilen.* och raden *Gratis för iPhone och Android. Rösten varnar medan du kör, du behöver inte titta på skärmen.* Rutan och
+sidornas sista ruta har två knappar, App Store och Google Play (regeln 13/11). Spårkoderna är `lan-karta`, `vag` och `ort`.
+Startsidan i kartrepot fick samma ruta och text under sökningen, och filtren Alla, Halka, Olyckor och Fartkameror (commit 8a32f9b där).
+
+**Alternativ.** Appraden bara när det är halt, som förut: Axel vill att besökaren förstår att appen tar över väglaget i bilen också
+när det är lugnt, och att sidan alltid börjar med kartan och sedan rutan (4/12).
+
+**Stomdokument:** inga — sajtens text och layout, ingen del av appen, motorn eller mätningarna
+
+## #1076 (8/12 2026) Läns-, väg- och ortssidorna: appen i en högerspalt på datorn
+
+**Beslut** (Axel 8/12: *"On web i feel like we have space to the right"*). Sidornas text står i en kolumn på 760 px, och på en skärm
+från 1 100 px bred står appens ruta i en spalt till höger som följer med när man scrollar: rubriken från DECISIONS #1075, tre rader om
+vad appen gör och knapparna App Store och Google Play (spårkod `<sida>-sida`). Rutan under kartan döljs då, så att appen inte står två
+gånger. På mobilen är allt som förut: rutan under kartan.
+
+**Alternativ.** Bredda textkolumnen: raderna blir för långa att läsa. Lägga kartan bredare: kartan är redan läsbar i 760 px.
+
+**Stomdokument:** inga — sajtens layout, ingen del av appen, motorn eller mätningarna
+
+## #1077 (8/12 2026) Appen på mobilen: kompakt ruta med besökarens butik och en list längst ned
+
+**Beslut** (Axel 8/12: *"Ja jag tror det är smart! Bygg det"*, efter prototypen *Halkvakt: appen på mobilen, tre förslag*). Appens ruta
+på läns-, väg- och ortssidorna och på startsidan blir kompakt: en knapp för besökarens telefon och en liten länk till den andra
+butiken (förslag A). HTML:en bär App Store; `assets/besok.js` i kartrepot byter till Google Play på Android. På läns-, väg- och
+ortssidorna glider en list upp längst ned på en smal skärm när svaret har rullat förbi (förslag B), med besökarens butik och ett
+kryss, och den döljs medan appens ruta syns. Krysset gäller sidan: sajten sparar inget i webbläsaren. Spårkoder: rutan som förut
+(`lan-karta`, `vag`, `ort`, `start-ruta`), listen `lista-<lan|vag|ort>`, och appklicken i besöksräknaren bär nu knappens kod.
+Apples app-banner fanns redan på sidorna.
+
+**Alternativ.** C, appens varningskort som glider in: prövas om listen ger få nedladdningar. Listen redan vid första rullningen:
+den täcker svaret medan besökaren läser.
+
+**Stomdokument:** inga — sajtens text och layout, ingen del av appen, motorn eller mätningarna
+
+## #1078 (8/12 2026) Startsidan på mobilen: det gula appbandet stannar och skärmarna byts medan man scrollar
+
+**Beslut** (Axel 8/12: *"Då gillar jag nog D bäst"* och *"Detta är bätte, ska vi updatera?"*, efter prototypen *Halkvakt: det gula
+appbandet på mobilen*). På en smal skärm (högst 640 px) stannar bandet *Så ser appen ut* strax under menyn, och medan besökaren
+scrollar cirka 700 px byts skärmen i telefonen (startsidan, Planera resa, varningen) och en mening under den. GSAP 3.12.5 med
+ScrollTrigger laddas från cdnjs först när bandet närmar sig, bara på mobilen och bara när telefonen inte har slagit av animationer.
+Laddas skriptet inte står telefonerna kvar att svepa, som förut. Texten och bilderna står i HTML:en, och kopian i animationen är
+`aria-hidden`. Datorn är oförändrad (halkvakt-karta cd5bae9).
+
+**Alternativ.** A (en telefon i taget med knappar), B (svep med prickar), C (solfjäder som vecklas ut): kortare, men Axel valde D.
+Bandet centrerat i hela skärmhöjden: lämnade för mycket tomt ovanför telefonen.
+
+**Stomdokument:** inga — sajtens text och layout, ingen del av appen, motorn eller mätningarna
+
 ## #1079 (8/12 2026) Småvägsrösten: stationernas nederbörd som en tredje fukt, byggd bakom en egen brytare som står av (kort #714)
 
 **Beslut** (Bengt 8/12, för sig och Axel: *"jag vill att vi jobbar fram så att vi kan slå på den så fort som möjligt det finns inte
