@@ -23755,3 +23755,22 @@ sidorna beror inte på trafikflödet (#1026), och sidorna ska visas för Bengt 1
 utanför repot. Avvisat: de räknar en kommun, efter rådatas kolumn och utan prov, och sajten byggs av TypeScript i repot.
 **Varför:** Bengts ord 9/12. Datalagret kommer först för att hemsidan och appen ska läsa samma tal (upplägget, val 1).
 **Stomdokument:** inga — bygget är påbörjat och inget är i drift; stomdokumenten får sin text när sidorna publiceras
+
+## #1094 (9/12 2026) Viltsidorna: upplägget i utredningens avsnitt 19 gäller — ett datalager, hemsidan först och appen i två steg (kort #687, #689)
+**Beslut (Bengt 9/12: *"Vi bygger efter det förslag som du lämnade här nu idag; inte det förslag som fanns från den 3/12"*, och på frågan om upplägget är avgjort: *"axel och jag har sagt ja"*):** upplägget i avsnitt 19 i utredningen under
+Förslag utbyggnad i admin gäller för bygget, före utredningen som den stod 3/12 (avsnitt 1–18). Det är val 1 av de åtta i avsnitt
+19.7, och det är Bengts och Axels beslut. Axels ja är återgivet av Bengt. Upplägget:
+- **Ett datalager** i repot som hemsidan och appen båda läser: sträckorna, talen per kommun och läget nu.
+- **Hemsidan först,** för alla 290 kommuner och från en egen generator utanför halvtimmespubliceringen. Kommunen är den som
+  koordinaterna ligger i, inte rådatas kolumn *Kommun*.
+- **Appen i två steg:** först sträckorna synliga i Planera resa utan röst, sedan rösten enligt körschemat (#1021, steg 5–8).
+
+Det rättar #1093 på en punkt: där står att inget av de åtta valen är avgjort. Val 2–8 står fortfarande öppna och avgörs vart och ett
+för sig innan det de styr byggs: släppets omfång, sträckans definition, hemsidans form och adresser, om och när appens första steg
+byggs, rösttexten och reglaget, uppdateringen (varje vecka eller för hand) och kommunernas gränser. Från utredningen 3/12 står
+mätningarna kvar, och Beslut A (#1026), släppet tidigast i januari 2027 (#1028), körschemats datum och fristerna.
+**Alternativ:** bygga efter utredningen som den stod 3/12: pilotens väg, med en kommun i taget efter rådatas kolumn och engångsskript
+utanför repot, och rösten i ett steg. Avvisat av Bengt 9/12.
+**Varför:** hemsidan och appen ska inte kunna säga olika saker om samma sträcka, och 290 sidor med historik hör inte hemma i
+funktionen som skriver om läget var 30:e minut (avsnitt 19.3).
+**Stomdokument:** inga — upplägget styr ett bygge som inte är i drift; stomdokumenten får sin text när sidorna publiceras
