@@ -113,12 +113,13 @@ export const VERKTYG: Verktyg[] = [
     description: "Lägger ett nytt förslag till ett eget inlägg på Facebook, Instagram och X. Det postas aldrig av sig själv: en människa läser, ändrar och godkänner det på admin.halkvakt.se (Sociala medier → Tips). " +
       "Skriv på svenska, kort och sakligt, utan utropstecken och långa tankstreck. Påstå bara det appen gör i dag (produktboken), aldrig mer än datan säger, och en nyhet bara om en version som finns i App Store och Google Play. " +
       "Facebook-texten slutar med raden 'Ladda ner Halkvakt gratis:' och länkarna till båda butikerna; Instagram-texten med 'Halkvakt är gratis för iPhone och Android. Länken finns i vår profil.' Båda slutar med taggarna, #halkvakt sist. " +
+      "Varje text knyter ämnet till hur Halkvakt hjälper: appen varnar för halka, frysrisk, olyckor, vilt och fartkameror med rösten och en notis, så att föraren kan fokusera på körningen, och varningarna bygger på Trafikverkets rapporter och vägväderstationernas mätningar. " +
       "Säker körning ska helst ha ett tal med källa (stat, stat_text, kalla, kalla_url) som du har läst hos källan, aldrig ur minnet, och ett foto som bakgrund.",
     inputSchema: {
       type: "object",
       properties: {
         kategori: { type: "string", enum: KATEGORIER, description: "sakerhet (säker körning), appen (om appen, också det som är nytt i appen) eller dela (tipsa någon)." },
-        rubrik: { type: "string", description: "Bildens rubrik, 1–60 tecken." },
+        rubrik: { type: "string", description: "Bildens rubrik, högst 60 tecken. Får vara tom, då bär bildens text och talet bilden." },
         underrad: { type: "string", description: "Bildens korta text under rubriken, högst 160 tecken." },
         text: { type: "string", description: "Facebook-texten, högst 2200 tecken, med länkarna till butikerna." },
         text_ig: { type: "string", description: "Instagram-texten, högst 2200 tecken, utan länkar. X får den, kortad till 280 tecken." },
@@ -130,7 +131,7 @@ export const VERKTYG: Verktyg[] = [
         kalla: { type: "string", description: "Källan till talet: en myndighet, ett forskningsinstitut eller en organisation, t.ex. 'Transportstyrelsen'. Skriv också 'Källa: …' i texterna." },
         kalla_url: { type: "string", description: "Länken där talet står, som du har läst själv." },
       },
-      required: ["kategori", "rubrik", "text", "text_ig"],
+      required: ["kategori", "text", "text_ig"],
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },

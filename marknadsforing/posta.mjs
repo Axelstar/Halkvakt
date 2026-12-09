@@ -426,12 +426,12 @@ async function tips(bara_koll) {
   if (!process.env.DATABASE_URL) { utdata("har", "nej"); return console.log("Tips: ingen DATABASE_URL, inget att läsa."); }
   const { inst, rad } = await databas(async db => ({
     inst: (await db.query("SELECT varde FROM social_installning WHERE nyckel = 'tips'")).rows[0]?.varde ?? null,
-    rad: (await db.query("SELECT id, kategori, rubrik, underrad, text, text_ig, bakgrund, bakgrund_av, stat, stat_text, kalla, kalla_url FROM social_tips WHERE status = 'godkand' ORDER BY godkand, id LIMIT 1")).rows[0] ?? null,
+    rad: (await db.query("SELECT id, kategori, rubrik, underrad, text, text_ig, bakgrund, bakgrund_av, visa_bild, stat, stat_text, kalla, kalla_url FROM social_tips WHERE status = 'godkand' ORDER BY godkand, id LIMIT 1")).rows[0] ?? null,
   }));
   const stopp = tipsDags(nu, inst, postat) ?? (rad ? null : "inget godkänt tips väntar");
   utdata("har", stopp ? "nej" : "ja");
   if (stopp) return console.log(`Tips ${dag(nu)}: inget inlägg (${stopp}).`);
-  if (bara_koll) return console.log(`Tips att posta: #${rad.id} ${rad.rubrik}`);
+  if (bara_koll) return console.log(`Tips att posta: #${rad.id} ${rad.rubrik || rad.underrad}`);
   ({ T, X } = await lasOrd());
   const { chromium } = await import("playwright");
   const browser = await chromium.launch(process.env.HV_CHROMIUM ? { executablePath: process.env.HV_CHROMIUM } : {});
@@ -443,7 +443,7 @@ async function tips(bara_koll) {
   await page.screenshot({ path: join(dir, `${namn}.jpg`), type: "jpeg", quality: 90 });
   await browser.close();
   writeFileSync(join(dir, `${namn}.json`), JSON.stringify({ typ: "tips", nyckel: `tips:${rad.id}`, pass: "tips", tips: Number(rad.id),
-    kategori: rad.kategori, rubrik: rad.rubrik, underrad: rad.underrad, bakgrund: rad.bakgrund, bakgrund_av: rad.bakgrund_av,
+    kategori: rad.kategori, rubrik: rad.rubrik, underrad: rad.underrad, bakgrund: rad.bakgrund, bakgrund_av: rad.bakgrund_av, visa_bild: rad.visa_bild,
     stat: rad.stat, stat_text: rad.stat_text, kalla: rad.kalla, kalla_url: rad.kalla_url, text: rad.text, textIg: rad.text_ig, datum: dag(nu) }, null, 2) + "\n");
   utdata("namn", namn);
   console.log(`Tips ${namn} (#${rad.id}):\n\n${rad.text}`);

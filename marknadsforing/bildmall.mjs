@@ -149,7 +149,8 @@ export const FOTOVARDAR = /^https:\/\/images\.(unsplash|pexels)\.com\/[^\s"'<>]+
 export function tipsHtml(t, T = BILDTEXT) {
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const n = Array.from(t.rubrik ?? "").length, storlek = n <= 24 ? 120 : n <= 42 ? 100 : 84;
-  const foto = FOTOVARDAR.test(t.bakgrund ?? "") ? t.bakgrund : null;
+  // visa_bild false keeps the photo but draws the dark image (Malin 9/12, DECISIONS #1086).
+  const foto = t.visa_bild !== false && FOTOVARDAR.test(t.bakgrund ?? "") ? t.bakgrund : null;
   const kalla = t.kalla ? `KÄLLA ${esc(String(t.kalla).toUpperCase())}` : "HALKVAKT.SE";
   return `<!doctype html><html lang="sv"><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -161,9 +162,6 @@ export function tipsHtml(t, T = BILDTEXT) {
   .ton{position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(8,11,13,.55) 0%,rgba(8,11,13,.25) 30%,rgba(8,11,13,.7) 60%,rgba(8,11,13,.94) 100%)}
   body>*:not(.foto):not(.ton){position:relative;z-index:1}
   .kant{position:absolute !important;top:0;right:0;bottom:0;width:40px;background:#FFC94A}
-  .meta{display:flex;align-items:center;gap:.6em;font:500 24px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#8FA0A9}
-  .med-foto .meta{color:#E9EFF2}
-  .prick{width:.5em;height:.5em;border-radius:50%;background:#FFC94A}
   .mitt{margin:auto 0;padding:40px 0}
   .med-foto .mitt{margin:auto 0 0}
   .tal{display:block;font:600 200px/0.95 var(--mono);letter-spacing:-.04em}
@@ -180,11 +178,10 @@ export function tipsHtml(t, T = BILDTEXT) {
 </style></head><body class="${foto ? "med-foto" : ""}">
   ${foto ? `<img class="foto" src="${esc(foto)}" alt=""><div class="ton"></div>` : ""}
   <div class="kant"></div>
-  <div class="meta"><span class="prick"></span>${esc(KATEGORIER[t.kategori] ?? "Halkvakt")}</div>
   <div class="mitt">
     ${t.stat ? `<b class="tal">${esc(t.stat)}</b>${t.stat_text ? `<span class="taltext">${esc(t.stat_text)}</span>` : ""}`
       : foto ? "" : `<svg width="120" height="106" viewBox="3 3 94 83"><path fill-rule="evenodd" fill="#FFC94A" d="${MARKE}"/></svg>`}
-    <h1>${esc(t.rubrik)}</h1>
+    ${t.rubrik ? `<h1>${esc(t.rubrik)}</h1>` : ""}
     ${t.underrad ? `<p class="panel">${esc(t.underrad)}</p>` : ""}
   </div>
   <p class="app">${esc(T["tips.appraden"])}</p>

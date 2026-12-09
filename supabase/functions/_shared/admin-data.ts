@@ -87,9 +87,9 @@ export type Tips = {
   id: number; kategori: Kategori; rubrik: string; underrad: string; text: string; text_ig: string; status: TipsStatus;
   foreslagen_av: string; skapad: string; andrad: string | null; andrad_av: string | null; godkand: string | null;
   godkand_av: string | null; postad: string | null; namn: string | null; inspiration: string | null;
-  bakgrund: string | null; bakgrund_av: string | null; stat: string | null; stat_text: string | null; kalla: string | null; kalla_url: string | null;
+  bakgrund: string | null; bakgrund_av: string | null; visa_bild: boolean; stat: string | null; stat_text: string | null; kalla: string | null; kalla_url: string | null;
 };
-export type TipsIn = Partial<Pick<Tips, "kategori" | "rubrik" | "underrad" | "text" | "text_ig" | "inspiration" | "bakgrund" | "bakgrund_av" | "stat" | "stat_text" | "kalla" | "kalla_url">>;
+export type TipsIn = Partial<Pick<Tips, "kategori" | "rubrik" | "underrad" | "text" | "text_ig" | "inspiration" | "bakgrund" | "bakgrund_av" | "visa_bild" | "stat" | "stat_text" | "kalla" | "kalla_url">>;
 
 // ---------- Trendar (sql/169, DECISIONS #1083) ----------
 // Instagramkonton om trafik och säkerhet, deras inlägg som går bättre än vanligt, och Halkvakts tips som tog inspiration av dem.
@@ -100,7 +100,7 @@ export type Trend = { id: string; konto: string; tid: string; typ: string | null
 export type Trender = { konton: Konto[]; trender: Trend[]; tips: Pick<Tips, "id" | "rubrik" | "status" | "inspiration">[] };
 export const ANVANDARNAMN = /^[a-z0-9._]{1,30}$/;
 const TIPSFALT = "id,kategori,rubrik,underrad,text,text_ig,status,foreslagen_av,skapad,andrad,andrad_av,godkand,godkand_av,postad,namn,inspiration," +
-  "bakgrund,bakgrund_av,stat,stat_text,kalla,kalla_url";
+  "bakgrund,bakgrund_av,visa_bild,stat,stat_text,kalla,kalla_url";
 // A photo comes from Unsplash or Pexels, whose licences allow commercial use (sql/170, DECISIONS #1084).
 export const FOTO = /^https:\/\/images\.(unsplash|pexels)\.com\/[^\s"'<>]+$/;
 
@@ -113,7 +113,7 @@ export function rensaTips(d: Record<string, unknown>, ny: boolean): { fel: strin
     t.kategori = d.kategori as Kategori;
   } else if (ny) return { fel: "kategori behövs" };
   const falt: [keyof TipsIn, number, number, string][] = [
-    ["rubrik", 1, 60, "rubriken"], ["underrad", 0, 160, "bildens text"], ["text", 1, 2200, "Facebook-texten"], ["text_ig", 1, 2200, "Instagram-texten"],
+    ["rubrik", 0, 60, "rubriken"], ["underrad", 0, 160, "bildens text"], ["text", 1, 2200, "Facebook-texten"], ["text_ig", 1, 2200, "Instagram-texten"],
   ];
   for (const [k, min, max, namn] of falt) {
     const v = str(d[k]);
@@ -134,6 +134,11 @@ export function rensaTips(d: Record<string, unknown>, ny: boolean): { fel: strin
     if (v === null || (typeof v === "string" && !v.trim())) { (t as Record<string, string | null>)[k] = null; continue; }
     if (typeof v !== "string" || v.trim().length > max || (re && !re.test(v.trim()))) return { fel };
     (t as Record<string, string>)[k] = v.trim();
+  }
+  // The photo can be switched off without losing it (DECISIONS #1086).
+  if (d.visa_bild !== undefined) {
+    if (typeof d.visa_bild !== "boolean") return { fel: "visa_bild ska vara sant eller falskt" };
+    t.visa_bild = d.visa_bild;
   }
   if (t.stat && (ny || d.kalla !== undefined) && !t.kalla) return { fel: "ett tal behöver sin källa" };
   if (d.inspiration !== undefined && d.inspiration !== null) {

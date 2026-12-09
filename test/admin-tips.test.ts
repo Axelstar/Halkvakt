@@ -53,6 +53,7 @@ test("ett tips prövas, en ändring kräver nytt godkännande, och godkännandet
   assert.equal((await post({ ...nytt, kategori: "reklam" })).status, 400);
   assert.equal((await post({ ...nytt, kategori: "nyhet" })).status, 400, "Nytt i appen gick upp i Om appen (#1085)");
   assert.equal((await post({ ...nytt, rubrik: "x".repeat(61) })).status, 400);
+  assert.equal((await post({ ...nytt, visa_bild: "nej" })).status, 400);
   assert.equal((await post({ ...nytt, text_ig: "" })).status, 400);
   assert.equal(anrop.filter((a) => a.metod !== "GET").length, 0, "inget sparas när fälten är fel");
   assert.equal((await post(nytt)).status, 200);
@@ -127,6 +128,9 @@ test("fotot och talet: bara bildbankerna, talet kräver källa, tomt tar bort (F
   assert.equal((await post({ del: "tips", gor: "spara", id: 3, bakgrund: "", stat: "", kalla: "" })).status, 200);
   assert.deepEqual([patch().kropp!.bakgrund, patch().kropp!.stat], [null, null]);
   assert.equal((await post({ del: "tips", gor: "spara", id: 3, stat: "13", kalla: "" })).status, 400);
+  // Rubriken får vara tom, och bilden går att slå av (FÖRSLAG DECISIONS #1086).
+  assert.equal((await post({ del: "tips", gor: "spara", id: 3, rubrik: "", visa_bild: false })).status, 200);
+  assert.deepEqual([patch().kropp!.rubrik, patch().kropp!.visa_bild], ["", false]);
 });
 
 test("inläggens fasta rader: kräver social, sparas med radbrytningar under text:, och återställs", async () => {
