@@ -23499,7 +23499,9 @@ efter Halkvakt-PR:en (sidorna läser `textmallar.mjs` från main).
 
 **Stomdokument:** SYS (Halkvakt live: inläggens fasta rader i admin och tipsens foto och tal med källa), BED §4.2 (avgjort 9/12)
 
-## #1085 (9/12 2026) FÖRSLAG (Claude, Malins beställning): fyra förslag om appen, och tre kategorier för tipsen
+## #1085 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): fyra förslag om appen, och tre kategorier för tipsen
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 15.39: förslaget nedan gäller och driftsätts.
 
 **Beställt** 9/12 av Malin: (1) fyra inlägg om appen: att den startar själv och säger till med rösten så att föraren kan fokusera
 på vägen, vilka varningar som finns och att föraren väljer dem och hur tidigt, Planera resa före avfärd, och varningarna inom
@@ -23521,4 +23523,4 @@ då finns två kategorier om samma sak.
 **Driftsättning** efter ja: sql/171 och sql/172 med DB-knappen, deploy-knappen `admin` och `admin-mcp`, och sedan admin-PR:en med de
 tre kategorierna på sidan Tips.
 
-**Stomdokument:** SYS (Halkvakt live: tre kategorier för tipsen), BED §4.2
+**Stomdokument:** SYS (Halkvakt live: tre kategorier för tipsen), BED §4.2 (avgjort 9/12)

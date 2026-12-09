@@ -80,7 +80,7 @@ export function rensaKort(d: Record<string, unknown>, ny: boolean): { fel: strin
 // Claude och admin föreslår, en människa godkänner på admin.halkvakt.se, och posta.mjs postar bara det som är godkänt.
 // Claude-kopplingen kan föreslå och läsa, aldrig godkänna.
 export type TipsStatus = "forslag" | "godkand" | "postad" | "slangd";
-export type Kategori = "sakerhet" | "appen" | "dela";   // Nytt i appen gick upp i Om appen (sql/172, FÖRSLAG DECISIONS #1085)
+export type Kategori = "sakerhet" | "appen" | "dela";   // Nytt i appen gick upp i Om appen (sql/172, DECISIONS #1085)
 export const KATEGORIER: Kategori[] = ["sakerhet", "appen", "dela"];
 export const KATEGORINAMN: Record<Kategori, string> = { sakerhet: "Säker körning", appen: "Om appen", dela: "Tipsa någon" };
 export type Tips = {
