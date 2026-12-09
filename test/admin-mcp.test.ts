@@ -11,7 +11,7 @@ import { rensaKort } from "../supabase/functions/_shared/admin-data.ts";
 
 const SB = "http://localhost:54321";
 type Rad = Record<string, unknown>;
-const db: Record<string, Rad[]> = { admin_behorighet: [], admin_mcp_klient: [], admin_mcp_kod: [], admin_mcp_nyckel: [], admin_kort: [], admin_logg: [], social_tips: [], social_installning: [] };
+const db: Record<string, Rad[]> = { admin_behorighet: [], admin_mcp_klient: [], admin_mcp_kod: [], admin_mcp_nyckel: [], admin_kort: [], admin_logg: [], social_tips: [], social_installning: [], social_konton: [], social_trender: [] };
 const anvandare: Record<string, string> = {};   // Supabase-nyckel från sidan → användarens id
 let oversiktSvar: Rad = {};
 let detaljSvar: Rad = {};
@@ -23,6 +23,7 @@ function filtrera(rader: Rad[], q: URLSearchParams) {
     const [op, ...rest] = v.split("."); const val = rest.join(".");
     if (op === "eq") return String(r[k]) === val;
     if (op === "gt") return String(r[k]) > val;
+    if (v === "not.is.null") return r[k] != null;
     return true;
   }));
 }
@@ -279,7 +280,7 @@ test("Claude föreslår inlägg med menyvalet social, och förslaget väntar på
   assert.ok(!namn.includes("foresla_inlagg"));
   db.admin_behorighet[0].menyval = ["social"];
   namn = (await (await rpc(access, "tools/list")).json()).result.tools.map((t: Rad) => t.name);
-  assert.deepEqual(namn, ["social_tips", "foresla_inlagg"]);
+  assert.deepEqual(namn, ["social_tips", "foresla_inlagg", "social_trender"]);
   const fel = (await (await rpc(access, "tools/call", { name: "foresla_inlagg", arguments: { kategori: "reklam", rubrik: "X", text: "a", text_ig: "b" } })).json()).result;
   assert.equal(fel.isError, true);
   const ok = (await (await rpc(access, "tools/call", { name: "foresla_inlagg",
@@ -291,5 +292,27 @@ test("Claude föreslår inlägg med menyvalet social, och förslaget väntar på
   const lista = (await (await rpc(access, "tools/call", { name: "social_tips", arguments: {} })).json()).result;
   assert.match(lista.content[0].text, /avstängda/);
   assert.match(lista.content[0].text, /Förslag \(1\)[\s\S]*Bron fryser först/);
+  db.admin_behorighet[0].menyval = ["statistik"];
+});
+
+// Trendar (DECISIONS #1083): Claude läser de trendande inläggen och föreslår med inspirationen angiven.
+test("Claude läser trenderna och anger inspirationen i förslaget", async () => {
+  const { access } = await kopplaIn();
+  db.admin_behorighet[0].menyval = ["social"];
+  const tom = (await (await rpc(access, "tools/call", { name: "social_trender", arguments: {} })).json()).result;
+  assert.match(tom.content[0].text, /Inga trender än/);
+  db.social_konton.push({ anvandarnamn: "ntf_sverige", status: "ok" });
+  db.social_trender.push({ id: "1790001", konto: "ntf_sverige", tid: new Date().toISOString(), text: "Reflexen syns  på 125 meter", gilla: 900, kommentarer: 40, poang: "2.4" });
+  const lista = (await (await rpc(access, "tools/call", { name: "social_trender", arguments: {} })).json()).result;
+  assert.match(lista.content[0].text, /id 1790001 · @ntf_sverige .* poäng 2\.4/);
+  assert.match(lista.content[0].text, /Reflexen syns på 125 meter/);
+  assert.match(lista.content[0].text, /kopiera inte/);
+  const fel = (await (await rpc(access, "tools/call", { name: "foresla_inlagg",
+    arguments: { kategori: "sakerhet", rubrik: "Syns du?", text: "FB", text_ig: "IG", inspiration: "https://x" } })).json()).result;
+  assert.equal(fel.isError, true);
+  await rpc(access, "tools/call", { name: "foresla_inlagg", arguments: { kategori: "sakerhet", rubrik: "Syns du?", text: "FB", text_ig: "IG", inspiration: "1790001" } });
+  assert.equal(db.social_tips.at(-1)!.inspiration, "1790001");
+  const igen = (await (await rpc(access, "tools/call", { name: "social_trender", arguments: {} })).json()).result;
+  assert.match(igen.content[0].text, /har redan ett Halkvakt-förslag/);
   db.admin_behorighet[0].menyval = ["statistik"];
 });

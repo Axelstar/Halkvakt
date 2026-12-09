@@ -23430,3 +23430,36 @@ PR:en ihopslagen. Malin väljer takten på sidan Tips. Den schemalagda uppgiften
 `foresla_inlagg` är i drift.
 
 **Stomdokument:** SYS (Halkvakt live: tipsen i larmflödet och bildernas ord ur databasen och bildmall.mjs), BED §4.2 (förslaget väntar på Bengt och Axel)
+
+## #1083 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): Trendar, andra Instagramkontons inlägg om trafik och säkerhet som inspiration till Halkvakts tips
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 13.31: förslaget nedan gäller och driftsätts.
+
+**Beställt** 9/12 av Malin, efter #1082: en undersida *Trendar* under Halkvakt live som hittar Instagramkonton om trafik och säkerhet
+och tar fram deras trendande inlägg, låter det ge anpassade förslag till Halkvakts innehåll (som tar inspiration men inte kopierar),
+och där man kan följa kontona från sidan.
+
+**Förslag.**
+1. **Kontona** (`social_konton`, sql/169) läggs till och tas bort på sidan. Instagrams API kan inte söka fram konton, så listan
+   börjar med åtta svenska konton om trafik, säkerhet och väder som Claude valde; namnen prövas av den första hämtningen, och ett
+   namn som inte är ett företags- eller kreatörskonto markeras *Hittas inte*.
+2. **Hämtningen** (`marknadsforing/trender.mjs`, `trender.yml`, GitHubs cron 05.41 UTC): Instagrams Business Discovery med Halkvakts
+   egen sidnyckel och Instagram-id (samma hemligheter som postningen), kontots 25 senaste inlägg med likes, kommentarer och visningar.
+   **Poängen** är inläggets engagemang (likes + 3 × kommentarer + visningar / 20) mot kontots eget median: 1 är ett vanligt inlägg.
+   Inlägg upp till 30 dagar visas; rader äldre än 60 dagar tas bort. Gratis, inga nya hemligheter.
+3. **Inspirationen:** Claude-kopplingen får verktyget `social_trender`, och `foresla_inlagg` tar ett valfritt `inspiration` (inläggets
+   id). Verktyget säger att text, bild och formuleringar aldrig kopieras och att kontot inte nämns. Förslagen hamnar under Tips och
+   godkänns som alla andra (#1082); sidan Trendar visar vilka förslag ett inlägg har gett.
+4. **Följa:** API:et kan inte följa någon. Varje konto och inlägg har knappen *Följ på Instagram*, som öppnar kontot där man följer
+   med Halkvakts eller sitt eget konto.
+5. **Andras innehåll** (texter och bildadresser) ligger bara i databasen, låst som de andra tabellerna, och visas bara i admin.
+
+**Alternativ.** Instagrams hashtaggsökning (`ig_hashtag_search`, *top_media*): kräver Metas granskning av funktionen *Instagram
+Public Content Access* och ger inte kontona att följa. Att läsa Instagrams webbsidor: mot Instagrams villkor. En knapp som låter
+Claude skriva förslaget direkt på sidan: kräver Claude API och Axels ja (gratisregeln), som i #1082.
+
+**Driftsättningen** (9/12): sql/169 med DB-knappen (migrera), deploy-knappen `admin` och `admin-mcp`, admin-PR:en
+ihopslagen och `trender.yml` körd en gång för hand för att se vilka av startlistans namn som finns. Förslagen kommer automatiskt först
+när Claude-kopplingen till admin.halkvakt.se är inlagd på kontot som kör den schemalagda uppgiften.
+
+**Stomdokument:** SYS (Halkvakt live: trenderna ur Business Discovery och inspirationen till tipsen), BED §4.2 (avgjort 9/12)

@@ -1,0 +1,29 @@
+# Trendar (DECISIONS #1083): en gång om dygnet läser marknadsforing/trender.mjs de bevakade Instagramkontonas senaste
+# inlägg med Business Discovery och Halkvakts egen sidnyckel, och skriver dem till social_trender. Admin visar dem under
+# Sociala medier → Trendar, och Claude föreslår tips som tar inspiration av dem (admin-mcp). Inget committas, inget postas.
+# GitHubs cron och inte pulsklockan: en dag utan trender skadar ingenting, och flödet ska inte ta ett av pulsklockans jobb.
+name: trender
+on:
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trender:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Läs kontona
+        env:
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          META_IG_ID: ${{ secrets.META_IG_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          npm i --no-save --no-audit --no-fund pg@8.13.0
+          node marknadsforing/trender.mjs

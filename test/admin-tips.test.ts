@@ -98,3 +98,17 @@ test("bildens ord: sparas och återställs, och det som aldrig kan vara ett ord 
   assert.equal((await post({ del: "bildtexter", gor: "aterstall", nyckel: "appen.rubrik" })).status, 200);
   assert.ok(anrop.some((a) => a.metod === "DELETE" && a.url.includes("nyckel=eq.bildtext:appen.rubrik")));
 });
+
+test("Trendar: kontona kräver social, ett namn prövas och @ tas bort, och ändringen loggas", async () => {
+  menyval = ["statistik"];
+  assert.equal((await get("del=trender")).status, 403);
+  menyval = ["social"];
+  assert.equal((await get("del=trender")).status, 200);
+  anrop = [];
+  assert.equal((await post({ del: "trender", gor: "lagg_till", anvandarnamn: "inte ett namn!" })).status, 400);
+  assert.equal((await post({ del: "trender", gor: "lagg_till", anvandarnamn: "@NTF_Sverige" })).status, 200);
+  const ny = anrop.find((a) => a.metod === "POST" && a.url.includes("social_konton"))!;
+  assert.equal(ny.kropp!.anvandarnamn, "ntf_sverige");
+  assert.equal(ny.kropp!.tillagd_av, "malin@exempel.se");
+  assert.ok(anrop.some((a) => a.url.includes("admin_logg") && a.kropp!.gor === "lagg_till_konto"));
+});
