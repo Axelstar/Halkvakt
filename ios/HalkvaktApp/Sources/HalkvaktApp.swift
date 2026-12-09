@@ -235,6 +235,7 @@ struct InstallningarView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
                 .padding(.top, 24)
+            RostVolym().padding(.top, 14)
             HStack {
                 Spacer()
                 // En riktig replik ur motorn (DECISIONS #444) — aldrig en påhittad.

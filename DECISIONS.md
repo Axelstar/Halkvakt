@@ -23171,3 +23171,15 @@ Del B (ljudprovet per ljudväg), C (hjälpen) och D (räkningen) i Bengts underl
 och bådas ja.
 
 **Stomdokument:** APP rösten och körläget; BED §4.2 (frågan om röstens utfall står kvar)
+
+## #1092 (9/12 2026) Röstens volym: ett volymreglage under Inställningar → Rösten (kort #712)
+**Beslut (Axel 9/12 22.05: *"Ja jag tycker detta låter bra"*):** sidan Rösten under Inställningar får raden *Röstens volym* med ett
+reglage ovanför *Testa rösten*. iPhone: systemets eget volymreglage (`MPVolumeView`, `RostVolym.swift`), som ställer volymen för den
+ljudväg som gäller nu (högtalaren, Bluetooth eller CarPlay). Android: ett reglage som ställer mediavolymen (`Volymen.stall`), och när
+föraren släpper det spelas provrepliken. Under reglaget står *"Låg volym. Du hör kanske inte varningarna."* i gult under 30 %
+(`Volymen.lagGrans`/`LAG`, DECISIONS #1071), annars att det är samma volym som musik och media och att bilens volym gäller i bilen.
+**Alternativ:** ett eget reglage för bara appens röst. Avvisat: det kan bara göra rösten svagare än telefonens mediavolym, aldrig
+starkare, och 7/12 var det just mediavolymen som stod lågt.
+**Varför:** #1071 säger till när volymen är låg; reglaget låter föraren ställa och prova nivån när som helst. Följer med samma release
+som #1071 (grenen `claude/volymreglaget` ovanpå `claude/volymen`). Inget lämnar telefonen.
+**Stomdokument:** APP

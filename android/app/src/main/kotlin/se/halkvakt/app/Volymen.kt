@@ -45,6 +45,22 @@ object Volymen {
         notis(ctx, hojd)
     }
 
+    /** Reglaget under Inställningar → Rösten (Axel 9/12): mediavolymen som 0–1, och att ställa den. Rösten följer den. */
+    fun andel(ctx: Context): Float {
+        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        return if (max <= 0) 0f else am.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max
+    }
+
+    fun stall(ctx: Context, andel: Float) {
+        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        runCatching { am.setStreamVolume(AudioManager.STREAM_MUSIC, steg(andel, max), 0) }
+    }
+
+    /** Reglagets andel → systemets steg. Ren för JVM-provet. */
+    fun steg(andel: Float, max: Int): Int = Math.round(andel.coerceIn(0f, 1f) * max).coerceIn(0, max.coerceAtLeast(0))
+
     private fun notis(ctx: Context, hojd: Boolean) {
         val sp = ctx.getSharedPreferences(PREFS, 0)
         val idag = LocalDate.now().toString()

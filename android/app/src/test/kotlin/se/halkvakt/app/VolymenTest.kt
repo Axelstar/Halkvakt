@@ -18,4 +18,13 @@ class VolymenTest {
     @Test fun noStreamNoChange() {
         assertNull(Volymen.malNiva(0, 0))
     }
+    /** Reglaget under Inställningar → Rösten (Axel 9/12): andelen blir systemets närmaste steg, inom 0–max. */
+    @Test fun sliderMapsToNearestStep() {
+        assertEquals(0, Volymen.steg(0f, 15))
+        assertEquals(15, Volymen.steg(1f, 15))
+        assertEquals(8, Volymen.steg(0.5f, 15))    // 7,5 → 8
+        assertEquals(15, Volymen.steg(1.4f, 15))
+        assertEquals(0, Volymen.steg(-0.2f, 15))
+        assertEquals(0, Volymen.steg(0.7f, 0))
+    }
 }
