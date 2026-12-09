@@ -1,4 +1,4 @@
--- 172: fyra förslag om appen, skrivna av Claude på Malins beställning 9/12 (Om appen). Inget postas förrän någon godkänt dem.
+-- 171: fyra förslag om appen, skrivna av Claude på Malins beställning 9/12 (Om appen). Inget postas förrän någon godkänt dem.
 -- Kommunnotisen gäller bara när versionen med Varningar inom kommunen finns i App Store och Google Play: godkänn den först då.
 -- Idempotent: ett förslag med samma rubrik läggs inte till igen.
 INSERT INTO social_tips (kategori, rubrik, underrad, text, text_ig, foreslagen_av)

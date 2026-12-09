@@ -80,9 +80,9 @@ export function rensaKort(d: Record<string, unknown>, ny: boolean): { fel: strin
 // Claude och admin föreslår, en människa godkänner på admin.halkvakt.se, och posta.mjs postar bara det som är godkänt.
 // Claude-kopplingen kan föreslå och läsa, aldrig godkänna.
 export type TipsStatus = "forslag" | "godkand" | "postad" | "slangd";
-export type Kategori = "nyhet" | "sakerhet" | "appen" | "dela";
-export const KATEGORIER: Kategori[] = ["nyhet", "sakerhet", "appen", "dela"];
-export const KATEGORINAMN: Record<Kategori, string> = { nyhet: "Nytt i appen", sakerhet: "Säker körning", appen: "Om appen", dela: "Tipsa någon" };
+export type Kategori = "sakerhet" | "appen" | "dela";   // Nytt i appen gick upp i Om appen (sql/172, FÖRSLAG DECISIONS #1085)
+export const KATEGORIER: Kategori[] = ["sakerhet", "appen", "dela"];
+export const KATEGORINAMN: Record<Kategori, string> = { sakerhet: "Säker körning", appen: "Om appen", dela: "Tipsa någon" };
 export type Tips = {
   id: number; kategori: Kategori; rubrik: string; underrad: string; text: string; text_ig: string; status: TipsStatus;
   foreslagen_av: string; skapad: string; andrad: string | null; andrad_av: string | null; godkand: string | null;
@@ -102,14 +102,14 @@ export const ANVANDARNAMN = /^[a-z0-9._]{1,30}$/;
 const TIPSFALT = "id,kategori,rubrik,underrad,text,text_ig,status,foreslagen_av,skapad,andrad,andrad_av,godkand,godkand_av,postad,namn,inspiration," +
   "bakgrund,bakgrund_av,stat,stat_text,kalla,kalla_url";
 // A photo comes from Unsplash or Pexels, whose licences allow commercial use (sql/170, DECISIONS #1084).
-export const FOTO = /^https:\/\/(images\.(unsplash|pexels)\.com\/[^\s"'<>]+|raw\.githubusercontent\.com\/Axelstar\/halkvakt\/main\/marknadsforing\/bakgrunder\/[\w.-]+)$/;
+export const FOTO = /^https:\/\/images\.(unsplash|pexels)\.com\/[^\s"'<>]+$/;
 
 /** Prövar och rensar ett tips. `ny` kräver kategori, rubrik och båda texterna. Gränserna är tabellens (sql/168). */
 export function rensaTips(d: Record<string, unknown>, ny: boolean): { fel: string } | { tips: TipsIn } {
   const t: TipsIn = {};
   const str = (x: unknown) => typeof x === "string" ? x.trim() : undefined;
   if (d.kategori !== undefined) {
-    if (!KATEGORIER.includes(d.kategori as Kategori)) return { fel: "kategorin ska vara nyhet, sakerhet, appen eller dela" };
+    if (!KATEGORIER.includes(d.kategori as Kategori)) return { fel: "kategorin ska vara sakerhet, appen eller dela" };
     t.kategori = d.kategori as Kategori;
   } else if (ny) return { fel: "kategori behövs" };
   const falt: [keyof TipsIn, number, number, string][] = [
@@ -123,7 +123,7 @@ export function rensaTips(d: Record<string, unknown>, ny: boolean): { fel: strin
   }
   // The photo and the statistic with its source are optional; an empty value takes them away.
   const valfria: [keyof TipsIn, number, RegExp | null, string][] = [
-    ["bakgrund", 500, FOTO, "fotot ska vara en bild från images.unsplash.com, images.pexels.com eller Halkvakts egna i marknadsforing/bakgrunder"],
+    ["bakgrund", 500, FOTO, "fotot ska vara en bild från images.unsplash.com eller images.pexels.com"],
     ["bakgrund_av", 80, null, "fotografen får vara högst 80 tecken"], ["stat", 12, null, "talet får vara högst 12 tecken"],
     ["stat_text", 90, null, "texten till talet får vara högst 90 tecken"], ["kalla", 80, null, "källan får vara högst 80 tecken"],
     ["kalla_url", 500, /^https:\/\/\S+$/, "källans länk ska börja med https://"],
