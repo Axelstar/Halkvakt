@@ -80,9 +80,9 @@ export function rensaKort(d: Record<string, unknown>, ny: boolean): { fel: strin
 // Claude och admin föreslår, en människa godkänner på admin.halkvakt.se, och posta.mjs postar bara det som är godkänt.
 // Claude-kopplingen kan föreslå och läsa, aldrig godkänna.
 export type TipsStatus = "forslag" | "godkand" | "postad" | "slangd";
-export type Kategori = "nyhet" | "sakerhet" | "appen" | "dela";
-export const KATEGORIER: Kategori[] = ["nyhet", "sakerhet", "appen", "dela"];
-export const KATEGORINAMN: Record<Kategori, string> = { nyhet: "Nytt i appen", sakerhet: "Säker körning", appen: "Om appen", dela: "Tipsa någon" };
+export type Kategori = "sakerhet" | "appen" | "dela";   // Nytt i appen gick upp i Om appen (sql/172, DECISIONS #1085)
+export const KATEGORIER: Kategori[] = ["sakerhet", "appen", "dela"];
+export const KATEGORINAMN: Record<Kategori, string> = { sakerhet: "Säker körning", appen: "Om appen", dela: "Tipsa någon" };
 export type Tips = {
   id: number; kategori: Kategori; rubrik: string; underrad: string; text: string; text_ig: string; status: TipsStatus;
   foreslagen_av: string; skapad: string; andrad: string | null; andrad_av: string | null; godkand: string | null;
@@ -109,7 +109,7 @@ export function rensaTips(d: Record<string, unknown>, ny: boolean): { fel: strin
   const t: TipsIn = {};
   const str = (x: unknown) => typeof x === "string" ? x.trim() : undefined;
   if (d.kategori !== undefined) {
-    if (!KATEGORIER.includes(d.kategori as Kategori)) return { fel: "kategorin ska vara nyhet, sakerhet, appen eller dela" };
+    if (!KATEGORIER.includes(d.kategori as Kategori)) return { fel: "kategorin ska vara sakerhet, appen eller dela" };
     t.kategori = d.kategori as Kategori;
   } else if (ny) return { fel: "kategori behövs" };
   const falt: [keyof TipsIn, number, number, string][] = [

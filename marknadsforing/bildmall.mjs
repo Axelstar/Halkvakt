@@ -137,7 +137,8 @@ export function html(h, T = BILDTEXT) {
 // ---------- De egna inläggen: tips och nyheter (DECISIONS #1082) ----------
 // En mörk bild som omslaget (#777): kategorin överst, rubriken stor, en kort text i en panel och appraden sist. Gult bara som kanten
 // och pricken, aldrig som text (#626). Rubriken och texten skrivs i admin och godkänns där, med just den här bilden bredvid.
-export const KATEGORIER = { nyhet: "Nytt i appen", sakerhet: "Säker körning", appen: "Om appen", dela: "Tipsa någon" };
+// Tre kategorier sedan sql/172: Nytt i appen gick upp i Om appen (Malin 9/12, DECISIONS #1085).
+export const KATEGORIER = { sakerhet: "Säker körning", appen: "Om appen", dela: "Tipsa någon" };
 export const TIPS_MAX = { rubrik: 60, underrad: 160 };
 
 // Med ett foto (FÖRSLAG DECISIONS #1084, Malin 9/12: flödet är för statiskt) fyller fotot bilden, tonat mörkt så att texten

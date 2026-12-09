@@ -117,7 +117,7 @@ export const VERKTYG: Verktyg[] = [
     inputSchema: {
       type: "object",
       properties: {
-        kategori: { type: "string", enum: KATEGORIER, description: "nyhet (nytt i appen), sakerhet (säker körning), appen (om appen) eller dela (tipsa någon)." },
+        kategori: { type: "string", enum: KATEGORIER, description: "sakerhet (säker körning), appen (om appen, också det som är nytt i appen) eller dela (tipsa någon)." },
         rubrik: { type: "string", description: "Bildens rubrik, 1–60 tecken." },
         underrad: { type: "string", description: "Bildens korta text under rubriken, högst 160 tecken." },
         text: { type: "string", description: "Facebook-texten, högst 2200 tecken, med länkarna till butikerna." },

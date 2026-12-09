@@ -51,6 +51,7 @@ test("ett tips prövas, en ändring kräver nytt godkännande, och godkännandet
   menyval = ["social"];
   anrop = [];
   assert.equal((await post({ ...nytt, kategori: "reklam" })).status, 400);
+  assert.equal((await post({ ...nytt, kategori: "nyhet" })).status, 400, "Nytt i appen gick upp i Om appen (#1085)");
   assert.equal((await post({ ...nytt, rubrik: "x".repeat(61) })).status, 400);
   assert.equal((await post({ ...nytt, text_ig: "" })).status, 400);
   assert.equal(anrop.filter((a) => a.metod !== "GET").length, 0, "inget sparas när fälten är fel");

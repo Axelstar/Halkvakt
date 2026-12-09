@@ -23498,3 +23498,29 @@ räcker. Att låta oberoende-raden vara fri: #610 kräver den.
 efter Halkvakt-PR:en (sidorna läser `textmallar.mjs` från main).
 
 **Stomdokument:** SYS (Halkvakt live: inläggens fasta rader i admin och tipsens foto och tal med källa), BED §4.2 (avgjort 9/12)
+
+## #1085 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): fyra förslag om appen, och tre kategorier för tipsen
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 15.39: förslaget nedan gäller och driftsätts.
+
+**Beställt** 9/12 av Malin: (1) fyra inlägg om appen: att den startar själv och säger till med rösten så att föraren kan fokusera
+på vägen, vilka varningar som finns och att föraren väljer dem och hur tidigt, Planera resa före avfärd, och varningarna inom
+kommunen före körningen; (2) *Nytt i appen* ska handla om appen generellt (hennes ja 15.31 till att slå ihop den med *Om appen*).
+En egen bild av bron till *Bron fryser först* byggdes också, men Malin drog tillbaka den 15.32: fotot från #1084 står kvar.
+
+**Förslag.**
+1. **Fyra förslag** i kategorin *Om appen* (sql/171), skrivna ur produktboken och appens kod (de fem rutorna under *Varna för*,
+   förvarningen 400 m, 800 m eller 1,2 km, *Planera resa*, *Varningar inom kommunen*). De godkänns som alla tips. Kommunnotisen
+   godkänns först när versionen med *Varningar inom kommunen* finns i App Store och Google Play (som startbankens nyheter, #1082).
+2. **Tre kategorier** (sql/172): *Nytt i appen* går upp i *Om appen*, så att tipsen har *Säker körning*, *Om appen* och *Tipsa
+   någon*. Varje tips i `nyhet` flyttas till `appen`, och `nyhet` tas bort ur kolumnens CHECK, `KATEGORIER` i `bildmall.mjs` och
+   `admin-data.ts`, verktyget `foresla_inlagg` och sidan Tips. Regeln att något nytt bara sägs om en version som finns i båda
+   butikerna gäller som förut.
+
+**Alternativ.** Behålla fyra kategorier och lägga förslagen i *Nytt i appen*: tre av dem är inte nya. Byta namn på *Nytt i appen*:
+då finns två kategorier om samma sak.
+
+**Driftsättning** efter ja: sql/171 och sql/172 med DB-knappen, deploy-knappen `admin` och `admin-mcp`, och sedan admin-PR:en med de
+tre kategorierna på sidan Tips.
+
+**Stomdokument:** SYS (Halkvakt live: tre kategorier för tipsen), BED §4.2 (avgjort 9/12)
