@@ -23649,7 +23649,9 @@ godkända tips postas som förut i den ordning de godkändes.
 
 **Stomdokument:** SYS (Halkvakt live: förslagens ordning), BED §4.2 (avgjort 9/12)
 
-## #1091 (9/12 2026) FÖRSLAG (Claude, Malins beställning): filmen i admin går att pausa och spola, och Du väljer-filmen får hemsidans ikoner
+## #1091 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): filmen i admin går att pausa och spola, och Du väljer-filmen får hemsidans ikoner
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 21.30: förslaget nedan gäller och driftsätts.
 
 **Beställt** 9/12 21.07–21.09 av Malin: (1) i filmvyn ska tiden synas och filmen gå att pausa och dra tillbaka till start, för att
 se hur starten ser ut, (2) i *Du väljer vad Halkvakt varnar för*: halkvakt.se:s gula ikoner för varningarna i stället för emojis,
@@ -23669,4 +23671,4 @@ med en varning i taget.
 4. **Flödets omslag** tas när hela listan är framme (`omslagTid`, 3,2 s): Instagram får `thumb_offset` 3200 och Facebook bilden
    från samma ögonblick. De andra filmerna har sitt omslag i första bildrutan som förut.
 
-**Stomdokument:** SYS (Halkvakt live: tipsfilmernas omslag och förhandsvisning), BED §4.2
+**Stomdokument:** SYS (Halkvakt live: tipsfilmernas omslag och förhandsvisning), BED §4.2 (avgjort 9/12)

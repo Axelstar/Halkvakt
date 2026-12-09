@@ -1,4 +1,4 @@
--- 177: ingen mening börjar med Och i tipsens förslag (Malin 9/12, FÖRSLAG DECISIONS #1091). Idempotent: replace hittar inget andra gången.
+-- 177: ingen mening börjar med Och i tipsens förslag (Malin 9/12, DECISIONS #1091). Idempotent: replace hittar inget andra gången.
 -- Bara förslag; ett godkänt tips ändras inte utan ett nytt godkännande.
 UPDATE social_tips SET
   underrad = replace(underrad, ' Och hur tidigt.', ' Du väljer även hur tidigt.'),
