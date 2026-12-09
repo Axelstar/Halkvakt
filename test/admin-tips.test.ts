@@ -163,8 +163,10 @@ test("filmerna: samma lista i admin och i filmer.mjs, och varje skärmbild finns
     for (const s of f.scener) {
       if (s.bild) assert.ok(existsSync(new URL(`../docs/produktbok/${s.bild}`, import.meta.url)), `${k}: ${s.bild}`);
       if (s.ring) assert.ok(s.ring.every((v: number) => v >= 0 && v <= 1) && s.ring[0] + s.ring[2] <= 1, `${k}: ringen ryms`);
-      assert.ok(s.text.length <= 80, `${k}: texten ryms på två rader`);
+      assert.ok((s.text ?? s.rubrik).length <= 80, `${k}: texten ryms på två rader`);
     }
+    // The first scene is the cover the feed shows: a finished picture with a headline (Malin 9/12).
+    assert.ok(f.scener[0].omslag && f.scener[0].rubrik && f.scener.slice(1).every((s: any) => !s.omslag), `${k}: omslaget först`);
     assert.ok(langd(f) - SLUT >= 8 && langd(f) <= 20, `${k}: ${langd(f)} s`);
   }
   menyval = ["social"];

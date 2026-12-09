@@ -6,6 +6,8 @@
 // `las` shows the phone's lock screen at that time instead of a screenshot, for a notice that comes while the app is closed.
 // `dolj` covers the screenshot from that fraction down (the iPhone keyboard's English hint in ios-1050-sok-are).
 // The film ends with SLUT seconds of the mark and where to get the app.
+// The first scene is the cover (`omslag`, Malin 9/12): Instagram and Facebook show the film's first frame in the feed, so it is a
+// finished picture from frame 0 — a headline over the app's start page, and for some films a list with emojis — never a black frame.
 
 export const SLUT = 2.5;
 
@@ -13,6 +15,7 @@ export const FILMER = {
   rosten: {
     namn: "Rösten och notisen",
     scener: [
+      { omslag: true, bild: "ios-1046-startsidan-rutan.png", tid: 2.6, rubrik: "Halkvakt säger till. Du håller blicken på vägen." },
       { bild: "ios-1049-start-med-alltid.png", tid: 3.6, text: "Halkvakt startar av sig själv när du kör.",
         ring: [0.03, 0.245, 0.95, 0.068] },
       { bild: "ios-1046-startsidan-rutan.png", tid: 4.6, text: "Rösten säger till när något väntar på vägen framför dig.",
@@ -24,6 +27,8 @@ export const FILMER = {
   varningar: {
     namn: "Du väljer varningarna",
     scener: [
+      { omslag: true, bild: "ios-1046-startsidan-rutan.png", tid: 3.4, rubrik: "Du väljer vad Halkvakt varnar för",
+        lista: ["🚨 Olyckor och hinder", "🧊 Halt väglag", "❄️ Frysrisk", "🦌 Vilt", "📸 Fartkameror"] },
       { bild: "ios-1041-installningar.png", tid: 3.2, text: "Under Inställningar väljer du vad Halkvakt varnar för.",
         ring: [0.05, 0.255, 0.87, 0.055] },
       { bild: "shot-3-varna-for.png", tid: 3.8, text: "Halka, frysrisk, olyckor och vilt. Och fartkameror.",
@@ -35,6 +40,7 @@ export const FILMER = {
   planera: {
     namn: "Planera resa",
     scener: [
+      { omslag: true, bild: "ios-1046-startsidan-rutan.png", tid: 2.6, rubrik: "Kolla vägen innan du åker" },
       { bild: "ios-1046-startsidan-rutan.png", tid: 3.2, text: "Innan du åker: tryck på Planera resa.",
         ring: [0.52, 0.262, 0.45, 0.072] },
       { bild: "ios-1050-sok-are.png", tid: 3.4, text: "Sök upp målet.", ring: [0.05, 0.205, 0.9, 0.058], dolj: 0.62 },
@@ -45,9 +51,10 @@ export const FILMER = {
   kommun: {
     namn: "Varningar inom kommunen",
     scener: [
-      { las: "06:42", tid: 4.2, text: "Nu varnar Halkvakt innan du kör, när det är risk för halka i din kommun.",
+      { omslag: true, las: "06:42", tid: 3.2, rubrik: "Nu varnar Halkvakt innan du kör",
         notis: { titel: "Halkvakt", text: "Risk för halka i Umeå" } },
-      { bild: "ios-1049-kommunbladet.png", tid: 3.4, text: "Också när appen inte är igång.", ring: [0.04, 0.11, 0.66, 0.085] },
+      { bild: "ios-1049-kommunbladet.png", tid: 4.0, text: "En notis när det är risk för halka i din kommun, också när appen inte är igång.",
+        ring: [0.04, 0.11, 0.66, 0.085] },
       { bild: "ios-1041-installningar.png", tid: 3.8, text: "Slå på Varningar inom kommunen. Och tipsa familjen.",
         ring: [0.05, 0.593, 0.87, 0.088] },
     ],

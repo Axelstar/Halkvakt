@@ -23615,3 +23615,20 @@ inlägg eller en reel, som Instagrams API kan sedan september 2026: Malin valde 
 ännu inte föreslå Sant eller falskt.
 
 **Stomdokument:** SYS (Halkvakt live: bildbanken och Sant eller falskt), BED §4.2 (avgjort 9/12)
+
+## #1089 (9/12 2026) FÖRSLAG (Claude, Malins beställning): tipsfilmerna börjar med ett omslag som syns i flödet
+
+**Beställt** 9/12 20.51 av Malin: det som syns i flödet innan någon öppnar filmen får aldrig vara en svart bild, och filmen *Du
+väljer vad Halkvakt varnar för* ska börja med appens startsida, rubriken och varningarna med emojis, och sedan visa hur
+inställningarna ändras.
+
+**Förslag** (`filmer.mjs`, `tipsfilm/film.html`, `tipsfilm.mjs`, `reels.mjs`).
+1. Varje film börjar med en **omslagsscen** (`omslag`) som är en färdig bild från första bildrutan: en rubrik över appens
+   startsida (låsskärmen med notisen för kommunfilmen) och för *varningar* listan 🚨 Olyckor och hinder, 🧊 Halt väglag,
+   ❄️ Frysrisk, 🦌 Vilt och 📸 Fartkameror (rutorna under *Varna för* i appen). Rubriken och telefonen ligger inom flödets
+   beskärning 4:5 och profilrutnätets 3:4. Övergången från svart i början är borta, och filmen spelas in från bildruta 0.
+2. Instagram får `thumb_offset` 0, så att omslaget är första bildrutan, och Facebook får omslaget som egen bild
+   (`/{video}/thumbnails`, `is_preferred`), så att Facebook inte väljer en bildruta själv. Kvällens reels påverkas inte.
+3. Tipsjobbet installerar emojitypsnittet om det saknas.
+
+**Stomdokument:** SYS (Halkvakt live: tipsfilmernas omslag), BED §4.2

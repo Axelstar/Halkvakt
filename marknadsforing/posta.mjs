@@ -757,7 +757,8 @@ async function skicka() {
 
   const kvitto = { pass: inlagg.pass, namn, typ: inlagg.typ, nyckel: inlagg.nyckel, tid: new Date().toISOString(), bild: url };
   const film = ettTips && inlagg.film && existsSync(filmFil(namn)) ? readFileSync(filmFil(namn)) : null;
-  if (film) { kvitto.film = inlagg.film; kvitto.facebook = await reelFacebook(page, token, film, inlagg.text); }
+  const omslag = film && existsSync(filmFil(namn).replace(/\.mp4$/, "-omslag.jpg")) ? readFileSync(filmFil(namn).replace(/\.mp4$/, "-omslag.jpg")) : null;
+  if (film) { kvitto.film = inlagg.film; kvitto.facebook = await reelFacebook(page, token, film, inlagg.text, omslag); }
   else if (inlagg.antal) kvitto.facebook = await postaFbSvep(page, urls, inlagg.text, token);
   else { const fb = await graph(`${page}/photos`, { url, caption: inlagg.text, access_token: token }); kvitto.facebook = fb.post_id ?? fb.id; }
   console.log(`Facebook: ${kvitto.facebook}`);
