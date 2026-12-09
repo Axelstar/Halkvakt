@@ -7,7 +7,7 @@ import { trendrader, engagemang } from "../marknadsforing/trender.mjs";
 const NU = "2026-12-09T12:00:00Z";
 const m = (id: string, likes: number, kommentarer: number, dagar: number, extra = {}) =>
   ({ id, like_count: likes, comments_count: kommentarer, timestamp: new Date(Date.parse(NU) - dagar * 864e5).toISOString(),
-     media_type: "IMAGE", media_url: `https://bild/${id}`, permalink: `https://instagram.com/p/${id}`, caption: `Text ${id}`, ...extra });
+     media_type: "IMAGE", media_url: `https://bild/${id}`, permalink: `https://inlagg/p/${id}`, caption: `Text ${id}`, ...extra });
 
 test("engagemanget: likes, kommentarer tre gånger, visningar delat med tjugo", () => {
   assert.equal(engagemang({ like_count: 10, comments_count: 2, view_count: 400 }), 10 + 6 + 20);
@@ -20,7 +20,7 @@ test("poängen är mot kontots median, och ett inlägg äldre än 30 dagar trend
   // Median of 100, 100, 400, 900 is 250: the usual post scores 0.4, the strong one 1.6.
   assert.equal(rader.find((r: any) => r.id === "c").poang, 1.6);
   assert.equal(rader[0].konto, "ntf_sverige");
-  assert.equal(rader[0].lank, "https://instagram.com/p/a");
+  assert.equal(rader[0].lank, "https://inlagg/p/a");
 });
 
 test("en film visar sin miniatyr, och ett konto utan engagemang delar inte med noll", () => {
