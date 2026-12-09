@@ -25,6 +25,7 @@ struct OnboardingView: View {
     @State private var bytteIInstallningar = false
     // Platsdelningen (DECISIONS #917, #979): ett eget steg efter platsen, för den som inte redan svarat. Bara i TestFlight (#918).
     @State private var plats = Platsdelning.shared
+    @State private var volymen = Volymen.shared   // DECISIONS #1071
     @State private var medKommun = Platsdelning.tillaten && Platsdelning.shared.svar == nil
 
     private enum Steg: Int {
@@ -54,6 +55,8 @@ struct OnboardingView: View {
         .preferredColorScheme(.dark)
         .task { notifStatus = await HeadsUpService.shared.status() }
         .onChange(of: steg, initial: true) { _, nytt in Raknare.introSteg(nytt.raknarord) }   // #1081: var föraren stannar
+        // DECISIONS #1071: volymen läses när sista sidan visas, och igen efter Spela rösten. Ingen timer.
+        .task(id: steg) { if steg == .klar { volymen.las() } }
         // Tillbaka från Inställningar: läs om notisläget, annars står sidan kvar på "avslagna".
         .onChange(of: scenePhase) { _, fas in
             if fas == .active { Task { notifStatus = await HeadsUpService.shared.status() } }
@@ -321,6 +324,14 @@ struct OnboardingView: View {
                     }
                     // Raden om kommunen står bara där frågan om kommunen ställs (Platsdelning.tillaten).
                     if Platsdelning.tillaten { kommunRad }
+                    // DECISIONS #1071: rösten spelas på mediavolymen. Raden står bara när den är för låg för att höras.
+                    if volymen.lag {
+                        StegRad(bock: false, titel: "Volymen är låg", text: "Då hör du inte varningarna. Höj med volymknappen medan rösten talar.",
+                                lank: "Spela rösten", lankAction: {
+                                    SpeechService.shared.speak("Så här låter Halkvakt när den varnar.")
+                                    volymen.lasEfterRosten()
+                                })
+                    }
                     if notiserPa {
                         StegRad(bock: true, titel: "Pushnotiser under resans gång", text: "För alla aktiva varningar.", divider: false)
                     } else {

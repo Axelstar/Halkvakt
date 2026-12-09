@@ -23124,6 +23124,54 @@ V8:s, och en oenig timme hamnar i skillnaden; kontrollen i punkt 5 visar avstån
 
 **Stomdokument:** MAT (läsningarnas kontroll av V8: tillägget om det V8 lägger till utöver V4), BED §4.2 (frågan från 7/12 avgjord)
 
+
+## #1071 (7/12 2026) Volymen: rösten hörs inte när mediavolymen är låg, så appen säger till (iPhone) och höjer den (Android) (kort #712)
+
+**Bakgrund.** 7/12 fick Bengt och Malin bannern om en fartkamera i bilen men ingen röst, med ljudet på (STATUS 7/12, bedömningen
+§4.2). Axel hörde Testa rösten bara svagt på sin iPhone, och tydligt när han höjt. Rösten spelas på mediavolymen (iPhone `.playback`,
+`.voicePrompt`; Android `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`, som följer STREAM_MUSIC), inte på ringvolymen, och iPhone sparar en
+egen mediavolym för varje ljudväg. Knapparna höjer mediavolymen bara medan något spelas, annars ringvolymen. Axel 7/12: *"Jag var helt
+100 % säker på att teleljud och media ljud var samma sak"* och *"detta är ett problem som vi måste lösa"*. Koden läser eller ändrar
+inte volymen någonstans (läst 7/12).
+
+**Beslut (Axel 7/12, *"Ja det är smart"*, på förslaget i chatten):**
+1. **iPhone, när vakten startar** (`GuardManager.start` → `Volymen.vidStart`): mediavolymen för ljudvägen som gäller läses
+   (`AVAudioSession.outputVolume`, sessionen kort aktiv som `.ambient` med `.mixWithOthers`, aldrig medan rösten talar). Under 30 %
+   och appen i bakgrunden: en notis *Volymen är låg*, med ljud (ringvolymen), tidskänslig och på bilens skärm, högst en per pass och
+   tre per dag (tillägget 8/12) och bara med notiser tillåtna. Apple låter ingen app ändra volymen.
+2. **iPhone, körläget:** en gul rad *Volymen är låg* över raden om det senast sagda så länge volymen är under 30 % (läst var tredje
+   sekund). Ett tryck spelar rösten, så att knapparna höjer rätt volym medan den talar.
+3. **iPhone, introduktionens sista sida:** raden *Volymen är låg* med länken *Spela rösten*, bara när volymen är under 30 %. Inget
+   nytt steg: introduktionen blir inte längre.
+4. **Android, när vakten startar** (`GuardService.onStartCommand` → `Volymen.vidStart`): spelar inget och är mediavolymen under 30 %
+   höjs den till 70 %, aldrig till max, och en notis säger att det skett, högst en per dag. Spelar musik eller en podd rörs den inte:
+   föraren hör den, och rösten spelas på samma volym.
+
+Inget lämnar telefonen; integritetstexterna ändras inte. Mätningen av röstens utfall, ljudväg och volym i räknaren (bedömningen
+§4.2, Bengts underlag 7/12) är en egen fråga och inte byggd här. Gränsen 30 % och målet 70 % är satta av Claude och prövas på
+telefon.
+
+**Alternativ.** Höja volymen på iPhone med ett gömt volymreglage (avvisat: Apple avvisar appar som gör så). Höja till max på Android
+(avvisat: ett vrål i bilen). Ett eget steg med ljudprov i introduktionen (avvisat: introduktionen är redan lång, Axel 27/11; raden på
+sista sidan räcker när volymen är låg). Bara en rad i appen (avvisat: de flesta öppnar aldrig appen; notisen når dem).
+
+**Prövat.** Androids regel i JVM-provet `VolymenTest`. Inget är provat på en telefon: att `outputVolume` läses rätt i bakgrunden
+på iPhone, att notisen kommer, och att Android höjer på Bengts och Axels telefoner prövas i nästa samlade bygge.
+
+**Tillägg 8/12 (Bengts underlag del A, Axel: *"Ja gör det"*):**
+- **A1:** kontrollen körs också när en ljudenhet kopplar upp medan vakten går (iPhone `routeChangeNotification` med
+  `newDeviceAvailable`, två sekunders väntan; Android `AudioDeviceCallback`). Startar föraren för hand före färd läses och
+  höjs annars aldrig bilens volym.
+- **A2:** notisen på iPhone högst en per vaktpass och högst tre per dag (Bengt: en per pass, så att hemresan också påminns;
+  Axel: tak på tre, eftersom vakten startar själv vid varje kort ärende). Ersätter en per dag ovan.
+- **A3:** går ljudsessionen inte att slå på används inte värdet (`las()` svarar false), i stället för att `try?` döljer felet.
+- Läsningen går på händelser, inte på en timer (Bengts regel): körläget och introduktionen läser när de visas, vid byte av
+  ljudväg och när rösten tystnat efter *Spela rösten*. Läsningen var tredje sekund i körläget är borttagen.
+Del B (ljudprovet per ljudväg), C (hjälpen) och D (räkningen) i Bengts underlag är inte byggda här; D kräver ny integritetstext
+och bådas ja.
+
+**Stomdokument:** APP rösten och körläget; BED §4.2 (frågan om röstens utfall står kvar)
+
 ## #1072 (8/12 2026) Olycksfacit: M2 till kort #710, missarna per åtgärd, återkommande över säsongen och kortregeln
 
 **Beslut** (Bengt 8/12: *"ja för 710 och ja till en regel och ja till punkterna 2 och 3 ovan"*, på Claudes förslag efter hans fråga om olycksfacit samlar de missade olyckorna per typ med en
@@ -23672,3 +23720,15 @@ med en varning i taget.
    från samma ögonblick. De andra filmerna har sitt omslag i första bildrutan som förut.
 
 **Stomdokument:** SYS (Halkvakt live: tipsfilmernas omslag och förhandsvisning), BED §4.2 (avgjort 9/12)
+
+## #1092 (9/12 2026) Röstens volym: ett volymreglage under Inställningar → Rösten (kort #712)
+**Beslut (Axel 9/12 22.05: *"Ja jag tycker detta låter bra"*):** sidan Rösten under Inställningar får raden *Röstens volym* med ett
+reglage ovanför *Testa rösten*. iPhone: systemets eget volymreglage (`MPVolumeView`, `RostVolym.swift`), som ställer volymen för den
+ljudväg som gäller nu (högtalaren, Bluetooth eller CarPlay). Android: ett reglage som ställer mediavolymen (`Volymen.stall`), och när
+föraren släpper det spelas provrepliken. Under reglaget står *"Låg volym. Du hör kanske inte varningarna."* i gult under 30 %
+(`Volymen.lagGrans`/`LAG`, DECISIONS #1071), annars att det är samma volym som musik och media och att bilens volym gäller i bilen.
+**Alternativ:** ett eget reglage för bara appens röst. Avvisat: det kan bara göra rösten svagare än telefonens mediavolym, aldrig
+starkare, och 7/12 var det just mediavolymen som stod lågt.
+**Varför:** #1071 säger till när volymen är låg; reglaget låter föraren ställa och prova nivån när som helst. Följer med samma release
+som #1071 (grenen `claude/volymreglaget` ovanpå `claude/volymen`). Inget lämnar telefonen.
+**Stomdokument:** APP

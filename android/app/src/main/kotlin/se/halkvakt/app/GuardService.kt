@@ -10,6 +10,8 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import android.os.IBinder
@@ -89,9 +91,20 @@ class GuardService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /**
+     * DECISIONS #1071, Bengt 8/12 (del A1): kopplar en bil eller hörlurar upp medan vakten går körs volymkontrollen igen, så
+     * att bilens volym höjs också när vakten startades för hand före färd. Händelser, ingen timer.
+     */
+    private val ljudenheter = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) {
+            if (added.any { it.isSink }) runCatching { Volymen.vidStart(this@GuardService) }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        audio.registerAudioDeviceCallback(ljudenheter, null)
         fused = LocationServices.getFusedLocationProviderClient(this)
         ejbil = Ejbil(getSharedPreferences(EJBIL_PREFS, 0).getLong(EJBIL_SEDAN, 0L).takeIf { it > 0 }?.let { it / 1000.0 })
         ejbilSparad = ejbil.sedan
@@ -131,6 +144,7 @@ class GuardService : Service() {
         // Kort #357: insamlingen bara med brytaren på. På huvudtråden, som positionerna — de första fixarna före läsningen tappas.
         val app = applicationContext
         scope.launch(Dispatchers.Main) { Favoriter.lager(app).resanBorjar(Prefs.favErbjud(app).first()) }
+        runCatching { Volymen.vidStart(this) }   // DECISIONS #1071: rösten ska höras
         loadSnapshotAsync(force = true)
         startLocationUpdates()
         AlertBus.post("Tjänsten startad. Laddar vägdata …")
@@ -387,6 +401,7 @@ class GuardService : Service() {
     }
 
     override fun onDestroy() {
+        runCatching { audio.unregisterAudioDeviceCallback(ljudenheter) }
         AutostartManager.noteStop(this)   // every stop pauses the self-start, not only a stop by hand (DECISIONS #1005)
         // #787: hur passet slutade, i ett eget kortlivat scope. Nästa stopp eller öppning skickar det.
         val app = applicationContext; val orsak = stoppOrsak; stoppOrsak = "hand"

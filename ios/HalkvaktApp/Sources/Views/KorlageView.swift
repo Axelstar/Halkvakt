@@ -8,6 +8,7 @@ import HalkvaktEngine
 
 struct KorlageView: View {
     @State private var guardM = GuardManager.shared
+    @State private var volymen = Volymen.shared
     @State private var now = Date.now
     /// Granskningsläge: håll på "PÅ VAKT" ⇒ kortet med en låtsasvarning, utan röst.
     @State private var demoWarning: HalkvaktEngine.Alert?
@@ -58,6 +59,7 @@ struct KorlageView: View {
                         .background(Brand.panel, in: RoundedRectangle(cornerRadius: 18))
                         .padding(.top, 12)
 
+                        if volymen.lag { volymRad.padding(.top, 14) }
                         tillstand.padding(.top, 14)
 
                         HStack {
@@ -107,6 +109,7 @@ struct KorlageView: View {
         }
         .animation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.38), value: (guardM.currentWarning ?? demoWarning).map(Self.warningID))
         .onReceive(clock) { now = $0 }
+        .onAppear { volymen.las() }   // DECISIONS #1071: sedan vid byte av ljudväg och efter Spela rösten, ingen timer
         .preferredColorScheme(.dark)
         .persistentSystemOverlays(.hidden)
     }
@@ -118,6 +121,26 @@ struct KorlageView: View {
             Text(v).font(Typo.mono(40, .medium)).tracking(-0.8).foregroundStyle(Brand.text)
             MonoLabel(text: enhet, size: 11)
         }
+    }
+
+    /// DECISIONS #1071: mediavolymen är låg, så rösten hörs inte. Appen får inte höja den själv på iPhone.
+    /// Knapparna höjer mediavolymen bara medan något spelas (annars ringvolymen), därför spelar raden rösten.
+    private var volymRad: some View {
+        Button {
+            SpeechService.shared.speak("Så här låter Halkvakt. Höj volymen nu tills du hör mig tydligt.")
+            volymen.lasEfterRosten()
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                MonoLabel(text: "Volymen är låg", color: Brand.yellow)
+                Text("Du hör inte varningarna. Tryck här och höj med volymknappen medan rösten talar.")
+                    .font(Typo.sans(15)).foregroundStyle(Brand.text).multilineTextAlignment(.leading)
+            }
+            .padding(.horizontal, 20).padding(.vertical, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Brand.yellow, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     /// Raden under panelen: det senast sagda, annars "Tyst så länge". På gammal data är halkvarningarna avstängda, och

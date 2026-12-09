@@ -350,6 +350,7 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
         manager.startUpdatingLocation()
         Task {
             await HeadsUpService.shared.requestAuthorizationIfNeeded()   // #23, en gång
+            await Volymen.shared.vidStart()   // DECISIONS #1071: notis om mediavolymen är låg
             await refreshSnapshot(fresh: true)
         }
     }

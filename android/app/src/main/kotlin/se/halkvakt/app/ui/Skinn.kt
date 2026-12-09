@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
@@ -761,6 +762,7 @@ private fun Undersida(sida: Sida, activity: MainActivity, back: () -> Unit) {
                         .clickable { runCatching { ctx.startActivity(android.content.Intent("com.android.settings.TTS_SETTINGS")
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
                         .padding(horizontal = 20.dp, vertical = 16.dp))
+                RostVolym(activity)
                 Box(Modifier.fillMaxWidth().padding(top = 32.dp), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         YellowPill("Testa rösten", play = true) { activity.testVoice() }
@@ -822,6 +824,38 @@ private val KALLOR = listOf(
     Triple(HazardKind.WILDLIFE, "Vilt", "Djur på vägen enligt Trafikverket"),
     Triple(HazardKind.CAMERA, "Fartkameror", "Fasta kameror på din väg"),
 )
+
+/**
+ * Röstens volym (Axel 9/12): reglaget ställer telefonens mediavolym, som rösten följer. När föraren släpper reglaget spelas
+ * provrepliken, så att nivån hörs. Läses om när sidan kommer fram, så att volymknapparna syns här.
+ */
+@Composable
+private fun RostVolym(activity: MainActivity) {
+    val ctx = LocalContext.current
+    var andel by remember { mutableFloatStateOf(se.halkvakt.app.Volymen.andel(ctx)) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        andel = se.halkvakt.app.Volymen.andel(ctx)
+        onPauseOrDispose { }
+    }
+    val lag = andel < se.halkvakt.app.Volymen.LAG
+    Column(Modifier.padding(top = 14.dp).fillMaxWidth().background(Brand.panel, RoundedCornerShape(18.dp))
+        .padding(horizontal = 20.dp, vertical = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Röstens volym", color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 16.sp,
+                modifier = Modifier.weight(1f))
+            Text("${Math.round(andel * 100)} %", color = Brand.dim, fontFamily = Typo.mono, fontSize = 12.sp)
+        }
+        androidx.compose.material3.Slider(
+            value = andel,
+            onValueChange = { andel = it; se.halkvakt.app.Volymen.stall(ctx, it) },
+            onValueChangeFinished = { activity.testVoice() },
+            colors = androidx.compose.material3.SliderDefaults.colors(
+                thumbColor = Brand.yellow, activeTrackColor = Brand.yellow, inactiveTrackColor = Divider),
+            modifier = Modifier.padding(top = 4.dp).semantics { contentDescription = "Röstens volym" })
+        Text(if (lag) "Låg volym. Du hör kanske inte varningarna." else "Samma volym som musik och media i telefonen. I bilen gäller bilens volym.",
+            color = if (lag) Brand.yellow else Brand.dim, fontFamily = Typo.sans, fontSize = 13.sp, lineHeight = 19.sp)
+    }
+}
 
 @Composable
 private fun SidRubrik(titel: String, text: String?) {
