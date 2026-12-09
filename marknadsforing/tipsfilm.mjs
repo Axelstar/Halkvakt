@@ -34,8 +34,8 @@ export async function filma(nyckel, ut) {
   const kod = await new Promise(r => ff.on("close", r));
   await browser.close();
   if (kod !== 0) throw new Error(`ffmpeg föll med ${kod}`);
-  // The cover as its own picture, for Facebook (reels.mjs facebook): the film's first frame.
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", tyst, "-frames:v", "1", "-q:v", "2", omslagFil(ut)], { stdio: "inherit" });
+  // The cover as its own picture, for Facebook (reels.mjs facebook): the frame at the film's omslagTid (filmer.mjs).
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", String(film.omslagTid ?? 0), "-i", tyst, "-frames:v", "1", "-q:v", "2", omslagFil(ut)], { stdio: "inherit" });
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", tyst, "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
     "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", ut + ".part.mp4"], { stdio: "inherit" });
   renameSync(ut + ".part.mp4", ut);

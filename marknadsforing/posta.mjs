@@ -31,6 +31,7 @@ import { annons } from "./annonsstyrning.mjs";
 import { html, tipsHtml, bildtexter, BILDTEXT, MAX_LAN, LARMTYPER, minus, veckodag } from "./bildmall.mjs";
 import { TEXT, textmallar, fyll } from "./textmallar.mjs";
 import { instagram as reelInstagram, facebook as reelFacebook } from "./reels.mjs";
+import { FILMER } from "./filmer.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = process.env.HV_LAN_URL ?? "https://halkvakt.se/data/lan.json";
@@ -771,7 +772,7 @@ async function skicka() {
   };
   const x = ["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET"].every(n => process.env[n]);
   try {
-    if (ig) kvitto.instagram = film ? await reelInstagram(ig, token, film, inlagg.textIg ?? inlagg.text)
+    if (ig) kvitto.instagram = film ? await reelInstagram(ig, token, film, inlagg.textIg ?? inlagg.text, Math.round((FILMER[inlagg.film]?.omslagTid ?? 0) * 1000))
       : inlagg.antal ? await postaIgSvep(ig, urls, inlagg.textIg ?? inlagg.text, token)
       : await postaIg(ig, url, inlagg.textIg ?? inlagg.text, token);
     const tx = ettTips ? textXTips(inlagg.textIg ?? inlagg.text) : textX(inlagg.textIg ?? inlagg.text);

@@ -36,9 +36,10 @@
   #omslag{left:80px;right:80px;top:300px}   /* inside the 4:5 and 3:4 crops of the feed and the profile grid */
   #lista:empty{display:none}
   #omslag h1{font-size:86px;font-weight:600;line-height:1.04;letter-spacing:-.035em;text-wrap:balance}
-  #lista{left:110px;right:110px;top:1150px;background:rgba(15,21,24,.95);border:2px solid #253036;border-radius:40px;padding:26px 38px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
-  #lista div{display:flex;align-items:center;gap:26px;font-size:46px;font-weight:600;line-height:1.55}
-  #lista span.e{font-family:"Noto Color Emoji","Apple Color Emoji",sans-serif;width:64px;text-align:center}
+  /* The list beside the phone (Malin 9/12): one row per warning, with halkvakt.se's yellow icons, coming in one by one. */
+  #lista{left:70px;width:500px;top:640px;display:flex;flex-direction:column;gap:34px}
+  #lista div{display:flex;align-items:center;gap:26px;font-size:44px;font-weight:600;line-height:1.1;letter-spacing:-.015em}
+  #lista .ikon{flex:none;width:104px;height:104px;border-radius:28px;background:#1A2327;border:2px solid #3A2E0B;display:flex;align-items:center;justify-content:center;color:#FFC94A}
   #slut{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:#080B0D}
   #slut .namn{font-size:120px;font-weight:600;letter-spacing:-.04em}
   #slut .rad{font-size:44px;font-weight:500;color:#A9B5BB}
@@ -53,6 +54,14 @@
   <div id="slut" class="abs"><div class="mark"></div><div class="namn">Halkvakt</div><div class="rad">Gratis för iPhone och Android</div><div class="mono">halkvakt.se</div></div>
 </div>
 <script>
+// halkvakt.se's warning icons (halkvakt-karta index.html, the symbols i-*), drawn in the yellow of the mark.
+const IKONER = {
+  halka: '<g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 18 L16 9 H32 L35 18"/><rect x="8" y="17" width="32" height="10" rx="3"/><path d="M13 22 H16 M32 22 H35 M13 27 V31 M35 27 V31"/><path d="M5 38 q4.5 -4 9.5 0 t9.5 0 t9.5 0 t9.5 0"/><path d="M5 45 q4.5 -4 9.5 0 t9.5 0 t9.5 0 t9.5 0"/></g>',
+  frys: '<g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5 V43 M19 8 L24 13 L29 8 M19 40 L24 35 L29 40"/><path transform="rotate(60 24 24)" d="M24 5 V43 M19 8 L24 13 L29 8 M19 40 L24 35 L29 40"/><path transform="rotate(-60 24 24)" d="M24 5 V43 M19 8 L24 13 L29 8 M19 40 L24 35 L29 40"/></g>',
+  olycka: '<g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="13" width="38" height="13" rx="2.5"/><path d="M15 13 L10 26 M25 13 L20 26 M35 13 L30 26 M43 16 L39 26"/><path d="M12 26 V41 M36 26 V41 M7 41 H17 M31 41 H41"/></g>',
+  vilt: '<g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke-width="2" d="M8 19 L28 18 L31 14 L35 15 L40 15 L45 19 L45 22 L40 22 L38 26 L36 27 L36 41 L33 41 L33 31 L16 31 L16 41 L13 41 L13 31 L9 30 L7 25 Z"/><path fill="none" stroke-width="3" d="M37 15 L34.5 7 M35.5 11 L31.5 9 M38.5 15 L43 7.5 M40.5 11.5 L45 10.5"/></g>',
+  kamera: '<g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="9" width="27" height="17" rx="3"/><circle cx="18.5" cy="17.5" r="4.5"/><path d="M37 12 L43 9 M37 17.5 H44 M37 23 L43 26"/><path d="M18.5 26 V42 M11 42 H26"/></g>',
+};
 const MARK_D = 'M55.196 6 L96.196 77 A6 6 0 0 1 91 86 L9 86 A6 6 0 0 1 3.804 77 L44.804 6 A6 6 0 0 1 55.196 6 Z M46.4 32 L53.6 32 L52 58 L48 58 Z M45.6 68 A4.4 4.4 0 1 0 54.4 68 A4.4 4.4 0 1 0 45.6 68 Z';
 const mark = (w, color) => `<svg width="${w}" height="${w * 83 / 94}" viewBox="3 3 94 83" style="display:block"><path fill-rule="evenodd" fill="${color}" d="${MARK_D}"/></svg>`;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -66,7 +75,8 @@ document.getElementById("topp").innerHTML = mark(40, "#FFC94A") + "<span>Halkvak
 document.querySelector("#slut .mark").innerHTML = mark(200, "#FFC94A");
 $("rost").querySelector(".staplar").innerHTML = "<i></i>".repeat(7);
 
-let FILM = null, START = [], LANGD = 0;
+let FILM = null, START = [], LANGD = 0, SIDA = false;
+const RAD_FORST = 0.4, RAD_TAKT = 0.45;   // the list's rows come in one by one
 const DATUM = "tisdag 15 december";
 
 // One layer per scene: the screenshot (or the lock screen), the cover, the ring and the notification.
@@ -84,7 +94,8 @@ window.visa = function (film, bas) {
   </div>`).join("");
   const o = film.scener[0].omslag ? film.scener[0] : null;
   $("omslag").querySelector("h1").textContent = o ? o.rubrik : "";
-  $("lista").innerHTML = o && o.lista ? o.lista.map(r => { const [e, ...ord] = r.split(" "); return `<div><span class="e">${esc(e)}</span><span>${esc(ord.join(" "))}</span></div>`; }).join("") : "";
+  $("lista").innerHTML = o && o.lista ? o.lista.map(r => `<div><span class="ikon"><svg width="64" height="64" viewBox="0 0 48 48">${IKONER[r.ikon] ?? ""}</svg></span><span>${esc(r.text)}</span></div>`).join("") : "";
+  SIDA = !!(o && o.lista);
   return LANGD;
 };
 
@@ -146,15 +157,33 @@ window.seek = function (t) {
   // The cover: whole from frame 0, the phone smaller and lower under the headline, then out as the next scene comes in.
   const om = sc[0].omslag ? 1 - ease(prog(t, START[1] ?? LANGD, (START[1] ?? LANGD) + BYTE)) : 0;
   $("omslag").style.opacity = om; $("lista").style.opacity = om;
-  $("lista").style.transform = `translateY(${(1 - om) * 60}px)`;
-  $("telefon").style.transform = `translateY(${om * 380}px) scale(${1 - om * 0.24})`;
+  [...$("lista").children].forEach((r, j) => {
+    const k = ease(prog(t, RAD_FORST + j * RAD_TAKT, RAD_FORST + j * RAD_TAKT + 0.35));
+    r.style.opacity = k; r.style.transform = `translateX(${(1 - k) * -40}px)`;
+  });
+  // With a list the phone stands to the right of it, so that the list never covers the screen.
+  $("telefon").style.transform = SIDA ? `translate(${om * 255}px, ${om * 330}px) scale(${1 - om * 0.3})`
+    : `translateY(${om * 380}px) scale(${1 - om * 0.24})`;
   $("telefon").style.transformOrigin = "50% 0";
 };
 
 // Real-time playback for the preview, looping.
+// The preview in admin plays it on a loop and is steered from the page around it (Malin 9/12): {typ: "paus" | "spela"} and
+// {typ: "till", t}; it says where it is with {typ: "tid", t, langd, paus}.
 window.spela = function () {
-  const t0 = performance.now();
-  const steg = () => { window.seek(((performance.now() - t0) / 1000) % LANGD); requestAnimationFrame(steg); };
-  requestAnimationFrame(steg);
+  let t = 0, paus = false, forra = performance.now(), sagt = 0;
+  window.addEventListener("message", e => {
+    const d = e.data || {};
+    if (d.typ === "paus") paus = true;
+    if (d.typ === "spela") paus = false;
+    if (d.typ === "till") { t = Math.min(Math.max(+d.t || 0, 0), LANGD - 0.001); window.seek(t); }
+  });
+  const steg = nu => {
+    if (!paus) { t = (t + (nu - forra) / 1000) % LANGD; window.seek(t); }
+    forra = nu;
+    if (nu - sagt > 80) { sagt = nu; parent.postMessage({ typ: "tid", t, langd: LANGD, paus }, "*"); }
+    requestAnimationFrame(steg);
+  };
+  window.seek(0); requestAnimationFrame(steg);
 };
 </script></body></html>

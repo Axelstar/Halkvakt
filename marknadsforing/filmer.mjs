@@ -7,7 +7,8 @@
 // `dolj` covers the screenshot from that fraction down (the iPhone keyboard's English hint in ios-1050-sok-are).
 // The film ends with SLUT seconds of the mark and where to get the app.
 // The first scene is the cover (`omslag`, Malin 9/12): Instagram and Facebook show the film's first frame in the feed, so it is a
-// finished picture from frame 0 — a headline over the app's start page, and for some films a list with emojis — never a black frame.
+// finished picture — a headline over the app's start page, and for some films a list beside it — never a black frame. The feed
+// shows the frame at `omslagTid` seconds (0 if not set): for a list that comes in row by row, the moment the whole list is in.
 
 export const SLUT = 2.5;
 
@@ -26,9 +27,13 @@ export const FILMER = {
   },
   varningar: {
     namn: "Du väljer varningarna",
+    omslagTid: 3.2,
     scener: [
-      { omslag: true, bild: "ios-1046-startsidan-rutan.png", tid: 3.4, rubrik: "Du väljer vad Halkvakt varnar för",
-        lista: ["🚨 Olyckor och hinder", "🧊 Halt väglag", "❄️ Frysrisk", "🦌 Vilt", "📸 Fartkameror"] },
+      // The start page with Plats: Alltid (the guard starts by itself, the box folded); the list beside it with halkvakt.se's
+      // icons, row by row. The feed's cover is taken when the whole list is in (`omslagTid`).
+      { omslag: true, bild: "ios-1046-rutan-hopfalld.png", tid: 4.2, rubrik: "Du väljer vad Halkvakt varnar för",
+        lista: [{ ikon: "olycka", text: "Olyckor och hinder" }, { ikon: "halka", text: "Halt väglag" }, { ikon: "frys", text: "Frysrisk" },
+          { ikon: "vilt", text: "Vilt" }, { ikon: "kamera", text: "Fartkameror" }] },
       { bild: "ios-1041-installningar.png", tid: 3.2, text: "Under Inställningar väljer du vad Halkvakt varnar för.",
         ring: [0.05, 0.255, 0.87, 0.055] },
       { bild: "shot-3-varna-for.png", tid: 3.8, text: "Halka, frysrisk, olyckor och vilt. Och fartkameror.",
