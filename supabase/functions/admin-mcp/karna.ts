@@ -113,6 +113,7 @@ export const VERKTYG: Verktyg[] = [
     description: "Lägger ett nytt förslag till ett eget inlägg på Facebook, Instagram och X. Det postas aldrig av sig själv: en människa läser, ändrar och godkänner det på admin.halkvakt.se (Sociala medier → Tips). " +
       "Skriv på svenska, kort och sakligt, utan utropstecken och långa tankstreck. Påstå bara det appen gör i dag (produktboken), aldrig mer än datan säger, och en nyhet bara om en version som finns i App Store och Google Play. " +
       "Facebook-texten slutar med raden 'Ladda ner Halkvakt gratis:' och länkarna till båda butikerna; Instagram-texten med 'Halkvakt är gratis för iPhone och Android. Länken finns i vår profil.' Båda slutar med taggarna, #halkvakt sist. " +
+      "Börja aldrig en mening med Och. " +
       "Varje text knyter ämnet till hur Halkvakt hjälper: appen varnar för halka, frysrisk, olyckor, vilt och fartkameror med rösten och en notis, så att föraren kan fokusera på körningen, och varningarna bygger på Trafikverkets rapporter och vägväderstationernas mätningar. " +
       "Säker körning ska helst ha ett tal med källa (stat, stat_text, kalla, kalla_url) som du har läst hos källan, aldrig ur minnet, och ett foto som bakgrund.",
     inputSchema: {

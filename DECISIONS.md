@@ -23648,3 +23648,27 @@ visas efter de ordnade: först de som en människa har ändrat (senast ändrade 
 godkända tips postas som förut i den ordning de godkändes.
 
 **Stomdokument:** SYS (Halkvakt live: förslagens ordning), BED §4.2 (avgjort 9/12)
+
+## #1091 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): filmen i admin går att pausa och spola, och Du väljer-filmen får hemsidans ikoner
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 21.30: förslaget nedan gäller och driftsätts.
+
+**Beställt** 9/12 21.07–21.09 av Malin: (1) i filmvyn ska tiden synas och filmen gå att pausa och dra tillbaka till start, för att
+se hur starten ser ut, (2) i *Du väljer vad Halkvakt varnar för*: halkvakt.se:s gula ikoner för varningarna i stället för emojis,
+en startsida där föraren har gett appen platsen Alltid och notiser, och listan bredvid telefonen, så att den inte täcker skärmen,
+med en varning i taget.
+
+**Förslag.**
+1. **Kontrollerna** (admin): under filmen *Spela/Pausa*, *Till start*, *Omslaget i flödet*, ett reglage och tiden (*3,2 / 17,3 s*).
+   `film.html` `spela()` styrs med meddelanden från sidan och säger var den är.
+2. **Omslaget** (`filmer.mjs`, `film.html`): listan står till vänster med halkvakt.se:s ikoner (symbolerna `i-olycka`, `i-halka`,
+   `i-frys`, `i-vilt`, `i-kamera` i halkvakt-karta) i märkets gula, och raderna kommer en i taget; telefonen står till höger.
+   Startsidan är `ios-1046-rutan-hopfalld.png`, där platsen Alltid är given (*Vakten startar själv när du kör*) och rutan *För
+   bästa upplevelse* är hopfälld. En skärmbild där allt är givet och rutan borta finns inte i produktboken.
+3. **Ingen mening börjar med Och** (Malin 21.27): filmernas rader skrivs om (*Halka, frysrisk, olyckor, vilt och fartkameror.*,
+   *Du väljer även hur tidigt rösten säger till …*), sql/177 rättar de tre förslag vars text eller bildrad gjorde det, och
+   `foresla_inlagg` säger åt Claude att aldrig göra det.
+4. **Flödets omslag** tas när hela listan är framme (`omslagTid`, 3,2 s): Instagram får `thumb_offset` 3200 och Facebook bilden
+   från samma ögonblick. De andra filmerna har sitt omslag i första bildrutan som förut.
+
+**Stomdokument:** SYS (Halkvakt live: tipsfilmernas omslag och förhandsvisning), BED §4.2 (avgjort 9/12)
