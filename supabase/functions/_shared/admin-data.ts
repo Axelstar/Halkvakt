@@ -87,9 +87,9 @@ export type Tips = {
   id: number; kategori: Kategori; rubrik: string; underrad: string; text: string; text_ig: string; status: TipsStatus;
   foreslagen_av: string; skapad: string; andrad: string | null; andrad_av: string | null; godkand: string | null;
   godkand_av: string | null; postad: string | null; namn: string | null; inspiration: string | null;
-  bakgrund: string | null; bakgrund_av: string | null; visa_bild: boolean; stat: string | null; stat_text: string | null; kalla: string | null; kalla_url: string | null;
+  bakgrund: string | null; bakgrund_av: string | null; visa_bild: boolean; film: string | null; stat: string | null; stat_text: string | null; kalla: string | null; kalla_url: string | null;
 };
-export type TipsIn = Partial<Pick<Tips, "kategori" | "rubrik" | "underrad" | "text" | "text_ig" | "inspiration" | "bakgrund" | "bakgrund_av" | "visa_bild" | "stat" | "stat_text" | "kalla" | "kalla_url">>;
+export type TipsIn = Partial<Pick<Tips, "kategori" | "rubrik" | "underrad" | "text" | "text_ig" | "inspiration" | "bakgrund" | "bakgrund_av" | "visa_bild" | "film" | "stat" | "stat_text" | "kalla" | "kalla_url">>;
 
 // ---------- Trendar (sql/169, DECISIONS #1083) ----------
 // Instagramkonton om trafik och säkerhet, deras inlägg som går bättre än vanligt, och Halkvakts tips som tog inspiration av dem.
@@ -100,8 +100,9 @@ export type Trend = { id: string; konto: string; tid: string; typ: string | null
 export type Trender = { konton: Konto[]; trender: Trend[]; tips: Pick<Tips, "id" | "rubrik" | "status" | "inspiration">[] };
 export const ANVANDARNAMN = /^[a-z0-9._]{1,30}$/;
 const TIPSFALT = "id,kategori,rubrik,underrad,text,text_ig,status,foreslagen_av,skapad,andrad,andrad_av,godkand,godkand_av,postad,namn,inspiration," +
-  "bakgrund,bakgrund_av,visa_bild,stat,stat_text,kalla,kalla_url";
+  "bakgrund,bakgrund_av,visa_bild,film,stat,stat_text,kalla,kalla_url";
 // A photo comes from Unsplash or Pexels, whose licences allow commercial use (sql/170, DECISIONS #1084).
+export const FILMER = ["rosten", "varningar", "planera", "kommun"];
 export const FOTO = /^https:\/\/images\.(unsplash|pexels)\.com\/[^\s"'<>]+$/;
 
 /** Prövar och rensar ett tips. `ny` kräver kategori, rubrik och båda texterna. Gränserna är tabellens (sql/168). */
@@ -136,6 +137,11 @@ export function rensaTips(d: Record<string, unknown>, ny: boolean): { fel: strin
     (t as Record<string, string>)[k] = v.trim();
   }
   // The photo can be switched off without losing it (DECISIONS #1086).
+  // The films are those in marknadsforing/filmer.mjs (test/admin-tips.test.ts holds the two lists together, DECISIONS #1087).
+  if (d.film !== undefined) {
+    if (d.film !== null && d.film !== "" && !(typeof d.film === "string" && FILMER.includes(d.film))) return { fel: `filmen ska vara en av ${FILMER.join(", ")}` };
+    t.film = d.film || null;
+  }
   if (d.visa_bild !== undefined) {
     if (typeof d.visa_bild !== "boolean") return { fel: "visa_bild ska vara sant eller falskt" };
     t.visa_bild = d.visa_bild;

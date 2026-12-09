@@ -24,11 +24,13 @@
 // isär. Samma sorts inlägg för samma län (eller samma varning) högst en gång per 20 timmar, larm som dagsläge.
 import { readFileSync, writeFileSync, appendFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHmac, randomBytes } from "node:crypto";
 import { annons } from "./annonsstyrning.mjs";
 import { html, tipsHtml, bildtexter, BILDTEXT, MAX_LAN, LARMTYPER, minus, veckodag } from "./bildmall.mjs";
 import { TEXT, textmallar, fyll } from "./textmallar.mjs";
+import { instagram as reelInstagram, facebook as reelFacebook } from "./reels.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = process.env.HV_LAN_URL ?? "https://halkvakt.se/data/lan.json";
@@ -426,7 +428,7 @@ async function tips(bara_koll) {
   if (!process.env.DATABASE_URL) { utdata("har", "nej"); return console.log("Tips: ingen DATABASE_URL, inget att läsa."); }
   const { inst, rad } = await databas(async db => ({
     inst: (await db.query("SELECT varde FROM social_installning WHERE nyckel = 'tips'")).rows[0]?.varde ?? null,
-    rad: (await db.query("SELECT id, kategori, rubrik, underrad, text, text_ig, bakgrund, bakgrund_av, visa_bild, stat, stat_text, kalla, kalla_url FROM social_tips WHERE status = 'godkand' ORDER BY godkand, id LIMIT 1")).rows[0] ?? null,
+    rad: (await db.query("SELECT id, kategori, rubrik, underrad, text, text_ig, bakgrund, bakgrund_av, visa_bild, stat, stat_text, kalla, kalla_url, film FROM social_tips WHERE status = 'godkand' ORDER BY godkand, id LIMIT 1")).rows[0] ?? null,
   }));
   const stopp = tipsDags(nu, inst, postat) ?? (rad ? null : "inget godkänt tips väntar");
   utdata("har", stopp ? "nej" : "ja");
@@ -442,7 +444,10 @@ async function tips(bara_koll) {
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: join(dir, `${namn}.jpg`), type: "jpeg", quality: 90 });
   await browser.close();
-  writeFileSync(join(dir, `${namn}.json`), JSON.stringify({ typ: "tips", nyckel: `tips:${rad.id}`, pass: "tips", tips: Number(rad.id),
+  // A tip with a film (DECISIONS #1087) posts the film as a reel on Instagram and Facebook; X and the receipt keep the picture.
+  // The film is not committed: it is made in this job and posted by the next step on the same machine.
+  if (rad.film) await (await import("./tipsfilm.mjs")).filma(rad.film, filmFil(namn));
+  writeFileSync(join(dir, `${namn}.json`), JSON.stringify({ typ: "tips", film: rad.film ?? null, nyckel: `tips:${rad.id}`, pass: "tips", tips: Number(rad.id),
     kategori: rad.kategori, rubrik: rad.rubrik, underrad: rad.underrad, bakgrund: rad.bakgrund, bakgrund_av: rad.bakgrund_av, visa_bild: rad.visa_bild,
     stat: rad.stat, stat_text: rad.stat_text, kalla: rad.kalla, kalla_url: rad.kalla_url, text: rad.text, textIg: rad.text_ig, datum: dag(nu) }, null, 2) + "\n");
   utdata("namn", namn);
@@ -452,6 +457,7 @@ async function tips(bara_koll) {
 // ---------- Stegen ----------
 
 const dir = join(HERE, "inlagg");
+const filmFil = namn => join(process.env.RUNNER_TEMP || tmpdir(), `${namn}.mp4`);
 const postatPath = join(HERE, "postat.json");
 const historikPath = join(HERE, "live-historik.json");
 const lasJson = (p, annars) => existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : annars;
@@ -740,7 +746,9 @@ async function skicka() {
   if (!page || !token) return console.log(`TORRKÖRNING (META_PAGE_ID/META_PAGE_TOKEN saknas). Skulle posta ${urls.join(", ")}:\n\n${inlagg.text}`);
 
   const kvitto = { pass: inlagg.pass, namn, typ: inlagg.typ, nyckel: inlagg.nyckel, tid: new Date().toISOString(), bild: url };
-  if (inlagg.antal) kvitto.facebook = await postaFbSvep(page, urls, inlagg.text, token);
+  const film = ettTips && inlagg.film && existsSync(filmFil(namn)) ? readFileSync(filmFil(namn)) : null;
+  if (film) { kvitto.film = inlagg.film; kvitto.facebook = await reelFacebook(page, token, film, inlagg.text); }
+  else if (inlagg.antal) kvitto.facebook = await postaFbSvep(page, urls, inlagg.text, token);
   else { const fb = await graph(`${page}/photos`, { url, caption: inlagg.text, access_token: token }); kvitto.facebook = fb.post_id ?? fb.id; }
   console.log(`Facebook: ${kvitto.facebook}`);
   // Kvittot skrivs så fort Facebook har inlägget: faller Instagram sedan får nästa körning inte posta Facebook en gång till.
@@ -752,7 +760,8 @@ async function skicka() {
   };
   const x = ["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET"].every(n => process.env[n]);
   try {
-    if (ig) kvitto.instagram = inlagg.antal ? await postaIgSvep(ig, urls, inlagg.textIg ?? inlagg.text, token)
+    if (ig) kvitto.instagram = film ? await reelInstagram(ig, token, film, inlagg.textIg ?? inlagg.text)
+      : inlagg.antal ? await postaIgSvep(ig, urls, inlagg.textIg ?? inlagg.text, token)
       : await postaIg(ig, url, inlagg.textIg ?? inlagg.text, token);
     const tx = ettTips ? textXTips(inlagg.textIg ?? inlagg.text) : textX(inlagg.textIg ?? inlagg.text);
     if (x) kvitto.x = await postaX(namnen.map(n => join(dir, `${n}.jpg`)), tx, process.env);
