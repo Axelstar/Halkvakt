@@ -23663,7 +23663,10 @@ med en varning i taget.
    `i-frys`, `i-vilt`, `i-kamera` i halkvakt-karta) i märkets gula, och raderna kommer en i taget; telefonen står till höger.
    Startsidan är `ios-1046-rutan-hopfalld.png`, där platsen Alltid är given (*Vakten startar själv när du kör*) och rutan *För
    bästa upplevelse* är hopfälld. En skärmbild där allt är givet och rutan borta finns inte i produktboken.
-3. **Flödets omslag** tas när hela listan är framme (`omslagTid`, 3,2 s): Instagram får `thumb_offset` 3200 och Facebook bilden
+3. **Ingen mening börjar med Och** (Malin 21.27): filmernas rader skrivs om (*Halka, frysrisk, olyckor, vilt och fartkameror.*,
+   *Du väljer även hur tidigt rösten säger till …*), sql/177 rättar de tre förslag vars text eller bildrad gjorde det, och
+   `foresla_inlagg` säger åt Claude att aldrig göra det.
+4. **Flödets omslag** tas när hela listan är framme (`omslagTid`, 3,2 s): Instagram får `thumb_offset` 3200 och Facebook bilden
    från samma ögonblick. De andra filmerna har sitt omslag i första bildrutan som förut.
 
 **Stomdokument:** SYS (Halkvakt live: tipsfilmernas omslag och förhandsvisning), BED §4.2
