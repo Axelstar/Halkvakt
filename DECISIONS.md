@@ -23553,4 +23553,4 @@ Nya foton per tips: de måste hittas och prövas ett och ett; Malin kan byta fot
 
 **Driftsättning** efter ja: sql/173 med DB-knappen, deploy-knappen `admin` och `admin-mcp`, och admin-PR:en.
 
-**Stomdokument:** SYS (Halkvakt live: tipsens texter, bilden av och på, tom rubrik), BED §4.2
+**Stomdokument:** SYS (Halkvakt live: tipsens texter och bilden av och på och den tomma rubriken), BED §4.2
