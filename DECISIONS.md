@@ -23463,3 +23463,38 @@ ihopslagen och `trender.yml` körd en gång för hand för att se vilka av start
 när Claude-kopplingen till admin.halkvakt.se är inlagd på kontot som kör den schemalagda uppgiften.
 
 **Stomdokument:** SYS (Halkvakt live: trenderna ur Business Discovery och inspirationen till tipsen), BED §4.2 (avgjort 9/12)
+
+## #1084 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): inläggens fasta textrader går att ändra i admin, och Säker körning får foto som bakgrund och tal med källa
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 15.14: förslaget nedan gäller och driftsätts.
+
+**Beställt** 9/12 av Malin: (1) texten i mallarna ska gå att ändra inför kommande inlägg (hennes val: *inläggens fasta textrader*),
+(2) Säker körning-tipsen ska kunna ha en bild som bakgrund, eftersom flödet är statiskt och gult och svart (hennes val: *fria
+bildbanker*), och (3) Säker körning ska ha mer statistik med källor.
+
+**Förslag.**
+1. **Textraderna** (`marknadsforing/textmallar.mjs`, ren modul som `bildmall.mjs`, #626): de 23 fasta raderna i Halkvakt lives texter
+   (länkraden, appraden, oberoende-raden, taggarna, slutet på X och de fasta raderna per inläggstyp) står på ett ställe, med
+   siffrorna, länen och klockslagen som `{fält}`. Sidan Mallar visar varje bilds rader under bilden och raderna i alla inlägg i en
+   egen ruta; en sparad rad ligger i `social_installning` under `text:<nyckel>` (sql/170) och gäller från nästa inlägg. `posta.mjs`
+   tar en sparad rad bara om den ryms, bara har sina egna fält och säger det ett beslut kräver: oberoende-raden och slutet på X
+   att Halkvakt inte är en del av Trafikverket (#610), och taggen sist `#halkvakt` (#622). Annars gäller standardraden. Med
+   standardraderna är varje text och bild tecken för tecken som förut (provat mot alla inläggstyper före och efter).
+2. **Fotot** (`social_tips.bakgrund`, `bakgrund_av`): ett tips kan ha ett foto som bakgrund under en mörk ton, med fotografen i
+   bildens fot. Bara `images.unsplash.com` och `images.pexels.com` (kolumnens CHECK, `rensaTips` och `tipsHtml`): deras licenser
+   tillåter kommersiellt bruk utan kostnad. Startbankens sju Säker körning-förslag som ännu inte är godkända eller ändrade får var
+   sitt vinterfoto från Unsplash. Utan foto ritas tipset som förut.
+3. **Talet med källa** (`stat`, `stat_text`, `kalla`, `kalla_url`): ett tal visas stort i bilden med sin förklaring och *KÄLLA …*
+   i foten, och texterna säger källan. Ett tal kräver sin källa (`rensaTips`). Startbanken får tre tal som Claude läst hos källan:
+   13 omkomna i snitt i jul- och nyårshelgen (Transportstyrelsen), 30 % längre bromssträcka på is med åretruntdäck än med
+   vinterdäck (VTI) och 72 320 viltolyckor 2025 (Nationella viltolycksrådet). Claude-kopplingens `foresla_inlagg` tar fälten och
+   säger att ett tal ska vara läst hos källan, aldrig ur minnet.
+
+**Alternativ.** Fria texter i hela inlägget i stället för fasta rader: då skrivs siffrorna för hand och kan bli fel. Egna foton
+eller en betald bildbank: kostar tid eller pengar (gratisregeln). Pexels och Unsplash via API: kräver nyckel, och en direktlänk
+räcker. Att låta oberoende-raden vara fri: #610 kräver den.
+
+**Driftsättning** efter ja: sql/170 med DB-knappen (migrera), deploy-knappen `admin` och `admin-mcp`, och admin-PR:en ihopslagen
+efter Halkvakt-PR:en (sidorna läser `textmallar.mjs` från main).
+
+**Stomdokument:** SYS (Halkvakt live: inläggens fasta rader i admin och tipsens foto och tal med källa), BED §4.2 (avgjort 9/12)

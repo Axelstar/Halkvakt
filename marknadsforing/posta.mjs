@@ -28,6 +28,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHmac, randomBytes } from "node:crypto";
 import { annons } from "./annonsstyrning.mjs";
 import { html, tipsHtml, bildtexter, BILDTEXT, MAX_LAN, LARMTYPER, minus, veckodag } from "./bildmall.mjs";
+import { TEXT, textmallar, fyll } from "./textmallar.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = process.env.HV_LAN_URL ?? "https://halkvakt.se/data/lan.json";
@@ -91,26 +92,20 @@ export function rad(l) {
   return `${l.kort}: ${delar.join(", ")}.`;
 }
 
-// Facebook gör en hel adress klickbar i texten; Instagram gör inga länkar klickbara i texten, där pekar raden på profilens länk.
-const LANK = {
-  facebook: "Läget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan",
-  instagram: "Läget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.",
-};
-// Facebook får länkarna till båda butikerna klickbara i varje inlägg; på Instagram ligger länken först i profilen (DECISIONS #601).
-// Raden säger vad appen gör som inlägget inte gör, och att den finns för båda telefonerna (Axel 21/11, DECISIONS #944).
-const APP = {
-  facebook: "I appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\n" +
-    "iPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app",
-  instagram: "I appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.",
-};
+// Inläggens fasta rader står i textmallar.mjs och kan ändras i admin (FÖRSLAG DECISIONS #1084): länkraden (Facebook klickbar,
+// Instagram pekar på profilen), appraden med båda butikerna (DECISIONS #601, #944), oberoende-raden (#610) och taggarna (#622).
+// Standardraderna tills bild() eller tips() har läst admins rader ur databasen.
+let X = TEXT;
+const mallrad = (nyckel, v) => fyll(X[nyckel], v);
 const lanTagg = l => "#" + l.kort.replace(/s? län$/, "").replace(/\s+/g, "");
 
 // Gemensam svans för alla inlägg: länk, app, källa och taggar.
 function svans(kanal, kalla, lanen) {
   // #halkvakt sist i varje inlägg, så att inläggen samlas under vårt namn (Axel 17/10, DECISIONS #622).
-  const taggar = ["#halka", "#väglag", ...lanen.map(lanTagg), "#halkvakt"];
+  const ord = nyckel => mallrad(nyckel).split(" ").filter(Boolean);
+  const taggar = [...ord("taggar.forst"), ...lanen.map(lanTagg), ...ord("taggar.sist")];
   // Bengts förslag 17/10 (DECISIONS #610): säg att vi är oberoende, så att ingen tror att inlägget kommer från Trafikverket.
-  return ["", LANK[kanal], APP[kanal], "", `Halkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från ${kalla}.`, "", [...new Set(taggar)].join(" ")];
+  return ["", mallrad(`lank.${kanal}`), mallrad(`app.${kanal}`), "", mallrad("oberoende", { kalla }), "", [...new Set(taggar)].join(" ")];
 }
 
 export function bildtext(alla, generatedAt, kanal = "facebook", forsta = `Halkläget kl. ${tid(generatedAt)}, ${datumText(generatedAt)}.`) {
@@ -119,7 +114,7 @@ export function bildtext(alla, generatedAt, kanal = "facebook", forsta = `Halkl�
     forsta,
     "",
     ...valda.map(rad),
-    ...(fler ? [`Halka eller minusgrader även i ${fler} län till.`] : []),
+    ...(fler ? [mallrad("fler", { antal: fler })] : []),
     ...svans(kanal, "Trafikverkets öppna data", valda),
   ].join("\n");
 }
@@ -195,11 +190,11 @@ function smhi(nu, lan, meta, historik, postat) {
   if (!ny) return null;
   const valda = valjLan(lan);
   const fler = varningar.length - 1;
-  const forsta = `SMHI har utfärdat en ${ny.niva.toLowerCase()} varning för ${ny.event.toLowerCase()} i ${ny.omrade}.` +
-    (fler ? ` Det finns ${fler} varning${fler === 1 ? "" : "ar"} till för snö eller halka.` : "");
+  const forsta = mallrad("smhi.forsta", { niva: ny.niva.toLowerCase(), handelse: ny.event.toLowerCase(), omrade: ny.omrade }) +
+    (fler ? " " + mallrad("smhi.fler", { varningar: `${fler} varning${fler === 1 ? "" : "ar"}` }) : "");
   const text = kanal => [
     forsta,
-    ...(valda.length ? ["", `Halkläget kl. ${tid(lan.generatedAt)}:`, ...valda.slice(0, MAX_LAN).map(rad)] : []),
+    ...(valda.length ? ["", mallrad("smhi.lage", { tid: tid(lan.generatedAt) }), ...valda.slice(0, MAX_LAN).map(rad)] : []),
     ...svans(kanal, "SMHI och Trafikverkets öppna data", valda.slice(0, MAX_LAN)),
   ].join("\n");
   return {
@@ -216,11 +211,11 @@ function forstaGangen(nu, lan, meta, historik, postat) {
   const nar = { morgon: "I natt", lunch: "I dag", kvall: "I kväll" }[pass(nu)];
   const vad = nya.every(l => l.halt) ? "halka" : nya.every(l => !l.halt) ? "minusgrader på vägbanan" : "halka och minusgrader";
   const text = kanal => [
-    `${nar} kom höstens första ${vad} i ${lista(nya.map(l => l.kort))}.`,
+    mallrad("forsta.forsta", { nar, vad, lan: lista(nya.map(l => l.kort)) }),
     "",
     ...nya.slice(0, MAX_LAN).map(rad),
     "",
-    "Kör efter väglaget, inte efter vanan.",
+    mallrad("forsta.uppmaning"),
     ...svans(kanal, "Trafikverkets öppna data", nya.slice(0, MAX_LAN)),
   ].join("\n");
   const ett = nya.length === 1;
@@ -250,11 +245,11 @@ function forandring(nu, lan, meta, historik, postat) {
   if (!vaxt && nyaLan.length < NYA_LAN_MIN) return null;
   const valda = valjLan(lan);
   const text = kanal => [
-    `Trafikverket rapporterar halka på ${summa} vägavsnitt, mot ${summaForr} vid samma tid i går.`,
-    ...(nyaLan.length ? [`Ny halka sedan i går: ${lista(nyaLan.map(l => l.kort))}.`] : []),
+    mallrad("forandring.forsta", { nu: summa, igar: summaForr }),
+    ...(nyaLan.length ? [mallrad("forandring.nya", { lan: lista(nyaLan.map(l => l.kort)) })] : []),
     "",
     ...valda.slice(0, MAX_LAN).map(rad),
-    ...(valda.length > MAX_LAN ? [`Halka eller minusgrader även i ${valda.length - MAX_LAN} län till.`] : []),
+    ...(valda.length > MAX_LAN ? [mallrad("fler", { antal: valda.length - MAX_LAN })] : []),
     ...svans(kanal, "Trafikverkets öppna data", valda.slice(0, MAX_LAN)),
   ].join("\n");
   return {
@@ -271,8 +266,8 @@ function kallaste(nu, lan, meta, historik, postat) {
   const l = lan.find(x => x.kort === k.kort);
   // En punktkälla: stationen och länet, aldrig ett avstånd (CLAUDE.md).
   const text = kanal => [
-    `${minus(k.yta)} °C på vägbanan vid ${k.namn} i ${k.kort} kl. ${tid(lan.generatedAt)}.`,
-    `Det är höstens kallaste vägbana hittills i Halkvakts mätningar. Förra lägsta var ${minus(forr.yta)} °C vid ${forr.namn}.`,
+    mallrad("kallaste.forsta", { yta: minus(k.yta), station: k.namn, lan: k.kort, tid: tid(lan.generatedAt) }),
+    mallrad("kallaste.andra", { forra: minus(forr.yta), forra_station: forr.namn }),
     "",
     rad(l),
     ...svans(kanal, "Trafikverkets öppna data", [l]),
@@ -309,9 +304,9 @@ function vecka(nu, lan, meta, historik, postat) {
   const nar = d => d === dag(nu) ? "i dag" : `i ${veckodag(d)}s`;
   const namnPa = kod => lan.find(l => String(l.kod) === String(kod))?.kort ?? "";
   const text = kanal => [
-    `Veckan på vägarna: halka rapporterades ${halka.length} av ${dagar.length} dagar.`,
-    ...(topp.halt ? [`Mest halka ${nar(topp.dag)}: ${topp.halt} vägavsnitt.`] : []),
-    ...(kall ? [`Kallast: ${minus(kall.kallast.yta)} °C på vägbanan vid ${kall.kallast.namn} (${namnPa(kall.kallast.kod)}) ${nar(kall.dag)}.`] : []),
+    mallrad("vecka.forsta", { halka: halka.length, dagar: dagar.length }),
+    ...(topp.halt ? [mallrad("vecka.topp", { nar: nar(topp.dag), antal: topp.halt })] : []),
+    ...(kall ? [mallrad("vecka.kallast", { yta: minus(kall.kallast.yta), station: kall.kallast.namn, lan: namnPa(kall.kallast.kod), nar: nar(kall.dag) })] : []),
     ...svans(kanal, "Trafikverkets öppna data", []),
   ].join("\n");
   return {
@@ -334,10 +329,10 @@ function svep(nu, lan, meta, historik, postat) {
   const hala = valda.filter(l => l.halt), halt = hala.reduce((s, l) => s + l.halt, 0);
   const lage = halt ? `halka på ${halt} vägavsnitt i ${hala.length} län` : `vägbanan under noll i ${valda.length} län`;
   const text = kanal => [
-    `Halkläget kl. ${tid(lan.generatedAt)}, ${datumText(nu)}: ${lage}. Svep för att se ditt län.`,
+    mallrad("svep.forsta", { tid: tid(lan.generatedAt), datum: datumText(nu), lage }),
     "",
     ...visas.map(rad),
-    ...(fler ? [`Halka eller minusgrader även i ${fler} län till.`] : []),
+    ...(fler ? [mallrad("fler", { antal: fler })] : []),
     ...svans(kanal, "Trafikverkets öppna data", visas.slice(0, MAX_LAN)),
   ].join("\n");
   return {
@@ -386,11 +381,13 @@ async function databas(fn) {
   try { return await fn(db); } finally { await db.end(); }
 }
 
-/** Admin's words for the images (social_installning, "bildtext:<nyckel>"), or the defaults without a database. */
-async function lasBildtexter() {
-  const rader = await databas(async db => (await db.query("SELECT nyckel, varde FROM social_installning WHERE nyckel LIKE 'bildtext:%'")).rows)
-    .catch(e => { console.log(`Bildtexterna gick inte att läsa (${e.message}); standardorden gäller.`); return []; }) ?? [];
-  return bildtexter(Object.fromEntries(rader.map(r => [r.nyckel.slice("bildtext:".length), r.varde])));
+/** Admin's words for the images ("bildtext:<nyckel>") and lines for the texts ("text:<nyckel>") in social_installning,
+ *  or the defaults without a database. */
+async function lasOrd() {
+  const rader = await databas(async db => (await db.query("SELECT nyckel, varde FROM social_installning WHERE nyckel LIKE 'bildtext:%' OR nyckel LIKE 'text:%'")).rows)
+    .catch(e => { console.log(`Bildtexterna och textraderna gick inte att läsa (${e.message}); standardorden gäller.`); return []; }) ?? [];
+  const med = prefix => Object.fromEntries(rader.filter(r => r.nyckel.startsWith(prefix)).map(r => [r.nyckel.slice(prefix.length), r.varde]));
+  return { T: bildtexter(med("bildtext:")), X: textmallar(med("text:")) };
 }
 
 // ---------- Tips och nyheter (DECISIONS #1082) ----------
@@ -429,13 +426,13 @@ async function tips(bara_koll) {
   if (!process.env.DATABASE_URL) { utdata("har", "nej"); return console.log("Tips: ingen DATABASE_URL, inget att läsa."); }
   const { inst, rad } = await databas(async db => ({
     inst: (await db.query("SELECT varde FROM social_installning WHERE nyckel = 'tips'")).rows[0]?.varde ?? null,
-    rad: (await db.query("SELECT id, kategori, rubrik, underrad, text, text_ig FROM social_tips WHERE status = 'godkand' ORDER BY godkand, id LIMIT 1")).rows[0] ?? null,
+    rad: (await db.query("SELECT id, kategori, rubrik, underrad, text, text_ig, bakgrund, bakgrund_av, stat, stat_text, kalla, kalla_url FROM social_tips WHERE status = 'godkand' ORDER BY godkand, id LIMIT 1")).rows[0] ?? null,
   }));
   const stopp = tipsDags(nu, inst, postat) ?? (rad ? null : "inget godkänt tips väntar");
   utdata("har", stopp ? "nej" : "ja");
   if (stopp) return console.log(`Tips ${dag(nu)}: inget inlägg (${stopp}).`);
   if (bara_koll) return console.log(`Tips att posta: #${rad.id} ${rad.rubrik}`);
-  T = await lasBildtexter();
+  ({ T, X } = await lasOrd());
   const { chromium } = await import("playwright");
   const browser = await chromium.launch(process.env.HV_CHROMIUM ? { executablePath: process.env.HV_CHROMIUM } : {});
   mkdirSync(dir, { recursive: true });
@@ -446,7 +443,8 @@ async function tips(bara_koll) {
   await page.screenshot({ path: join(dir, `${namn}.jpg`), type: "jpeg", quality: 90 });
   await browser.close();
   writeFileSync(join(dir, `${namn}.json`), JSON.stringify({ typ: "tips", nyckel: `tips:${rad.id}`, pass: "tips", tips: Number(rad.id),
-    kategori: rad.kategori, rubrik: rad.rubrik, underrad: rad.underrad, text: rad.text, textIg: rad.text_ig, datum: dag(nu) }, null, 2) + "\n");
+    kategori: rad.kategori, rubrik: rad.rubrik, underrad: rad.underrad, bakgrund: rad.bakgrund, bakgrund_av: rad.bakgrund_av,
+    stat: rad.stat, stat_text: rad.stat_text, kalla: rad.kalla, kalla_url: rad.kalla_url, text: rad.text, textIg: rad.text_ig, datum: dag(nu) }, null, 2) + "\n");
   utdata("namn", namn);
   console.log(`Tips ${namn} (#${rad.id}):\n\n${rad.text}`);
 }
@@ -487,7 +485,7 @@ async function bild(larm, bara_koll) {
   const meta = await fetch(META, { cache: "no-store" }).then(r => r.json()).catch(() => null);
   const lan = Object.assign([...d.lan], { generatedAt: d.generated_at });
 
-  if (!bara_koll) T = await lasBildtexter();
+  if (!bara_koll) ({ T, X } = await lasOrd());
   let historik = lasJson(historikPath, null);
   // Första körningen (eller ny säsong) sår historiken; då kan bara det som inte kräver historik vinna.
   if (!historik || historik.sasong !== sasong(nu)) historik = nyHistorik(nu, lasJson(join(HERE, "state.json"), null), lan);
@@ -561,9 +559,16 @@ async function vantaPaIg(id, token) {
 // the Instagram text up to its link line, cut by whole lines to fit 280 characters, and a short tail.
 const X_MAX = 280;
 export function textX(textIg) {
-  const rader = textIg.split("\n"), slut = rader.indexOf(LANK.instagram);
-  const kalla = textIg.match(/Siffrorna kommer från (.+)\./)?.[1] ?? "Trafikverkets öppna data";
-  const svansX = `\n\nOberoende, inte en del av Trafikverket. Siffrorna från ${kalla}. Appen och ditt län: länk i profilen.\n\n#halka #halkvakt`;
+  // The link line and the source as the templates write them now, or as they were by default (a post drawn before a change).
+  const rader = textIg.split("\n"), slut = [X["lank.instagram"], TEXT["lank.instagram"]].map(r => rader.indexOf(r)).find(i => i >= 0) ?? -1;
+  // The source is read from the sentence around {kalla} in the independence line, as the old fixed pattern read "Siffrorna kommer från …".
+  const kallaRe = mall => {
+    const esc = s => s.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\w+\}/g, ".*");
+    const [fore, efter = ""] = mall.split("{kalla}"), punkt = fore.lastIndexOf(". ");
+    return new RegExp(esc(punkt < 0 ? fore : fore.slice(punkt + 2)) + "(.+)" + esc(efter));
+  };
+  const kalla = [X.oberoende, TEXT.oberoende].map(m => textIg.match(kallaRe(m))?.[1]).find(Boolean) ?? "Trafikverkets öppna data";
+  const svansX = "\n\n" + mallrad("x.svans", { kalla });
   const kropp = [];
   for (const r of rader.slice(0, slut < 0 ? rader.length : slut)) {
     if ([...[...kropp, r].join("\n").trim() + svansX].length > X_MAX) break;

@@ -112,3 +112,33 @@ test("Trendar: kontona kräver social, ett namn prövas och @ tas bort, och änd
   assert.equal(ny.kropp!.tillagd_av, "malin@exempel.se");
   assert.ok(anrop.some((a) => a.url.includes("admin_logg") && a.kropp!.gor === "lagg_till_konto"));
 });
+
+test("fotot och talet: bara bildbankerna, talet kräver källa, tomt tar bort (FÖRSLAG DECISIONS #1084)", async () => {
+  menyval = ["social"];
+  const foto = "https://images.pexels.com/photos/1/a.jpeg?w=1080";
+  assert.equal((await post({ ...nytt, bakgrund: "https://example.com/a.jpg" })).status, 400);
+  assert.equal((await post({ ...nytt, stat: "72 320" })).status, 400, "ett tal utan källa");
+  assert.equal((await post({ ...nytt, stat: "72 320", kalla: "NVR", kalla_url: "http://x" })).status, 400);
+  anrop = [];
+  assert.equal((await post({ ...nytt, bakgrund: foto, bakgrund_av: "A / Pexels", stat: "72 320", stat_text: "viltolyckor", kalla: "NVR", kalla_url: "https://kalla/nvr" })).status, 200);
+  const k = anrop.find((a) => a.metod === "POST" && a.url.includes("social_tips"))!.kropp!;
+  assert.deepEqual([k.bakgrund, k.stat, k.kalla], [foto, "72 320", "NVR"]);
+  assert.equal((await post({ del: "tips", gor: "spara", id: 3, bakgrund: "", stat: "", kalla: "" })).status, 200);
+  assert.deepEqual([patch().kropp!.bakgrund, patch().kropp!.stat], [null, null]);
+  assert.equal((await post({ del: "tips", gor: "spara", id: 3, stat: "13", kalla: "" })).status, 400);
+});
+
+test("inläggens fasta rader: kräver social, sparas med radbrytningar under text:, och återställs", async () => {
+  menyval = ["statistik"];
+  assert.equal((await get("del=textmallar")).status, 403);
+  menyval = ["social"];
+  assert.deepEqual(await (await get("del=textmallar")).json(), []);
+  anrop = [];
+  assert.equal((await post({ del: "textmallar", gor: "spara", nyckel: "lank.facebook", text: "x".repeat(401) })).status, 400);
+  assert.equal((await post({ del: "textmallar", gor: "spara", nyckel: "taggar.forst", text: "#halka\n#vinter" })).status, 200);
+  const s = anrop.find((a) => a.metod === "POST" && a.url.includes("social_installning"))!;
+  assert.deepEqual([s.kropp!.nyckel, s.kropp!.varde], ["text:taggar.forst", "#halka\n#vinter"]);
+  assert.equal((await post({ del: "textmallar", gor: "aterstall", nyckel: "taggar.forst" })).status, 200);
+  assert.ok(anrop.some((a) => a.metod === "DELETE" && a.url.includes("nyckel=eq.text:taggar.forst")));
+  assert.deepEqual(anrop.filter((a) => a.url.includes("admin_logg")).map((a) => a.kropp!.gor), ["spara_textmall", "aterstall_textmall"]);
+});

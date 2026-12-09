@@ -343,3 +343,40 @@ test("tipset på X: hela texten när den ryms, annars hela rader och #halkvakt s
   assert.ok(Array.from(x).length <= 280);
   assert.equal(x, "Rad ett.\n" + "x".repeat(200) + "\n\n#halkvakt");
 });
+
+// ---------- Inläggens fasta rader, fotot och talet (sql/170, FÖRSLAG DECISIONS #1084) ----------
+// @ts-ignore — .mjs utan typer
+import { TEXTMALLAR, TEXT, textmallar, fyll } from "../marknadsforing/textmallar.mjs";
+// @ts-ignore — .mjs utan typer
+import { FOTOVARDAR } from "../marknadsforing/bildmall.mjs";
+
+test("textmallarna: en ändrad rad används, en okänd, för lång eller med främmande fält ignoreras", () => {
+  const t = textmallar({ "lank.facebook": "Hämta Halkvakt:", okand: "x", "oberoende": "Data från {kalla} och {hemligt}.",
+    "fler": "x".repeat(TEXTMALLAR.find((m: any) => m.nyckel === "fler").max + 1), "taggar.sist": " " });
+  assert.equal(t["lank.facebook"], "Hämta Halkvakt:");
+  assert.equal(t.oberoende, TEXT.oberoende);
+  assert.equal(t.fler, TEXT.fler);
+  assert.equal(t["taggar.sist"], TEXT["taggar.sist"]);
+  assert.ok(!("okand" in t));
+  assert.equal(fyll("{antal} till i {antal}", { antal: 3 }), "3 till i 3");
+  // Det ett beslut kräver kan inte skrivas bort: oberoendet (#610) och #halkvakt sist (#622).
+  const k = textmallar({ oberoende: "Siffrorna från {kalla}.", "taggar.sist": "#vinter", "x.svans": "Från {kalla}. #halkvakt" });
+  assert.deepEqual([k.oberoende, k["taggar.sist"], k["x.svans"]], [TEXT.oberoende, TEXT["taggar.sist"], TEXT["x.svans"]]);
+  for (const m of TEXTMALLAR) if (m.krav) assert.match(m.text, new RegExp(m.krav.re, "i"), m.nyckel);
+  // Varje standardrad använder bara sina egna fält.
+  for (const m of TEXTMALLAR) for (const [, f] of m.text.matchAll(/\{(\w+)\}/g)) assert.ok(f in m.falt, `${m.nyckel}: {${f}}`);
+});
+
+test("tipsets bild: fotot bara från bildbankerna, talet med sin källa, fotografen nämnd", () => {
+  const foto = "https://images.unsplash.com/photo-1518203441944-e9578e4b1635?w=1080&h=1350&fit=crop&q=80";
+  assert.ok(FOTOVARDAR.test(foto));
+  assert.ok(!FOTOVARDAR.test("https://example.com/bild.jpg"));
+  assert.ok(!FOTOVARDAR.test('https://images.unsplash.com/x" onerror="y'));
+  const b = tipsHtml({ kategori: "sakerhet", rubrik: "Vilt", underrad: "u", bakgrund: foto, bakgrund_av: "K G / Unsplash",
+    stat: "72 320", stat_text: "viltolyckor 2025", kalla: "Nationella viltolycksrådet" });
+  assert.ok(b.includes(`src="${foto.replace(/&/g, "&amp;")}"`) || b.includes(`src="${foto}"`));
+  assert.ok(b.includes("72 320") && b.includes("viltolyckor 2025") && /NATIONELLA VILTOLYCKSRÅDET/.test(b) && b.includes("K G / Unsplash"));
+  const fel = tipsHtml({ kategori: "sakerhet", rubrik: "r", underrad: "u", bakgrund: "https://example.com/x.jpg" });
+  assert.ok(!fel.includes("example.com"), "en okänd värd ritas aldrig");
+  assert.ok(!b.includes("—"));
+});
