@@ -23556,3 +23556,31 @@ Nya foton per tips: de måste hittas och prövas ett och ett; Malin kan byta fot
 **Driftsättning** efter ja: sql/173 med DB-knappen, deploy-knappen `admin` och `admin-mcp`, och admin-PR:en.
 
 **Stomdokument:** SYS (Halkvakt live: tipsens texter och bilden av och på och den tomma rubriken), BED §4.2 (avgjort 9/12)
+
+## #1087 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): filmer av appens skärmar i Om appen-tipsen, postade som reels
+
+**Beslut.** Malin bad 15.10 om videor av appen i tipsen om appen och valde *animerade filmer av appens skärmar*. Planen (korta filmer
+ur produktbokens skärmbilder, med samma teknik som Halkvakt lives reels, postade som reel på Instagram och Facebook) lades fram
+18.53, och Bengts och Axels ja kom 19.44 med Malins *börja med filmerna*.
+
+**Byggt.**
+1. **Filmerna** (`marknadsforing/filmer.mjs`, ren modul som `bildmall.mjs`): fyra filmer om 13–15 sekunder, en per Om appen-förslag
+   (sql/171): *rosten* (självstarten, rösten och notisen), *varningar* (Varna för och förvarningen), *planera* (Planera resa) och
+   *kommun* (varningar inom kommunen). Varje scen är en skärmbild ur `docs/produktbok`, en rad text och det som händer på
+   skärmen: en gul ring kring det texten pekar på, rösten med appens egen varningstext ur `engine/src/texts.ts`, eller en notis
+   (kommunnotisens rubrik ur sql/161). Filmen slutar med märket och var appen finns.
+2. **Spelaren** (`marknadsforing/tipsfilm/film.html`): en ren funktion av tiden som `reels/reel.html`, så att varje bildruta kan
+   spelas in. `tipsfilm.mjs` spelar in den till mp4 (1080 × 1920, 30 bilder per sekund, ett tyst ljudspår), från 0,5 s så att
+   omslaget inte är svart.
+3. **Postningen:** `social_tips.film` (sql/174, en av de fyra eller ingen). Ett tips med film ritar bilden som förut och spelar in
+   filmen i tipsjobbet; `skicka` postar filmen som reel på Facebook och Instagram med `reels.mjs` egna funktioner, och X och kvittot
+   får bilden. Filmen committas inte: den görs och postas i samma jobb. Finns filmen inte postas bilden.
+4. **Admin:** sidan Tips väljer film per tips och spelar den i en slinga under bilden, med samma `filmer.mjs` och `film.html`.
+   `foresla_inlagg` tar fältet.
+
+**Alternativ.** Inspelningar av appen på en telefon: kan inte göras härifrån och blir inaktuella vid varje ny version. Video med
+röst: rösten i appen är telefonens egen, och en inspelad röst finns inte.
+
+**Kvar.** Filmerna visar skärmbilderna som de ser ut i produktboken; när en skärm ändras byts bilden där, och filmen följer med.
+
+**Stomdokument:** SYS (Halkvakt live: tipsens filmer), BED §4.2

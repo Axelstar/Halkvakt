@@ -2,6 +2,7 @@
 // social, ett tips prövas innan det sparas, en ändring gör ett godkänt tips till förslag igen, och varje ändring loggas med vem.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
 import { registerHooks } from "node:module";
 
 registerHooks({
@@ -146,4 +147,27 @@ test("inläggens fasta rader: kräver social, sparas med radbrytningar under tex
   assert.equal((await post({ del: "textmallar", gor: "aterstall", nyckel: "taggar.forst" })).status, 200);
   assert.ok(anrop.some((a) => a.metod === "DELETE" && a.url.includes("nyckel=eq.text:taggar.forst")));
   assert.deepEqual(anrop.filter((a) => a.url.includes("admin_logg")).map((a) => a.kropp!.gor), ["spara_textmall", "aterstall_textmall"]);
+});
+
+test("filmerna: samma lista i admin och i filmer.mjs, och varje skärmbild finns (DECISIONS #1087)", async () => {
+  // @ts-ignore — .mjs utan typer
+  const { FILMER: F, langd, SLUT } = await import("../marknadsforing/filmer.mjs");
+  const { FILMER } = await import("../supabase/functions/_shared/admin-data.ts");
+  assert.deepEqual(Object.keys(F), FILMER);
+  const sql = readFileSync(new URL("../sql/174_social_tips_film.sql", import.meta.url), "utf8");
+  assert.ok(sql.includes(`CHECK (film IN (${FILMER.map((f) => `'${f}'`).join(", ")}))`), "kolumnens CHECK bär samma filmer");
+  for (const [k, f] of Object.entries(F) as [string, any][]) {
+    for (const s of f.scener) {
+      if (s.bild) assert.ok(existsSync(new URL(`../docs/produktbok/${s.bild}`, import.meta.url)), `${k}: ${s.bild}`);
+      if (s.ring) assert.ok(s.ring.every((v: number) => v >= 0 && v <= 1) && s.ring[0] + s.ring[2] <= 1, `${k}: ringen ryms`);
+      assert.ok(s.text.length <= 80, `${k}: texten ryms på två rader`);
+    }
+    assert.ok(langd(f) - SLUT >= 8 && langd(f) <= 20, `${k}: ${langd(f)} s`);
+  }
+  menyval = ["social"];
+  assert.equal((await post({ ...nytt, film: "okand" })).status, 400);
+  assert.equal((await post({ del: "tips", gor: "spara", id: 3, film: "rosten" })).status, 200);
+  assert.equal(patch().kropp!.film, "rosten");
+  assert.equal((await post({ del: "tips", gor: "spara", id: 3, film: "" })).status, 200);
+  assert.equal(patch().kropp!.film, null);
 });
