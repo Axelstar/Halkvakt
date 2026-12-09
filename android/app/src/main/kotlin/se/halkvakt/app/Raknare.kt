@@ -5,7 +5,8 @@
 // finns på servern är "i dag valde 14 Android-ägare Tillåt hela tiden", aldrig vem. Alltid på (variant A); står i
 // integritet.html och i appens Integritet. ver = versionName; k = ny | befintlig (hade telefonen appen när räknandet började).
 // Sex områden, som iOS (värdelistan bor i supabase/functions/app-raknare/index.ts; Android har introduktionen sedan kort #652 men inget intent):
-//   1 vägen in       behorighet (alltid | nar | nekad), notiser (pa | nekad), forsta_starten, forsta_varningen
+//   1 vägen in       behorighet (alltid | nar | nekad), notiser (pa | nekad), forsta_starten, forsta_varningen,
+//                    intro_steg introversion:steg och intro_val introversion:val (DECISIONS #1081)
 //   2 aktiva förare  aktiv_dag: en gång per dygn som vakten gick (0 | 1-7 | 8-30 | over30 dagar sedan räknandet började)
 //   3 vaktpasset     vakt_startad (hand | sjalv) och resa_slut start:längd:slut — sjalv|knapp, fyra längdhinkar (okand när
 //                    processen dog mitt i), parkerad (kvarten) | sjalv (autostarten stängde) | hand | avbruten. Aldrig sträcka.
@@ -92,8 +93,22 @@ object Raknare {
     fun avstandHink(m: Int): String = when { m < 400 -> "under400"; m < 800 -> "400-800"; m < 1200 -> "800-1200"; m < 3000 -> "1200-3000"; else -> "over3000" }
 
     suspend fun forstaVarningen(ctx: Context) = raknaEnGang(ctx, "forsta_varningen")
-    /** Introduktionen genomgången eller överhoppad (kort #652), en gång per installation, som iOS. */
-    suspend fun onboardingKlar(ctx: Context) = raknaEnGang(ctx, "onboarding_klar")
+    /** Introduktionens version (DECISIONS #1081). Höjs när introduktionen byggs om, så att sidan App i adminpanelen kan jämföra
+     *  hur många som tar sig igenom och vad de väljer i två versioner. */
+    const val INTROVERSION = "1"
+
+    /** Ett steg i introduktionen visades: valkommen | platsen | fragan | notiser | klar. En gång per enhet och steg. */
+    suspend fun introSteg(ctx: Context, steg: String) = raknaEnGang(ctx, "intro_steg", "$INTROVERSION:$steg")
+
+    /** Introduktionen genomgången eller överhoppad (kort #652), en gång per installation, som iOS. Den första gången också valen
+     *  just då (#1081): plats = alltid | nar | ungefar | ingen, kommun = ja | nej | ingen (inte tillfrågad). */
+    suspend fun onboardingKlar(ctx: Context, plats: String, notiserPa: Boolean, kommun: String) {
+        if (BuildConfig.DEBUG || !Prefs.raknareMarkera(ctx, "onboarding_klar")) return
+        lagg(ctx, "onboarding_klar", "")
+        lagg(ctx, "intro_val", "$INTROVERSION:plats_$plats")
+        lagg(ctx, "intro_val", "$INTROVERSION:notiser_${if (notiserPa) "pa" else "av"}")
+        lagg(ctx, "intro_val", "$INTROVERSION:kommun_$kommun")
+    }
 
     private suspend fun raknaEnGang(ctx: Context, h: String, v: String = "") {
         if (BuildConfig.DEBUG) return   // ett debugbygge får inte "minnas" ett ord det aldrig skickade

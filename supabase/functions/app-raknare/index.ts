@@ -20,6 +20,7 @@ const kors = (...delar: string[][]): string[] =>
   delar.reduce<string[]>((acc, d) => acc.flatMap((a) => d.map((b) => (a ? `${a}:${b}` : b))), [""]);
 // smavag: småvägsrösten (DECISIONS #828, tillägg 15/11), sist så att installning:s fem egna reglage inte ändras
 const FAROR = ["accident", "slippery_segment", "icing_point", "wildlife", "camera", "kandidat", "smavag"];
+const INTROVERSIONER = Array.from({ length: 20 }, (_, i) => String(i + 1));
 const HANDELSER: Record<string, Set<string>> = {
   // 1 · vägen in (en gång per enhet och värde)
   onboarding_klar: new Set([""]),
@@ -27,6 +28,12 @@ const HANDELSER: Record<string, Set<string>> = {
   notiser: new Set(["pa", "nekad"]),
   forsta_starten: new Set([""]),
   forsta_varningen: new Set([""]),
+  // introduktionen i steg (DECISIONS #1081): introversion:steg när steget visas, och introversion:val när den gås igenom första
+  // gången — platsen, notiserna och svaret om kommundata just då. Introversionen är ett tal i appen som höjs när introduktionen
+  // byggs om, så att två versioner kan jämföras.
+  intro_steg: new Set(kors(INTROVERSIONER, ["valkommen", "platsen", "fragan", "notiser", "klar"])),
+  intro_val: new Set(kors(INTROVERSIONER, ["plats_alltid", "plats_nar", "plats_ungefar", "plats_ingen", "notiser_pa", "notiser_av",
+    "kommun_ja", "kommun_nej", "kommun_ingen"])),
   // 2 · aktiva förare: en gång per dygn som vakten gick, med dagar sedan telefonen började räkna
   aktiv_dag: new Set(["0", "1-7", "8-30", "over30"]),
   // 3 · vaktpasset: varje start, och hur passet slutade (start:längd:slut)
