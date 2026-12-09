@@ -23634,6 +23634,7 @@ inställningarna ändras.
 3. Tipsjobbet installerar emojitypsnittet om det saknas.
 
 **Stomdokument:** SYS (Halkvakt live: tipsfilmernas omslag), BED §4.2 (avgjort 9/12)
+
 ## #1090 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): förslagen under Tips går att ordna för hand
 
 **Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 21.05: förslaget nedan gäller och driftsätts.
