@@ -39,6 +39,7 @@ export type Data = {
   logg(vem: string, kanal: "admin" | "claude", gor: string, detalj: Record<string, unknown>): Promise<void>;
   tipsen(): Promise<Tips[]>;
   skapaTips(t: TipsIn, vem: string): Promise<Tips>;
+  ordnaTips(ider: number[]): Promise<number>;
   andraTips(id: number, andring: Record<string, unknown>, fran: TipsStatus[]): Promise<Tips | null>;
   installningar(): Promise<{ nyckel: string; varde: unknown; andrad: string; andrad_av: string }[]>;
   sparaInstallning(nyckel: string, varde: unknown, vem: string): Promise<void>;
@@ -93,7 +94,7 @@ export type Tips = {
   id: number; kategori: Kategori; rubrik: string; underrad: string; text: string; text_ig: string; status: TipsStatus;
   foreslagen_av: string; skapad: string; andrad: string | null; andrad_av: string | null; godkand: string | null;
   godkand_av: string | null; postad: string | null; namn: string | null; inspiration: string | null;
-  bakgrund: string | null; bakgrund_av: string | null; visa_bild: boolean; film: string | null; tema: Tema | null; stat: string | null; stat_text: string | null; kalla: string | null; kalla_url: string | null;
+  bakgrund: string | null; bakgrund_av: string | null; visa_bild: boolean; film: string | null; tema: Tema | null; ordning: number | null; stat: string | null; stat_text: string | null; kalla: string | null; kalla_url: string | null;
 };
 export type TipsIn = Partial<Pick<Tips, "kategori" | "rubrik" | "underrad" | "text" | "text_ig" | "inspiration" | "bakgrund" | "bakgrund_av" | "visa_bild" | "film" | "tema" | "stat" | "stat_text" | "kalla" | "kalla_url">>;
 
@@ -106,7 +107,7 @@ export type Trend = { id: string; konto: string; tid: string; typ: string | null
 export type Trender = { konton: Konto[]; trender: Trend[]; tips: Pick<Tips, "id" | "rubrik" | "status" | "inspiration">[] };
 export const ANVANDARNAMN = /^[a-z0-9._]{1,30}$/;
 const TIPSFALT = "id,kategori,rubrik,underrad,text,text_ig,status,foreslagen_av,skapad,andrad,andrad_av,godkand,godkand_av,postad,namn,inspiration," +
-  "bakgrund,bakgrund_av,visa_bild,film,tema,stat,stat_text,kalla,kalla_url";
+  "bakgrund,bakgrund_av,visa_bild,film,tema,ordning,stat,stat_text,kalla,kalla_url";
 // A photo comes from Unsplash or Pexels, whose licences allow commercial use (sql/170, DECISIONS #1084).
 // ---------- Bildbanken och Sant eller falskt (sql/175, DECISIONS #1088) ----------
 // Tio foton per tema som turas om: posta.mjs tar det aktiva fotot som användes för längst sedan. Sant eller falskt ritas i admin
@@ -251,6 +252,13 @@ export function supabaseData(sb: string, nyckel: string, f: typeof fetch = fetch
         method: "PATCH", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify(andring),
       }), "tipset");
       return rader[0] ?? null;
+    },
+    async ordnaTips(ider) {
+      // One PATCH per proposal; only proposals move, so an approved or posted tip keeps its place in the queue.
+      const svar = await Promise.all(ider.map((id, i) => f(`${sb}/rest/v1/social_tips?id=eq.${id}&status=eq.forslag`, {
+        method: "PATCH", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify({ ordning: i + 1 }),
+      }).then((r) => las(r, "ordningen"))));
+      return svar.filter((r: unknown[]) => r.length).length;
     },
     async installningar() {
       return await las(await f(`${sb}/rest/v1/social_installning?select=nyckel,varde,andrad,andrad_av&order=nyckel.asc`, { headers: H }), "inställningarna");

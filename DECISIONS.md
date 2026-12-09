@@ -23634,3 +23634,14 @@ inställningarna ändras.
 3. Tipsjobbet installerar emojitypsnittet om det saknas.
 
 **Stomdokument:** SYS (Halkvakt live: tipsfilmernas omslag), BED §4.2 (avgjort 9/12)
+## #1090 (9/12 2026) FÖRSLAG (Claude, Malins beställning): förslagen under Tips går att ordna för hand
+
+**Beställt** 9/12 21.00 av Malin: förslagen ska gå att dra upp och ned i listan, och de som är redigerade men inte godkända ska
+ligga överst.
+
+**Förslag.** `social_tips.ordning` (sql/176) och åtgärden `ordning` i delen `tips` i admin (förslagens id uppifrån; bara förslag
+flyttas). På sidan Tips dras ett förslag i ⋮⋮, eller flyttas med pilarna, och ordningen sparas direkt. Förslag utan ordning
+visas efter de ordnade: först de som en människa har ändrat (senast ändrade först, märkta *Ändrad*), sedan de nyaste. Kön av
+godkända tips postas som förut i den ordning de godkändes.
+
+**Stomdokument:** SYS (Halkvakt live: förslagens ordning), BED §4.2
