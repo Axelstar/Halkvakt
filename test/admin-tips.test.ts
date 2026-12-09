@@ -161,7 +161,7 @@ test("filmerna: samma lista i admin och i filmer.mjs, och varje skärmbild finns
   assert.ok(sql.includes(`CHECK (film IN (${FILMER.map((f) => `'${f}'`).join(", ")}))`), "kolumnens CHECK bär samma filmer");
   for (const [k, f] of Object.entries(F) as [string, any][]) {
     for (const s of f.scener) {
-      if (s.bild) assert.ok(existsSync(new URL(`../docs/produktbok/${s.bild}`, import.meta.url)), `${k}: ${s.bild}`);
+      if (s.bild) assert.ok(existsSync(new URL(s.bild.startsWith("./") ? `../marknadsforing/tipsfilm/${s.bild.slice(2)}` : `../docs/produktbok/${s.bild}`, import.meta.url)), `${k}: ${s.bild}`);
       if (s.ring) assert.ok(s.ring.every((v: number) => v >= 0 && v <= 1) && s.ring[0] + s.ring[2] <= 1, `${k}: ringen ryms`);
       assert.ok((s.text ?? s.rubrik).length <= 80, `${k}: texten ryms på två rader`);
     }

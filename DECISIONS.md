@@ -23713,6 +23713,8 @@ med en varning i taget.
    `i-frys`, `i-vilt`, `i-kamera` i halkvakt-karta) i märkets gula, och raderna kommer en i taget; telefonen står till höger.
    Startsidan är `ios-1046-rutan-hopfalld.png`, där platsen Alltid är given (*Vakten startar själv när du kör*) och rutan *För
    bästa upplevelse* är hopfälld. En skärmbild där allt är givet och rutan borta finns inte i produktboken.
+   *Tillägg 21.43 (Malin):* kortet om att spara resor överst tas bort ur bilden i filmen (`tipsfilm/startsida-alltid.png`,
+   klippt ur `ios-1046-rutan-hopfalld.png`); produktboken ändras inte.
 3. **Ingen mening börjar med Och** (Malin 21.27): filmernas rader skrivs om (*Halka, frysrisk, olyckor, vilt och fartkameror.*,
    *Du väljer även hur tidigt rösten säger till …*), sql/177 rättar de tre förslag vars text eller bildrad gjorde det, och
    `foresla_inlagg` säger åt Claude att aldrig göra det.

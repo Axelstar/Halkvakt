@@ -2,6 +2,7 @@
 // imports, like bildmall.mjs, so that the admin plays the same film in the browser that posta.mjs records as a reel.
 // A film is scenes: a screenshot from docs/produktbok (the app as it is), a caption, and what happens on the screen — a ring
 // around what the caption points at (x, y, w, h as fractions of the screenshot), the voice saying a warning, or a notification.
+// A `bild` that starts with ./ lies next to the player in tipsfilm/ instead of in docs/produktbok.
 // The voice and notification texts are the app's own: engine/src/texts.ts and the title of the municipality notice (sql/161).
 // `las` shows the phone's lock screen at that time instead of a screenshot, for a notice that comes while the app is closed.
 // `dolj` covers the screenshot from that fraction down (the iPhone keyboard's English hint in ios-1050-sok-are).
@@ -29,9 +30,10 @@ export const FILMER = {
     namn: "Du väljer varningarna",
     omslagTid: 3.2,
     scener: [
-      // The start page with Plats: Alltid (the guard starts by itself, the box folded); the list beside it with halkvakt.se's
-      // icons, row by row. The feed's cover is taken when the whole list is in (`omslagTid`).
-      { omslag: true, bild: "ios-1046-rutan-hopfalld.png", tid: 4.2, rubrik: "Du väljer vad Halkvakt varnar för",
+      // The start page with Plats: Alltid (the guard starts by itself, the box folded): ios-1046-rutan-hopfalld.png without the
+      // card about saving trips at the top (Malin 9/12), kept next to the player as ./startsida-alltid.png. The list beside it
+      // with halkvakt.se's icons, row by row. The feed's cover is taken when the whole list is in (`omslagTid`).
+      { omslag: true, bild: "./startsida-alltid.png", tid: 4.2, rubrik: "Du väljer vad Halkvakt varnar för",
         lista: [{ ikon: "olycka", text: "Olyckor och hinder" }, { ikon: "halka", text: "Halt väglag" }, { ikon: "frys", text: "Frysrisk" },
           { ikon: "vilt", text: "Vilt" }, { ikon: "kamera", text: "Fartkameror" }] },
       { bild: "ios-1041-installningar.png", tid: 3.2, text: "Under Inställningar väljer du vad Halkvakt varnar för.",
