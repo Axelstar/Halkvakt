@@ -23172,6 +23172,555 @@ och bådas ja.
 
 **Stomdokument:** APP rösten och körläget; BED §4.2 (frågan om röstens utfall står kvar)
 
+## #1072 (8/12 2026) Olycksfacit: M2 till kort #710, missarna per åtgärd, återkommande över säsongen och kortregeln
+
+**Beslut** (Bengt 8/12: *"ja för 710 och ja till en regel och ja till punkterna 2 och 3 ovan"*, på Claudes förslag efter hans fråga om olycksfacit samlar de missade olyckorna per typ med en
+åtgärd). Tillägget står i TROSKLAR-OLYCKSFACIT §16. Numret #1071 hålls för Axels volym-PR #2139.
+1. **M2 rimfrost förifylls med kort #710**, rimfrostdiagnosen, i stället för kort #46. Kort #46 stängdes 29/11 (#993), men M2 skrev
+   det på varje rimfrostmiss nio dygn till, och en förifylld rad läses inte (§11.3). När diagnosen är läst 22/12 får M2 ett nytt kort
+   efter utfallet.
+2. **Missarna per åtgärd** står i veckans ärende, för veckan och säsongen (§16.3).
+3. **Återkommande räknas över säsongen:** minst en miss i veckan och minst två under säsongen (förut två samma vecka, §9.8 val 6).
+4. **Kortregeln** (TAVELREGELN 6 i CLAUDE.md): den som stänger ett kort söker `kort #NN` i koden i samma varv och rättar varje ställe
+   som fortfarande skickar arbete dit, eller ger det ett eget kort. Kortkartans kontroll fäller en förifylld åtgärd i olycksfacit
+   som pekar på ett kort som inte är öppet.
+
+**Bygget.** PR #2146: koden och proven (33 av 33 olycksfacitprov gröna; motprovet med kort #46 tillbaka fälls av kortkartan). Den
+väntar på Bengts ord om sammanslagning och sedan på driftsättningen av `olycksfacit` och `admin` (deploy-supabase). Beviset är nästa
+veckoärende med tabellen *Missarna per åtgärd*.
+
+**Vad som inte ändras.** Ingen klass, bedömning, regel eller varning. De dagsärenden som redan är skrivna behåller sin text. Adminvyn
+räknar kortet ur funktionen och visar kort #710 för alla rimfrostmissar efter driftsättningen. Dagsärendet 7/12 (#2144) skrevs om
+för hand 8/12.
+
+**Alternativ.** M2 utan förifyllning, så att varje rimfrostmiss läses i veckans ärende (avvisat: rimfrostdiagnosen läser just de
+missarna, och en människa skulle skriva samma kort varje vecka). Återkommande vid tre i veckan eller i ett glidande fönster om fyra
+veckor (avvisat: säsongen är det Bengt sa ja till, och den kräver inget nytt tal; två är redan det minsta mönstret, §9.8). Räkningen
+per åtgärd bara för de förifyllda (avvisat: då syns inte de kort som en människa skrev).
+
+**Stomdokument:** MAT (olycksfacit: M2 till kort #710 och de nya raderna i veckans ärende)
+
+## #1073 (8/12 2026) Ytan i modellen: missarna samlas på ett nytt kort, #713
+
+**Beslut** (Bengt 8/12: *"jag vet inte varför vi stängt ytan i modellen känns också fel men om det behövs kan du väl lägga alla
+ytan i modellen till ett nytt kort"*). Missarna i olycksfacit under området *Ytan i modellen* (TROSKLAR-OLYCKSFACIT §9.3) samlas på
+kort #713. Raderna i ärendena pekar dit, med den gamla åtgärden kvar i texten (*förut #675*, *förut ingen åtgärd*), och V48:s och
+V49:s öppna rader för området har fått kortet. De fyra raderna med rimfrost (M2) bär också sitt rimfrostkort. Frist 15/1 2027: då
+beslutar Bengt och Axel vad missarna leder till, en ny läsning förregistrerad i halkvakt-kuvos eller *ingen åtgärd* med skälet.
+
+**Skälet.** Kort #675 stängdes 21/11 med *ingen ändring i modellen* (DECISIONS #947): den förregistrerade rättelsen av kandidatens
+yta klarade inte de villkor som signerats före läsningen. Det beslutet står, och missarna står kvar under sitt område (#948). Men
+området har inte haft något öppet kort sedan dess, och missarna fortsätter: 16 olyckor 6/11–5/12 bär området, fem av dem efter
+stängningen. Olycksfacit ska samla varje miss under en åtgärd, så att det syns hur många av samma slag som missas (§16, DECISIONS
+#1072); en rad som pekar på ett stängt kort ser åtgärdad ut. Kortregeln i #1072 söker `kort #NN` i koden och såg därför inte
+raderna i ärendena.
+
+**Alternativ.** Låta raderna peka på #675: då ser området åtgärdat ut. Öppna #675 igen: dess Verify är uppfylld, och stängningen
+var riktig för dess fråga. Ett kort utan frist: då kan missarna samlas utan att någon tar ställning.
+
+**Inte ändrat.** DECISIONS #947 och #948, olycksfacits kod, klasser och regler, motorn och appen.
+
+**Stomdokument:** MAT §3 olycksfacit där missarna under Ytan i modellen samlas på kort #713
+
+## #1074 (8/12 2026) Fläckvis Våt som fukt: vinterprovets förregistrering rättad efter V8 och signerad (kort #645)
+
+**Beslut** (Bengt 8/12, för sig och Axel: *"förregistrera 645"* och *"Vi signerar"*). Förregistreringen av vinterprovet för val A
+(halkvakt-kuvos F99; utkastet F43, DECISIONS #825) är signerad med Claudes rekommendationer i alla valen. Den rättades före
+signeringen efter två regeländringar sedan utkastet 9/11: *Våt* räknas som fukt bara efter nederbörd i radarn (#972, 26/11) eller
+vid en station inom 15 km (V8, #1009, 1/12).
+- A prövas med samma villkor: *fläckvis Våt*, ensamt eller med *fläckvis Torrt* och utanför storstäderna, räknas som fukt bara när
+  sträckan har haft nederbörd enligt V8.
+- Fönstret börjar 1/12 08.30 UTC, när V8 var i drift, i stället för 10/11. A utan villkoret räknas bredvid.
+- Läsdagarna står: 15/1 2027, vid OAVGJORT 15/2 och 15/3, sist 1/4 2027.
+- `vat_stationsnederbord` (#1069) står kvar tills läsningen är gjord, senast 1/4 2027.
+
+**Alternativ.** A utan nederbördsvillkoret från 10/11, som i utkastet: då bytte *Våt* ensamt regel två gånger i fönstret, och A hade
+prövats mot en strängare grupp än den själv.
+
+**Inte ändrat.** Regeln: *fläckvis Våt* räknas inte som fukt (#573), och PR #1474 ligger kvar som utkast. Inget är läst. Mätskriptet
+och steget i `kuvos-ny-kandidat.yml` byggs och fryses med sha256 före 15/1 2027.
+
+**Stomdokument:** MAT §5 vinterprovet för fläckvis Våt rättat efter V8 och signerat
+
+## #1075 (8/12 2026) Läns-, väg- och ortssidorna: appens ruta under kartan, med App Store och Google Play
+
+**Beslut** (Axel 8/12, samma kväll som 0.4.3 släpptes: *"Lets just do it all in one go"*). Appens ruta står direkt under kartan på
+varje länssida och ortssida, och under svaret på vägsidorna, som saknar karta. Den står där halt eller inte (förut bara när länet
+eller orten hade halka, DECISIONS #732). Texten är Axels: etiketten *När du kör*, rubriken *Ladda ned appen och få väglaget i realtid
+i bilen.* och raden *Gratis för iPhone och Android. Rösten varnar medan du kör, du behöver inte titta på skärmen.* Rutan och
+sidornas sista ruta har två knappar, App Store och Google Play (regeln 13/11). Spårkoderna är `lan-karta`, `vag` och `ort`.
+Startsidan i kartrepot fick samma ruta och text under sökningen, och filtren Alla, Halka, Olyckor och Fartkameror (commit 8a32f9b där).
+
+**Alternativ.** Appraden bara när det är halt, som förut: Axel vill att besökaren förstår att appen tar över väglaget i bilen också
+när det är lugnt, och att sidan alltid börjar med kartan och sedan rutan (4/12).
+
+**Stomdokument:** inga — sajtens text och layout, ingen del av appen, motorn eller mätningarna
+
+## #1076 (8/12 2026) Läns-, väg- och ortssidorna: appen i en högerspalt på datorn
+
+**Beslut** (Axel 8/12: *"On web i feel like we have space to the right"*). Sidornas text står i en kolumn på 760 px, och på en skärm
+från 1 100 px bred står appens ruta i en spalt till höger som följer med när man scrollar: rubriken från DECISIONS #1075, tre rader om
+vad appen gör och knapparna App Store och Google Play (spårkod `<sida>-sida`). Rutan under kartan döljs då, så att appen inte står två
+gånger. På mobilen är allt som förut: rutan under kartan.
+
+**Alternativ.** Bredda textkolumnen: raderna blir för långa att läsa. Lägga kartan bredare: kartan är redan läsbar i 760 px.
+
+**Stomdokument:** inga — sajtens layout, ingen del av appen, motorn eller mätningarna
+
+## #1077 (8/12 2026) Appen på mobilen: kompakt ruta med besökarens butik och en list längst ned
+
+**Beslut** (Axel 8/12: *"Ja jag tror det är smart! Bygg det"*, efter prototypen *Halkvakt: appen på mobilen, tre förslag*). Appens ruta
+på läns-, väg- och ortssidorna och på startsidan blir kompakt: en knapp för besökarens telefon och en liten länk till den andra
+butiken (förslag A). HTML:en bär App Store; `assets/besok.js` i kartrepot byter till Google Play på Android. På läns-, väg- och
+ortssidorna glider en list upp längst ned på en smal skärm när svaret har rullat förbi (förslag B), med besökarens butik och ett
+kryss, och den döljs medan appens ruta syns. Krysset gäller sidan: sajten sparar inget i webbläsaren. Spårkoder: rutan som förut
+(`lan-karta`, `vag`, `ort`, `start-ruta`), listen `lista-<lan|vag|ort>`, och appklicken i besöksräknaren bär nu knappens kod.
+Apples app-banner fanns redan på sidorna.
+
+**Alternativ.** C, appens varningskort som glider in: prövas om listen ger få nedladdningar. Listen redan vid första rullningen:
+den täcker svaret medan besökaren läser.
+
+**Stomdokument:** inga — sajtens text och layout, ingen del av appen, motorn eller mätningarna
+
+## #1078 (8/12 2026) Startsidan på mobilen: det gula appbandet stannar och skärmarna byts medan man scrollar
+
+**Beslut** (Axel 8/12: *"Då gillar jag nog D bäst"* och *"Detta är bätte, ska vi updatera?"*, efter prototypen *Halkvakt: det gula
+appbandet på mobilen*). På en smal skärm (högst 640 px) stannar bandet *Så ser appen ut* strax under menyn, och medan besökaren
+scrollar cirka 700 px byts skärmen i telefonen (startsidan, Planera resa, varningen) och en mening under den. GSAP 3.12.5 med
+ScrollTrigger laddas från cdnjs först när bandet närmar sig, bara på mobilen och bara när telefonen inte har slagit av animationer.
+Laddas skriptet inte står telefonerna kvar att svepa, som förut. Texten och bilderna står i HTML:en, och kopian i animationen är
+`aria-hidden`. Datorn är oförändrad (halkvakt-karta cd5bae9).
+
+**Alternativ.** A (en telefon i taget med knappar), B (svep med prickar), C (solfjäder som vecklas ut): kortare, men Axel valde D.
+Bandet centrerat i hela skärmhöjden: lämnade för mycket tomt ovanför telefonen.
+
+**Stomdokument:** inga — sajtens text och layout, ingen del av appen, motorn eller mätningarna
+
+## #1079 (8/12 2026) Småvägsrösten: stationernas nederbörd som en tredje fukt, byggd bakom en egen brytare som står av (kort #714)
+
+**Beslut** (Bengt 8/12, för sig och Axel: *"jag vill att vi jobbar fram så att vi kan slå på den så fort som möjligt det finns inte
+något att vänta på. Axel och jag säger ja"* och *"bygg på men vi slår inte på förrän bakåttestet kommit"*). Småvägsröstens fukt får en
+tredje källa bredvid prognosens nederbörd och radarn, med samma definition som V8 (#1009): en Trafikverket-station inom 15 km från
+punkten har haft regn eller snö över 0 de senaste sex timmarna. Tillägget byggs nu bakom en egen brytare, som byggs av. Villkoren för
+påslaget och avslaget står i halkvakt-kuvos (F101) och skrevs före läsningen av kuvösens bakåttest. Ingenting slås på med det här
+beslutet.
+
+**Bygget** (rörarbetet i driften, DECISIONS #910; grenen `claude/smavag-stationsfukt-regeln`):
+- `sql/163`: tabellen `smavag_stationspar` bär paren punkt–station inom 15 km. Den byggs av `smavag_stationspar_bygg()`, i
+  migrationen och varje gång punktladdaren (`ingest/smavagspunkter-db.ts`) har laddat punkterna; en ny väderstation kommer alltså
+  med först då. Brytaren `smavag_stationsbrytare` har en rad och byggs av. `smavag_stationsfukt()` ger punkterna med stationsfukt,
+  och `smavag_regel()` räknar den som ett tredje villkor. Med brytaren av räknar regeln som i `sql/105` och läser inte stationerna.
+- `sql/164`: olycksfacits småvägslager och grundnivå (`sql/110`, `sql/150`) räknar samma villkor vid olyckans start, med brytarens
+  läge när raden skrivs (TROSKLAR-OLYCKSFACIT §17).
+- `sql/165` slår på, med tre vakter: paren finns, regeln läser stationsfukten och olycksfacits lager räknar den. `sql/166` slår av.
+  Ingen av filerna 163–166 körs av sig själv. De körs med DB-knappen: 163 och 164 på Bengts ord, 165 på Bengts och Axels.
+- Timmens underlag får en fjärde kolumn, `station`: 1 när punkten har stationsfukt, annars 0, och alltid 0 med brytaren av. Varje
+  varnande punkt bär därmed vad som väckte den. Regeln utanför databasen (`ingest/smavag-regel.ts`) och timmens jämförelse följer,
+  och dygnsrapportens radartabell får kolumnen *Bara stationen*.
+- Kontraktsgrinden vaktar de nya kopiorna av 15 km, sex timmar och rutan kring stationen.
+- Integrationsproven: paren, brytaren, regeln, underlaget och påslaget (SS1–SS7, med full skala i SS7), och olycksfacits lager och
+  grundnivå med brytaren av och på. De går bara i CI:s PostGIS, så SQL:en är prövad först när ci har gått i PR:en.
+
+**Avslaget är bestämt i förväg** (halkvakt-kuvos F101): tillägget slås av med `sql/166` om takten går över avbrottsgränsen i
+avbrottskontrollen (#868, #869), eller om V8 faller i sin kontrolläsning 22/12 (#1009 punkt 5, #1068).
+
+**Alternativ.**
+- Att vänta med bygget tills bakåttestet var läst. Bengt: *"bygg på"*.
+- En ny kolumn i `smavag_regel()` för stationen. Det kräver att funktionen tas bort och skapas om, och den läses av skuggan, beskedet
+  och fångsten. Underlaget bär kolumnen i stället, och regelns form står kvar.
+- Avståndet räknat vid varje anrop i stället för en partabell. Regeln går varje timme över alla punkter, och paren ändras bara när
+  punkterna eller stationerna ändras.
+
+**Inte ändrat.** Rösten i drift, regeln som talar, gruppernas brytare (`smavagsbrytare`) och appen. Inget är migrerat, och inget är
+påslaget.
+
+**Väntar.** Bengts *"slå ihop"*: halkvakt-kuvos PR 133 först, eftersom Halkvakts flöden hämtar kuvösens main, och sedan den här
+grenens PR. Migrationerna `sql/163` och `sql/164` med DB-knappen på Bengts ord. Påslaget avgör Bengt och Axel efter bakåttestet
+(halkvakt-kuvos F101).
+
+**Stomdokument:** SYS (småvägsröstens fukt: stationerna som tredje källa bakom en egen brytare som står av), MAT (underlagets kolumn station och dygnsrapportens Bara stationen), BED §4.2 (bygget och påslaget väntar på Bengts och Axels ord)
+
+## #1080 (9/12 2026) Småvägsrösten: stationsfukten påslagen som prov, med avsteg från #1064 och bokslutet i efterhand senast 15/1 2027 (kort #714, #715)
+
+**Beslut** (Bengt 9/12: *"Ja, regeln gäller"*; efter läsningen, för sig och Axel, *"Ja, slå på"*; och på frågan om avsteget från
+#1064 *"Ja, slå på nu"*). Stationsfukten (#1079) slås på som prov, som den är byggd: en Trafikverket-station inom 15 km från punkten
+med regn eller snö över 0 de senaste sex timmarna väcker småvägsrösten, bredvid prognosens nederbörd och radarn. Avslaget i #1079
+gäller oförändrat.
+
+**Vägen dit.** Villkoret för påslaget i halkvakt-kuvos F101 gav inget påslag 8/12, och enligt samma villkor avgjorde Bengt och Axel
+då på nytt. Det gjorde de 9/12, på en ny mätning i kuvösen som lästes mot en regel skriven och pushad före öppnandet (Bengt: *"Ja,
+regeln gäller"*). Mätningen, regeln och utfallet står i halkvakt-kuvos F102 (#768).
+
+**Avsteg från #1064** (bokslut per regeländring, före driftsättningen). Påslaget görs före bokslutet i den formen.
+- **Det som fanns före påslaget:** kuvösens bakåttest och mätning, med gammal och ny regel sida vid sida på samma dygn och den nya
+  tyst (halkvakt-kuvos F101, F102).
+- **Det som saknas i #1064:s form:** priset i fordonskilometer, det som läggs till mot singelolyckorna per miljon fordonskilometer
+  med intervall, förarens öra per 100 km och domen efter #1064 punkt 2.
+- **Hur det gick till.** Claude rekommenderade påslaget utan att pröva det mot #1064, och Bengts första ja 9/12 byggde på den
+  rekommendationen. Claude såg krocken före påslaget, höll `sql/165` och frågade: *"Ska jag slå på nu som ett avsteg från #1064,
+  med bokslutet senast 15/1?"*. Bengt: *"Ja, slå på nu"*.
+- **Bokslutet i #1064:s form görs senast 15/1 2027** och bokförs i ett eget beslut, med talen i halkvakt-kuvos (#768). Kort #715 och
+  körlistan C23 bär det.
+- **Axels ord om avsteget** är inte inhämtat särskilt. Hans ja till påslaget gavs genom Bengt, före frågan om #1064.
+- **Inte avgjort:** vad ett oavgjort bokslut betyder för ett tillägg som redan är på. #1064 säger att en oavgjord ändring står kvar
+  i skugga. Bengt och Axel avgör det på bokslutet.
+
+**Genomfört 9/12.**
+- halkvakt-kuvos PR 133 sammanslagen först, eftersom Halkvakts flöden hämtar kuvösens main. Sedan PR #2152 (`acba8d70`), på grön ci
+  och md-vakt på exakt huvudet; ci gick en andra gång mot kuvösens nya main före sammanslagningen.
+- `sql/163` och `sql/164` körda med DB-knappen (körningarna 48244538131 och 48244656691). Bevisraderna: brytaren av, paren finns,
+  stationsfukten tom med brytaren av, och regeln och olycksfacits lager och grundnivå läser stationsfukten.
+- Timkörningen med brytaren av (`kuvos-smavag-timme` 48246724311) gick grön, med underlaget i hinken och jämförelsen mot regeln utanför
+  databasen.
+- `sql/165` körd med DB-knappen kl. 06.52 UTC (körning 48247102215): de tre vakterna höll, och brytaren står på.
+- Den publika lägesfilen bär fler besked för småvägarna från publiceringen 06.52.02 UTC, den första efter påslaget, än i
+  publiceringen 06.50.03 UTC, och manifestets kontrollsumma stämmer med filen (läst 06.54.01 UTC).
+- Timkörningen efter påslaget går omkring 07.50 UTC. Dess utfall bokförs i STATUS.
+
+**Följder.**
+- Olycksfacits småvägslager och grundnivå räknar stationsfukten från påslaget (`sql/164`, TROSKLAR-OLYCKSFACIT §17).
+- Avbrottskontrollen (#868, #869) ser från påslaget takten med tillägget, mot den oförändrade gränsen. Går takten över slås
+  tillägget av med `sql/166`.
+- **Avstämning 22/12**, med V8:s kontrolläsning (#1009 punkt 5, #1068): faller V8 där slås tillägget av. Kuvösens mätningar av
+  stationsfukten på småvägspunkterna är sedda före den läsningen, och det sägs i läsningen.
+
+**Alternativ.**
+- Bokslutet i #1064:s form före påslaget, med brytaren av tills det var räknat. Bengt valde avsteget.
+- En snävare variant av tillägget, efter ombyggnad (halkvakt-kuvos F102). Regeln för läsningen pekade inte dit.
+- Att vänta till V8:s kontrolläsning 22/12.
+
+**Inte ändrat.** Regeln i övrigt, gruppernas brytare (`smavagsbrytare`), avbrottsgränsen, V8 i kandidatens regel och appen.
+
+**Stomdokument:** SYS (småvägsröstens fukt: stationerna som tredje källa är påslagen som prov sedan 9/12), MAT (underlagets kolumn station och olycksfacits småvägslager räknar stationsfukten från påslaget 9/12), BED §4.2 (påslaget avgjort och kort #715 bär avstämningen 22/12 och bokslutet senast 15/1 2027)
+
+## #1081 (9/12 2026) BESLUTAT (Axel 9/12): sidan App i adminpanelen, introduktionen i steg i räknaren och Google Plays installationer
+
+**Beställt** 9/12 i en session om adminpanelen: en undersida *App* som samlar det som finns om iPhone och Android — nedladdningar,
+aktiva telefoner och varningar, som summa och som en graf per plattform över tid — och en graf som följer introduktionen över tid:
+hur många som hoppar av i varje steg och vad de väljer (platsen, notiserna, kommundata), så att en ny version av introduktionen kan
+jämföras med den förra. Beställaren valde att appen ska skicka nya händelser för stegen och att Google Play kopplas för Androids
+nedladdningar. Räknaren ändras, så beslutet väntar på Axels ja (CLAUDE.md, produktlöftet) innan apparna byggs för release.
+
+**Förslag.**
+1. **Två nya ord i räknaren** (`app-raknare`, samma form `{h, v, app, ver, k}`, en gång per enhet och värde, som område 1 i #787):
+   - `intro_steg` = `introversion:steg`, när ett steg i introduktionen visas: `valkommen`, `platsen`, `fragan` (kommundata), `notiser`, `klar`.
+   - `intro_val` = `introversion:val`, när introduktionen gås igenom första gången: platsen (`plats_alltid | plats_nar |
+     plats_ungefar | plats_ingen`), notiserna (`notiser_pa | notiser_av`) och svaret om kommundata (`kommun_ja | kommun_nej |
+     kommun_ingen` = inte tillfrågad).
+   Introversionen är ett tal i appen (`Raknare.introVersion` / `Raknare.INTROVERSION`, båda `1`) som höjs i samma commit som
+   introduktionen byggs om. Servern tar versionerna 1–20. Inget id, ingen tid, ingen position: talen säger hur många, aldrig vem.
+   Det nya är att ett nej till kommundata räknas (förut gick det inte, sidan Samtycken sa det) och att valen bär introduktionens version.
+2. **Google Play:** `marknadsforing/annonsdata.mjs` hämtar Play Consoles månadsfil med installationer per dygn ur rapporthinken
+   (`stats/installs/installs_se.halkvakt.app_ÅÅÅÅMM_overview.csv`, kolumnen *Daily Device Installs*) till `play_dag` (`sql/167`), som
+   App Store-raderna till `appstore_dag`. Kräver hemligheten `PLAY_SA_JSON` (ett tjänstekonto i Google Cloud med läsrätt till
+   rapporterna, inbjudet i Play Console) och variabeln `PLAY_BUCKET`. Utan dem hoppas Play över med en rad i loggen. Gratis.
+3. **`admin_app(fran, till)`** (`sql/167`) och delen `app` i edge-funktionen `admin`, bakom menyvalet statistik; sidan `app.html` i
+   Axelstar/halkvakt-admin under FÖRARE.
+
+**Alternativ.** Bara det som finns (introduktionen klar och valen per appversion, utan avhopp per steg); att räkna introduktionens
+version ur appversionen (0.4.3 bär två introduktioner på iPhone); nya appräknare för Androids nedladdningar i stället för Play
+(räknaren ser inte en installation förrän introduktionen gåtts igenom).
+
+**Beslut.** Axel 9/12 12.17: *"Ja till allt!"* — förslaget som det står, alla tre delarna.
+
+**Google Play kopplat 9/12** (Axel, guidad): i stället för ett nytt tjänstekonto används det befintliga `halkvakt-gsc` i
+Google Cloud-projektet Halkvakt (Search Console, 3/12), inbjudet i Play Console med kontobehörigheten *Visa appinformation och
+ladda ned massrapporter (skrivskyddad)*. Hemligheten `PLAY_SA_JSON` (kontots nyckel) och variabeln `PLAY_BUCKET`
+(Play Consoles rapporthink) ligger i repots Actions. Googles behörighet kan ta upp till ett dygn att slå igenom.
+
+**Kvar före release.** integritet.html i kartrepot (egen PR i Axelstar/halkvakt-karta 9/12, slås ihop när apparna släpps); deploy av `app-raknare` och `admin` och `sql/167` med
+DB-knappen, i den ordningen, före appversionerna som skickar orden (en okänd händelse ger 400 och kastas av appen).
+
+**Stomdokument:** APP (räknarens vägen in: introduktionens steg och val med introversion), SYS (play_dag och admin_app bakom sidan App i adminpanelen)
+
+## #1082 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): egna tips och nyheter i sociala medier som godkänns i admin, och bildernas ord som går att ändra där
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 12.41: förslaget nedan gäller och driftsätts.
+
+**Beställt** 9/12 av Malin, på sidan Sociala medier i admin.halkvakt.se: (1) en ny sorts inlägg varje eller varannan dag, inställbart:
+nyheter i appen, råd om säker körning, vad appen gör och varför den är bra att ha, och uppmaningar att tipsa nära och kära. Claude
+föreslår texterna i en struktur med olika sorters innehåll, de ska gå lätt att ändra, och de ska **alltid godkännas innan de
+publiceras**. (2) Orden i bildmallarna ska gå att ändra, och sidan Mallar ska visa bilden och de texter som hör till den tillsammans.
+Malin valde att Claude fyller på förslagen med en schemalagd uppgift genom Claude-kopplingen (admin-mcp, #1060) och en startbank, och
+att tipsen får en egen bildmall som ritas ur texten. Bygger om det som PR #1722 (gamla FÖRSLAG #919) gjorde för bilden, på dagens main.
+
+**Förslag.**
+1. **Tips och nyheter** (`social_tips`, sql/168): kategori (`nyhet`, `sakerhet`, `appen`, `dela`), bildens rubrik och text, Facebook-
+   och Instagram-texten. X får Instagram-texten, kortad till 280 tecken med hela rader och #halkvakt sist (`textXTips`). Status
+   `forslag` → `godkand` → `postad`, eller `slangd`. **Bara ett godkänt tips postas**, ett i taget i den ordning de godkändes, och
+   en ändring av ett godkänt tips gör det till förslag igen. Claude-kopplingen kan föreslå (`foresla_inlagg`) och läsa (`social_tips`),
+   aldrig godkänna. Startbanken är 20 förslag ur produktboken, alla som förslag.
+2. **Takten** står i `social_installning` (nyckeln `tips`): varje dag, varannan dag eller av, och klockslaget (hel eller halv timme
+   06.00–21.30). **Av från början**, så driftsättningen postar ingenting. Larmflödet (`halkvakt-larm.yml`, var 30:e minut) får jobbet
+   `tips` efter larmet: `posta.mjs tips-koll` och, när det är dags, `tips` (ritar bilden) och `skicka`. Från 22.00 postas inget tips.
+   Tipsen har sin egen räkning, högst ett om dagen, och tar ingen av dagslägets tre platser eller larmens fyra (`sparr`). Inga nya
+   jobb i pulsklockan.
+3. **Tipsets bild** (`tipsHtml`): mörk som svepets omslag, med kategorin, varumärket, rubriken och texten i en panel. Gult bara som
+   kant och märke (#626).
+4. **Bildernas ord** (`social_installning`, nycklarna `bildtext:<nyckel>`): de fasta orden i bilderna (`bildmall.mjs` `BILDTEXTER`,
+   18 ord: appraden, etiketterna och rubrikerna som inte bär siffror, svepets uppmaning och appkortets rader, tipsets apprad) kan
+   ersättas i admin. `posta.mjs` läser dem när bilden ritas och tar bara ett känt ord som ryms; annars, och utan databasen, gäller
+   standardordet. **Med standardorden är varje bild tecken för tecken densamma som förut.** Raden *Löftet* på appkortet är inte med:
+   den ändras bara med appens och integritetspolicyns ord (CLAUDE.md, produktlöftet).
+5. **Bilden ritas i webbläsaren av samma kod.** `html()` flyttar ur `posta.mjs` till `marknadsforing/bildmall.mjs`, en modul utan
+   Node, som admin.halkvakt.se läser ur det publika repot och ritar med, liksom svepmallen. Sidan Mallar visar en ruta per bild:
+   bilden, orden i den och texten ur det senaste riktiga inlägget av samma sort. Sidan Tips visar takten, kön, förslagen per kategori
+   och varje tips med sin bild bredvid fälten (Axelstar/halkvakt-admin, egen PR). Delarna `tips` och `bildtexter` i edge-funktionen
+   `admin`, bakom menyvalet social.
+
+**Alternativ.** En knapp i admin som anropar Claude API (kräver en betald nyckel och Axels ja, gratisregeln); bara en startbank, utan
+påfyllning; en egen uppladdad bild per tips (Malin valde mallen); tipsen genom `social_utkast` och dagslägets pass (de skulle ta
+dagslägets platser, och ett tips väntar på ett godkännande som ett utkast inte gör); textmallarna för inläggens text som i PR #1722
+(inte beställt nu: inläggets text kan redan ändras per utkast under Inlägg).
+
+**Driftsättningen** (9/12): sql/168 med DB-knappen (migrera), deploy-knappen `admin` och `admin-mcp`, och admin-
+PR:en ihopslagen. Malin väljer takten på sidan Tips. Den schemalagda uppgiften som fyller på förslagen läggs upp i claude.ai när
+`foresla_inlagg` är i drift.
+
+**Stomdokument:** SYS (Halkvakt live: tipsen i larmflödet och bildernas ord ur databasen och bildmall.mjs), BED §4.2 (förslaget väntar på Bengt och Axel)
+
+## #1083 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): Trendar, andra Instagramkontons inlägg om trafik och säkerhet som inspiration till Halkvakts tips
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 13.31: förslaget nedan gäller och driftsätts.
+
+**Beställt** 9/12 av Malin, efter #1082: en undersida *Trendar* under Halkvakt live som hittar Instagramkonton om trafik och säkerhet
+och tar fram deras trendande inlägg, låter det ge anpassade förslag till Halkvakts innehåll (som tar inspiration men inte kopierar),
+och där man kan följa kontona från sidan.
+
+**Förslag.**
+1. **Kontona** (`social_konton`, sql/169) läggs till och tas bort på sidan. Instagrams API kan inte söka fram konton, så listan
+   börjar med åtta svenska konton om trafik, säkerhet och väder som Claude valde; namnen prövas av den första hämtningen, och ett
+   namn som inte är ett företags- eller kreatörskonto markeras *Hittas inte*.
+2. **Hämtningen** (`marknadsforing/trender.mjs`, `trender.yml`, GitHubs cron 05.41 UTC): Instagrams Business Discovery med Halkvakts
+   egen sidnyckel och Instagram-id (samma hemligheter som postningen), kontots 25 senaste inlägg med likes, kommentarer och visningar.
+   **Poängen** är inläggets engagemang (likes + 3 × kommentarer + visningar / 20) mot kontots eget median: 1 är ett vanligt inlägg.
+   Inlägg upp till 30 dagar visas; rader äldre än 60 dagar tas bort. Gratis, inga nya hemligheter.
+3. **Inspirationen:** Claude-kopplingen får verktyget `social_trender`, och `foresla_inlagg` tar ett valfritt `inspiration` (inläggets
+   id). Verktyget säger att text, bild och formuleringar aldrig kopieras och att kontot inte nämns. Förslagen hamnar under Tips och
+   godkänns som alla andra (#1082); sidan Trendar visar vilka förslag ett inlägg har gett.
+4. **Följa:** API:et kan inte följa någon. Varje konto och inlägg har knappen *Följ på Instagram*, som öppnar kontot där man följer
+   med Halkvakts eller sitt eget konto.
+5. **Andras innehåll** (texter och bildadresser) ligger bara i databasen, låst som de andra tabellerna, och visas bara i admin.
+
+**Alternativ.** Instagrams hashtaggsökning (`ig_hashtag_search`, *top_media*): kräver Metas granskning av funktionen *Instagram
+Public Content Access* och ger inte kontona att följa. Att läsa Instagrams webbsidor: mot Instagrams villkor. En knapp som låter
+Claude skriva förslaget direkt på sidan: kräver Claude API och Axels ja (gratisregeln), som i #1082.
+
+**Driftsättningen** (9/12): sql/169 med DB-knappen (migrera), deploy-knappen `admin` och `admin-mcp`, admin-PR:en
+ihopslagen och `trender.yml` körd en gång för hand för att se vilka av startlistans namn som finns. Förslagen kommer automatiskt först
+när Claude-kopplingen till admin.halkvakt.se är inlagd på kontot som kör den schemalagda uppgiften.
+
+**Stomdokument:** SYS (Halkvakt live: trenderna ur Business Discovery och inspirationen till tipsen), BED §4.2 (avgjort 9/12)
+
+## #1084 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): inläggens fasta textrader går att ändra i admin, och Säker körning får foto som bakgrund och tal med källa
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 15.14: förslaget nedan gäller och driftsätts.
+
+**Beställt** 9/12 av Malin: (1) texten i mallarna ska gå att ändra inför kommande inlägg (hennes val: *inläggens fasta textrader*),
+(2) Säker körning-tipsen ska kunna ha en bild som bakgrund, eftersom flödet är statiskt och gult och svart (hennes val: *fria
+bildbanker*), och (3) Säker körning ska ha mer statistik med källor.
+
+**Förslag.**
+1. **Textraderna** (`marknadsforing/textmallar.mjs`, ren modul som `bildmall.mjs`, #626): de 23 fasta raderna i Halkvakt lives texter
+   (länkraden, appraden, oberoende-raden, taggarna, slutet på X och de fasta raderna per inläggstyp) står på ett ställe, med
+   siffrorna, länen och klockslagen som `{fält}`. Sidan Mallar visar varje bilds rader under bilden och raderna i alla inlägg i en
+   egen ruta; en sparad rad ligger i `social_installning` under `text:<nyckel>` (sql/170) och gäller från nästa inlägg. `posta.mjs`
+   tar en sparad rad bara om den ryms, bara har sina egna fält och säger det ett beslut kräver: oberoende-raden och slutet på X
+   att Halkvakt inte är en del av Trafikverket (#610), och taggen sist `#halkvakt` (#622). Annars gäller standardraden. Med
+   standardraderna är varje text och bild tecken för tecken som förut (provat mot alla inläggstyper före och efter).
+2. **Fotot** (`social_tips.bakgrund`, `bakgrund_av`): ett tips kan ha ett foto som bakgrund under en mörk ton, med fotografen i
+   bildens fot. Bara `images.unsplash.com` och `images.pexels.com` (kolumnens CHECK, `rensaTips` och `tipsHtml`): deras licenser
+   tillåter kommersiellt bruk utan kostnad. Startbankens sju Säker körning-förslag som ännu inte är godkända eller ändrade får var
+   sitt vinterfoto från Unsplash. Utan foto ritas tipset som förut.
+3. **Talet med källa** (`stat`, `stat_text`, `kalla`, `kalla_url`): ett tal visas stort i bilden med sin förklaring och *KÄLLA …*
+   i foten, och texterna säger källan. Ett tal kräver sin källa (`rensaTips`). Startbanken får tre tal som Claude läst hos källan:
+   13 omkomna i snitt i jul- och nyårshelgen (Transportstyrelsen), 30 % längre bromssträcka på is med åretruntdäck än med
+   vinterdäck (VTI) och 72 320 viltolyckor 2025 (Nationella viltolycksrådet). Claude-kopplingens `foresla_inlagg` tar fälten och
+   säger att ett tal ska vara läst hos källan, aldrig ur minnet.
+
+**Alternativ.** Fria texter i hela inlägget i stället för fasta rader: då skrivs siffrorna för hand och kan bli fel. Egna foton
+eller en betald bildbank: kostar tid eller pengar (gratisregeln). Pexels och Unsplash via API: kräver nyckel, och en direktlänk
+räcker. Att låta oberoende-raden vara fri: #610 kräver den.
+
+**Driftsättning** efter ja: sql/170 med DB-knappen (migrera), deploy-knappen `admin` och `admin-mcp`, och admin-PR:en ihopslagen
+efter Halkvakt-PR:en (sidorna läser `textmallar.mjs` från main).
+
+**Stomdokument:** SYS (Halkvakt live: inläggens fasta rader i admin och tipsens foto och tal med källa), BED §4.2 (avgjort 9/12)
+
+## #1085 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): fyra förslag om appen, och tre kategorier för tipsen
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 15.39: förslaget nedan gäller och driftsätts.
+
+**Beställt** 9/12 av Malin: (1) fyra inlägg om appen: att den startar själv och säger till med rösten så att föraren kan fokusera
+på vägen, vilka varningar som finns och att föraren väljer dem och hur tidigt, Planera resa före avfärd, och varningarna inom
+kommunen före körningen; (2) *Nytt i appen* ska handla om appen generellt (hennes ja 15.31 till att slå ihop den med *Om appen*).
+En egen bild av bron till *Bron fryser först* byggdes också, men Malin drog tillbaka den 15.32: fotot från #1084 står kvar.
+
+**Förslag.**
+1. **Fyra förslag** i kategorin *Om appen* (sql/171), skrivna ur produktboken och appens kod (de fem rutorna under *Varna för*,
+   förvarningen 400 m, 800 m eller 1,2 km, *Planera resa*, *Varningar inom kommunen*). De godkänns som alla tips. Kommunnotisen
+   godkänns först när versionen med *Varningar inom kommunen* finns i App Store och Google Play (som startbankens nyheter, #1082).
+2. **Tre kategorier** (sql/172): *Nytt i appen* går upp i *Om appen*, så att tipsen har *Säker körning*, *Om appen* och *Tipsa
+   någon*. Varje tips i `nyhet` flyttas till `appen`, och `nyhet` tas bort ur kolumnens CHECK, `KATEGORIER` i `bildmall.mjs` och
+   `admin-data.ts`, verktyget `foresla_inlagg` och sidan Tips. Regeln att något nytt bara sägs om en version som finns i båda
+   butikerna gäller som förut.
+
+**Alternativ.** Behålla fyra kategorier och lägga förslagen i *Nytt i appen*: tre av dem är inte nya. Byta namn på *Nytt i appen*:
+då finns två kategorier om samma sak.
+
+**Driftsättning** efter ja: sql/171 och sql/172 med DB-knappen, deploy-knappen `admin` och `admin-mcp`, och sedan admin-PR:en med de
+tre kategorierna på sidan Tips.
+
+**Stomdokument:** SYS (Halkvakt live: tre kategorier för tipsen), BED §4.2 (avgjort 9/12)
+
+## #1086 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): tipsens texter knyts till Halkvakt, bilden går att slå av, rubriken får vara tom, ingen kategorietikett, och ett tips om de stora resdagarna
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 18.32: förslaget nedan gäller och driftsätts.
+
+**Beställt** 9/12 av Malin, 15.42–15.53: (1) ett inlägg om de stora resdagarna kring jul och nyår och myndigheternas råd, (2) i alla
+tips mer om vad Halkvakt är och varför den behövs, och särskilt i Säker körning hur appen varnar för halka, vilt, olyckor med
+rösten och en notis så att föraren kan fokusera på körningen, och att varningarna bygger på Trafikverket och väderstationerna,
+(3) passande bilder i alla tips, med ett val per tips mellan bild och mörk bakgrund, (4) rubriken får vara tom, (5) etiketten med
+kategorin uppe till vänster i tipsens bild tas bort.
+
+**Förslag** (sql/173, `bildmall.mjs`, `rensaTips`, `foresla_inlagg`, sidan Tips).
+1. **Texterna:** alla 25 tips som inte är postade får nya texter. Varje text börjar med ämnet och knyter det sedan till vad Halkvakt
+   gör: varnar för halka, frysrisk, olyckor, vilt och fartkameror med rösten och en notis, så att föraren kan hålla blicken på
+   vägen, och varningarna bygger på Trafikverkets rapporter och vägväderstationernas mätningar. Säker körning säger vad appen gör
+   just med ämnet (broarna, frysrisken kring noll, vilt). Ett godkänt tips blir förslag igen, eftersom texten ändras (#1082).
+   `foresla_inlagg` säger detsamma till Claude.
+2. **De stora resdagarna** (Säker körning): 21–22 december, 27 december och 4–5 januari, ur Transportstyrelsens pressmeddelande
+   9/12 2025, och råden att planera i god tid, välja mötesfria vägar, anpassa hastighet och avstånd och använda broddar och reflex
+   (Transportstyrelsen och Trafikverket). Talet i *Håll längre avstånd* byts från 13 (medeltal 2015–2024) till Transportstyrelsens
+   senaste, 10 omkomna i snitt 20 december–12 januari (2020–2025).
+3. **Bilden:** varje tips utan foto får ett av de sju vinterfotona från #1084, i tur och ordning, och kolumnen `visa_bild` (på från
+   början) väljer per tips mellan fotot och den mörka bilden utan att fotot försvinner.
+4. **Rubriken** får vara tom (0–60 tecken); bilden visar då talet och texten. Listorna visar texten i bilden i stället.
+5. **Kategorin** står inte längre i bildens övre vänstra hörn. Kategorierna finns kvar i admin.
+
+**Alternativ.** En gemensam rad om Halkvakt som posta.mjs lägger till varje tips: då skiljer sig texten i admin från den som postas.
+Nya foton per tips: de måste hittas och prövas ett och ett; Malin kan byta foto i varje tips.
+
+**Driftsättning** efter ja: sql/173 med DB-knappen, deploy-knappen `admin` och `admin-mcp`, och admin-PR:en.
+
+**Stomdokument:** SYS (Halkvakt live: tipsens texter och bilden av och på och den tomma rubriken), BED §4.2 (avgjort 9/12)
+
+## #1087 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): filmer av appens skärmar i Om appen-tipsen, postade som reels
+
+**Beslut.** Malin bad 15.10 om videor av appen i tipsen om appen och valde *animerade filmer av appens skärmar*. Planen (korta filmer
+ur produktbokens skärmbilder, med samma teknik som Halkvakt lives reels, postade som reel på Instagram och Facebook) lades fram
+18.53, och Bengts och Axels ja kom 19.44 med Malins *börja med filmerna*.
+
+**Byggt.**
+1. **Filmerna** (`marknadsforing/filmer.mjs`, ren modul som `bildmall.mjs`): fyra filmer om 13–15 sekunder, en per Om appen-förslag
+   (sql/171): *rosten* (självstarten, rösten och notisen), *varningar* (Varna för och förvarningen), *planera* (Planera resa) och
+   *kommun* (varningar inom kommunen). Varje scen är en skärmbild ur `docs/produktbok`, en rad text och det som händer på
+   skärmen: en gul ring kring det texten pekar på, rösten med appens egen varningstext ur `engine/src/texts.ts`, eller en notis
+   (kommunnotisens rubrik ur sql/161). Filmen slutar med märket och var appen finns.
+2. **Spelaren** (`marknadsforing/tipsfilm/film.html`): en ren funktion av tiden som `reels/reel.html`, så att varje bildruta kan
+   spelas in. `tipsfilm.mjs` spelar in den till mp4 (1080 × 1920, 30 bilder per sekund, ett tyst ljudspår), från 0,5 s så att
+   omslaget inte är svart.
+3. **Postningen:** `social_tips.film` (sql/174, en av de fyra eller ingen). Ett tips med film ritar bilden som förut och spelar in
+   filmen i tipsjobbet; `skicka` postar filmen som reel på Facebook och Instagram med `reels.mjs` egna funktioner, och X och kvittot
+   får bilden. Filmen committas inte: den görs och postas i samma jobb. Finns filmen inte postas bilden.
+4. **Admin:** sidan Tips väljer film per tips och spelar den i en slinga under bilden, med samma `filmer.mjs` och `film.html`.
+   `foresla_inlagg` tar fältet.
+
+**Alternativ.** Inspelningar av appen på en telefon: kan inte göras härifrån och blir inaktuella vid varje ny version. Video med
+röst: rösten i appen är telefonens egen, och en inspelad röst finns inte.
+
+**Kvar.** Filmerna visar skärmbilderna som de ser ut i produktboken; när en skärm ändras byts bilden där, och filmen följer med.
+
+**Stomdokument:** SYS (Halkvakt live: tipsens filmer), BED §4.2
+
+## #1088 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): bildbank med tio foton per tema som turas om, och Sant eller falskt som stories
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 20.27: förslaget nedan gäller och driftsätts.
+
+**Beställt** 9/12 20.05 av Malin: (1) samma bakgrundsfoto ska inte komma för ofta: tio foton att välja mellan, med när vart och ett
+senast användes, och att kunna stänga av foton och få svart bakgrund, (2) stories, med eget innehåll som *Sant eller falskt*: ett
+påstående om trafiksäkerhet som många tror är sant men är falskt, eller tvärtom, med en omröstning och sedan svaret. Hennes val:
+tio foton per *tema* (inte per tips), och omröstningen läggs av henne själv, eftersom Instagrams API inte kan sätta en omröstning på
+en story; inget får gå ut utan att ha granskats och godkänts, och frågan och svaret postas för hand samtidigt.
+
+**Förslag** (sql/175).
+1. **Bildbanken** `social_bilder`: åtta teman (vinterväg, natt och mörker, broar, vilt, frost och is, däck, appen och telefonen,
+   familj och vänner) med tio foton var från Unsplash, valda efter sin beskrivning i Unsplash sökningar, med fotograf, på eller av och
+   *senast använd*. Ett tips med tema (`social_tips.tema`; alla 25 som inte är postade får ett) får när det postas det aktiva fotot i
+   temat som användes för längst sedan eller aldrig, och fotot får dagens datum (`posta.mjs`). Ett tips utan tema behåller sitt eget
+   foto, och *Visa fotot* av ger den mörka bilden som förut. Sidan *Bilder* i admin visar varje tema med datumen och nästa i tur,
+   stänger av och på och lägger till foton.
+2. **Sant eller falskt** `social_santfalskt`: påståendet, svaret, förklaringen och källan, med tema och samma gång som tipsen
+   (förslag, godkänt, slängt). Sidan *Stories* ritar frågan och svaret som två bilder i storyformat (1080 × 1920) med ett foto ur
+   temat, och efter godkännandet laddar Malin ner dem och postar dem från telefonen med Instagrams omröstning. *Markera som postad*
+   bokför det och räknar fotot som använt. Flödet postar inga stories. Startbanken har tio påståenden som Claude läst hos källan
+   9/12: Trafikverket, Polisen, SMHI, SVT och Folksam (via Vi Bilägare).
+
+**Alternativ.** Tio foton per tips: omkring 250 foton att hitta och pröva, och många skulle likna varandra. En omröstning i ett vanligt
+inlägg eller en reel, som Instagrams API kan sedan september 2026: Malin valde stories. Två stories utan omröstning: ingen röstar.
+
+**Kvar.** Fotona är valda efter sin beskrivning, inte sedda ett och ett; Malin stänger av den som inte passar. Claude-kopplingen kan
+ännu inte föreslå Sant eller falskt.
+
+**Stomdokument:** SYS (Halkvakt live: bildbanken och Sant eller falskt), BED §4.2 (avgjort 9/12)
+
+## #1089 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): tipsfilmerna börjar med ett omslag som syns i flödet
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 21.05: förslaget nedan gäller och driftsätts.
+
+**Beställt** 9/12 20.51 av Malin: det som syns i flödet innan någon öppnar filmen får aldrig vara en svart bild, och filmen *Du
+väljer vad Halkvakt varnar för* ska börja med appens startsida, rubriken och varningarna med emojis, och sedan visa hur
+inställningarna ändras.
+
+**Förslag** (`filmer.mjs`, `tipsfilm/film.html`, `tipsfilm.mjs`, `reels.mjs`).
+1. Varje film börjar med en **omslagsscen** (`omslag`) som är en färdig bild från första bildrutan: en rubrik över appens
+   startsida (låsskärmen med notisen för kommunfilmen) och för *varningar* listan 🚨 Olyckor och hinder, 🧊 Halt väglag,
+   ❄️ Frysrisk, 🦌 Vilt och 📸 Fartkameror (rutorna under *Varna för* i appen). Rubriken och telefonen ligger inom flödets
+   beskärning 4:5 och profilrutnätets 3:4. Övergången från svart i början är borta, och filmen spelas in från bildruta 0.
+2. Instagram får `thumb_offset` 0, så att omslaget är första bildrutan, och Facebook får omslaget som egen bild
+   (`/{video}/thumbnails`, `is_preferred`), så att Facebook inte väljer en bildruta själv. Kvällens reels påverkas inte.
+3. Tipsjobbet installerar emojitypsnittet om det saknas.
+
+**Stomdokument:** SYS (Halkvakt live: tipsfilmernas omslag), BED §4.2 (avgjort 9/12)
+
+## #1090 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): förslagen under Tips går att ordna för hand
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 21.05: förslaget nedan gäller och driftsätts.
+
+**Beställt** 9/12 21.00 av Malin: förslagen ska gå att dra upp och ned i listan, och de som är redigerade men inte godkända ska
+ligga överst.
+
+**Förslag.** `social_tips.ordning` (sql/176) och åtgärden `ordning` i delen `tips` i admin (förslagens id uppifrån; bara förslag
+flyttas). På sidan Tips dras ett förslag i ⋮⋮, eller flyttas med pilarna, och ordningen sparas direkt. Förslag utan ordning
+visas efter de ordnade: först de som en människa har ändrat (senast ändrade först, märkta *Ändrad*), sedan de nyaste. Kön av
+godkända tips postas som förut i den ordning de godkändes.
+
+**Stomdokument:** SYS (Halkvakt live: förslagens ordning), BED §4.2 (avgjort 9/12)
+
+## #1091 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): filmen i admin går att pausa och spola, och Du väljer-filmen får hemsidans ikoner
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 21.30: förslaget nedan gäller och driftsätts.
+
+**Beställt** 9/12 21.07–21.09 av Malin: (1) i filmvyn ska tiden synas och filmen gå att pausa och dra tillbaka till start, för att
+se hur starten ser ut, (2) i *Du väljer vad Halkvakt varnar för*: halkvakt.se:s gula ikoner för varningarna i stället för emojis,
+en startsida där föraren har gett appen platsen Alltid och notiser, och listan bredvid telefonen, så att den inte täcker skärmen,
+med en varning i taget.
+
+**Förslag.**
+1. **Kontrollerna** (admin): under filmen *Spela/Pausa*, *Till start*, *Omslaget i flödet*, ett reglage och tiden (*3,2 / 17,3 s*).
+   `film.html` `spela()` styrs med meddelanden från sidan och säger var den är.
+2. **Omslaget** (`filmer.mjs`, `film.html`): listan står till vänster med halkvakt.se:s ikoner (symbolerna `i-olycka`, `i-halka`,
+   `i-frys`, `i-vilt`, `i-kamera` i halkvakt-karta) i märkets gula, och raderna kommer en i taget; telefonen står till höger.
+   Startsidan är `ios-1046-rutan-hopfalld.png`, där platsen Alltid är given (*Vakten startar själv när du kör*) och rutan *För
+   bästa upplevelse* är hopfälld. En skärmbild där allt är givet och rutan borta finns inte i produktboken.
+3. **Ingen mening börjar med Och** (Malin 21.27): filmernas rader skrivs om (*Halka, frysrisk, olyckor, vilt och fartkameror.*,
+   *Du väljer även hur tidigt rösten säger till …*), sql/177 rättar de tre förslag vars text eller bildrad gjorde det, och
+   `foresla_inlagg` säger åt Claude att aldrig göra det.
+4. **Flödets omslag** tas när hela listan är framme (`omslagTid`, 3,2 s): Instagram får `thumb_offset` 3200 och Facebook bilden
+   från samma ögonblick. De andra filmerna har sitt omslag i första bildrutan som förut.
+
+**Stomdokument:** SYS (Halkvakt live: tipsfilmernas omslag och förhandsvisning), BED §4.2 (avgjort 9/12)
+
 ## #1092 (9/12 2026) Röstens volym: ett volymreglage under Inställningar → Rösten (kort #712)
 **Beslut (Axel 9/12 22.05: *"Ja jag tycker detta låter bra"*):** sidan Rösten under Inställningar får raden *Röstens volym* med ett
 reglage ovanför *Testa rösten*. iPhone: systemets eget volymreglage (`MPVolumeView`, `RostVolym.swift`), som ställer volymen för den

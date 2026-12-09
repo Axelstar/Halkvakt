@@ -271,7 +271,7 @@ test("läns- och vägsidorna bär tiden och källan som strukturerad data (DECIS
   assert.ok(sidor["lan/skane/index.html"].includes("rapporterar Trafikverket ingen halka"), "noll halka sägs som noll, aldrig som halka");
 });
 
-test("läns- och vägsidorna bär sajtens ram: samma meny, spårkod per knapp, appraden bara där det är halt (DECISIONS #732)", () => {
+test("läns- och vägsidorna bär sajtens ram: samma meny, spårkod per knapp, appens ruta under kartan (DECISIONS #732, #1075)", () => {
   const sidor = byggLanssidor({
     vaglag: [{ code: 3, text: "Mycket besvärligt", info: ["Is"], road: "E 6", plats: "E 6 Malmö - Lund", lan: 12 }],
     stationer: [], olyckor: [], now: NOW,
@@ -282,11 +282,18 @@ test("läns- och vägsidorna bär sajtens ram: samma meny, spårkod per knapp, a
     // 8/11: samma meny som startsidan, med Storstäderna och Vägar (Axel: "storstäderna fliken i toppen inte alltid är där").
     assert.match(s, /Livekartan<\/a>\s*<a [^>]*#storstader">Storstäderna<\/a>\s*<a [^>]*>Länen<\/a>\s*<a [^>]*#vagar">Vägar<\/a>\s*<a [^>]*>Appen<\/a>\s*<a [^>]*>Om Halkvakt<\/a>/, namn);
     assert.ok(s.includes("?ct=huvud\">Hämta appen</a>"), namn);
-    assert.ok(s.includes(`?ct=${ct}">Få varningar i appen</a>`), namn);
+    assert.ok(s.includes(`data-plattform="ios" href="https://apps.apple.com/se/app/halkvakt/id6806939784?ct=${ct}">App Store</a><a class="knapp" data-plattform="android" href="https://play.google.com/store/apps/details?id=se.halkvakt.app">Google Play</a>`), namn);
     assert.equal((s.match(/aria-label="Halka per län"/g) ?? []).length, 1, namn);
   }
-  assert.ok(sidor["lan/skane/index.html"].includes("?ct=lan-halt"), "halt i länet ⇒ appraden under svaret");
-  assert.ok(!sidor["lan/uppsala/index.html"].includes("?ct=lan-halt"), "ingen halka ⇒ ingen apprad");
+  // 8/12 (DECISIONS #1075): appens ruta står direkt under kartan på varje länssida, halt eller inte, och under svaret på vägsidan.
+  for (const lan of ["skane", "uppsala"]) {
+    const s = sidor[`lan/${lan}/index.html`];
+    assert.ok(s.indexOf("?ct=lan-karta") > s.indexOf('class="lankarta'), `${lan}: appens ruta efter kartan`);
+    assert.ok(s.includes("Ladda ned appen och få väglaget i realtid i bilen."), lan);
+  }
+  assert.ok(sidor["vag/e6/index.html"].includes("?ct=vag\">Hämta i App Store</a>"), "vägsidan har rutan");
+  // 8/12 (DECISIONS #1076): högerspalten med appen på varje sida, egen spårkod.
+  for (const [namn, ct] of [["lan/skane/index.html", "lan"], ["vag/e6/index.html", "vag"]]) assert.ok(sidor[namn].includes('<aside class="sidospalt"') && sidor[namn].includes(`?ct=${ct}-sida`), namn);
   assert.ok(sidor["lan/index.html"].includes('<h2 id="vagar">Stora vägar</h2>'), "sidfotens Stora vägar har ett mål");
 });
 

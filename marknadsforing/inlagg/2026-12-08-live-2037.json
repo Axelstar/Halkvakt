@@ -1,0 +1,41 @@
+{
+  "typ": "smhi",
+  "nyckel": "smhi:Snöfall:Stockholms län:YELLOW",
+  "etikett": "SMHI-varning",
+  "rubrik": "Varning för väglaget",
+  "underrad": "Halkläget kl. 20:30",
+  "varning": {
+    "niva": "Gul varning",
+    "event": "Snöfall",
+    "omrade": "Stockholms län",
+    "fler": 0
+  },
+  "text": "SMHI har utfärdat en gul varning för snöfall i Stockholms län.\n\nHalkläget kl. 20:30:\nNorrbotten: halka på 55 av 59 vägavsnitt, 56 stationer under noll, kallast −11,5 °C vid Vittangi.\nVästerbotten: halka på 46 av 46 vägavsnitt, 45 stationer under noll, kallast −9,1 °C vid Holmfors 2, 1 olycka.\nVärmland: halka på 27 av 53 vägavsnitt, 46 stationer under noll, kallast −11,6 °C vid Brattmon.\nGävleborg: halka på 22 av 27 vägavsnitt, 29 stationer under noll, kallast −6,8 °C vid Södra Flät.\nDalarna: halka på 21 av 38 vägavsnitt, 28 stationer under noll, kallast −8,9 °C vid Limskogen.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Värmland #Gävleborg #Dalarna #halkvakt",
+  "textIg": "SMHI har utfärdat en gul varning för snöfall i Stockholms län.\n\nHalkläget kl. 20:30:\nNorrbotten: halka på 55 av 59 vägavsnitt, 56 stationer under noll, kallast −11,5 °C vid Vittangi.\nVästerbotten: halka på 46 av 46 vägavsnitt, 45 stationer under noll, kallast −9,1 °C vid Holmfors 2, 1 olycka.\nVärmland: halka på 27 av 53 vägavsnitt, 46 stationer under noll, kallast −11,6 °C vid Brattmon.\nGävleborg: halka på 22 av 27 vägavsnitt, 29 stationer under noll, kallast −6,8 °C vid Södra Flät.\nDalarna: halka på 21 av 38 vägavsnitt, 28 stationer under noll, kallast −8,9 °C vid Limskogen.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Värmland #Gävleborg #Dalarna #halkvakt",
+  "pass": "live",
+  "datum": "2026-12-08",
+  "generated_at": "2026-12-08T19:30:04.850Z",
+  "lan": [
+    "norrbotten",
+    "vasterbotten",
+    "varmland",
+    "gavleborg",
+    "dalarna",
+    "vastra-gotaland",
+    "vasternorrland",
+    "jamtland",
+    "vastmanland",
+    "gotland",
+    "stockholm",
+    "skane",
+    "jonkoping",
+    "halland",
+    "uppsala",
+    "kalmar",
+    "sodermanland",
+    "ostergotland",
+    "orebro",
+    "kronoberg",
+    "blekinge"
+  ]
+}

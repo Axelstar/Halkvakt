@@ -70,8 +70,10 @@ export function forifylld(o: Olycka): string | null {
   if (o.utfall === "TYST_OTACKT" && sv !== null)
     return "kort #647 — förifylld (M1 småväg): ingen väglagssträcka eller vägpunkt inom reglernas avstånd, men en punkt i " +
       `småvägsröstens punktfil inom 0,5 km; småvägsrösten: ${sv}.`;
+  // M2 pekar på rimfrostdiagnosen sedan 8/12 (§16, DECISIONS #1072); kort #46 stängdes 29/11 (DECISIONS #993). Kortkartans kontroll
+  // fäller ett kort här som inte är öppet på tavlan.
   if (o.utfall === "TYST_TACKT" && o.klass === "TROLIG" && (o.skal ?? "").endsWith(" och rimfrost"))
-    return "kort #46 — förifylld (M2 rimfrost): TROLIG på rimfrost utan fukt vid stationen.";
+    return "kort #710 — förifylld (M2 rimfrost): TROLIG på rimfrost utan fukt vid stationen.";
   if (o.utfall === "TYST_TACKT" && o.flackvisVat && o.orsaker.includes("K: fukt saknades"))
     return "kort #645 — förifylld (M3 fläckvis Våt): A1:s sträcka hade fläckvis Våt, och K räknade den torr.";
   return null;
@@ -83,7 +85,7 @@ export type Bedomning = (typeof BEDOMNINGAR)[number];
 export const OMRADEN = ["Täckningen", "Spridningsspärren", "Vetot", "Ytan i modellen", "Rimfrosten", "Fukten syntes inte",
   "Kandidatens drift", "Övrigt"] as const;
 export type Omrade = (typeof OMRADEN)[number];
-export const ATERKOMMANDE = 2;   // missar med samma område samma vecka (§9.5, val 6)
+export const ATERKOMMANDE = 2;   // missar med samma område under säsongen, och minst en den här veckan (§9.5, val 6; ändrat 8/12, §16)
 const LAGER = ["A1", "K", "A2"] as const;
 
 const halkkopplad = (o: Olycka) => o.klass === "TYDLIG" || o.klass === "TROLIG";
@@ -214,10 +216,69 @@ function perOmrade(olyckor: Olycka[]): Map<Omrade, number> {
   return n;
 }
 
-/** De återkommande förbättringsområdena: minst ATERKOMMANDE missar med samma område under veckan. */
-export function veckansForslag(veckans: Olycka[]): [Omrade, number][] {
-  const n = perOmrade(veckans);
-  return OMRADEN.filter((a) => (n.get(a) ?? 0) >= ATERKOMMANDE).map((a) => [a, n.get(a)!]);
+/** De återkommande förbättringsområdena (§9.5, ändrat 8/12, §16): minst en miss under veckan och minst ATERKOMMANDE under säsongen,
+ *  veckan medräknad. Så blir också ett område som kommer en gång i veckan en rad att åtgärda. Säsongen ska räcka till veckans söndag. */
+export function veckansForslag(veckans: Olycka[], sasong: Olycka[]): [Omrade, number, number][] {
+  const v = perOmrade(veckans), s = perOmrade(sasong);
+  return OMRADEN.filter((a) => v.has(a) && (s.get(a) ?? 0) >= ATERKOMMANDE).map((a) => [a, v.get(a)!, s.get(a)!]);
+}
+
+// ── Missarna per åtgärd (TROSKLAR-OLYCKSFACIT §16, DECISIONS #1072) ──
+// En förifylld miss räknas på sitt mönsters kort. De övriga fick sin åtgärd av en människa i ett ärende, så den läses ur raderna:
+// dygnens ärenden före veckoläsningen (sql/110) och veckornas ärenden. En rad som nämner två kort räknas vid båda.
+export const LASES_HAR = "läses i det här ärendet";
+export const INGEN_AN = "ingen åtgärd än";
+const OVRIGA_ATGARDER = ["ingen åtgärd", "fråga i §4.2", "annat", INGEN_AN, LASES_HAR];
+export type Atgardsrad = { dag: string; nycklar: string[] };
+
+/** Åtgärden i en rads text: korten före första " — ", annars *ingen åtgärd*, en fråga i §4.2 eller *annat*. */
+export function atgardsnycklar(text: string): string[] {
+  const t = text.trim();
+  if (/^\*?ingen åtgärd/iu.test(t)) return ["ingen åtgärd"];
+  const huvud = t.split(" — ")[0];
+  const kort = [...new Set([...huvud.matchAll(/kort #(\d+)/gu)].map((m) => `kort #${m[1]}`))];
+  if (kort.length) return kort;
+  return [/§\s?4\.2/u.test(huvud) ? "fråga i §4.2" : "annat"];
+}
+
+/** Missraderna i ett tidigare ärende, de som bär "— område:". Dagen står först på veckans rader; dygnets rader får ärendets dag.
+ *  En rad utan kryss eller utan text har ingen åtgärd än. En rad som dygnet lämnade till veckans ärende räknas där. */
+export function arendetsAtgarder(kropp: string, dag = ""): Atgardsrad[] {
+  const ut: Atgardsrad[] = [];
+  for (const rad of kropp.split("\n")) {
+    const m = rad.match(/^- \[([ xX])\] (?:(\d{4}-\d{2}-\d{2}) )?.* — område: .* — \*\*Åtgärd:\*\*(.*)$/u);
+    if (!m) continue;
+    const text = m[3].trim();
+    if (text === "i veckans ärende") continue;
+    ut.push({ dag: m[2] ?? dag, nycklar: m[1] === " " || text === "" ? [INGEN_AN] : atgardsnycklar(text) });
+  }
+  return ut;
+}
+
+/** §16: veckans och säsongens missar per åtgärd. lasdagar är säsongens dygn vars missar läses i veckans ärende; där räknas en förifylld
+ *  miss på sitt kort och veckans övriga som lästa här, medan tidigare veckors övriga och dygnen före veckoläsningen står i tidigare. */
+export function atgardsRader(fran: string, till: string, sasong: Olycka[], lasdagar: ReadonlySet<string>,
+                             tidigare: readonly Atgardsrad[]): string[] {
+  const n = new Map<string, { v: number; s: number }>();
+  const lagg = (nyckel: string, iVeckan: boolean) => {
+    const r = n.get(nyckel) ?? { v: 0, s: 0 };
+    r.s++; if (iVeckan) r.v++; n.set(nyckel, r);
+  };
+  for (const o of sasong) {
+    const dag = svenskDag(o.tid);
+    if (!behoverAtgard(o) || !lasdagar.has(dag)) continue;
+    const f = forifylld(o), iVeckan = dag >= fran && dag <= till;
+    if (f) lagg(f.slice(0, f.indexOf(" — ")), iVeckan);
+    else if (iVeckan) lagg(LASES_HAR, true);
+  }
+  for (const r of tidigare) for (const k of r.nycklar) lagg(k, r.dag >= fran && r.dag <= till);
+  const ordning = (k: string) => { const m = k.match(/^kort #(\d+)$/u); return m ? Number(m[1]) : 1e6 + OVRIGA_ATGARDER.indexOf(k); };
+  const rader = [...n].sort((a, b) => ordning(a[0]) - ordning(b[0])).map(([k, r]) => `| ${k} | ${r.v} | ${r.s} |`);
+  return rader.length
+    ? ["**Missarna per åtgärd** (TROSKLAR-OLYCKSFACIT §16): vart missarna har skickats. En förifylld miss räknas på sitt mönsters " +
+         "kort, de övriga läses ur raderna i de tidigare ärendena, och en rad som nämner två kort räknas vid båda. *Ingen åtgärd än* " +
+         "är en rad i ett tidigare ärende som saknar åtgärd.", "", "| Åtgärd | Veckan | Säsongen |", "| :-- | --: | --: |", ...rader, ""]
+    : [];
 }
 
 const procent = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)} %` : "–");
@@ -310,15 +371,15 @@ function vagbitsAvsnitt(egna: Olycka[], s: Olycka[]): string[] {
 }
 
 export function veckaKropp(vecka: string, fran: string, till: string, veckans: Olycka[], sasong: Olycka[],
-                           lasdagar: ReadonlySet<string> = new Set()): string {
+                           lasdagar: ReadonlySet<string> = new Set(), tidigare: readonly Atgardsrad[] = []): string {
   const egna = veckans.filter((o) => !o.dubblett);
   const bed = (b: Bedomning, x: Olycka[]) => x.filter((o) => bedomning(o) === b).length;
   const halk = egna.filter(halkkopplad);
   const ratta = egna.filter((o) => bedomning(o) === "RÄTT VARNING");
-  const forslag = veckansForslag(egna);
+  const s = sasong.filter((o) => !o.dubblett);
+  const forslag = veckansForslag(egna, s);
   const lasrader = veckansLasrader(egna, lasdagar);
   const namnare = NAMNARE.map(([namn, f]) => { const x = egna.filter(f); return [namn, x.length, x.filter((o) => o.utfall === "VARNADE").length] as const; });
-  const s = sasong.filter((o) => !o.dubblett);
   const sHalk = s.filter(halkkopplad), sRatta = bed("RÄTT VARNING", s);
   const sVag = s.filter((o) => vaglaget(o) && bedomning(o) === "RÄTT VARNING").length;
   const veckansOmraden = omradesRader(egna), sasongensOmraden = omradesRader(s);
@@ -360,6 +421,7 @@ export function veckaKropp(vecka: string, fran: string, till: string, veckans: O
       (sVag ? ` Av de rätta varningarna är ${sVag} i klassen TROLIG, väglaget, och de får inte anföras utåt (§13).` : ""),
     "",
     ...(sasongensOmraden.length ? ["| Område (säsongen) | Missar |", "| :-- | --: |", ...sasongensOmraden, ""] : []),
+    ...atgardsRader(fran, till, s, lasdagar, tidigare),
     "**Säljregeln** (§9.6): bara RÄTT VARNING får anföras utåt, med orden *Halkvakt hade en aktiv varning på platsen när olyckan " +
       "började*, lagret utskrivet och säsongens andel bredvid — aldrig att en förare varnades eller att en olycka hade undvikits." +
       " Rätt varning i klassen TROLIG, väglaget, anförs inte (§13).",
@@ -369,9 +431,10 @@ export function veckaKropp(vecka: string, fran: string, till: string, veckans: O
          "(TROSKLAR-OLYCKSFACIT §11):", "", ...lasrader.map((o) => `- [ ] ${missRad(o, true)} — **Åtgärd:** `), ""]
       : []),
     ...(forslag.length
-      ? [`**Att åtgärda** — förbättringsområden med minst ${ATERKOMMANDE} missar den här veckan:`, "",
-         ...forslag.map(([a, n]) => `- [ ] ${a} — ${n} missar — **Åtgärd:** `), ""]
-      : [`Inget förbättringsområde har ${ATERKOMMANDE} missar eller fler den här veckan.`, ""]),
+      ? [`**Att åtgärda** — förbättringsområden med en miss eller fler den här veckan och minst ${ATERKOMMANDE} under säsongen ` +
+         "(TROSKLAR-OLYCKSFACIT §16):", "",
+         ...forslag.map(([a, v, n]) => `- [ ] ${a} — ${v} ${v === 1 ? "miss" : "missar"} den här veckan, ${n} under säsongen — **Åtgärd:** `), ""]
+      : [`Inget förbättringsområde har en miss den här veckan och ${ATERKOMMANDE} eller fler under säsongen.`, ""]),
     ...(lasrader.length || forslag.length
       ? ["**Stängningsregeln:** ärendet stängs först när varje rad ovan har en åtgärd: ett kort på tavlan (`kort #NN`), en fråga i " +
          `bedömningens §4.2 eller *ingen åtgärd* med skälet (DECISIONS #802, #852). Står det öppet i ${PAMINN_DYGN} dygn påminner funktionen.`]

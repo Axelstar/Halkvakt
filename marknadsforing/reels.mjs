@@ -192,8 +192,9 @@ async function skickaFil(uploadUrl, token, buf) {
   if (!r.ok || svar.success === false) throw new Error(`Uppladdningen ${uploadUrl}: ${r.status} ${JSON.stringify(svar)}`);
 }
 
-async function instagram(ig, token, buf, caption) {
-  const beh = await api(`${ig}/media`, { media_type: "REELS", upload_type: "resumable", share_to_feed: "true", caption, access_token: token });
+export async function instagram(ig, token, buf, caption, omslagMs = 0) {   // also the tips' films (posta.mjs, DECISIONS #1087)
+  // thumb_offset: the frame the feed shows, which the tips' films make a finished picture (filmer.mjs omslagTid; 0 otherwise).
+  const beh = await api(`${ig}/media`, { media_type: "REELS", upload_type: "resumable", share_to_feed: "true", thumb_offset: String(omslagMs), caption, access_token: token });
   await skickaFil(beh.uri, token, buf);
   for (let i = 0; i < 60; i++) {   // video takes longer than a picture: up to five minutes
     const s = await api(beh.id, { fields: "status_code", access_token: token }, "GET");
@@ -204,10 +205,18 @@ async function instagram(ig, token, buf, caption) {
   throw new Error(`Instagram-behållaren ${beh.id} blev inte klar på fem minuter`);
 }
 
-async function facebook(page, token, buf, description) {
+export async function facebook(page, token, buf, description, omslag = null) {
   const start = await api(`${page}/video_reels`, { upload_phase: "start", access_token: token });
   await skickaFil(start.upload_url, token, buf);
   await api(`${page}/video_reels`, { upload_phase: "finish", video_id: start.video_id, video_state: "PUBLISHED", description, access_token: token });
+  // The tips' films (DECISIONS #1087) bring their cover, so that Facebook does not pick a frame of its own for the feed.
+  if (omslag) {
+    const form = new FormData();
+    form.append("source", new Blob([omslag], { type: "image/jpeg" }), "omslag.jpg");
+    form.append("is_preferred", "true"); form.append("access_token", token);
+    const r = await fetch(`${GRAPH}/${start.video_id}/thumbnails`, { method: "POST", body: form });
+    if (!r.ok) console.log(`Facebook tog inte omslaget: ${r.status} ${await r.text()}`);
+  }
   return start.video_id;
 }
 

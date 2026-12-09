@@ -9,6 +9,8 @@
 //   node marknadsforing/posta.mjs ikapp-x → lägger HV_NAMN på X, för ett inlägg som redan nått Facebook (rör inget annat)
 //   node marknadsforing/posta.mjs manuell-x → postar en handgjord HV_NAMN.jpg med textX ur HV_NAMN.json, bara på X
 //   node marknadsforing/posta.mjs matning-x → veckans siffror för våra egna X-inlägg till x-matning.json (måndag morgon)
+//   node marknadsforing/posta.mjs tips-koll → är det dags för ett godkänt tips? (har=ja|nej; DECISIONS #1082)
+//   node marknadsforing/posta.mjs tips    → ritar det äldsta godkända tipset till inlagg/DATUM-tips.jpg + .json
 //                                           HV_NAMN väljer filerna, annars dagens pass
 // Utan META_PAGE_ID/META_PAGE_TOKEN är "skicka" en torrkörning: texten skrivs ut, inget postas.
 // Med DATABASE_URL läser "skicka" dagslägets utkast i social_utkast: slängt i admin ⇒ inget postas, ändrad text ⇒ den postas.
@@ -22,9 +24,14 @@
 // isär. Samma sorts inlägg för samma län (eller samma varning) högst en gång per 20 timmar, larm som dagsläge.
 import { readFileSync, writeFileSync, appendFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHmac, randomBytes } from "node:crypto";
 import { annons } from "./annonsstyrning.mjs";
+import { html, tipsHtml, bildtexter, BILDTEXT, MAX_LAN, LARMTYPER, minus, veckodag } from "./bildmall.mjs";
+import { TEXT, textmallar, fyll } from "./textmallar.mjs";
+import { instagram as reelInstagram, facebook as reelFacebook } from "./reels.mjs";
+import { FILMER } from "./filmer.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = process.env.HV_LAN_URL ?? "https://halkvakt.se/data/lan.json";
@@ -36,13 +43,12 @@ const GRAPH = "https://graph.facebook.com/v23.0";
 
 // Ett län tas med när Trafikverket rapporterar halka på minst ett vägavsnitt eller minst tre
 // stationer visar vägbana på 0 °C eller kallare.
-const MIN_HALT = 1, MIN_KALLA = 3, MAX_LAN = 5;
+const MIN_HALT = 1, MIN_KALLA = 3;
 // Spärrarna (DECISIONS #600). 20 h och inte 24 h för samma nyckel: pulsklockans morgon får inte fastna en minut för tidigt.
 const MAX_PER_DYGN = 3, MIN_MELLAN_H = 4, SAMMA_NYCKEL_H = 20;
 // Larmen (DECISIONS #627): utanför dagens tre, men högst fyra per dygn — en stormdag med tio SMHI-varningar ska inte
 // bli tio inlägg i rad. Varje SMHI-inlägg räknar redan upp varningarna som inte fick eget inlägg.
 const MAX_LARM_PER_DYGN = 4;
-const LARMTYPER = new Set(["smhi", "forsta"]);
 // Stor förändring mot samma tid i går: halkan minst fördubblad och minst +10 vägavsnitt, eller minst två nya län.
 const FORANDRING_FAKTOR = 2, FORANDRING_MIN = 10, NYA_LAN_MIN = 2;
 // Höstens kallaste: minst 0,5 °C under säsongens lägsta och högst −3 °C.
@@ -52,11 +58,9 @@ const HISTORIK_DYGN = 14;
 const SMHI_VAG = /snö|underkyl|isbel|ishalk|halk/i;
 
 const TZ = "Europe/Stockholm";
-const minus = n => n.toFixed(1).replace(".", ",").replace("-", "−");
 const tid = iso => new Date(iso).toLocaleTimeString("sv-SE", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
 const dag = iso => new Date(iso).toLocaleDateString("sv-SE", { timeZone: TZ });
 const timme = iso => Number(new Date(iso).toLocaleTimeString("sv-SE", { timeZone: TZ, hour: "2-digit" }));
-const veckodag = d => new Date(d + "T12:00:00Z").toLocaleDateString("sv-SE", { timeZone: TZ, weekday: "long" });
 const datumText = iso => new Date(iso).toLocaleDateString("sv-SE", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" });
 const timmarMellan = (a, b) => (Date.parse(b) - Date.parse(a)) / 36e5;
 const lista = ord => ord.length < 2 ? ord.join("") : ord.slice(0, -1).join(", ") + " och " + ord.at(-1);
@@ -91,26 +95,20 @@ export function rad(l) {
   return `${l.kort}: ${delar.join(", ")}.`;
 }
 
-// Facebook gör en hel adress klickbar i texten; Instagram gör inga länkar klickbara i texten, där pekar raden på profilens länk.
-const LANK = {
-  facebook: "Läget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan",
-  instagram: "Läget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.",
-};
-// Facebook får länkarna till båda butikerna klickbara i varje inlägg; på Instagram ligger länken först i profilen (DECISIONS #601).
-// Raden säger vad appen gör som inlägget inte gör, och att den finns för båda telefonerna (Axel 21/11, DECISIONS #944).
-const APP = {
-  facebook: "I appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\n" +
-    "iPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app",
-  instagram: "I appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.",
-};
+// Inläggens fasta rader står i textmallar.mjs och kan ändras i admin (FÖRSLAG DECISIONS #1084): länkraden (Facebook klickbar,
+// Instagram pekar på profilen), appraden med båda butikerna (DECISIONS #601, #944), oberoende-raden (#610) och taggarna (#622).
+// Standardraderna tills bild() eller tips() har läst admins rader ur databasen.
+let X = TEXT;
+const mallrad = (nyckel, v) => fyll(X[nyckel], v);
 const lanTagg = l => "#" + l.kort.replace(/s? län$/, "").replace(/\s+/g, "");
 
 // Gemensam svans för alla inlägg: länk, app, källa och taggar.
 function svans(kanal, kalla, lanen) {
   // #halkvakt sist i varje inlägg, så att inläggen samlas under vårt namn (Axel 17/10, DECISIONS #622).
-  const taggar = ["#halka", "#väglag", ...lanen.map(lanTagg), "#halkvakt"];
+  const ord = nyckel => mallrad(nyckel).split(" ").filter(Boolean);
+  const taggar = [...ord("taggar.forst"), ...lanen.map(lanTagg), ...ord("taggar.sist")];
   // Bengts förslag 17/10 (DECISIONS #610): säg att vi är oberoende, så att ingen tror att inlägget kommer från Trafikverket.
-  return ["", LANK[kanal], APP[kanal], "", `Halkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från ${kalla}.`, "", [...new Set(taggar)].join(" ")];
+  return ["", mallrad(`lank.${kanal}`), mallrad(`app.${kanal}`), "", mallrad("oberoende", { kalla }), "", [...new Set(taggar)].join(" ")];
 }
 
 export function bildtext(alla, generatedAt, kanal = "facebook", forsta = `Halkläget kl. ${tid(generatedAt)}, ${datumText(generatedAt)}.`) {
@@ -119,7 +117,7 @@ export function bildtext(alla, generatedAt, kanal = "facebook", forsta = `Halkl�
     forsta,
     "",
     ...valda.map(rad),
-    ...(fler ? [`Halka eller minusgrader även i ${fler} län till.`] : []),
+    ...(fler ? [mallrad("fler", { antal: fler })] : []),
     ...svans(kanal, "Trafikverkets öppna data", valda),
   ].join("\n");
 }
@@ -171,7 +169,8 @@ const allaInlagg = postat => Object.values(postat).flatMap(somLista);
 export function sparr(postat, iso, larm = false) {
   // Ett inlägg om flera läns första gång har en kopia per län; kopiorna är inga egna inlägg.
   // Larmen och dagsläget har var sin räkning: ett larm tar aldrig en av dagens tre platser (DECISIONS #627).
-  const egna = p => !p.kopia && LARMTYPER.has(p.typ) === larm;
+  // Tipsen (DECISIONS #1082) har sin egen räkning, tipsDags(), och tar ingen av dagslägets eller larmens platser.
+  const egna = p => !p.kopia && p.typ !== "tips" && LARMTYPER.has(p.typ) === larm;
   if (larm) return inlaggIdag(postat, iso).filter(egna).length >= MAX_LARM_PER_DYGN ? `redan ${MAX_LARM_PER_DYGN} larm i dag` : null;
   if (inlaggIdag(postat, iso).filter(egna).length >= MAX_PER_DYGN) return `redan ${MAX_PER_DYGN} inlägg i dag`;
   const senast = allaInlagg(postat).filter(egna).map(p => p.tid).sort().at(-1);
@@ -184,6 +183,9 @@ const nyligen = (postat, iso, nyckel) =>
 
 // ---------- Händelserna, i prioritetsordning ----------
 
+// Bildens fasta ord (bildmall.mjs BILDTEXTER). Standardorden tills bild() eller tips() har läst admins texter ur databasen.
+let T = BILDTEXT;
+
 function smhi(nu, lan, meta, historik, postat) {
   const varningar = (meta?.smhi_vinter ?? []).filter(v => SMHI_VAG.test(v.event) && !/havs?\b/i.test(v.omrade));
   const nyckel = v => `smhi:${v.event}:${v.omrade}:${v.niva_kod}`;
@@ -191,16 +193,16 @@ function smhi(nu, lan, meta, historik, postat) {
   if (!ny) return null;
   const valda = valjLan(lan);
   const fler = varningar.length - 1;
-  const forsta = `SMHI har utfärdat en ${ny.niva.toLowerCase()} varning för ${ny.event.toLowerCase()} i ${ny.omrade}.` +
-    (fler ? ` Det finns ${fler} varning${fler === 1 ? "" : "ar"} till för snö eller halka.` : "");
+  const forsta = mallrad("smhi.forsta", { niva: ny.niva.toLowerCase(), handelse: ny.event.toLowerCase(), omrade: ny.omrade }) +
+    (fler ? " " + mallrad("smhi.fler", { varningar: `${fler} varning${fler === 1 ? "" : "ar"}` }) : "");
   const text = kanal => [
     forsta,
-    ...(valda.length ? ["", `Halkläget kl. ${tid(lan.generatedAt)}:`, ...valda.slice(0, MAX_LAN).map(rad)] : []),
+    ...(valda.length ? ["", mallrad("smhi.lage", { tid: tid(lan.generatedAt) }), ...valda.slice(0, MAX_LAN).map(rad)] : []),
     ...svans(kanal, "SMHI och Trafikverkets öppna data", valda.slice(0, MAX_LAN)),
   ].join("\n");
   return {
     typ: "smhi", nyckel: nyckel(ny),
-    etikett: "SMHI-varning", rubrik: "Varning för väglaget", underrad: `Halkläget kl. ${tid(lan.generatedAt)}`,
+    etikett: T["smhi.etikett"], rubrik: T["smhi.rubrik"], underrad: `Halkläget kl. ${tid(lan.generatedAt)}`,
     varning: { niva: `${ny.niva} varning`, event: ny.event, omrade: ny.omrade, fler },
     lan: valda, text: text("facebook"), textIg: text("instagram"),
   };
@@ -212,18 +214,18 @@ function forstaGangen(nu, lan, meta, historik, postat) {
   const nar = { morgon: "I natt", lunch: "I dag", kvall: "I kväll" }[pass(nu)];
   const vad = nya.every(l => l.halt) ? "halka" : nya.every(l => !l.halt) ? "minusgrader på vägbanan" : "halka och minusgrader";
   const text = kanal => [
-    `${nar} kom höstens första ${vad} i ${lista(nya.map(l => l.kort))}.`,
+    mallrad("forsta.forsta", { nar, vad, lan: lista(nya.map(l => l.kort)) }),
     "",
     ...nya.slice(0, MAX_LAN).map(rad),
     "",
-    "Kör efter väglaget, inte efter vanan.",
+    mallrad("forsta.uppmaning"),
     ...svans(kanal, "Trafikverkets öppna data", nya.slice(0, MAX_LAN)),
   ].join("\n");
   const ett = nya.length === 1;
   return {
     typ: "forsta", nyckel: `forsta:${nya[0].kod}`, alla: nya.map(l => `forsta:${l.kod}`),
     ikon: vad === "minusgrader på vägbanan" ? "frys" : "halka",   // en ikon per fara (guiden, avsnitt 05)
-    etikett: "Höstens första",
+    etikett: T["forsta.etikett"],
     rubrik: ett ? `Första ${vad === "halka" ? "halkan" : "minusgraderna"} i ${nya[0].kort}` : `Höstens första ${vad}`,
     underrad: `${nar.toLowerCase()} · ${datumText(nu)}`,
     lyft: ett ? { stort: nya[0].halt ? String(nya[0].halt) : String(nya[0].kalla), liten: nya[0].halt
@@ -246,16 +248,16 @@ function forandring(nu, lan, meta, historik, postat) {
   if (!vaxt && nyaLan.length < NYA_LAN_MIN) return null;
   const valda = valjLan(lan);
   const text = kanal => [
-    `Trafikverket rapporterar halka på ${summa} vägavsnitt, mot ${summaForr} vid samma tid i går.`,
-    ...(nyaLan.length ? [`Ny halka sedan i går: ${lista(nyaLan.map(l => l.kort))}.`] : []),
+    mallrad("forandring.forsta", { nu: summa, igar: summaForr }),
+    ...(nyaLan.length ? [mallrad("forandring.nya", { lan: lista(nyaLan.map(l => l.kort)) })] : []),
     "",
     ...valda.slice(0, MAX_LAN).map(rad),
-    ...(valda.length > MAX_LAN ? [`Halka eller minusgrader även i ${valda.length - MAX_LAN} län till.`] : []),
+    ...(valda.length > MAX_LAN ? [mallrad("fler", { antal: valda.length - MAX_LAN })] : []),
     ...svans(kanal, "Trafikverkets öppna data", valda.slice(0, MAX_LAN)),
   ].join("\n");
   return {
     typ: "forandring", nyckel: "forandring",
-    etikett: "Sedan i går", rubrik: "Halkan sprider sig", underrad: "vägavsnitt med halka, mot samma tid i går",
+    etikett: T["forandring.etikett"], rubrik: T["forandring.rubrik"], underrad: T["forandring.underrad"],
     lyft: { stort: `${summaForr} → ${summa}`, liten: nyaLan.length ? `ny halka i ${lista(nyaLan.map(l => l.kort))}` : "" },
     lan: valda, text: text("facebook"), textIg: text("instagram"),
   };
@@ -267,15 +269,15 @@ function kallaste(nu, lan, meta, historik, postat) {
   const l = lan.find(x => x.kort === k.kort);
   // En punktkälla: stationen och länet, aldrig ett avstånd (CLAUDE.md).
   const text = kanal => [
-    `${minus(k.yta)} °C på vägbanan vid ${k.namn} i ${k.kort} kl. ${tid(lan.generatedAt)}.`,
-    `Det är höstens kallaste vägbana hittills i Halkvakts mätningar. Förra lägsta var ${minus(forr.yta)} °C vid ${forr.namn}.`,
+    mallrad("kallaste.forsta", { yta: minus(k.yta), station: k.namn, lan: k.kort, tid: tid(lan.generatedAt) }),
+    mallrad("kallaste.andra", { forra: minus(forr.yta), forra_station: forr.namn }),
     "",
     rad(l),
     ...svans(kanal, "Trafikverkets öppna data", [l]),
   ].join("\n");
   return {
     typ: "kallaste", nyckel: "kallaste",
-    etikett: "Höstens kallaste", rubrik: "Kallaste vägbanan i höst", underrad: `${k.namn}, ${k.kort} · kl. ${tid(lan.generatedAt)}`,
+    etikett: T["kallaste.etikett"], rubrik: T["kallaste.rubrik"], underrad: `${k.namn}, ${k.kort} · kl. ${tid(lan.generatedAt)}`,
     lyft: { stort: `${minus(k.yta)}°`, liten: "på vägbanan", fot: `Förra lägsta: ${minus(forr.yta)} °C vid ${forr.namn}` },
     lan: [l], text: text("facebook"), textIg: text("instagram"),
   };
@@ -305,14 +307,14 @@ function vecka(nu, lan, meta, historik, postat) {
   const nar = d => d === dag(nu) ? "i dag" : `i ${veckodag(d)}s`;
   const namnPa = kod => lan.find(l => String(l.kod) === String(kod))?.kort ?? "";
   const text = kanal => [
-    `Veckan på vägarna: halka rapporterades ${halka.length} av ${dagar.length} dagar.`,
-    ...(topp.halt ? [`Mest halka ${nar(topp.dag)}: ${topp.halt} vägavsnitt.`] : []),
-    ...(kall ? [`Kallast: ${minus(kall.kallast.yta)} °C på vägbanan vid ${kall.kallast.namn} (${namnPa(kall.kallast.kod)}) ${nar(kall.dag)}.`] : []),
+    mallrad("vecka.forsta", { halka: halka.length, dagar: dagar.length }),
+    ...(topp.halt ? [mallrad("vecka.topp", { nar: nar(topp.dag), antal: topp.halt })] : []),
+    ...(kall ? [mallrad("vecka.kallast", { yta: minus(kall.kallast.yta), station: kall.kallast.namn, lan: namnPa(kall.kallast.kod), nar: nar(kall.dag) })] : []),
     ...svans(kanal, "Trafikverkets öppna data", []),
   ].join("\n");
   return {
     typ: "vecka", nyckel: "vecka",
-    etikett: "Veckan i halka", rubrik: "Veckan på vägarna", underrad: `${halka.length} av ${dagar.length} dagar med halka`,
+    etikett: T["vecka.etikett"], rubrik: T["vecka.rubrik"], underrad: `${halka.length} av ${dagar.length} dagar med halka`,
     staplar: dagar, lan: [], text: text("facebook"), textIg: text("instagram"),
   };
 }
@@ -330,10 +332,10 @@ function svep(nu, lan, meta, historik, postat) {
   const hala = valda.filter(l => l.halt), halt = hala.reduce((s, l) => s + l.halt, 0);
   const lage = halt ? `halka på ${halt} vägavsnitt i ${hala.length} län` : `vägbanan under noll i ${valda.length} län`;
   const text = kanal => [
-    `Halkläget kl. ${tid(lan.generatedAt)}, ${datumText(nu)}: ${lage}. Svep för att se ditt län.`,
+    mallrad("svep.forsta", { tid: tid(lan.generatedAt), datum: datumText(nu), lage }),
     "",
     ...visas.map(rad),
-    ...(fler ? [`Halka eller minusgrader även i ${fler} län till.`] : []),
+    ...(fler ? [mallrad("fler", { antal: fler })] : []),
     ...svans(kanal, "Trafikverkets öppna data", visas.slice(0, MAX_LAN)),
   ].join("\n");
   return {
@@ -357,95 +359,8 @@ export function valjHandelse(nu, lan, meta, historik, postat, larm = false) {
 }
 
 // ---------- Bilden ----------
-
-// Bilden följer Varumärkesguide 1.0 och Sociala mallar (Axel 17/10, DECISIONS #626): gult är bara ytan för en fara som är live
-// (SMHI-varning, höstens första), allt annat är Dagsläget på mörk mark. Gult är aldrig text, och inga andra färger.
-const MARKE = "M55.196 6 L96.196 77 A6 6 0 0 1 91 86 L9 86 A6 6 0 0 1 3.804 77 L44.804 6 A6 6 0 0 1 55.196 6 Z M46.4 32 L53.6 32 L52 58 L48 58 Z M45.6 68 A4.4 4.4 0 1 0 54.4 68 A4.4 4.4 0 1 0 45.6 68 Z";
-const FRYS = `<svg class="ikon" viewBox="0 0 48 48"><g><path d="M24 5 V43 M19 8 L24 13 L29 8 M19 40 L24 35 L29 40"/></g><g transform="rotate(60 24 24)"><path d="M24 5 V43 M19 8 L24 13 L29 8 M19 40 L24 35 L29 40"/></g><g transform="rotate(-60 24 24)"><path d="M24 5 V43 M19 8 L24 13 L29 8 M19 40 L24 35 L29 40"/></g></svg>`;
-const HALKA = `<svg class="ikon" viewBox="0 0 48 48"><path d="M13 18 L16 9 H32 L35 18"/><rect x="8" y="17" width="32" height="10" rx="3"/><path d="M13 22 H16 M32 22 H35 M13 27 V31 M35 27 V31"/><path d="M5 38 q4.5 -4 9.5 0 t9.5 0 t9.5 0 t9.5 0"/><path d="M5 45 q4.5 -4 9.5 0 t9.5 0 t9.5 0 t9.5 0"/></svg>`;
-
-export function html(h) {
-  const live = LARMTYPER.has(h.typ);
-  // Med ett stort tal eller ett varningskort ryms tre län; annars fem.
-  const valda = h.lan.slice(0, h.lyft || h.varning ? 3 : MAX_LAN), fler = h.lan.length - valda.length;
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const forst = s => s.charAt(0).toUpperCase() + s.slice(1);
-  const kallast = l => l.kallast ? `${minus(l.kallast.yta)}°` : "över 0°";
-  const rader = valda.map(l => live ? `
-    <div class="r"><div class="namn">${esc(l.kort)}</div><div class="v"><b>${l.halt} av ${l.vagavsnitt}</b>
-      <span>med halka · ${l.kalla} under noll · ${l.kallast ? "kallast " + kallast(l) : "alla över 0°"}</span></div></div>` : `
-    <div class="rad"><div class="namn">${esc(l.kort)}</div>
-      <div class="t"><b>${l.halt}</b><span>av ${l.vagavsnitt} med halka</span></div>
-      <div class="t"><b>${l.kalla}</b><span>stationer under noll</span></div>
-      <div class="t"><b>${kallast(l)}</b><span>${l.kallast ? esc(l.kallast.namn) + ", kallast" : "alla stationer"}</span></div></div>`).join("");
-  const lyft = h.lyft ? `<div class="lyft"><b>${esc(h.lyft.stort)}</b>${h.lyft.liten ? `<span>${esc(h.lyft.liten)}</span>` : ""}
-    ${h.lyft.fot ? `<p>${esc(h.lyft.fot)}</p>` : ""}</div>` : "";
-  const varning = h.varning ? `<div class="plats"><span class="skylt">SMHI</span><span>${esc(h.varning.niva)} för ${esc(h.varning.event.toLowerCase())} i ${esc(h.varning.omrade)}</span></div>
-    ${h.varning.fler ? `<p class="fler">${h.varning.fler} varning${h.varning.fler === 1 ? "" : "ar"} till för snö eller halka</p>` : ""}` : "";
-  const max = Math.max(1, ...(h.staplar ?? []).map(d => d.halt));
-  const staplar = h.staplar ? `<div class="staplar">${h.staplar.map(d => `
-    <div class="stapel"><b>${d.halt}</b><i style="height:${Math.round(8 + 360 * d.halt / max)}px" class="${d.halt ? "halt" : ""}"></i>
-      <span>${esc(veckodag(d.dag).slice(0, 3))}</span></div>`).join("")}</div>
-    <p class="fler">Vägavsnitt med halka, högsta värdet per dag</p>` : "";
-  const kalla = h.typ === "smhi" ? "SMHI och Trafikverket" : "Trafikverket";
-  const ink = live ? "#080B0D" : "#FFC94A";
-  return `<!doctype html><html lang="sv"><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<style>
-  :root{--sans:"Instrument Sans","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
-  *{box-sizing:border-box;margin:0}
-  body{width:1080px;height:1350px;padding:72px 72px 60px;display:flex;flex-direction:column;font-family:var(--sans);background:#080B0D;color:#E9EFF2}
-  .meta{display:flex;justify-content:space-between;align-items:center;font:500 24px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#8FA0A9}
-  .meta span:first-child{display:flex;align-items:center;gap:.6em}
-  .prick{width:.5em;height:.5em;border-radius:50%;background:#FFC94A;box-shadow:0 0 .6em #FFC94A}
-  h1{margin-top:56px;font-size:96px;font-weight:600;letter-spacing:-.035em;line-height:1;text-wrap:balance}
-  .under{margin-top:18px;font-size:30px;color:#A9B5BB}
-  .panel{margin-top:48px;background:#0F1518;border-radius:36px;padding:4px 40px}
-  .rad{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:18px;align-items:center;padding:22px 0;border-bottom:2px dashed #253036}.rad:last-child{border-bottom:0}
-  .namn{font-size:32px;font-weight:600}
-  .t b{display:block;font:600 52px/1 var(--mono);letter-spacing:-.02em}
-  .t span{display:block;margin-top:8px;font:500 19px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#8FA0A9}
-  .fler{font:500 24px var(--mono);letter-spacing:.06em;color:#A9B5BB;margin-top:22px}
-  .lyft{margin-top:56px}
-  .lyft b{display:block;font:600 200px/0.95 var(--mono);letter-spacing:-.04em}
-  .lyft span{display:block;font:600 44px/1.2 var(--sans);letter-spacing:-.015em;margin-top:18px}
-  .lyft p{font:500 26px/1.4 var(--mono);color:#A9B5BB;margin-top:22px}
-  .staplar{display:flex;align-items:flex-end;gap:22px;height:520px;margin-top:56px;background:#0F1518;border-radius:36px;padding:30px 36px}
-  .stapel{flex:1;display:flex;flex-direction:column;align-items:center;gap:12px;font:600 34px var(--mono)}
-  .stapel i{display:block;width:100%;border-radius:10px;background:#26323A}.stapel i.halt{background:#A9B5BB}
-  .stapel span{font:500 24px var(--mono);color:#8FA0A9;text-transform:uppercase}
-  .app{margin-top:auto;padding-top:28px;font:500 22px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#E9EFF2}.live .app{color:#080B0D}
-  .fot{margin-top:20px;padding-top:28px;display:flex;justify-content:space-between;align-items:center;font:500 20px var(--mono);letter-spacing:.12em;color:#6F7C83}
-  .fot .lock{display:flex;align-items:center;gap:13px;font:600 22px var(--mono);letter-spacing:.12em;color:#E9EFF2}
-  .fot .h{display:flex;gap:1.2em}.fot .u{color:#8FA0A9;letter-spacing:.04em;text-transform:none}
-  /* Live: hela ytan gul, bläck #080B0D, sekundär text #3A2E0B. */
-  body.live{background:#FFC94A;color:#080B0D}
-  .live .meta{color:#080B0D;font-weight:600}.live .prick{background:#080B0D;box-shadow:none}
-  .live .ikon{display:block;width:150px;height:150px;margin-top:64px;fill:none;stroke:#080B0D;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
-  .live h1{margin-top:36px;font-size:104px;line-height:.95}
-  .live .under,.live .fler,.live .lyft p,.live .v span{color:#3A2E0B}
-  .live .lyft{margin-top:40px}.live .lyft b{font-size:180px}
-  .plats{margin-top:28px;display:flex;flex-wrap:wrap;align-items:center;gap:20px;font-size:40px;font-weight:500;letter-spacing:-.015em;line-height:1.15}
-  .skylt{padding:8px 16px;border:5px solid #080B0D;border-radius:14px;font:600 34px/1 var(--mono);letter-spacing:.04em}
-  .rader{margin-top:44px}
-  .r{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:20px 0;border-top:3px dashed rgba(8,11,13,.4)}
-  .r .v{text-align:right}.r .v b{display:block;font:600 52px/1 var(--mono);letter-spacing:-.02em}
-  .r .v span{display:block;margin-top:8px;font:500 19px var(--mono);letter-spacing:.06em;text-transform:uppercase}
-  .live .fot{border-top:3px solid #080B0D;color:#3A2E0B}.live .fot .lock{color:#080B0D}.live .fot .u{color:#3A2E0B}
-</style></head><body class="${live ? "live" : ""}">
-  <div class="meta"><span><span class="prick"></span>${live ? "Live · " : ""}${esc(h.etikett)}</span></div>
-  ${live ? (h.ikon === "frys" ? FRYS : HALKA) : ""}
-  <h1>${esc(h.rubrik)}</h1>
-  <p class="under">${esc(forst(h.underrad))}</p>
-  ${varning}${lyft}
-  ${rader ? (live ? `<div class="rader">${rader}</div>` : `<div class="panel">${rader}</div>`) : ""}
-  ${fler ? `<p class="fler">+ ${fler} län till</p>` : ""}
-  ${staplar}
-  <p class="app">Varningen direkt i appen · iPhone och Android</p>
-  <div class="fot"><span class="lock"><svg width="40.5" height="35.8" viewBox="3 3 94 83"><path fill-rule="evenodd" fill="${ink}" d="${MARKE}"/></svg>HALKVAKT</span>
-    <span class="h"><span>KÄLLA ${esc(kalla.toUpperCase())}</span><span class="u">halkvakt.se/lan</span></span></div>
-</body></html>`;
-}
+// html() och tipsHtml() bor i bildmall.mjs, så att admin.halkvakt.se ritar samma bild (DECISIONS #626).
+export { html, tipsHtml };
 
 // ---------- Utkasten (DECISIONS #937) ----------
 // Dagslägets inlägg ritas 30 minuter före passet och väntar i social_utkast, där admin.halkvakt.se kan ändra texten eller
@@ -469,9 +384,91 @@ async function databas(fn) {
   try { return await fn(db); } finally { await db.end(); }
 }
 
+/** Admin's words for the images ("bildtext:<nyckel>") and lines for the texts ("text:<nyckel>") in social_installning,
+ *  or the defaults without a database. */
+async function lasOrd() {
+  const rader = await databas(async db => (await db.query("SELECT nyckel, varde FROM social_installning WHERE nyckel LIKE 'bildtext:%' OR nyckel LIKE 'text:%'")).rows)
+    .catch(e => { console.log(`Bildtexterna och textraderna gick inte att läsa (${e.message}); standardorden gäller.`); return []; }) ?? [];
+  const med = prefix => Object.fromEntries(rader.filter(r => r.nyckel.startsWith(prefix)).map(r => [r.nyckel.slice(prefix.length), r.varde]));
+  return { T: bildtexter(med("bildtext:")), X: textmallar(med("text:")) };
+}
+
+// ---------- Tips och nyheter (DECISIONS #1082) ----------
+// Egna inlägg om appen: nyheter, säker körning, vad appen gör och att tipsa någon. Claude föreslår, en människa ändrar och
+// godkänner i admin.halkvakt.se (Sociala medier → Tips), och bara ett godkänt tips postas, ett i taget i den ordning de godkändes.
+// Takten (varje dag, varannan dag eller av) och klockslaget ställs in där. Larmflödet frågar var 30:e minut (halkvakt-larm.yml).
+const TIPS_SIST_H = 22;   // no tips is posted from 22.00 Swedish time: a missed slot waits for the next day instead
+
+/** Ren funktion: null när ett tips får postas nu, annars skälet. `inst` är {takt: "dag" | "varannan" | "av", kl: "HH:MM"}. */
+export function tipsDags(nu, inst, postat) {
+  if (!inst || !["dag", "varannan"].includes(inst.takt) || !/^\d{2}:\d{2}$/.test(inst.kl ?? "")) return "tipsen är avstängda";
+  const [h, m] = tid(nu).split(":").map(Number), [kh, km] = inst.kl.split(":").map(Number);
+  if (h * 60 + m < kh * 60 + km) return `före ${inst.kl}`;
+  if (h >= TIPS_SIST_H) return `efter ${TIPS_SIST_H}.00`;
+  const tips = iso => inlaggIdag(postat, iso).some(p => p.typ === "tips");
+  if (tips(nu)) return "redan ett tips i dag";
+  if (inst.takt === "varannan" && tips(new Date(Date.parse(nu) - 864e5).toISOString())) return "tips i går, takten är varannan dag";
+  return null;
+}
+
+/** X for a tip: the Instagram text whole if it fits, otherwise whole lines that fit and #halkvakt last. */
+export function textXTips(textIg) {
+  const hel = textIg.trim(), langd = s => Array.from(s).length;
+  if (langd(hel) <= X_MAX) return hel;
+  const svans = "\n\n#halkvakt", kropp = [];
+  for (const r of hel.split("\n")) {
+    if (langd([...kropp, r].join("\n").trim() + svans) > X_MAX) break;
+    kropp.push(r);
+  }
+  return kropp.join("\n").trim() + svans;
+}
+
+async function tips(bara_koll) {
+  const nu = process.env.HV_NU || new Date().toISOString();
+  const postat = lasJson(postatPath, {});
+  if (!process.env.DATABASE_URL) { utdata("har", "nej"); return console.log("Tips: ingen DATABASE_URL, inget att läsa."); }
+  const { inst, rad } = await databas(async db => ({
+    inst: (await db.query("SELECT varde FROM social_installning WHERE nyckel = 'tips'")).rows[0]?.varde ?? null,
+    rad: (await db.query("SELECT id, kategori, rubrik, underrad, text, text_ig, bakgrund, bakgrund_av, visa_bild, stat, stat_text, kalla, kalla_url, film, tema FROM social_tips WHERE status = 'godkand' ORDER BY godkand, id LIMIT 1")).rows[0] ?? null,
+  }));
+  const stopp = tipsDags(nu, inst, postat) ?? (rad ? null : "inget godkänt tips väntar");
+  utdata("har", stopp ? "nej" : "ja");
+  if (stopp) return console.log(`Tips ${dag(nu)}: inget inlägg (${stopp}).`);
+  if (bara_koll) return console.log(`Tips att posta: #${rad.id} ${rad.rubrik || rad.underrad}`);
+  ({ T, X } = await lasOrd());
+  // The photo bank (sql/175, DECISIONS #1088): a tip with a theme gets the theme's active photo used longest ago, or never, and the
+  // photo is marked as used now, so that the same photo does not come back until the others in the theme have had their turn.
+  if (rad.tema && rad.visa_bild !== false) await databas(async db => {
+    const b = (await db.query("SELECT id, url, fotograf FROM social_bilder WHERE tema = $1 AND aktiv ORDER BY senast_anvand NULLS FIRST, id LIMIT 1", [rad.tema])).rows[0];
+    if (!b) return console.log(`Temat ${rad.tema} har inget aktivt foto; tipset behåller sitt eget.`);
+    await db.query("UPDATE social_bilder SET senast_anvand = now() WHERE id = $1", [b.id]);
+    await db.query("UPDATE social_tips SET bakgrund = $2, bakgrund_av = $3 WHERE id = $1", [rad.id, b.url, b.fotograf]);
+    Object.assign(rad, { bakgrund: b.url, bakgrund_av: b.fotograf });
+    console.log(`Fotot ur temat ${rad.tema}: ${b.fotograf}.`);
+  });
+  const { chromium } = await import("playwright");
+  const browser = await chromium.launch(process.env.HV_CHROMIUM ? { executablePath: process.env.HV_CHROMIUM } : {});
+  mkdirSync(dir, { recursive: true });
+  const namn = `${dag(nu)}-tips`;
+  const page = await browser.newPage({ viewport: { width: 1080, height: 1350 } });
+  await page.setContent(tipsHtml(rad, T), { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: join(dir, `${namn}.jpg`), type: "jpeg", quality: 90 });
+  await browser.close();
+  // A tip with a film (DECISIONS #1087) posts the film as a reel on Instagram and Facebook; X and the receipt keep the picture.
+  // The film is not committed: it is made in this job and posted by the next step on the same machine.
+  if (rad.film) await (await import("./tipsfilm.mjs")).filma(rad.film, filmFil(namn));
+  writeFileSync(join(dir, `${namn}.json`), JSON.stringify({ typ: "tips", film: rad.film ?? null, nyckel: `tips:${rad.id}`, pass: "tips", tips: Number(rad.id),
+    kategori: rad.kategori, rubrik: rad.rubrik, underrad: rad.underrad, bakgrund: rad.bakgrund, bakgrund_av: rad.bakgrund_av, visa_bild: rad.visa_bild,
+    stat: rad.stat, stat_text: rad.stat_text, kalla: rad.kalla, kalla_url: rad.kalla_url, text: rad.text, textIg: rad.text_ig, datum: dag(nu) }, null, 2) + "\n");
+  utdata("namn", namn);
+  console.log(`Tips ${namn} (#${rad.id}):\n\n${rad.text}`);
+}
+
 // ---------- Stegen ----------
 
 const dir = join(HERE, "inlagg");
+const filmFil = namn => join(process.env.RUNNER_TEMP || tmpdir(), `${namn}.mp4`);
 const postatPath = join(HERE, "postat.json");
 const historikPath = join(HERE, "live-historik.json");
 const lasJson = (p, annars) => existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : annars;
@@ -505,6 +502,7 @@ async function bild(larm, bara_koll) {
   const meta = await fetch(META, { cache: "no-store" }).then(r => r.json()).catch(() => null);
   const lan = Object.assign([...d.lan], { generatedAt: d.generated_at });
 
+  if (!bara_koll) ({ T, X } = await lasOrd());
   let historik = lasJson(historikPath, null);
   // Första körningen (eller ny säsong) sår historiken; då kan bara det som inte kräver historik vinna.
   if (!historik || historik.sasong !== sasong(nu)) historik = nyHistorik(nu, lasJson(join(HERE, "state.json"), null), lan);
@@ -526,7 +524,7 @@ async function bild(larm, bara_koll) {
     h.bilder = svepBilder(h, lan, str, nu);
     for (const [i, data] of h.bilder.entries()) {
       const page = await browser.newPage({ viewport: { width: 1080, height: 1350 } });
-      await page.addInitScript(x => { window.HALKVAKT_SVEP = x; }, data);
+      await page.addInitScript(x => { window.HALKVAKT_SVEP = x; }, { ...data, texter: T });
       await page.goto(pathToFileURL(SVEPMALL).href);
       await page.waitForFunction(() => document.documentElement.dataset.ready === "1", null, { timeout: 30000 });
       await page.locator("#bild").screenshot({ path: join(dir, `${svepNamn(namn, i)}.jpg`), type: "jpeg", quality: 85 });
@@ -534,7 +532,7 @@ async function bild(larm, bara_koll) {
     }
   } else {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1350 } });
-    await page.setContent(html(h), { waitUntil: "networkidle" });
+    await page.setContent(html(h, T), { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: join(dir, `${namn}.jpg`), type: "jpeg", quality: 90 });
   }
@@ -578,9 +576,16 @@ async function vantaPaIg(id, token) {
 // the Instagram text up to its link line, cut by whole lines to fit 280 characters, and a short tail.
 const X_MAX = 280;
 export function textX(textIg) {
-  const rader = textIg.split("\n"), slut = rader.indexOf(LANK.instagram);
-  const kalla = textIg.match(/Siffrorna kommer från (.+)\./)?.[1] ?? "Trafikverkets öppna data";
-  const svansX = `\n\nOberoende, inte en del av Trafikverket. Siffrorna från ${kalla}. Appen och ditt län: länk i profilen.\n\n#halka #halkvakt`;
+  // The link line and the source as the templates write them now, or as they were by default (a post drawn before a change).
+  const rader = textIg.split("\n"), slut = [X["lank.instagram"], TEXT["lank.instagram"]].map(r => rader.indexOf(r)).find(i => i >= 0) ?? -1;
+  // The source is read from the sentence around {kalla} in the independence line, as the old fixed pattern read "Siffrorna kommer från …".
+  const kallaRe = mall => {
+    const esc = s => s.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\w+\}/g, ".*");
+    const [fore, efter = ""] = mall.split("{kalla}"), punkt = fore.lastIndexOf(". ");
+    return new RegExp(esc(punkt < 0 ? fore : fore.slice(punkt + 2)) + "(.+)" + esc(efter));
+  };
+  const kalla = [X.oberoende, TEXT.oberoende].map(m => textIg.match(kallaRe(m))?.[1]).find(Boolean) ?? "Trafikverkets öppna data";
+  const svansX = "\n\n" + mallrad("x.svans", { kalla });
   const kropp = [];
   for (const r of rader.slice(0, slut < 0 ? rader.length : slut)) {
     if ([...[...kropp, r].join("\n").trim() + svansX].length > X_MAX) break;
@@ -736,12 +741,12 @@ async function skicka() {
   const fil = join(dir, `${namn}.json`);
   if (!existsSync(fil)) return console.log(`Inget inlägg ${namn}.`);
   const inlagg = JSON.parse(readFileSync(fil, "utf8"));
-  const larm = inlagg.pass === "live";
+  const larm = inlagg.pass === "live", ettTips = inlagg.pass === "tips";
   if (inlaggIdag(postat, nu).some(p => p.namn ? p.namn === namn : !larm && p.pass === inlagg.pass)) return console.log(`Redan postat ${namn}.`);
-  const stopp = sparr(postat, nu, larm);
+  const stopp = ettTips ? null : sparr(postat, nu, larm);
   if (stopp) return console.log(`Postar inte ${namn}: ${stopp}.`);
   let rad = null;
-  if (!larm) rad = await databas(async db => (await db.query("SELECT status, text, text_ig, andrad, andrad_av FROM social_utkast WHERE namn = $1", [namn])).rows[0] ?? null)
+  if (!larm && !ettTips) rad = await databas(async db => (await db.query("SELECT status, text, text_ig, andrad, andrad_av FROM social_utkast WHERE namn = $1", [namn])).rows[0] ?? null)
     .catch(e => { console.log(`Utkastet gick inte att läsa (${e.message}); postar som det ritades.`); return null; });
   const ut = attPosta(inlagg, rad);
   if (!ut) return console.log(`Postar inte ${namn}: slängt i admin av ${rad.andrad_av ?? "okänd"} ${rad.andrad ? tid(rad.andrad) : ""}.`);
@@ -752,7 +757,10 @@ async function skicka() {
   if (!page || !token) return console.log(`TORRKÖRNING (META_PAGE_ID/META_PAGE_TOKEN saknas). Skulle posta ${urls.join(", ")}:\n\n${inlagg.text}`);
 
   const kvitto = { pass: inlagg.pass, namn, typ: inlagg.typ, nyckel: inlagg.nyckel, tid: new Date().toISOString(), bild: url };
-  if (inlagg.antal) kvitto.facebook = await postaFbSvep(page, urls, inlagg.text, token);
+  const film = ettTips && inlagg.film && existsSync(filmFil(namn)) ? readFileSync(filmFil(namn)) : null;
+  const omslag = film && existsSync(filmFil(namn).replace(/\.mp4$/, "-omslag.jpg")) ? readFileSync(filmFil(namn).replace(/\.mp4$/, "-omslag.jpg")) : null;
+  if (film) { kvitto.film = inlagg.film; kvitto.facebook = await reelFacebook(page, token, film, inlagg.text, omslag); }
+  else if (inlagg.antal) kvitto.facebook = await postaFbSvep(page, urls, inlagg.text, token);
   else { const fb = await graph(`${page}/photos`, { url, caption: inlagg.text, access_token: token }); kvitto.facebook = fb.post_id ?? fb.id; }
   console.log(`Facebook: ${kvitto.facebook}`);
   // Kvittot skrivs så fort Facebook har inlägget: faller Instagram sedan får nästa körning inte posta Facebook en gång till.
@@ -764,11 +772,15 @@ async function skicka() {
   };
   const x = ["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET"].every(n => process.env[n]);
   try {
-    if (ig) kvitto.instagram = inlagg.antal ? await postaIgSvep(ig, urls, inlagg.textIg ?? inlagg.text, token)
+    if (ig) kvitto.instagram = film ? await reelInstagram(ig, token, film, inlagg.textIg ?? inlagg.text, Math.round((FILMER[inlagg.film]?.omslagTid ?? 0) * 1000))
+      : inlagg.antal ? await postaIgSvep(ig, urls, inlagg.textIg ?? inlagg.text, token)
       : await postaIg(ig, url, inlagg.textIg ?? inlagg.text, token);
-    if (x) kvitto.x = await postaX(namnen.map(n => join(dir, `${n}.jpg`)), textX(inlagg.textIg ?? inlagg.text), process.env);
+    const tx = ettTips ? textXTips(inlagg.textIg ?? inlagg.text) : textX(inlagg.textIg ?? inlagg.text);
+    if (x) kvitto.x = await postaX(namnen.map(n => join(dir, `${n}.jpg`)), tx, process.env);
   } finally {
     spara();
+    if (ettTips) await databas(db => db.query("UPDATE social_tips SET status = 'postad', postad = now(), namn = $2 WHERE id = $1", [inlagg.tips, namn]))
+      .catch(e => console.log(`Tipset #${inlagg.tips} blev inte markerat som postat: ${e.message}`));
     if (rad) await databas(db => db.query("UPDATE social_utkast SET status = 'postad' WHERE namn = $1", [namn])).catch(e => console.log(`Utkastet ${namn} blev inte markerat som postat: ${e.message}`));
   }
 }
@@ -781,4 +793,6 @@ else if (steg === "ikapp") await ikapp();
 else if (steg === "ikapp-x") await ikappX();
 else if (steg === "manuell-x") await manuellX();
 else if (steg === "matning-x") await matningX();
-else if (steg) { console.error(`Okänt steg "${steg}" — använd bild [--live], koll, skicka, ikapp, ikapp-x, manuell-x eller matning-x.`); process.exit(1); }
+else if (steg === "tips-koll") await tips(true);
+else if (steg === "tips") await tips(false);
+else if (steg) { console.error(`Okänt steg "${steg}" — använd bild [--live], koll, skicka, ikapp, ikapp-x, manuell-x, matning-x, tips-koll eller tips.`); process.exit(1); }

@@ -18,7 +18,7 @@ test("isoVecka: ISO-veckan, också över årsskiftet", () => {
 });
 
 test("atgard: kortet ur den förifyllda åtgärden, läsningen eller kollisionen", () => {
-  assert.equal(atgard(o({ klass: "TROLIG", skal: "singelolycka, yta ≤ 0 °C och rimfrost" })), "kort #46");
+  assert.equal(atgard(o({ klass: "TROLIG", skal: "singelolycka, yta ≤ 0 °C och rimfrost" })), "kort #710");
   assert.equal(atgard(o({})), "läses i veckans ärende");
   assert.equal(atgard(o({ art: "flera fordon" })), "ingen åtgärd, kollision");
 });
@@ -66,7 +66,7 @@ test("adminVy: en läsrad är åtgärdad när ärendet som bär den är stängt"
     ["2026-11-13", "läses i veckans ärende", 1634],
     ["2026-11-11", "läses i veckans ärende", 1634],                // dygnets ärende är öppet: veckans gäller
     ["2026-11-10", "åtgärdad i dygnets ärende", null],             // åtgärdad i dygnets ärende, före sql/110
-    ["2026-11-08", "kort #46", null],                              // förifylld: veckans ärende ändrar den inte
+    ["2026-11-08", "kort #710", null],                              // förifylld: veckans ärende ändrar den inte
     ["2026-11-07", "åtgärdad i veckans ärende", 1489]]);
 });
 

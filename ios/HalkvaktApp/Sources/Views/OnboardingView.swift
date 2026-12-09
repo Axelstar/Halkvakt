@@ -30,6 +30,9 @@ struct OnboardingView: View {
 
     private enum Steg: Int {
         case valkommen, platsen, fragan, notiserna, klar
+
+        /// Stegets ord i räknaren (DECISIONS #1081), samma som på Android.
+        var raknarord: String { self == .notiserna ? "notiser" : String(describing: self) }
     }
 
     var body: some View {
@@ -51,6 +54,7 @@ struct OnboardingView: View {
         }
         .preferredColorScheme(.dark)
         .task { notifStatus = await HeadsUpService.shared.status() }
+        .onChange(of: steg, initial: true) { _, nytt in Raknare.introSteg(nytt.raknarord) }   // #1081: var föraren stannar
         // DECISIONS #1071: volymen läses när sista sidan visas, och igen efter Spela rösten. Ingen timer.
         .task(id: steg) { if steg == .klar { volymen.las() } }
         // Tillbaka från Inställningar: läs om notisläget, annars står sidan kvar på "avslagna".

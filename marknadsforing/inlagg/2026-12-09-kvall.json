@@ -1,0 +1,39 @@
+{
+  "typ": "forandring",
+  "nyckel": "forandring",
+  "etikett": "Sedan i går",
+  "rubrik": "Halkan sprider sig",
+  "underrad": "vägavsnitt med halka, mot samma tid i går",
+  "lyft": {
+    "stort": "278 → 330",
+    "liten": "ny halka i Uppsala län, Östergötland, Jönköpings län, Kronoberg och Skåne"
+  },
+  "text": "Trafikverket rapporterar halka på 330 vägavsnitt, mot 278 vid samma tid i går.\nNy halka sedan i går: Uppsala län, Östergötland, Jönköpings län, Kronoberg och Skåne.\n\nNorrbotten: halka på 59 av 59 vägavsnitt, 56 stationer under noll, kallast −11,4 °C vid Vittangi.\nVästerbotten: halka på 46 av 46 vägavsnitt, 46 stationer under noll, kallast −7,5 °C vid Holmfors 2, 1 olycka.\nVästra Götaland: halka på 43 av 133 vägavsnitt, 57 stationer under noll, kallast −2,9 °C vid 1620 Marka Fjärryta, 1 olycka.\nStockholms län: halka på 24 av 45 vägavsnitt, 49 stationer under noll, kallast −4,4 °C vid Ledinge.\nGävleborg: halka på 22 av 27 vägavsnitt, 28 stationer under noll, kallast −5,7 °C vid Södra Flät.\nHalka eller minusgrader även i 16 län till.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #VästraGötaland #Stockholm #Gävleborg #halkvakt",
+  "textIg": "Trafikverket rapporterar halka på 330 vägavsnitt, mot 278 vid samma tid i går.\nNy halka sedan i går: Uppsala län, Östergötland, Jönköpings län, Kronoberg och Skåne.\n\nNorrbotten: halka på 59 av 59 vägavsnitt, 56 stationer under noll, kallast −11,4 °C vid Vittangi.\nVästerbotten: halka på 46 av 46 vägavsnitt, 46 stationer under noll, kallast −7,5 °C vid Holmfors 2, 1 olycka.\nVästra Götaland: halka på 43 av 133 vägavsnitt, 57 stationer under noll, kallast −2,9 °C vid 1620 Marka Fjärryta, 1 olycka.\nStockholms län: halka på 24 av 45 vägavsnitt, 49 stationer under noll, kallast −4,4 °C vid Ledinge.\nGävleborg: halka på 22 av 27 vägavsnitt, 28 stationer under noll, kallast −5,7 °C vid Södra Flät.\nHalka eller minusgrader även i 16 län till.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #VästraGötaland #Stockholm #Gävleborg #halkvakt",
+  "pass": "kvall",
+  "datum": "2026-12-09",
+  "generated_at": "2026-12-09T15:00:25.035Z",
+  "lan": [
+    "norrbotten",
+    "vasterbotten",
+    "vastra-gotaland",
+    "stockholm",
+    "gavleborg",
+    "vasternorrland",
+    "dalarna",
+    "varmland",
+    "jamtland",
+    "skane",
+    "vastmanland",
+    "jonkoping",
+    "kronoberg",
+    "gotland",
+    "uppsala",
+    "ostergotland",
+    "kalmar",
+    "sodermanland",
+    "orebro",
+    "blekinge",
+    "halland"
+  ]
+}

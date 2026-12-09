@@ -279,3 +279,108 @@ test("utkastet: slängt postas inte, ändrad text vinner, utan rad gäller filen
 test("utkastet postas på minut 50 i samma timme som det ritades", () => {
   assert.equal(postasKl("2026-11-20T04:20:31.000Z"), "2026-11-20T04:50:00.000Z");
 });
+
+// ---------- Bildernas ord och tipsen (DECISIONS #1082) ----------
+// @ts-ignore — .mjs utan typer
+import { BILDTEXTER, BILDTEXT, bildtexter, tipsHtml, KATEGORIER } from "../marknadsforing/bildmall.mjs";
+import { tipsDags, textXTips } from "../marknadsforing/posta.mjs";
+
+test("bildens ord: ett ändrat ord står i bilden, ett okänt, tomt eller för långt ord ignoreras", () => {
+  const t = bildtexter({ appraden: "Ladda ner appen", "smhi.rubrik": " ", okand: "x", "svep.uppmaning": "x".repeat(31) });
+  assert.equal(t.appraden, "Ladda ner appen");
+  assert.equal(t["smhi.rubrik"], BILDTEXT["smhi.rubrik"]);
+  assert.equal(t["svep.uppmaning"], BILDTEXT["svep.uppmaning"]);
+  assert.ok(!("okand" in t));
+  const b = html({ typ: "svep", etikett: "e", rubrik: "r", underrad: "u", lan: [l("A", 1, 0)] }, t);
+  assert.match(b, /<p class="app">Ladda ner appen<\/p>/);
+  // Ett ord från admin är text, aldrig kod.
+  assert.match(html({ typ: "svep", etikett: "e", rubrik: "r", underrad: "u", lan: [] }, bildtexter({ appraden: "<b>x</b>" })), /&lt;b&gt;x&lt;\/b&gt;/);
+});
+
+test("bildens ord: svepmallens egna ord är desamma som standardorden i bildmall.mjs", () => {
+  const mall = readFileSync(new URL("../marknadsforing/svep-mall/halkvakt-svep.html", import.meta.url), "utf8");
+  const iMallen = [...mall.matchAll(/ord\(d, '([^']+)', '([^']+)'\)/g)];
+  assert.ok(iMallen.length >= 7);
+  for (const [, nyckel, standard] of iMallen) assert.equal(standard, BILDTEXT[nyckel], nyckel);
+  // Löftet ändras bara med appens och policyns ord, aldrig här.
+  assert.ok(!BILDTEXTER.some((b: any) => /skickas aldrig/.test(b.text)));
+});
+
+test("tipsets bild: kategorin, rubriken och texten, gult bara som yta, ingen vikt 700", () => {
+  const b = tipsHtml({ kategori: "sakerhet", rubrik: "Bron fryser först", underrad: "Släpp på gasen <före> bron." });
+  assert.ok(b.includes("Bron fryser först") && b.includes("&lt;före&gt;"));
+  // Ingen kategorietikett i bilden, och en tom rubrik ger ingen rubrik (Malin 9/12, FÖRSLAG DECISIONS #1086).
+  assert.ok(!b.includes(KATEGORIER.sakerhet));
+  assert.ok(!tipsHtml({ kategori: "sakerhet", rubrik: "", underrad: "u" }).includes("<h1>"));
+  assert.ok(!/color:\s*#FFC94A/i.test(b), "gult som textfärg");
+  assert.ok(!/font:\s*700|font-weight:\s*700/.test(b));
+  assert.ok(!b.includes("—"));
+});
+
+test("tipsen: av, före klockslaget, efter 22, ett om dagen och varannan dag", () => {
+  const dag = { takt: "dag", kl: "18:00" }, varannan = { takt: "varannan", kl: "18:00" };
+  const kvitto = (tid: string) => ({ typ: "tips", nyckel: "tips:1", pass: "tips", namn: "x", tid });
+  assert.match(tipsDags("2026-12-09T17:10:00Z", { takt: "av", kl: "18:00" }, {})!, /avstängda/);
+  assert.match(tipsDags("2026-12-09T17:10:00Z", null, {})!, /avstängda/);
+  assert.match(tipsDags("2026-12-09T16:50:00Z", dag, {})!, /före 18:00/);        // 17.50 svensk tid
+  assert.equal(tipsDags("2026-12-09T17:07:00Z", dag, {}), null);                   // 18.07
+  assert.match(tipsDags("2026-12-09T21:07:00Z", dag, {})!, /efter 22/);           // 22.07
+  assert.match(tipsDags("2026-12-09T17:37:00Z", dag, { "2026-12-09": [kvitto("2026-12-09T17:07:00Z")] })!, /redan/);
+  const igar = { "2026-12-08": [kvitto("2026-12-08T17:07:00Z")] };
+  assert.equal(tipsDags("2026-12-09T17:07:00Z", dag, igar), null);
+  assert.match(tipsDags("2026-12-09T17:07:00Z", varannan, igar)!, /i går/);
+  assert.equal(tipsDags("2026-12-10T17:07:00Z", varannan, igar), null);
+});
+
+test("tipsen tar ingen av dagslägets tre platser och inget larm", () => {
+  const t = { typ: "tips", nyckel: "tips:1", pass: "tips", tid: "2026-11-12T05:00:00Z" };
+  const postat = { "2026-11-12": [t, { ...t, tid: "2026-11-12T06:00:00Z" }, { ...t, tid: "2026-11-12T07:00:00Z" }] };
+  assert.equal(sparr(postat, "2026-11-12T08:00:00Z"), null);
+  assert.equal(sparr(postat, "2026-11-12T08:00:00Z", true), null);
+});
+
+test("tipset på X: hela texten när den ryms, annars hela rader och #halkvakt sist", () => {
+  assert.equal(textXTips("Kort tips.\n\n#halkvakt"), "Kort tips.\n\n#halkvakt");
+  const lang = ["Rad ett.", "x".repeat(200), "y".repeat(100), "#halka #halkvakt"].join("\n");
+  const x = textXTips(lang);
+  assert.ok(Array.from(x).length <= 280);
+  assert.equal(x, "Rad ett.\n" + "x".repeat(200) + "\n\n#halkvakt");
+});
+
+// ---------- Inläggens fasta rader, fotot och talet (sql/170, FÖRSLAG DECISIONS #1084) ----------
+// @ts-ignore — .mjs utan typer
+import { TEXTMALLAR, TEXT, textmallar, fyll } from "../marknadsforing/textmallar.mjs";
+// @ts-ignore — .mjs utan typer
+import { FOTOVARDAR } from "../marknadsforing/bildmall.mjs";
+
+test("textmallarna: en ändrad rad används, en okänd, för lång eller med främmande fält ignoreras", () => {
+  const t = textmallar({ "lank.facebook": "Hämta Halkvakt:", okand: "x", "oberoende": "Data från {kalla} och {hemligt}.",
+    "fler": "x".repeat(TEXTMALLAR.find((m: any) => m.nyckel === "fler").max + 1), "taggar.sist": " " });
+  assert.equal(t["lank.facebook"], "Hämta Halkvakt:");
+  assert.equal(t.oberoende, TEXT.oberoende);
+  assert.equal(t.fler, TEXT.fler);
+  assert.equal(t["taggar.sist"], TEXT["taggar.sist"]);
+  assert.ok(!("okand" in t));
+  assert.equal(fyll("{antal} till i {antal}", { antal: 3 }), "3 till i 3");
+  // Det ett beslut kräver kan inte skrivas bort: oberoendet (#610) och #halkvakt sist (#622).
+  const k = textmallar({ oberoende: "Siffrorna från {kalla}.", "taggar.sist": "#vinter", "x.svans": "Från {kalla}. #halkvakt" });
+  assert.deepEqual([k.oberoende, k["taggar.sist"], k["x.svans"]], [TEXT.oberoende, TEXT["taggar.sist"], TEXT["x.svans"]]);
+  for (const m of TEXTMALLAR) if (m.krav) assert.match(m.text, new RegExp(m.krav.re, "i"), m.nyckel);
+  // Varje standardrad använder bara sina egna fält.
+  for (const m of TEXTMALLAR) for (const [, f] of m.text.matchAll(/\{(\w+)\}/g)) assert.ok(f in m.falt, `${m.nyckel}: {${f}}`);
+});
+
+test("tipsets bild: fotot bara från bildbankerna, talet med sin källa, fotografen nämnd", () => {
+  const foto = "https://images.unsplash.com/photo-1518203441944-e9578e4b1635?w=1080&h=1350&fit=crop&q=80";
+  assert.ok(FOTOVARDAR.test(foto));
+  assert.ok(!FOTOVARDAR.test("https://example.com/bild.jpg"));
+  assert.ok(!FOTOVARDAR.test('https://images.unsplash.com/x" onerror="y'));
+  const b = tipsHtml({ kategori: "sakerhet", rubrik: "Vilt", underrad: "u", bakgrund: foto, bakgrund_av: "K G / Unsplash",
+    stat: "72 320", stat_text: "viltolyckor 2025", kalla: "Nationella viltolycksrådet" });
+  assert.ok(b.includes(`src="${foto.replace(/&/g, "&amp;")}"`) || b.includes(`src="${foto}"`));
+  assert.ok(b.includes("72 320") && b.includes("viltolyckor 2025") && /NATIONELLA VILTOLYCKSRÅDET/.test(b) && b.includes("K G / Unsplash"));
+  assert.ok(!tipsHtml({ kategori: "sakerhet", rubrik: "r", underrad: "u", bakgrund: foto, visa_bild: false }).includes("<img"), "bilden avslagen");
+  const fel = tipsHtml({ kategori: "sakerhet", rubrik: "r", underrad: "u", bakgrund: "https://example.com/x.jpg" });
+  assert.ok(!fel.includes("example.com"), "en okänd värd ritas aldrig");
+  assert.ok(!b.includes("—"));
+});

@@ -7,13 +7,15 @@
 //   node --experimental-strip-types ingest/smavag-live-db.ts underlag <ut.csv> <tid>          taktens underlag (kuvösen F55, F50 §7 punkt 3):
 //       regelns varnande punkter i timmen, med N3 och radarns medel i biten, så att takten kan räknas med och utan radarn sedan
 //       radar_smavag gallrats. Är timmen inte regelns (smavag_timme()) skrivs ingenting, kod 3. Filen går bara till den privata hinken.
+//       Sedan sql/163 (DECISIONS #1079) bär varje rad också `station`: 1 när punkten har stationsfukt, annars 0, och alltid 0 med
+//       brytaren av. Raden säger då vad som väckte rösten: prognosen (ned), radarn (radar_mmh) eller stationen.
 //   node --experimental-strip-types ingest/smavag-live-db.ts jamfor <tid>                    regeln utanför databasen (smavag-regel.ts,
 //       DECISIONS #843, kuvösen F57 §9 punkt 3) mot smavag_regel() för samma timme, i samma ögonblicksbild: lika (kod 0), olika (kod 1)
 //       eller timmen är inte regelns (kod 3). Bara utfallet skrivs, inga punkter eller tal.
 //   node --experimental-strip-types ingest/smavag-live-db.ts --sjalvtest
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { radarPerBit, varnande, type Punkt } from "./smavag-regel.ts";
+import { radarPerBit, stationsfukt, varnande, type Punkt } from "./smavag-regel.ts";
 
 export type Rad = { punkt: string; ned: boolean };
 
@@ -40,20 +42,31 @@ export const SATS = {
     ON CONFLICT (tid) DO UPDATE SET punkter = EXCLUDED.punkter, skriven_at = EXCLUDED.skriven_at`,
   gallra: `DELETE FROM smavag_live WHERE tid < now() - interval '6 hours'`,
   timmen: `SELECT coalesce(smavag_timme() = $1::timestamptz, false) AS ok`,
-  underlag: `SELECT r.punkt, r.ned, r.radar_mmh FROM smavag_regel() r WHERE r.utfall = 'varnar' AND r.tid = $1::timestamptz
+  underlag: `SELECT r.punkt, r.ned, r.radar_mmh, false AS station FROM smavag_regel() r WHERE r.utfall = 'varnar' AND r.tid = $1::timestamptz
     ORDER BY r.punkt COLLATE "C"`,
+  // Stationsfukten (sql/163, DECISIONS #1079). Före migrationen finns funktionen inte, och då gäller satsen ovan: ingen station.
+  finnsStation: `SELECT to_regprocedure('smavag_stationsfukt()') IS NOT NULL AS ja`,
+  underlagStation: `SELECT r.punkt, r.ned, r.radar_mmh, s.punkt IS NOT NULL AS station
+    FROM smavag_regel() r LEFT JOIN smavag_stationsfukt() s ON s.punkt = r.punkt
+    WHERE r.utfall = 'varnar' AND r.tid = $1::timestamptz ORDER BY r.punkt COLLATE "C"`,
   // Jämförelsens råvaror, utan regelns gränser: timmens rader med punkternas väg och ordning, all radar som står kvar efter gallringen,
   // och transaktionens now(), som smavag_regel() räknar fönstret från. Brytarna läses inte (laddaren rör dem aldrig): sql/105 kräver
   // en brytare för punktens grupp, så en grupp utan brytare ger "olika", och det är ett fel värt att se.
   jamforRader: `SELECT l.punkt, l.ned, p.vag, p.ordning FROM smavag_live l JOIN smavagspunkt p ON p.punkt = l.punkt
     WHERE l.tid = $1::timestamptz`,
   jamforRadar: `SELECT bit, observed_at, rate_mean_mmh::text AS mmh FROM radar_smavag`,
+  // Stationsfuktens råvaror (sql/163): brytaren, som här ändrar utfallet och därför läses (men aldrig skrivs), paren för timmens
+  // punkter och varje stations senaste rad med regn eller snö. Dygnet är råvarans fönster, inte regelns: sex timmar räknar kopian.
+  jamforBrytare: `SELECT pa FROM smavag_stationsbrytare`,
+  jamforPar: `SELECT sp.punkt, sp.station_id FROM smavag_stationspar sp JOIN smavag_live l ON l.punkt = sp.punkt WHERE l.tid = $1::timestamptz`,
+  jamforNederbord: `SELECT w.station_id, max(w.sample_time) AS senast FROM weather_observations w
+    WHERE w.sample_time > now() - interval '24 hours' AND (w.rain_sum_mm > 0 OR w.snow_wateq_mm > 0) GROUP BY w.station_id`,
   nu: `SELECT now() AS nu`,
 };
 
-/** Underlagets fil: punkt, ned (1 eller 0) och radarns medel i biten (tomt utan radarrad). */
-export function underlagCsv(rr: { punkt: string; ned: boolean; radar_mmh: string | number | null }[]): string {
-  return "punkt,ned,radar_mmh\n" + rr.map((r) => `${r.punkt},${r.ned ? 1 : 0},${r.radar_mmh ?? ""}\n`).join("");
+/** Underlagets fil: punkt, ned (1 eller 0), radarns medel i biten (tomt utan radarrad) och station (1 eller 0, sql/163). */
+export function underlagCsv(rr: { punkt: string; ned: boolean; radar_mmh: string | number | null; station: boolean }[]): string {
+  return "punkt,ned,radar_mmh,station\n" + rr.map((r) => `${r.punkt},${r.ned ? 1 : 0},${r.radar_mmh ?? ""},${r.station ? 1 : 0}\n`).join("");
 }
 
 type Klient = { query: (s: string, p?: unknown[]) => Promise<unknown> };
@@ -76,7 +89,9 @@ export async function skrivTimme(c: Klient, tid: string, rader: Rad[], punkter: 
 /** Timmens underlag, eller null när timmen inte är regelns (för gammal, ofullständig eller en annan). */
 export async function underlag(c: Klient, tid: string): Promise<string | null> {
   const ok = ((await c.query(SATS.timmen, [tid])) as any).rows[0].ok;
-  return ok ? underlagCsv(((await c.query(SATS.underlag, [tid])) as any).rows) : null;
+  if (!ok) return null;
+  const finns = ((await c.query(SATS.finnsStation)) as any).rows[0].ja;
+  return underlagCsv(((await c.query(finns ? SATS.underlagStation : SATS.underlag, [tid])) as any).rows);
 }
 
 /** Regeln utanför databasen mot smavag_regel() för timmen, i en ögonblicksbild (REPEATABLE READ: samma now() och samma radar i båda).
@@ -86,14 +101,19 @@ export async function jamfor(c: Klient, tid: string): Promise<boolean | null> {
   try {
     const rows = async (s: string, p?: unknown[]) => ((await c.query(s, p)) as any).rows as any[];
     if (!(await rows(SATS.timmen, [tid]))[0].ok) return null;
-    const db = underlagCsv(await rows(SATS.underlag, [tid]));
+    const finns = (await rows(SATS.finnsStation))[0].ja;
+    const db = underlagCsv(await rows(finns ? SATS.underlagStation : SATS.underlag, [tid]));
     const nu = new Date((await rows(SATS.nu))[0].nu);
     const rader = await rows(SATS.jamforRader, [tid]);
     const punkter = new Map<string, Punkt>(rader.map((r) => [r.punkt, { vag: r.vag, ordning: Number(r.ordning) }]));
     const radar = radarPerBit((await rows(SATS.jamforRadar)).map((r) => ({ bit: r.bit, observed_at: new Date(r.observed_at), rate_mean_mmh: Number(r.mmh) })), nu);
-    const egen = underlagCsv(varnande(rader.map((r) => ({ punkt: r.punkt, ned: r.ned })), punkter, radar));
+    // Stationsfukten räknas bara med brytaren på, som i sql/163; med den av är mängden tom och inget mer läses.
+    const station = finns && (await rows(SATS.jamforBrytare))[0]?.pa
+      ? stationsfukt(await rows(SATS.jamforPar, [tid]), (await rows(SATS.jamforNederbord)).map((r) => ({ station_id: r.station_id, senast: new Date(r.senast) })), nu)
+      : new Set<string>();
+    const egen = underlagCsv(varnande(rader.map((r) => ({ punkt: r.punkt, ned: r.ned })), punkter, radar, station));
     // Radarns medel jämförs som tal: databasen skriver numeric med sin egen decimalform, kopian med JavaScripts.
-    const tal = (t: string) => t.split("\n").map((r) => r.split(",")).map(([p, n, m]) => [p, n, m === "" || m === undefined ? m : String(Number(m))].join(","));
+    const tal = (t: string) => t.split("\n").map((r) => r.split(",")).map(([p, n, m, s]) => [p, n, m === "" || m === undefined ? m : String(Number(m)), s].join(","));
     return JSON.stringify(tal(db)) === JSON.stringify(tal(egen));
   } finally {
     await c.query("COMMIT").catch(() => {});
@@ -120,13 +140,20 @@ function sjalvtest(): number {
   vagra("punkt,ned\nB00001,1\n", "ett B-id");
   vagra("punkt,ned\nr00001,2\n", "ned 2");
   vagra("punkt,ned\nr00001,1\nr00001,0\n", "dubblett");
-  if (!/smavag_live/.test(SATS.skriv) || !/smavag_korning/.test(SATS.korning) || /brytare|vagpunkt\b|ny_kandidat/.test(Object.values(SATS).join(" ").replace(/smavagspunkt/g, "")))
+  // Stationsbrytaren läses i jämförelsen (den ändrar utfallet) men skrivs aldrig; gruppernas brytare rörs inte alls.
+  const { jamforBrytare, ...ovriga } = SATS;
+  if (!/smavag_live/.test(SATS.skriv) || !/smavag_korning/.test(SATS.korning) || /brytare|vagpunkt\b|ny_kandidat/.test(Object.values(ovriga).join(" ").replace(/smavagspunkt/g, ""))
+      || jamforBrytare !== "SELECT pa FROM smavag_stationsbrytare")
     fel.push("satserna rör annat än småvägstabellerna");
-  if (underlagCsv([{ punkt: "r00001", ned: true, radar_mmh: null }, { punkt: "r00002", ned: false, radar_mmh: "0.25" }]) !==
-      "punkt,ned,radar_mmh\nr00001,1,\nr00002,0,0.25\n") fel.push("underlagets rader");
-  if (underlagCsv([]) !== "punkt,ned,radar_mmh\n") fel.push("ett underlag utan varnande punkter är bara rubriken");
+  if (underlagCsv([{ punkt: "r00001", ned: true, radar_mmh: null, station: false }, { punkt: "r00002", ned: false, radar_mmh: "0.25", station: true }]) !==
+      "punkt,ned,radar_mmh,station\nr00001,1,,0\nr00002,0,0.25,1\n") fel.push("underlagets rader");
+  if (underlagCsv([]) !== "punkt,ned,radar_mmh,station\n") fel.push("ett underlag utan varnande punkter är bara rubriken");
   if (!/utfall = 'varnar'/.test(SATS.underlag) || /0[.,]1\b/.test(SATS.underlag)) fel.push("underlaget tar regelns utfall, utan egen radargräns");
+  if (!/utfall = 'varnar'/.test(SATS.underlagStation) || !/LEFT JOIN smavag_stationsfukt\(\) s ON s\.punkt = r\.punkt/.test(SATS.underlagStation)
+      || /0[.,]1\b|interval|hours/.test(SATS.underlagStation)) fel.push("underlaget med stationen tar regelns utfall och stationsfukten, utan egna gränser");
   if (/interval|0[.,]1\b|>=/.test(SATS.jamforRader + SATS.jamforRadar)) fel.push("jämförelsens råvaror bär ingen egen gräns eller eget fönster");
+  if (/interval|>=|hours/.test(SATS.jamforPar) || !/interval '24 hours'/.test(SATS.jamforNederbord) || /'6 hours'/.test(SATS.jamforNederbord))
+    fel.push("stationsfuktens råvaror: paren utan gräns, och nederbörden över ett dygn, inte regelns sex timmar");
   console.log(`självtest smavag-live-db: ${fel.length ? "FEL" : "klart"}`);
   for (const f of fel) console.log(`  ${f}`);
   return fel.length ? 1 : 0;

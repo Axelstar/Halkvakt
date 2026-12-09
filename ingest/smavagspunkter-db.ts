@@ -78,6 +78,9 @@ export const SATS = {
     ON CONFLICT (id) DO UPDATE SET sha256 = EXCLUDED.sha256, punkter = EXCLUDED.punkter, bytes = EXCLUDED.bytes, gz_bytes = EXCLUDED.gz_bytes,
       json = EXCLUDED.json, skriven_at = now(), i_hinken = NULL, i_github = NULL
     WHERE smavag_punktfil.sha256 IS DISTINCT FROM EXCLUDED.sha256`,
+  // Stationsparen (sql/163, DECISIONS #1079): byggs om när punkterna ändras, annars saknar en ny punkt sina stationer.
+  finnsStationspar: `SELECT to_regprocedure('smavag_stationspar_bygg()') IS NOT NULL AS ja`,
+  stationspar: `SELECT smavag_stationspar_bygg()`,
 };
 
 /** Appens punktfil: lägena med fem decimaler i den givna ordningen, och filens sha256, storlek och packade storlek. Schema 2 (byggsteg 7,
@@ -145,6 +148,8 @@ async function ladda(fil: string) {
     await c.query(SATS.ta_bort, [r.map((x) => x.punkt)]);
     // Före sql/106 finns ingen punktfil att skriva; punkterna laddas ändå.
     if ((await c.query(SATS.finnsPunktfil)).rows[0]?.ja) await skrivPunktfil(c, a);
+    // Före sql/163 finns inga stationspar att bygga.
+    if ((await c.query(SATS.finnsStationspar)).rows[0]?.ja) await c.query(SATS.stationspar);
     await c.query("COMMIT");
   } catch (e) {
     await c.query("ROLLBACK").catch(() => {});
@@ -204,6 +209,8 @@ function sjalvtest(): number {
     try { andar({ andar: x }); fel.push(`ändarna släppte igenom: ${namn}`); } catch { /* väntat */ }
   }
   if (!SATS.punktfilRader.includes('ORDER BY punkt COLLATE "C"') || !SATS.punktfil.includes("i_hinken = NULL")) fel.push("punktfilens ordning eller nollningen");
+  if (SATS.stationspar !== "SELECT smavag_stationspar_bygg()" || !SATS.finnsStationspar.includes("to_regprocedure('smavag_stationspar_bygg()')"))
+    fel.push("stationsparen byggs inte om med punkterna");
   console.log(`självtest smavagspunkter-db: ${fel.length ? "FEL" : "klart"}`);
   for (const f of fel) console.log(`  ${f}`);
   return fel.length ? 1 : 0;

@@ -1,0 +1,189 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8">
+<!-- The tips' films (DECISIONS #1087). A pure function of time: window.visa(film, bas) sets the film from filmer.mjs and where the
+     screenshots are, window.seek(t) paints frame t. No timers, no randomness, no CSS transitions, so every frame can be recorded.
+     window.spela() plays it in real time, for the preview in admin. 1080 × 1920, a reel. -->
+<style>
+  @font-face{font-family:IS;font-weight:500;src:url(../reels/fonts/instrument-sans-latin-500-normal.woff2)}
+  @font-face{font-family:IS;font-weight:600;src:url(../reels/fonts/instrument-sans-latin-600-normal.woff2)}
+  @font-face{font-family:PM;font-weight:500;src:url(../reels/fonts/ibm-plex-mono-latin-500-normal.woff2)}
+  @font-face{font-family:PM;font-weight:600;src:url(../reels/fonts/ibm-plex-mono-latin-600-normal.woff2)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#080B0D;overflow:hidden}
+  #stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#080B0D;color:#E9EFF2;font-family:IS,"Instrument Sans",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  .abs{position:absolute}
+  .mono{font-family:PM,"IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.14em;font-weight:500}
+  #topp{left:0;right:0;top:96px;display:flex;justify-content:center;align-items:center;gap:16px;font-size:30px;font-weight:600;color:#E9EFF2}
+  #telefon{left:220px;top:210px;width:640px;height:1386px;border-radius:72px;background:#1A2327;padding:14px;box-shadow:0 40px 120px rgba(0,0,0,.6)}
+  #skarm{position:relative;width:100%;height:100%;border-radius:58px;overflow:hidden;background:#0B0F11}
+  .bild{position:absolute;left:0;top:0;width:100%;height:auto;display:block}
+  .dolj{position:absolute;left:0;right:0;bottom:0;background:#0B0F11}
+  .las{position:absolute;inset:0;background:linear-gradient(180deg,#1C2A33 0%,#0B0F11 70%);display:flex;flex-direction:column;align-items:center;padding-top:150px}
+  .las .klocka{font-size:170px;font-weight:600;letter-spacing:-.04em;line-height:1}
+  .las .datum{font-size:30px;font-weight:500;color:#A9B5BB;margin-top:14px}
+  .ring{position:absolute;border:6px solid #FFC94A;border-radius:22px}
+  .notis{position:absolute;left:22px;right:22px;top:70px;background:rgba(38,50,58,.96);border-radius:34px;padding:24px 26px;display:flex;gap:20px;align-items:flex-start;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+  .notis .ikon{flex:none;width:64px;height:64px;border-radius:16px;background:#080B0D;display:flex;align-items:center;justify-content:center}
+  .notis .rad1{display:flex;justify-content:space-between;font-size:22px;color:#A9B5BB;margin-bottom:6px}
+  .notis b{display:block;font-size:28px;font-weight:600;margin-bottom:4px}
+  .notis span.t{font-size:27px;line-height:1.3;color:#E9EFF2}
+  #rost{left:90px;right:90px;top:1360px;background:#FFC94A;color:#080B0D;border-radius:40px;padding:30px 36px;display:flex;gap:26px;align-items:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  #rost .staplar{display:flex;gap:7px;align-items:center;height:60px}
+  #rost .staplar i{display:block;width:9px;border-radius:5px;background:#080B0D}
+  #rost .t{font-size:36px;font-weight:600;line-height:1.25}
+  #text{left:80px;right:80px;top:1650px;text-align:center;font-size:58px;font-weight:600;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+  /* The cover (Malin 9/12): the first scene is a finished picture from the first frame, because Instagram and Facebook show the
+     first frame in the feed before anyone opens the film. A headline over the phone, and a list with emojis if the film has one. */
+  #omslag{left:80px;right:80px;top:300px}   /* inside the 4:5 and 3:4 crops of the feed and the profile grid */
+  #lista:empty{display:none}
+  #omslag h1{font-size:86px;font-weight:600;line-height:1.04;letter-spacing:-.035em;text-wrap:balance}
+  /* The list beside the phone (Malin 9/12): one row per warning, with halkvakt.se's yellow icons, coming in one by one. */
+  #lista{left:70px;width:500px;top:640px;display:flex;flex-direction:column;gap:34px}
+  #lista div{display:flex;align-items:center;gap:26px;font-size:44px;font-weight:600;line-height:1.1;letter-spacing:-.015em}
+  #lista .ikon{flex:none;width:104px;height:104px;border-radius:28px;background:#1A2327;border:2px solid #3A2E0B;display:flex;align-items:center;justify-content:center;color:#FFC94A}
+  #slut{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:#080B0D}
+  #slut .namn{font-size:120px;font-weight:600;letter-spacing:-.04em}
+  #slut .rad{font-size:44px;font-weight:500;color:#A9B5BB}
+  #slut .mono{font-size:30px;color:#FFC94A}
+</style></head><body><div id="stage">
+  <div id="topp" class="abs mono"></div>
+  <div id="telefon" class="abs"><div id="skarm"></div></div>
+  <div id="rost" class="abs"><div class="staplar"></div><div class="t"></div></div>
+  <div id="text" class="abs"></div>
+  <div id="omslag" class="abs"><h1></h1></div>
+  <div id="lista" class="abs"></div>
+  <div id="slut" class="abs"><div class="mark"></div><div class="namn">Halkvakt</div><div class="rad">Gratis för iPhone och Android</div><div class="mono">halkvakt.se</div></div>
+</div>
+<script>
+// halkvakt.se's warning icons (halkvakt-karta index.html, the symbols i-*), drawn in the yellow of the mark.
+const IKONER = {
+  halka: '<g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 18 L16 9 H32 L35 18"/><rect x="8" y="17" width="32" height="10" rx="3"/><path d="M13 22 H16 M32 22 H35 M13 27 V31 M35 27 V31"/><path d="M5 38 q4.5 -4 9.5 0 t9.5 0 t9.5 0 t9.5 0"/><path d="M5 45 q4.5 -4 9.5 0 t9.5 0 t9.5 0 t9.5 0"/></g>',
+  frys: '<g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5 V43 M19 8 L24 13 L29 8 M19 40 L24 35 L29 40"/><path transform="rotate(60 24 24)" d="M24 5 V43 M19 8 L24 13 L29 8 M19 40 L24 35 L29 40"/><path transform="rotate(-60 24 24)" d="M24 5 V43 M19 8 L24 13 L29 8 M19 40 L24 35 L29 40"/></g>',
+  olycka: '<g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="13" width="38" height="13" rx="2.5"/><path d="M15 13 L10 26 M25 13 L20 26 M35 13 L30 26 M43 16 L39 26"/><path d="M12 26 V41 M36 26 V41 M7 41 H17 M31 41 H41"/></g>',
+  vilt: '<g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke-width="2" d="M8 19 L28 18 L31 14 L35 15 L40 15 L45 19 L45 22 L40 22 L38 26 L36 27 L36 41 L33 41 L33 31 L16 31 L16 41 L13 41 L13 31 L9 30 L7 25 Z"/><path fill="none" stroke-width="3" d="M37 15 L34.5 7 M35.5 11 L31.5 9 M38.5 15 L43 7.5 M40.5 11.5 L45 10.5"/></g>',
+  kamera: '<g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="9" width="27" height="17" rx="3"/><circle cx="18.5" cy="17.5" r="4.5"/><path d="M37 12 L43 9 M37 17.5 H44 M37 23 L43 26"/><path d="M18.5 26 V42 M11 42 H26"/></g>',
+};
+const MARK_D = 'M55.196 6 L96.196 77 A6 6 0 0 1 91 86 L9 86 A6 6 0 0 1 3.804 77 L44.804 6 A6 6 0 0 1 55.196 6 Z M46.4 32 L53.6 32 L52 58 L48 58 Z M45.6 68 A4.4 4.4 0 1 0 54.4 68 A4.4 4.4 0 1 0 45.6 68 Z';
+const mark = (w, color) => `<svg width="${w}" height="${w * 83 / 94}" viewBox="3 3 94 83" style="display:block"><path fill-rule="evenodd" fill="${color}" d="${MARK_D}"/></svg>`;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, t0, t1) => clamp((t - t0) / (t1 - t0));
+const ease = k => 1 - Math.pow(1 - k, 3);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const $ = id => document.getElementById(id);
+const SLUT = 2.5, BYTE = 0.45;
+
+document.getElementById("topp").innerHTML = mark(40, "#FFC94A") + "<span>Halkvakt</span>";
+document.querySelector("#slut .mark").innerHTML = mark(200, "#FFC94A");
+$("rost").querySelector(".staplar").innerHTML = "<i></i>".repeat(7);
+
+let FILM = null, START = [], LANGD = 0, SIDA = false;
+const RAD_FORST = 0.4, RAD_TAKT = 0.45;   // the list's rows come in one by one
+const DATUM = "tisdag 15 december";
+
+// One layer per scene: the screenshot (or the lock screen), the cover, the ring and the notification.
+window.visa = function (film, bas) {
+  FILM = film; START = []; let s = 0;
+  for (const sc of film.scener) { START.push(s); s += sc.tid; }
+  LANGD = s + SLUT;
+  $("skarm").innerHTML = film.scener.map((sc, i) => `<div class="lager" id="l${i}" style="position:absolute;inset:0">
+    ${sc.las ? `<div class="las"><div class="klocka">${esc(sc.las)}</div><div class="datum">${DATUM}</div></div>`
+      : `<img class="bild" src="${esc(bas + sc.bild)}" alt="">`}
+    ${sc.dolj ? `<div class="dolj" style="top:${sc.dolj * 100}%"></div>` : ""}
+    ${sc.ring ? `<div class="ring" id="r${i}"></div>` : ""}
+    ${sc.notis ? `<div class="notis" id="n${i}"${sc.las ? ' style="top:420px"' : ""}><div class="ikon">${mark(38, "#FFC94A")}</div><div style="flex:1">
+      <div class="rad1"><span>${esc(sc.notis.titel)}</span><span>nu</span></div><span class="t">${esc(sc.notis.text)}</span></div></div>` : ""}
+  </div>`).join("");
+  const o = film.scener[0].omslag ? film.scener[0] : null;
+  $("omslag").querySelector("h1").textContent = o ? o.rubrik : "";
+  $("lista").innerHTML = o && o.lista ? o.lista.map(r => `<div><span class="ikon"><svg width="64" height="64" viewBox="0 0 48 48">${IKONER[r.ikon] ?? ""}</svg></span><span>${esc(r.text)}</span></div>`).join("") : "";
+  SIDA = !!(o && o.lista);
+  return LANGD;
+};
+
+// The ring is placed on the picture once it has loaded, because the screenshots differ in height.
+function placeraRing(i, sc) {
+  const r = $("r" + i), img = $("l" + i).querySelector("img");
+  if (!r) return;
+  const W = $("skarm").clientWidth, H = img && img.naturalWidth ? W * img.naturalHeight / img.naturalWidth : $("skarm").clientHeight;
+  const [x, y, w, h] = sc.ring;
+  Object.assign(r.style, { left: x * W - 6 + "px", top: y * H - 6 + "px", width: w * W + 12 + "px", height: h * H + 12 + "px" });
+}
+
+window.seek = function (t) {
+  if (!FILM) return;
+  const sc = FILM.scener, slutStart = LANGD - SLUT;
+  let aktiv = sc.length - 1;
+  for (let i = 0; i < sc.length; i++) if (t >= START[i]) aktiv = i;
+  sc.forEach((s, i) => {
+    const l = $("l" + i);
+    // The new screen comes in over the old one: fade and a short slide from the right.
+    const inn = i === 0 ? 1 : ease(prog(t, START[i], START[i] + BYTE));
+    const synlig = i <= aktiv && (i === aktiv || t < START[i + 1] + BYTE);
+    l.style.opacity = synlig ? inn : 0;
+    l.style.transform = `translateX(${(1 - inn) * 60}px)`;
+    if (s.ring) {
+      placeraRing(i, s);
+      const k = prog(t, START[i] + 0.5, START[i] + 0.9), puls = 0.5 + 0.5 * Math.cos((t - START[i]) * 2 * Math.PI / 1.4);
+      const r = $("r" + i);
+      r.style.opacity = k;
+      r.style.transform = `scale(${1.06 - 0.06 * ease(k)})`;
+      r.style.boxShadow = `0 0 ${18 + 22 * puls}px rgba(255,201,74,${0.35 + 0.35 * puls})`;
+    }
+    if (s.notis) {
+      const k = s.omslag ? 1 : ease(prog(t, START[i] + 0.6, START[i] + 1.1));
+      const n = $("n" + i);
+      n.style.transform = `translateY(${(1 - k) * -260}px)`;
+      n.style.opacity = k;
+    }
+  });
+  // The voice: a yellow bubble with bars that move like speech, while the scene lasts.
+  const r = sc[aktiv].rost, rost = $("rost");
+  if (r && t < slutStart) {
+    const k = ease(prog(t, START[aktiv] + 0.5, START[aktiv] + 0.9));
+    rost.style.opacity = k; rost.style.transform = `translateY(${(1 - k) * 40}px)`;
+    rost.querySelector(".t").textContent = "”" + r + "”";
+    rost.querySelectorAll("i").forEach((b, j) => {
+      const h = 0.5 + 0.5 * Math.sin(t * 9 + j * 1.7) * Math.sin(t * 3.1 + j);
+      b.style.height = 14 + 44 * Math.abs(h) + "px";
+    });
+  } else rost.style.opacity = 0;
+  // The caption follows the scene.
+  const txt = $("text"), kt = ease(prog(t, START[aktiv] + 0.2, START[aktiv] + 0.65));
+  if (txt.dataset.i !== String(aktiv)) { txt.textContent = sc[aktiv].text || ""; txt.dataset.i = String(aktiv); }
+  txt.style.opacity = t < slutStart ? kt : 0;
+  txt.style.transform = `translateY(${(1 - kt) * 30}px)`;
+  // In from black at the start; the end card last.
+  const ks = ease(prog(t, slutStart, slutStart + 0.5));
+  $("slut").style.opacity = ks;
+  // The cover: whole from frame 0, the phone smaller and lower under the headline, then out as the next scene comes in.
+  const om = sc[0].omslag ? 1 - ease(prog(t, START[1] ?? LANGD, (START[1] ?? LANGD) + BYTE)) : 0;
+  $("omslag").style.opacity = om; $("lista").style.opacity = om;
+  [...$("lista").children].forEach((r, j) => {
+    const k = ease(prog(t, RAD_FORST + j * RAD_TAKT, RAD_FORST + j * RAD_TAKT + 0.35));
+    r.style.opacity = k; r.style.transform = `translateX(${(1 - k) * -40}px)`;
+  });
+  // With a list the phone stands to the right of it, so that the list never covers the screen.
+  $("telefon").style.transform = SIDA ? `translate(${om * 255}px, ${om * 330}px) scale(${1 - om * 0.3})`
+    : `translateY(${om * 380}px) scale(${1 - om * 0.24})`;
+  $("telefon").style.transformOrigin = "50% 0";
+};
+
+// Real-time playback for the preview, looping.
+// The preview in admin plays it on a loop and is steered from the page around it (Malin 9/12): {typ: "paus" | "spela"} and
+// {typ: "till", t}; it says where it is with {typ: "tid", t, langd, paus}.
+window.spela = function () {
+  let t = 0, paus = false, forra = performance.now(), sagt = 0;
+  window.addEventListener("message", e => {
+    const d = e.data || {};
+    if (d.typ === "paus") paus = true;
+    if (d.typ === "spela") paus = false;
+    if (d.typ === "till") { t = Math.min(Math.max(+d.t || 0, 0), LANGD - 0.001); window.seek(t); }
+  });
+  const steg = nu => {
+    if (!paus) { t = (t + (nu - forra) / 1000) % LANGD; window.seek(t); }
+    forra = nu;
+    if (nu - sagt > 80) { sagt = nu; parent.postMessage({ typ: "tid", t, langd: LANGD, paus }, "*"); }
+    requestAnimationFrame(steg);
+  };
+  window.seek(0); requestAnimationFrame(steg);
+};
+</script></body></html>

@@ -278,6 +278,27 @@ export const KARTAN: Beroende[] = [
   { vard: "www.google.com", roll: "bygg",
     matar: "länken Öppna i Google Maps vid en planerad resa i iPhone-appen",
     brister: "länken öppnar inte Google Maps; rapporten och vakten fungerar som vanligt", bevakad: "", signal: "OKÄND" },
+  // Säker körning-tipsens bakgrundsfoton (sql/170, FÖRSLAG DECISIONS #1084): bildjobbet hämtar fotot när tipset ritas.
+  { vard: "images.unsplash.com", roll: "bygg",
+    matar: "bakgrundsfotot i ett tips om säker körning på sociala medier",
+    brister: "bilden ritas utan foto eller tipset postas inte; inga varningar berörs", bevakad: "", signal: "OKÄND" },
+  { vard: "images.pexels.com", roll: "bygg",
+    matar: "bakgrundsfotot i ett tips om säker körning på sociala medier, när det är valt från Pexels",
+    brister: "bilden ritas utan foto eller tipset postas inte; inga varningar berörs", bevakad: "", signal: "OKÄND" },
+  // Källorna till tipsens tal (sql/170): länkar i tipsen, ingen hämtar därifrån.
+  { vard: "www.transportstyrelsen.se", roll: "bygg",
+    matar: "källänken till talet om dödsolyckor i jul- och nyårshelgen i ett tips",
+    brister: "länken leder till en död sida; tipset postas ändå", bevakad: "", signal: "OKÄND" },
+  { vard: "via.tt.se", roll: "bygg",
+    matar: "källänkarna till VTI:s och Nationella viltolycksrådets tal i två tips",
+    brister: "länken leder till en död sida; tipset postas ändå", bevakad: "", signal: "OKÄND" },
+  // Källorna till Sant eller falskt (sql/175, DECISIONS #1088): länkar i admin, ingen hämtar därifrån.
+  { vard: "www.svt.se", roll: "bygg",
+    matar: "källänken till två påståenden i Sant eller falskt (snö på taket, titthål i rutan)",
+    brister: "länken leder till en död sida; storyn postas ändå", bevakad: "", signal: "OKÄND" },
+  { vard: "www.vibilagare.se", roll: "bygg",
+    matar: "källänken till Folksams forskning om fyrhjulsdrift i Sant eller falskt",
+    brister: "länken leder till en död sida; storyn postas ändå", bevakad: "", signal: "OKÄND" },
 ];
 
 // Värdar som är vår EGEN infrastruktur eller allmän verktygsinfrastruktur — inte beroenden

@@ -1081,15 +1081,15 @@ export const KONTRAKT: Kontrakt[] = [
     // R = 0,1 sedan 26/10 (#725): 069 bär driftens gräns; 091 är driftens regel sedan #804; 105 är småvägsröstens (#828); 110 är
     // olycksfacits lager för småvägsrösten, regeln räknad vid olyckans start (#852); 127 is R0 in the moisture shadow (#907) and the
     // radar of S-1h … S-4h, the same threshold over longer windows (#908, halkvakt-kuvos F75 §2.4)
-    filer: /sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|sql\/127_|sql\/146_|sql\/151_|sql\/158_|sql\/152_|sql\/150_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$|scripts\/matningar\/vat-v8-kontroll-2026-12-22\.ts$/,  // smavag-regel.ts: sql/105 utanför databasen (#843); 150: grundnivån vid olyckan (#1004); vat-v8-kontroll: kontrolläsningens V4 och V8 i efterhand (#1009)
-    golv: 34,
+    filer: /sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|sql\/127_|sql\/146_|sql\/151_|sql\/158_|sql\/152_|sql\/150_|sql\/163_|sql\/164_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$|scripts\/matningar\/vat-v8-kontroll-2026-12-22\.ts$/,  // smavag-regel.ts: sql/105 utanför databasen (#843); 150: grundnivån vid olyckan (#1004); vat-v8-kontroll: kontrolläsningens V4 och V8 i efterhand (#1009); 163 och 164: småvägsregeln med stationsfukten och olycksfacits två kopior av den (#1079)
+    golv: 37,
   },
   {
     namn: "Kandidatens radarfönster — regeln och facitläsningen",
     varfor: "Driver fönstret läser kuvösen radarn längre eller kortare bakåt än regeln (DECISIONS #573, #593).",
     former: [/r\.observed_at > (?:now\(\)|o\.t) - interval '(\d+) minutes'/, /export const RADAR_MIN = (\d+);/],
-    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|sql\/146_|sql\/151_|sql\/158_|sql\/150_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$/,  // 105: småvägsröstens regel (#828); smavag-regel.ts dess kopia (#843); 110 vid olyckans start (o.t, #852); 150 grundnivån (#1004)
-    golv: 26,
+    filer: /sql\/058_|sql\/068_|sql\/069_|sql\/091_|sql\/094_|sql\/105_|sql\/110_|sql\/146_|sql\/151_|sql\/158_|sql\/150_|sql\/163_|sql\/164_|kuvos\/facit-trv\.ts$|ingest\/smavag-regel\.ts$/,  // 105: småvägsröstens regel (#828); smavag-regel.ts dess kopia (#843); 110 vid olyckans start (o.t, #852); 150 grundnivån (#1004); 163 och 164: samma regel med stationsfukten (#1079)
+    golv: 29,
   },
   {
     namn: "Kandidatens regn för Våt — hur många timmar bakåt radarn eller stationerna ska ha visat nederbörd",
@@ -1099,9 +1099,13 @@ export const KONTRAKT: Kontrakt[] = [
       // S6 i fuktskuggan (sql/152, #1011): stationens sex timmar är V8:s.
       /w\.sample_time > now\(\) - interval '(\d+) hours' AND w\.sample_time <= now\(\)\s+-- S6_TIMMAR/,
       // Kontrolläsningen av V8 (#1009 punkt 5) räknar V4 och V8 i efterhand över samma fönster.
-      /export const FUKT_TIMMAR = (\d+);/],
-    filer: /sql\/146_|sql\/151_|sql\/158_|sql\/152_|scripts\/matningar\/vat-v8-kontroll-2026-12-22\.ts$/,
-    golv: 14,
+      /export const FUKT_TIMMAR = (\d+);/,
+      // Småvägsröstens stationsfukt (sql/163, #1079) är V8:s sex timmar: regeln, dess kopia utanför databasen (smavag-regel.ts) och
+      // olycksfacits två kopior (sql/164), som räknar fönstret från olyckans start (o.t).
+      /w\.sample_time > o\.t - interval '(\d+) hours' AND w\.sample_time <= o\.t AND \(w\.rain_sum_mm > 0 OR w\.snow_wateq_mm > 0\)\)+;?\s+-- VAT_STATION_TIMMAR/,
+      /export const STATION_TIMMAR = (\d+);/],
+    filer: /sql\/146_|sql\/151_|sql\/158_|sql\/152_|sql\/163_|sql\/164_|ingest\/smavag-regel\.ts$|scripts\/matningar\/vat-v8-kontroll-2026-12-22\.ts$/,
+    golv: 18,
   },
   // KANDIDATENS TIMME (sql/056, 057, 068) och de som läser den: olycksfacit (095, 096, 100) och småvägsrösten (105, #828). En timme
   // är färsk högst två timmar och fullständig med minst 95 % av punkterna. Driver en kopia talar en regel på en timme som en annan
@@ -1124,22 +1128,22 @@ export const KONTRAKT: Kontrakt[] = [
     namn: "Småvägsröstens avstånd till olyckan — närmaste punkt",
     varfor: "Olycksfacits lager (sql/110) och kuvösens facit vid olyckorna (#867) ska välja samma punkt; driver avståndet räknar de olika olyckor som småvägsröstens.",
     former: [/ST_DWithin\(s\.geom::geography, \w+\.geom::geography, (\d+)\)\s+-- SMAVAG_M/],
-    filer: /sql\/110_|ingest\/smavag-olyckor-db\.ts$/,
-    golv: 2,
+    filer: /sql\/110_|sql\/164_|ingest\/smavag-olyckor-db\.ts$/,   // 164: sql/110:s funktion med stationsfukten (#1079)
+    golv: 3,
   },
   {
     namn: "Småvägsröstens radarbit — punkter i följd längs vägen",
     varfor: "Radarn skriver per bit (radar-karna.ts) och regeln läser per bit (sql/105). Driver de isär läser regeln en annan bits regn än punktens (DECISIONS #828).",
     former: [/export const SMAVAG_BIT = (\d+);/, /\(p[._]ordning \/ (\d+)\)\s+-- SMAVAG_BIT/],
-    filer: /ingest\/radar-karna\.ts$|sql\/105_|sql\/110_|sql\/150_/,   // 110: olycksfacits lager för småvägsrösten (#852); 150: grundnivån (#1004)
-    golv: 3,
+    filer: /ingest\/radar-karna\.ts$|sql\/105_|sql\/110_|sql\/150_|sql\/163_|sql\/164_/,   // 110: olycksfacits lager för småvägsrösten (#852); 150: grundnivån (#1004); 163 och 164: samma regel med stationsfukten (#1079)
+    golv: 6,
   },
   {
     namn: "Småvägsröstens grundnivå — radien kring olyckan",
     varfor: "Grundnivån räknas inom radien (sql/150) och sidan Olyckor säger radien ur vyn (DECISIONS #1004). Driver de isär står en annan radie på sidan än den som räknades.",
     former: [/ST_DWithin\(p\.geom::geography, o\.geom::geography, (\d+)\);?\s+-- GRUND_M/, /export const GRUND_M = (\d+);/],
-    filer: /sql\/150_|supabase\/functions\/olycksfacit\/vyn\.ts$/,
-    golv: 2,
+    filer: /sql\/150_|sql\/164_|supabase\/functions\/olycksfacit\/vyn\.ts$/,   // 164: sql/150:s funktion med stationsfukten (#1079)
+    golv: 3,
   },
   {
     namn: "Kandidatens vetofönster — regeln och facitläsningen",
@@ -1290,25 +1294,25 @@ export const KONTRAKT: Kontrakt[] = [
   {
     namn: "Rutan runt 15 km — latitudgrader",
     varfor: "V8:s par och kandidatens veto ska sålla med samma ruta, och rutan ska rymma 15 km (DECISIONS #1009, #1057). En mindre ruta tappar tyst par eller veton.",
-    former: [/abs\(ST_Y\(\w\.geom\) - \w\.lat\) < ([\d.]+)/],
-    filer: /sql\/151_|sql\/158_/,
-    golv: 3,
+    former: [/abs\(ST_Y\(\w\.geom\) - \w\.lat\) < ([\d.]+)/, /ST_Expand\(w\.geom, [\d.]+, ([\d.]+)\)\s+-- VAT_STATION_RUTA/],   // sql/163: småvägspunkternas stationer (#1079)
+    filer: /sql\/151_|sql\/158_|sql\/163_/,
+    golv: 4,
   },
   {
     namn: "Rutan runt 15 km — longitudgrader",
     varfor: "V8:s par och kandidatens veto ska sålla med samma ruta, och rutan ska rymma 15 km också i norr (DECISIONS #1009, #1057). En mindre ruta tappar tyst par eller veton.",
-    former: [/abs\(ST_X\(\w\.geom\) - \w\.lon\) < ([\d.]+)/],
-    filer: /sql\/151_|sql\/158_/,
-    golv: 3,
+    former: [/abs\(ST_X\(\w\.geom\) - \w\.lon\) < ([\d.]+)/, /ST_Expand\(w\.geom, ([\d.]+), [\d.]+\)\s+-- VAT_STATION_RUTA/],   // sql/163: småvägspunkternas stationer (#1079)
+    filer: /sql\/151_|sql\/158_|sql\/163_/,
+    golv: 4,
   },
   // V8:S STATIONSAVSTÅND (sql/151 och sql/152, DECISIONS #1009 och #1011): sträckans stationer i vat_stationspar och S6:s grannar i
   // fuktskuggan ligger inom samma 15 km. Driver de isär prövar skuggan ett annat V8 än det som talar.
   {
     namn: "V8:s stationsavstånd i meter",
     varfor: "Kandidatens V8 och fuktskuggans S6 ska räkna stationerna inom samma avstånd (DECISIONS #1009, #1011). Driver de isär prövar skuggan en annan regel än den i drift.",
-    former: [/ST_DistanceSphere\(v\.geom, w\.geom\) <= (\d+)\s+-- VAT_STATION_M/, /p\.geom::geography, (\d+)\)\) AS s6,\s+-- VAT_STATION_M/],
-    filer: /sql\/151_|sql\/152_/,
-    golv: 2,
+    former: [/ST_DistanceSphere\(\w\.geom, w\.geom\) <= (\d+);?\s+-- VAT_STATION_M/, /p\.geom::geography, (\d+)\)\) AS s6,\s+-- VAT_STATION_M/],
+    filer: /sql\/151_|sql\/152_|sql\/163_/,   // 163: småvägspunkternas stationer, samma 15 km (#1079)
+    golv: 3,
   },
   // FÅNGSTJOBBENS HORISONT (vakthundens cronjobb.ts): kandidatens tal gallras efter så många timmar (sql/052, sql/068), och olycksfacits
   // driftprövning och småvägslager tar bara olyckor fångade inom lika många (sql/108, sql/110, sql/150). Vakthunden larmar på ett
@@ -1318,8 +1322,8 @@ export const KONTRAKT: Kontrakt[] = [
     varfor: "Kortas horisonten utan vakthundens kopia kommer larmet om ett stillastående fångstjobb först när fallen redan är gallrade.",
     former: [/const FANGST_HORISONT_H = (\d+);/, /DELETE FROM (?:ny_)?kandidat_live WHERE tid < now\(\) - interval '(\d+) hours'/,
       /f\.fangad_at > now\(\) - interval '(\d+) hours'/],
-    filer: /supabase\/functions\/vakthund\/cronjobb\.ts$|sql\/052_|sql\/068_|sql\/108_|sql\/110_|sql\/150_/,
-    golv: 6,
+    filer: /supabase\/functions\/vakthund\/cronjobb\.ts$|sql\/052_|sql\/068_|sql\/108_|sql\/110_|sql\/150_|sql\/164_/,   // 164: sql/110:s och sql/150:s funktioner med stationsfukten (#1079)
+    golv: 8,
   },
 ];
 
