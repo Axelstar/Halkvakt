@@ -19,7 +19,10 @@ on:
 concurrency: { group: testflight, cancel-in-progress: false }
 jobs:
   ios:
-    runs-on: macos-26
+    # macos-15 i stället för macos-26: GitHubs macos-26 arm64 fick ingen maskin 9/12 kvällstid (två försök, 15 min var,
+    # "not acquired by Runner … capacity constraints"; community-diskussion 211885, där macos-15 fick maskin direkt).
+    # macos-15 har Xcode 26 installerad men inte som standard, så steget nedan väljer den.
+    runs-on: macos-15
     timeout-minutes: 45
     env:
       LAGE: "${{ inputs.lage || 'prov' }}"
@@ -50,7 +53,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X/Contents/Developer"; fi
           xcodebuild -version
+          xcodebuild -version | grep -q '^Xcode 26' || { echo "::error::Xcode 26 saknas på löparen"; exit 1; }
           command -v xcodegen >/dev/null || brew install xcodegen
           cd ios/HalkvaktApp && xcodegen generate
       - name: Nyckeln
