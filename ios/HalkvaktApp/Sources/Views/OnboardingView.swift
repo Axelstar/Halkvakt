@@ -26,6 +26,8 @@ struct OnboardingView: View {
     // Platsdelningen (DECISIONS #917, #979): ett eget steg efter platsen, för den som inte redan svarat. Bara i TestFlight (#918).
     @State private var plats = Platsdelning.shared
     @State private var volymen = Volymen.shared   // DECISIONS #1071
+    /// DECISIONS #1096: raden med reglaget står kvar när volymen en gång varit låg på sista sidan, så bocken syns när den höjs.
+    @State private var volymRadVisad = false
     @State private var medKommun = Platsdelning.tillaten && Platsdelning.shared.svar == nil
 
     private enum Steg: Int {
@@ -56,7 +58,8 @@ struct OnboardingView: View {
         .task { notifStatus = await HeadsUpService.shared.status() }
         .onChange(of: steg, initial: true) { _, nytt in Raknare.introSteg(nytt.raknarord) }   // #1081: var föraren stannar
         // DECISIONS #1071: volymen läses när sista sidan visas, och igen efter Spela rösten. Ingen timer.
-        .task(id: steg) { if steg == .klar { volymen.las() } }
+        .task(id: steg) { if steg == .klar { volymen.las(); if volymen.lag { volymRadVisad = true } } }
+        .onChange(of: volymen.lag) { _, lag in if lag && steg == .klar { volymRadVisad = true } }
         // Tillbaka från Inställningar: läs om notisläget, annars står sidan kvar på "avslagna".
         .onChange(of: scenePhase) { _, fas in
             if fas == .active { Task { notifStatus = await HeadsUpService.shared.status() } }
@@ -325,12 +328,16 @@ struct OnboardingView: View {
                     // Raden om kommunen står bara där frågan om kommunen ställs (Platsdelning.tillaten).
                     if Platsdelning.tillaten { kommunRad }
                     // DECISIONS #1071: rösten spelas på mediavolymen. Raden står bara när den är för låg för att höras.
-                    if volymen.lag {
-                        StegRad(bock: false, titel: "Volymen är låg", text: "Då hör du inte varningarna. Höj med volymknappen medan rösten talar.",
-                                lank: "Spela rösten", lankAction: {
-                                    SpeechService.shared.speak("Så här låter Halkvakt när den varnar.")
-                                    volymen.lasEfterRosten()
-                                })
+                    // DECISIONS #1096 (Axel 10/12 efter Bengts bild): reglaget i raden när volymen har varit låg; rösten spelas när
+                    // föraren släpper det, och raden får bock över gränsen. Var den bra från början: bara bocken.
+                    if volymRadVisad {
+                        StegRad(bock: !volymen.lag, titel: volymen.lag ? "Volymen är låg" : "Volymen är bra",
+                                text: volymen.lag ? "Då hör du inte varningarna. Dra reglaget uppåt, rösten spelas när du släpper."
+                                                  : "Nu hör du varningarna.", divider: false)
+                        VolymReglage().padding(.leading, 36).padding(.bottom, 14)
+                        DashedDivider()
+                    } else {
+                        StegRad(bock: true, titel: "Volymen är bra", text: "Nu hör du varningarna.")
                     }
                     if notiserPa {
                         StegRad(bock: true, titel: "Pushnotiser under resans gång", text: "För alla aktiva varningar.", divider: false)

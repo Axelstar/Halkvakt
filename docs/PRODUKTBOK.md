@@ -256,6 +256,10 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
   *"Låg volym. Du hör kanske inte varningarna."* i gult under 30 %, annars *"Samma volym som musik och media i telefonen. I bilen
   gäller bilens volym."*, sedan den grå knappen *Testa rösten* (en riktig motorreplik: *"Fartkamera om 500 meter. Gränsen är 80."*)
   och länken *FLER VAL →* till sidan Rösten.
+- *Startsidan* (DECISIONS #1096): under 30 % mediavolym en panel med gul prick, *Volymen är låg*, *"Du hör inte varningarna. Dra
+  uppåt, rösten spelas när du släpper."* och volymreglaget; den går bort när volymen höjs. *Introduktionens sista sida* (iPhone):
+  raden *Volymen är låg* med reglaget, som blir *Volymen är bra* med bock över 30 %. *När en varning läses upp* med låg volym:
+  iPhone-notisen *Volymen är låg* med repliken, högst en per pass; Android höjer till 70 % om inget annat spelas.
 - Sidan *Rösten* (via *Fler val*) — var rösten byts i systemet; på iPhone rutan *Hörs rösten i bakgrunden?* och den gula knappen
   *Testa i bakgrunden*, som säger samma replik efter fem sekunder, så man hinner gå till hemskärmen (Apple 2.5.4, DECISIONS #460);
   på Android problemraderna om talmotorn saknas.

@@ -23786,3 +23786,18 @@ B syns knappt; C samlar det föraren behöver för att höra rösten på ett st�
 **Varför:** på undersidan hittar föraren volymen bara om hen redan letar; volymen var skälet till att rösten inte hördes 7/12.
 Knappen i panelen är grå: en gul knapp per skärm (varumärkesguiden).
 **Stomdokument:** APP
+
+## #1096 (10/12 2026) Låg volym under dagen: startsidan, introduktionen och kontrollen när en varning läses upp (kort #712)
+**Beslut (Axel 10/12 00.44, efter designen *Halkvakt: Röstens volym under Inställningar*: *"Ja bygg det"*):** volymen ändras flera
+gånger om dagen (Axel), så:
+1. **Startsidan** visar under 30 % en panel *Volymen är låg* med volymreglaget; den går bort när föraren drar upp det. iPhone och Android.
+2. **Introduktionens sista sida** (iPhone; Android höjer själv, DECISIONS #1071): raden *Volymen är låg* får reglaget i stället för
+   länken *Spela rösten* (Bengts bild 10/12: ingen röst under introduktionen). Över 30 % blir den *Volymen är bra* med bock. Var
+   volymen bra från början står bara bocken.
+3. **När en varning läses upp** läses volymen först. iPhone: under 30 % med appen i bakgrunden kommer en notis med repliken, högst
+   en per pass. Android: under 30 % och utan annat ljud höjs volymen till 70 % före repliken (samma regel och notis som vid start).
+4. **Reglaget släppt spelar provrepliken** överallt där det står (Android gjorde det redan), och på iPhone läses volymen medan
+   föraren drar: i 0.4.4 (99) blev raden om låg volym aldrig gul, eftersom reglaget söktes innan iOS hade byggt det.
+**Alternativ:** en bevakning av volymen hela tiden i bakgrunden. Går inte på iPhone (volymen kan bara läsas med appens ljudsession
+aktiv), och vid varningen är det enda ögonblick då volymen spelar roll.
+**Stomdokument:** APP

@@ -1,29 +1,30 @@
-// Röstens volym (Axel 9/12): reglaget under Inställningar → Rösten. Apple låter ingen app ändra volymen själv, men appen får
-// visa systemets eget volymreglage (MPVolumeView). Det ställer volymen för den ljudväg som gäller nu: högtalaren, Bluetooth
-// eller CarPlay, så i bilen ställs bilens volym. Raden under säger när volymen är för låg (Volymen.lagGrans, DECISIONS #1071).
+// Röstens volym (Axel 9–10/12, DECISIONS #1092, #1095, #1096). Apple låter ingen app ändra volymen själv, men appen får visa
+// systemets eget volymreglage (MPVolumeView). Det ställer volymen för den ljudväg som gäller nu: högtalaren, Bluetooth eller
+// CarPlay, så i bilen ställs bilens volym. Samma reglage står i panelen Rösten under Inställningar, på startsidan när volymen är
+// låg och på introduktionens sista sida. När föraren släpper reglaget spelas en provreplik, så att nivån hörs.
 import AVFoundation
 import MediaPlayer
 import SwiftUI
 
+/// Provrepliken: en riktig replik ur motorn (DECISIONS #444), aldrig en påhittad.
+let provreplik = "Fartkamera om 500 meter. Gränsen är 80."
+
+/// Panelen Rösten under Inställningar (förslag C, DECISIONS #1095).
 struct RostVolym: View {
     @State private var volymen = Volymen.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Rösten").font(Typo.sans(16, .medium)).foregroundStyle(Brand.text)
-            HStack(spacing: 12) {
-                Image(systemName: "speaker.fill").foregroundStyle(Brand.dim)
-                SystemVolym().frame(height: 34)
-                Image(systemName: "speaker.wave.3.fill").foregroundStyle(Brand.dim)
-            }
+            VolymReglage()
             Text(volymen.lag ? "Låg volym. Du hör kanske inte varningarna."
                              : "Samma volym som musik och media i telefonen. I bilen gäller bilens volym.")
                 .font(Typo.sans(13)).lineSpacing(4)
                 .foregroundStyle(volymen.lag ? Brand.yellow : Brand.dim)
             HStack {
-                // Grå, inte gul: en gul knapp per skärm (varumärkesguiden). En riktig replik ur motorn (DECISIONS #444).
+                // Grå, inte gul: en gul knapp per skärm (varumärkesguiden).
                 Button {
-                    SpeechService.shared.speak("Fartkamera om 500 meter. Gränsen är 80.")
+                    SpeechService.shared.speak(provreplik)
                     volymen.lasEfterRosten()
                 } label: {
                     Label("Testa rösten", systemImage: "play.fill")
@@ -48,30 +49,74 @@ struct RostVolym: View {
     }
 }
 
+/// Startsidan när volymen är låg (DECISIONS #1096): syns bara under gränsen och går bort när föraren drar upp den.
+struct LagVolymPanel: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Circle().fill(Brand.yellow).frame(width: 7, height: 7).accessibilityHidden(true)
+                Text("Volymen är låg").font(Typo.sans(16, .semibold)).foregroundStyle(Brand.yellow)
+            }
+            Text("Du hör inte varningarna. Dra uppåt, rösten spelas när du släpper.")
+                .font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
+            VolymReglage()
+        }
+        .padding(.horizontal, 18).padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Brand.raisedSolid, in: RoundedRectangle(cornerRadius: 18))
+    }
+}
+
+/// Högtalare, systemets reglage, högtalare. Volymen läses av medan föraren drar (fel 10/12: raden blev aldrig gul i 0.4.4 (99),
+/// eftersom reglaget inte gick att hitta när vyn byggdes), och provrepliken spelas när reglaget släpps.
+struct VolymReglage: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "speaker.fill").foregroundStyle(Brand.dim).accessibilityHidden(true)
+            SystemVolym().frame(height: 34)
+            Image(systemName: "speaker.wave.3.fill").foregroundStyle(Brand.dim).accessibilityHidden(true)
+        }
+    }
+}
+
 /// Systemets volymreglage. Reglaget syns inte i simulatorn, bara på en telefon.
 private struct SystemVolym: UIViewRepresentable {
     func makeUIView(context: Context) -> MPVolumeView {
         let v = MPVolumeView(frame: .zero)
         v.showsRouteButton = false
         v.tintColor = UIColor(Brand.yellow)
-        if let slider = v.subviews.compactMap({ $0 as? UISlider }).first {
-            slider.minimumTrackTintColor = UIColor(Brand.yellow)
-            // Läs om när föraren släppt reglaget, så att raden om låg volym följer med.
-            slider.addTarget(context.coordinator, action: #selector(Coordinator.slappt), for: [.touchUpInside, .touchUpOutside])
-        }
         return v
     }
 
-    func updateUIView(_ uiView: MPVolumeView, context: Context) {}
+    /// MPVolumeView bygger sitt reglage först när vyn har lagts ut, så det söks här och inte i makeUIView.
+    func updateUIView(_ uiView: MPVolumeView, context: Context) {
+        DispatchQueue.main.async { context.coordinator.koppla(uiView) }
+    }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
+    @MainActor
     final class Coordinator: NSObject {
-        @MainActor @objc func slappt() {
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(300))
-                Volymen.shared.las()
+        private weak var kopplad: UISlider?
+
+        func koppla(_ v: MPVolumeView) {
+            guard kopplad == nil, let slider = v.subviews.compactMap({ $0 as? UISlider }).first else {
+                if kopplad == nil { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self, weak v] in
+                    if let v { self?.koppla(v) } } }
+                return
             }
+            slider.minimumTrackTintColor = UIColor(Brand.yellow)
+            slider.addTarget(self, action: #selector(andrad(_:)), for: .valueChanged)
+            slider.addTarget(self, action: #selector(slappt), for: [.touchUpInside, .touchUpOutside])
+            kopplad = slider
+            Volymen.shared.satt(slider.value)
+        }
+
+        @objc func andrad(_ s: UISlider) { Volymen.shared.satt(s.value) }
+
+        @objc func slappt() {
+            SpeechService.shared.speak(provreplik)
+            Volymen.shared.lasEfterRosten()
         }
     }
 }

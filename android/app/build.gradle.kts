@@ -9,7 +9,7 @@ android {
         applicationId = "se.halkvakt.app"
         minSdk = 26; targetSdk = 36
         // Femma åtta (4), DECISIONS #377: i takt med iOS FÖRE första Play-uppladdningen, som låser versionCode-spåret.
-        versionCode = 97; versionName = "0.4.4"   // 10/12: volymvarningen (#1071), reglaget och panelen Rösten (#1092, #1095), introduktionens steg i räknaren (#1081); sist före bygget
+        versionCode = 98; versionName = "0.4.4"   // 10/12 natt: låg volym på startsidan och vid varningen (#1096);  volymvarningen (#1071), reglaget och panelen Rösten (#1092, #1095), introduktionens steg i räknaren (#1081); sist före bygget
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Google Maps-nyckeln (DECISIONS #941): läses ur hemligheten GOOGLE_MAPS_KEY vid bygget och står aldrig i repot. Den är
         // låst i Google Cloud till appens paket, signeringsnycklarna och tre tjänster. Utan hemligheten byggs appen med en tom
