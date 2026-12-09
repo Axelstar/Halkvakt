@@ -149,7 +149,7 @@ export const FOTOVARDAR = /^https:\/\/images\.(unsplash|pexels)\.com\/[^\s"'<>]+
 export function tipsHtml(t, T = BILDTEXT) {
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const n = Array.from(t.rubrik ?? "").length, storlek = n <= 24 ? 120 : n <= 42 ? 100 : 84;
-  // visa_bild false keeps the photo but draws the dark image (Malin 9/12, FÖRSLAG DECISIONS #1086).
+  // visa_bild false keeps the photo but draws the dark image (Malin 9/12, DECISIONS #1086).
   const foto = t.visa_bild !== false && FOTOVARDAR.test(t.bakgrund ?? "") ? t.bakgrund : null;
   const kalla = t.kalla ? `KÄLLA ${esc(String(t.kalla).toUpperCase())}` : "HALKVAKT.SE";
   return `<!doctype html><html lang="sv"><head><meta charset="utf-8">

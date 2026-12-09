@@ -135,7 +135,7 @@ export function rensaTips(d: Record<string, unknown>, ny: boolean): { fel: strin
     if (typeof v !== "string" || v.trim().length > max || (re && !re.test(v.trim()))) return { fel };
     (t as Record<string, string>)[k] = v.trim();
   }
-  // The photo can be switched off without losing it (FÖRSLAG DECISIONS #1086).
+  // The photo can be switched off without losing it (DECISIONS #1086).
   if (d.visa_bild !== undefined) {
     if (typeof d.visa_bild !== "boolean") return { fel: "visa_bild ska vara sant eller falskt" };
     t.visa_bild = d.visa_bild;

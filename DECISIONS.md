@@ -23525,7 +23525,9 @@ tre kategorierna på sidan Tips.
 
 **Stomdokument:** SYS (Halkvakt live: tre kategorier för tipsen), BED §4.2 (avgjort 9/12)
 
-## #1086 (9/12 2026) FÖRSLAG (Claude, Malins beställning): tipsens texter knyts till Halkvakt, bilden går att slå av, rubriken får vara tom, ingen kategorietikett, och ett tips om de stora resdagarna
+## #1086 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): tipsens texter knyts till Halkvakt, bilden går att slå av, rubriken får vara tom, ingen kategorietikett, och ett tips om de stora resdagarna
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 18.32: förslaget nedan gäller och driftsätts.
 
 **Beställt** 9/12 av Malin, 15.42–15.53: (1) ett inlägg om de stora resdagarna kring jul och nyår och myndigheternas råd, (2) i alla
 tips mer om vad Halkvakt är och varför den behövs, och särskilt i Säker körning hur appen varnar för halka, vilt, olyckor med
@@ -23553,4 +23555,4 @@ Nya foton per tips: de måste hittas och prövas ett och ett; Malin kan byta fot
 
 **Driftsättning** efter ja: sql/173 med DB-knappen, deploy-knappen `admin` och `admin-mcp`, och admin-PR:en.
 
-**Stomdokument:** SYS (Halkvakt live: tipsens texter och bilden av och på och den tomma rubriken), BED §4.2
+**Stomdokument:** SYS (Halkvakt live: tipsens texter och bilden av och på och den tomma rubriken), BED §4.2 (avgjort 9/12)

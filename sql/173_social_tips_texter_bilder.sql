@@ -1,5 +1,5 @@
 -- 173: tipsens texter knyts till Halkvakt, bilden går att slå av, rubriken får vara tom, och ett tips om de stora resdagarna
--- (Malin 9/12, FÖRSLAG DECISIONS #1086). Idempotent.
+-- (Malin 9/12, DECISIONS #1086). Idempotent.
 -- 1. visa_bild: av ritar den mörka bilden men behåller fotot. Rubriken får vara tom (bildens text och talet bär då bilden).
 ALTER TABLE social_tips ADD COLUMN IF NOT EXISTS visa_bild boolean NOT NULL DEFAULT true;
 ALTER TABLE social_tips ALTER COLUMN rubrik SET DEFAULT '';
