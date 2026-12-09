@@ -14,6 +14,7 @@
     nr, av   bildens nummer och antalet bilder (foten: "2 / 8")
     omslag:  rubrik "Halt i morse", under "Halka på 121 vägavsnitt i 6 län.", tid "06:50", date "2026-11-02",
              lan [{ nr, kort, halt, vagavsnitt, kalla }], fler (antal län som inte fick plats)
+    texter   bildens fasta ord, ändrade i admin ({nyckel: text}); utan dem gäller orden i mallen
     lan:     samma fält som Meta-annonsens daily (annonsstyrning.mjs annons().data): county, hazard, subtitle, roads, coldest, dataTime, date
   Gult är bara länskorten, där en fara är rapporterad just nu. Omslaget och appen är mörka (Varumärkesguide 1.0).
   Mallen skriver aldrig ut ett tal som inte finns i datan.
@@ -117,6 +118,8 @@ const fmtDate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); if (
 const fmtTemp = t => (t < 0 ? '−' : t > 0 ? '+' : '') + Math.abs(t).toFixed(1).replace('.', ',') + ' °C';
 const marke = (fill, w = 40.5, h = 35.8) => `<svg width="${w}" height="${h}" viewBox="3 3 94 83" aria-hidden="true"><path fill-rule="evenodd" fill="${fill}" d="${MARKE}"/></svg>`;
 const raknare = d => d.nr && d.av ? ` · ${d.nr} / ${d.av}` : '';
+// The fixed words, as admin.halkvakt.se may have changed them (posta.mjs passes d.texter, bildmall.mjs BILDTEXTER has the defaults).
+const ord = (d, nyckel, standard) => esc((d.texter || {})[nyckel] || standard);
 
 function omslag(d) {
   const lan = d.lan || [];
@@ -129,8 +132,8 @@ function omslag(d) {
     <p class="under">${esc(d.under)}</p>
     <div class="index"><div class="hd mono"><span>Bild · Län</span><span>Vägavsnitt med halka</span></div>${rader}</div>
     ${d.fler ? `<p class="fler mono">+ ${d.fler} län till på halkvakt.se/lan</p>` : ''}
-    <div class="svep"><span>Svep till ditt län</span><i aria-hidden="true"><svg width="56" height="56" viewBox="0 0 48 48" fill="none" stroke="#080B0D" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 24 H38 M27 13 L38 24 L27 35"/></svg></i></div>
-    <p class="appr mono">Varningen direkt i appen · iPhone och Android</p>
+    <div class="svep"><span>${ord(d, 'svep.uppmaning', 'Svep till ditt län')}</span><i aria-hidden="true"><svg width="56" height="56" viewBox="0 0 48 48" fill="none" stroke="#080B0D" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 24 H38 M27 13 L38 24 L27 35"/></svg></i></div>
+    <p class="appr mono">${ord(d, 'appraden', 'Varningen direkt i appen · iPhone och Android')}</p>
     <div class="fot mono"><span class="logo">${marke('#FFC94A')}HALKVAKT</span><span>KÄLLA TRAFIKVERKET${raknare(d)}</span></div>
   </div>`;
 }
@@ -153,12 +156,12 @@ function lanskort(d) {
 function appen(d) {
   const staplar = [24, 46, 64, 34, 54, 26].map(h => `<b style="height:${h}px"></b>`).join('');
   return `<div id="bild" class="mork appen">
-    <div class="meta mono"><span class="l"><span class="prick"></span>Appen</span><span>Gratis för iPhone och Android</span></div>
-    <h1>Halkvakt varnar med rösten innan du är där.</h1>
-    <p class="under">Halka, olyckor, frysrisk, vilt och fartkameror från Trafikverket, i bilens högtalare.</p>
-    <div class="ruta rost"><span class="vag" aria-hidden="true">${staplar}</span><q>Varning: halka rapporterad på vägen framför dig.</q></div>
+    <div class="meta mono"><span class="l"><span class="prick"></span>Appen</span><span>${ord(d, 'appen.meta', 'Gratis för iPhone och Android')}</span></div>
+    <h1>${ord(d, 'appen.rubrik', 'Halkvakt varnar med rösten innan du är där.')}</h1>
+    <p class="under">${ord(d, 'appen.under', 'Halka, olyckor, frysrisk, vilt och fartkameror från Trafikverket, i bilens högtalare.')}</p>
+    <div class="ruta rost"><span class="vag" aria-hidden="true">${staplar}</span><q>${ord(d, 'appen.rost', 'Varning: halka rapporterad på vägen framför dig.')}</q></div>
     <div class="ruta"><span class="lb mono">Löftet</span><span class="lv">Din position skickas aldrig till Halkvakt av sig själv.</span></div>
-    <p class="lank mono">Länken finns i profilen</p>
+    <p class="lank mono">${ord(d, 'appen.lank', 'Länken finns i profilen')}</p>
     <div class="ladda">${BADGE}<img id="playbadge" class="badge play" src="../meta-mall/google-play-badge-sv.png" alt="Ladda ned på Google Play"></div>
     <div class="fot mono"><span class="logo">${marke('#FFC94A')}HALKVAKT</span><span>HALKVAKT.SE${raknare(d)}</span></div>
   </div>`;

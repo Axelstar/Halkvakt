@@ -23384,3 +23384,49 @@ ladda ned massrapporter (skrivskyddad)*. Hemligheten `PLAY_SA_JSON` (kontots nyc
 DB-knappen, i den ordningen, före appversionerna som skickar orden (en okänd händelse ger 400 och kastas av appen).
 
 **Stomdokument:** APP (räknarens vägen in: introduktionens steg och val med introversion), SYS (play_dag och admin_app bakom sidan App i adminpanelen)
+
+## #1082 (9/12 2026) BESLUTAT (Bengt och Axel 9/12, framfört av Malin): egna tips och nyheter i sociala medier som godkänns i admin, och bildernas ord som går att ändra där
+
+**Beslut.** Bengts och Axels ja 9/12, framfört av Malin i sessionen 12.41: förslaget nedan gäller och driftsätts.
+
+**Beställt** 9/12 av Malin, på sidan Sociala medier i admin.halkvakt.se: (1) en ny sorts inlägg varje eller varannan dag, inställbart:
+nyheter i appen, råd om säker körning, vad appen gör och varför den är bra att ha, och uppmaningar att tipsa nära och kära. Claude
+föreslår texterna i en struktur med olika sorters innehåll, de ska gå lätt att ändra, och de ska **alltid godkännas innan de
+publiceras**. (2) Orden i bildmallarna ska gå att ändra, och sidan Mallar ska visa bilden och de texter som hör till den tillsammans.
+Malin valde att Claude fyller på förslagen med en schemalagd uppgift genom Claude-kopplingen (admin-mcp, #1060) och en startbank, och
+att tipsen får en egen bildmall som ritas ur texten. Bygger om det som PR #1722 (gamla FÖRSLAG #919) gjorde för bilden, på dagens main.
+
+**Förslag.**
+1. **Tips och nyheter** (`social_tips`, sql/168): kategori (`nyhet`, `sakerhet`, `appen`, `dela`), bildens rubrik och text, Facebook-
+   och Instagram-texten. X får Instagram-texten, kortad till 280 tecken med hela rader och #halkvakt sist (`textXTips`). Status
+   `forslag` → `godkand` → `postad`, eller `slangd`. **Bara ett godkänt tips postas**, ett i taget i den ordning de godkändes, och
+   en ändring av ett godkänt tips gör det till förslag igen. Claude-kopplingen kan föreslå (`foresla_inlagg`) och läsa (`social_tips`),
+   aldrig godkänna. Startbanken är 20 förslag ur produktboken, alla som förslag.
+2. **Takten** står i `social_installning` (nyckeln `tips`): varje dag, varannan dag eller av, och klockslaget (hel eller halv timme
+   06.00–21.30). **Av från början**, så driftsättningen postar ingenting. Larmflödet (`halkvakt-larm.yml`, var 30:e minut) får jobbet
+   `tips` efter larmet: `posta.mjs tips-koll` och, när det är dags, `tips` (ritar bilden) och `skicka`. Från 22.00 postas inget tips.
+   Tipsen har sin egen räkning, högst ett om dagen, och tar ingen av dagslägets tre platser eller larmens fyra (`sparr`). Inga nya
+   jobb i pulsklockan.
+3. **Tipsets bild** (`tipsHtml`): mörk som svepets omslag, med kategorin, varumärket, rubriken och texten i en panel. Gult bara som
+   kant och märke (#626).
+4. **Bildernas ord** (`social_installning`, nycklarna `bildtext:<nyckel>`): de fasta orden i bilderna (`bildmall.mjs` `BILDTEXTER`,
+   18 ord: appraden, etiketterna och rubrikerna som inte bär siffror, svepets uppmaning och appkortets rader, tipsets apprad) kan
+   ersättas i admin. `posta.mjs` läser dem när bilden ritas och tar bara ett känt ord som ryms; annars, och utan databasen, gäller
+   standardordet. **Med standardorden är varje bild tecken för tecken densamma som förut.** Raden *Löftet* på appkortet är inte med:
+   den ändras bara med appens och integritetspolicyns ord (CLAUDE.md, produktlöftet).
+5. **Bilden ritas i webbläsaren av samma kod.** `html()` flyttar ur `posta.mjs` till `marknadsforing/bildmall.mjs`, en modul utan
+   Node, som admin.halkvakt.se läser ur det publika repot och ritar med, liksom svepmallen. Sidan Mallar visar en ruta per bild:
+   bilden, orden i den och texten ur det senaste riktiga inlägget av samma sort. Sidan Tips visar takten, kön, förslagen per kategori
+   och varje tips med sin bild bredvid fälten (Axelstar/halkvakt-admin, egen PR). Delarna `tips` och `bildtexter` i edge-funktionen
+   `admin`, bakom menyvalet social.
+
+**Alternativ.** En knapp i admin som anropar Claude API (kräver en betald nyckel och Axels ja, gratisregeln); bara en startbank, utan
+påfyllning; en egen uppladdad bild per tips (Malin valde mallen); tipsen genom `social_utkast` och dagslägets pass (de skulle ta
+dagslägets platser, och ett tips väntar på ett godkännande som ett utkast inte gör); textmallarna för inläggens text som i PR #1722
+(inte beställt nu: inläggets text kan redan ändras per utkast under Inlägg).
+
+**Driftsättningen** (9/12): sql/168 med DB-knappen (migrera), deploy-knappen `admin` och `admin-mcp`, och admin-
+PR:en ihopslagen. Malin väljer takten på sidan Tips. Den schemalagda uppgiften som fyller på förslagen läggs upp i claude.ai när
+`foresla_inlagg` är i drift.
+
+**Stomdokument:** SYS (Halkvakt live: tipsen i larmflödet och bildernas ord ur databasen och bildmall.mjs), BED §4.2 (förslaget väntar på Bengt och Axel)

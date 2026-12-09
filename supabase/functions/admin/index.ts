@@ -24,6 +24,15 @@
 //                                       utkasten som väntar eller är slängda och inte har postats (Halkvakt sql/134, DECISIONS #937)
 // POST {del:"social", gor:"spara", namn, text, textIg} → ändrar texten i ett utkast som väntar
 // POST {del:"social", gor:"slang" | "angra", namn}     → slänger utkastet, eller tar tillbaka det, fram till passet
+// GET  ?del=tips                      (menyval social) → {tips: [...], installning: {takt, kl}} (sql/168, DECISIONS #1082)
+// POST {del:"tips", gor:"skapa", kategori, rubrik, underrad?, text, text_ig} → ett nytt förslag
+// POST {del:"tips", gor:"spara", id, …fälten}   → ändrar ett förslag; ett godkänt tips blir förslag igen och godkänns på nytt
+// POST {del:"tips", gor:"godkann", id, …fälten?} → godkänner, med texterna som de står; bara ett godkänt tips postas
+// POST {del:"tips", gor:"slang" | "aterta", id} → slänger ett förslag, eller tar tillbaka det
+// POST {del:"tips", gor:"installning", takt, kl} → takten (dag, varannan, av) och klockslaget för tipsen
+// GET  ?del=bildtexter                 (menyval social) → [{nyckel, text, andrad, andrad_av}]: bildernas ord som ändrats i admin
+// POST {del:"bildtexter", gor:"spara", nyckel, text} | {del:"bildtexter", gor:"aterstall", nyckel}
+//                                       posta.mjs tar bara ett känt ord som ryms (bildmall.mjs BILDTEXTER); annars gäller standardordet
 // GET  ?del=oversikt&dagar=1|7|30       (menyval statistik) → startsidans tal ur admin_oversikt() (sql/159, DECISIONS #1060)
 // GET  ?del=detaljer&dagar=1|7|30       (menyval statistik) → detaljsidorna ur admin_detaljer() (sql/160, DECISIONS #1065)
 // GET  ?del=kort                        (menyval prioriteringar) → teamets tavla under Projektkartan (sql/159, DECISIONS #1060)
@@ -34,7 +43,7 @@
 // POST {del:"start", kod, epost, losen} → det första kontot, en gång, mot engångskoden i admin_start. Kräver ingen inloggning.
 import { olycksfacitSvar } from "./olycksfacit.ts";
 import { kvalitetSvar } from "./kvalitet.ts";
-import { detaljerMedNamn, medNamn, rensaKort, supabaseData } from "../_shared/admin-data.ts";
+import { detaljerMedNamn, medNamn, rensaKort, rensaTips, supabaseData } from "../_shared/admin-data.ts";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -342,6 +351,80 @@ async function andraKort(jag: Jag, d: Record<string, unknown>) {
   return fel("okänd åtgärd", 400);
 }
 
+// Tips och nyheter (sql/168, DECISIONS #1082). Ett tips ändras bara medan det är förslag eller godkänt; en ändring gör
+// ett godkänt tips till förslag igen, så att det som postas alltid är just det som någon godkände.
+const TAKTER = ["dag", "varannan", "av"];
+const KLOCKSLAG = /^(0[6-9]|1\d|2[01]):(00|30)$/;   // 06.00–21.30; posta.mjs postar inget tips från 22.00
+
+async function lasTips() {
+  const [tips, inst] = await Promise.all([data.tipsen(), data.installningar()]);
+  const t = inst.find((r) => r.nyckel === "tips");
+  return svar({ tips, installning: t ? { ...(t.varde as object), andrad: t.andrad, andrad_av: t.andrad_av } : { takt: "av", kl: "18:00" } });
+}
+
+async function andraTips(jag: Jag, d: Record<string, unknown>) {
+  if (d.gor === "installning") {
+    const takt = typeof d.takt === "string" && TAKTER.includes(d.takt) ? d.takt : "";
+    const kl = typeof d.kl === "string" && KLOCKSLAG.test(d.kl) ? d.kl : "";
+    if (!takt || !kl) return fel("takten är dag, varannan eller av, och klockslaget hel eller halv timme 06.00–21.30", 400);
+    await data.sparaInstallning("tips", { takt, kl }, jag.epost);
+    await data.logg(jag.epost, "admin", "tips_installning", { takt, kl });
+    return svar({ klart: true });
+  }
+  if (d.gor === "skapa") {
+    const r = rensaTips(d, true);
+    if ("fel" in r) return fel(r.fel, 400);
+    const t = await data.skapaTips(r.tips, jag.epost);
+    await data.logg(jag.epost, "admin", "skapa_tips", { id: t.id });
+    return svar(t);
+  }
+  const id = Number(d.id);
+  if (!Number.isInteger(id) || id < 1) return fel("fel uppgifter", 400);
+  const nu = new Date().toISOString();
+  let andring: Record<string, unknown>, fran: ("forslag" | "godkand" | "slangd")[];
+  if (d.gor === "spara" || d.gor === "godkann") {
+    const { id: _i, del: _d, gor: _g, ...falt } = d;
+    const r = Object.keys(falt).length ? rensaTips(falt, false) : { tips: {} };
+    if ("fel" in r) return fel(r.fel, 400);
+    andring = { ...r.tips, andrad: nu, andrad_av: jag.epost, ...(d.gor === "godkann"
+      ? { status: "godkand", godkand: nu, godkand_av: jag.epost } : { status: "forslag", godkand: null, godkand_av: null }) };
+    fran = ["forslag", "godkand"];
+  } else if (d.gor === "slang") {
+    andring = { status: "slangd", godkand: null, godkand_av: null, andrad: nu, andrad_av: jag.epost }; fran = ["forslag", "godkand"];
+  } else if (d.gor === "aterta") {
+    andring = { status: "forslag", andrad: nu, andrad_av: jag.epost }; fran = ["slangd"];
+  } else return fel("okänd åtgärd", 400);
+  const t = await data.andraTips(id, andring, fran);
+  if (!t) return fel("tipset går inte att ändra (postat redan, eller finns inte)", 409);
+  await data.logg(jag.epost, "admin", `${d.gor}_tips`, { id });
+  return svar(t);
+}
+
+// Bildernas ord (sql/168): en rad per ändrat ord. Nyckeln och längden prövas också av posta.mjs mot bildmall.mjs BILDTEXTER,
+// som tar standardordet för en nyckel den inte känner och ett ord som inte ryms. Här stoppas bara det som aldrig kan vara ett ord.
+const BILDNYCKEL = /^[a-z]+(\.[a-z]+)?$/;
+async function lasBildtexter() {
+  const inst = await data.installningar();
+  return svar(inst.filter((r) => r.nyckel.startsWith("bildtext:"))
+    .map((r) => ({ nyckel: r.nyckel.slice(9), text: r.varde, andrad: r.andrad, andrad_av: r.andrad_av })));
+}
+
+async function andraBildtexter(jag: Jag, d: Record<string, unknown>) {
+  const nyckel = typeof d.nyckel === "string" && BILDNYCKEL.test(d.nyckel) ? d.nyckel : "";
+  if (!nyckel) return fel("fel uppgifter", 400);
+  if (d.gor === "aterstall") {
+    await data.taBortInstallning(`bildtext:${nyckel}`);
+    await data.logg(jag.epost, "admin", "aterstall_bildtext", { nyckel });
+    return svar({ klart: true });
+  }
+  if (d.gor !== "spara") return fel("okänd åtgärd", 400);
+  const text = typeof d.text === "string" ? d.text.trim().replace(/\s+/g, " ") : "";
+  if (!text || text.length > 120) return fel("ordet ska vara 1–120 tecken", 400);
+  await data.sparaInstallning(`bildtext:${nyckel}`, text, jag.epost);
+  await data.logg(jag.epost, "admin", "spara_bildtext", { nyckel, text });
+  return svar({ klart: true });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   try {
@@ -358,7 +441,7 @@ Deno.serve(async (req) => {
     const del = req.method === "POST" ? String(d.del ?? "") : (u.searchParams.get("del") ?? "");
     if (del === "jag" && req.method === "GET") return svar({ epost: jag.epost, menyval: jag.menyval });
     const meny = del === "oversikt" || del === "detaljer" || del === "kommunvarning" || del === "app" ? "statistik"   // sql/159, DECISIONS #1060, #1067, #1081
-      : del === "kort" ? "prioriteringar" : del;
+      : del === "kort" ? "prioriteringar" : del === "tips" || del === "bildtexter" ? "social" : del;   // sql/168, DECISIONS #1082
     if (!MENYVAL.includes(meny)) return fel("okänd del", 400);
     if (!jag.menyval.includes(meny)) return fel("saknar behörighet", 403);
     if (del === "oversikt" && req.method === "GET") {
@@ -378,6 +461,8 @@ Deno.serve(async (req) => {
     }
     if (del === "anvandare") return req.method === "GET" ? await listaAnvandare() : await andraAnvandare(jag, d);
     if (del === "social") return req.method === "GET" ? await lasUtkast() : await andraUtkast(jag, d);
+    if (del === "tips") return req.method === "GET" ? await lasTips() : await andraTips(jag, d);
+    if (del === "bildtexter") return req.method === "GET" ? await lasBildtexter() : await andraBildtexter(jag, d);
     if (del === "mallar") return req.method === "GET" ? await lasMallar(u) : await andraMallar(jag, d);
     if (del === "utbyggnad") return req.method === "GET" ? await lasMallar(u, true) : await andraMallar(jag, d, true);
     return fel("delen är inte byggd än", 404);

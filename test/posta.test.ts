@@ -279,3 +279,67 @@ test("utkastet: slängt postas inte, ändrad text vinner, utan rad gäller filen
 test("utkastet postas på minut 50 i samma timme som det ritades", () => {
   assert.equal(postasKl("2026-11-20T04:20:31.000Z"), "2026-11-20T04:50:00.000Z");
 });
+
+// ---------- Bildernas ord och tipsen (DECISIONS #1082) ----------
+// @ts-ignore — .mjs utan typer
+import { BILDTEXTER, BILDTEXT, bildtexter, tipsHtml, KATEGORIER } from "../marknadsforing/bildmall.mjs";
+import { tipsDags, textXTips } from "../marknadsforing/posta.mjs";
+
+test("bildens ord: ett ändrat ord står i bilden, ett okänt, tomt eller för långt ord ignoreras", () => {
+  const t = bildtexter({ appraden: "Ladda ner appen", "smhi.rubrik": " ", okand: "x", "svep.uppmaning": "x".repeat(31) });
+  assert.equal(t.appraden, "Ladda ner appen");
+  assert.equal(t["smhi.rubrik"], BILDTEXT["smhi.rubrik"]);
+  assert.equal(t["svep.uppmaning"], BILDTEXT["svep.uppmaning"]);
+  assert.ok(!("okand" in t));
+  const b = html({ typ: "svep", etikett: "e", rubrik: "r", underrad: "u", lan: [l("A", 1, 0)] }, t);
+  assert.match(b, /<p class="app">Ladda ner appen<\/p>/);
+  // Ett ord från admin är text, aldrig kod.
+  assert.match(html({ typ: "svep", etikett: "e", rubrik: "r", underrad: "u", lan: [] }, bildtexter({ appraden: "<b>x</b>" })), /&lt;b&gt;x&lt;\/b&gt;/);
+});
+
+test("bildens ord: svepmallens egna ord är desamma som standardorden i bildmall.mjs", () => {
+  const mall = readFileSync(new URL("../marknadsforing/svep-mall/halkvakt-svep.html", import.meta.url), "utf8");
+  const iMallen = [...mall.matchAll(/ord\(d, '([^']+)', '([^']+)'\)/g)];
+  assert.ok(iMallen.length >= 7);
+  for (const [, nyckel, standard] of iMallen) assert.equal(standard, BILDTEXT[nyckel], nyckel);
+  // Löftet ändras bara med appens och policyns ord, aldrig här.
+  assert.ok(!BILDTEXTER.some((b: any) => /skickas aldrig/.test(b.text)));
+});
+
+test("tipsets bild: kategorin, rubriken och texten, gult bara som yta, ingen vikt 700", () => {
+  const b = tipsHtml({ kategori: "sakerhet", rubrik: "Bron fryser först", underrad: "Släpp på gasen <före> bron." });
+  assert.ok(b.includes(KATEGORIER.sakerhet) && b.includes("Bron fryser först") && b.includes("&lt;före&gt;"));
+  assert.ok(!/color:\s*#FFC94A/i.test(b), "gult som textfärg");
+  assert.ok(!/font:\s*700|font-weight:\s*700/.test(b));
+  assert.ok(!b.includes("—"));
+});
+
+test("tipsen: av, före klockslaget, efter 22, ett om dagen och varannan dag", () => {
+  const dag = { takt: "dag", kl: "18:00" }, varannan = { takt: "varannan", kl: "18:00" };
+  const kvitto = (tid: string) => ({ typ: "tips", nyckel: "tips:1", pass: "tips", namn: "x", tid });
+  assert.match(tipsDags("2026-12-09T17:10:00Z", { takt: "av", kl: "18:00" }, {})!, /avstängda/);
+  assert.match(tipsDags("2026-12-09T17:10:00Z", null, {})!, /avstängda/);
+  assert.match(tipsDags("2026-12-09T16:50:00Z", dag, {})!, /före 18:00/);        // 17.50 svensk tid
+  assert.equal(tipsDags("2026-12-09T17:07:00Z", dag, {}), null);                   // 18.07
+  assert.match(tipsDags("2026-12-09T21:07:00Z", dag, {})!, /efter 22/);           // 22.07
+  assert.match(tipsDags("2026-12-09T17:37:00Z", dag, { "2026-12-09": [kvitto("2026-12-09T17:07:00Z")] })!, /redan/);
+  const igar = { "2026-12-08": [kvitto("2026-12-08T17:07:00Z")] };
+  assert.equal(tipsDags("2026-12-09T17:07:00Z", dag, igar), null);
+  assert.match(tipsDags("2026-12-09T17:07:00Z", varannan, igar)!, /i går/);
+  assert.equal(tipsDags("2026-12-10T17:07:00Z", varannan, igar), null);
+});
+
+test("tipsen tar ingen av dagslägets tre platser och inget larm", () => {
+  const t = { typ: "tips", nyckel: "tips:1", pass: "tips", tid: "2026-11-12T05:00:00Z" };
+  const postat = { "2026-11-12": [t, { ...t, tid: "2026-11-12T06:00:00Z" }, { ...t, tid: "2026-11-12T07:00:00Z" }] };
+  assert.equal(sparr(postat, "2026-11-12T08:00:00Z"), null);
+  assert.equal(sparr(postat, "2026-11-12T08:00:00Z", true), null);
+});
+
+test("tipset på X: hela texten när den ryms, annars hela rader och #halkvakt sist", () => {
+  assert.equal(textXTips("Kort tips.\n\n#halkvakt"), "Kort tips.\n\n#halkvakt");
+  const lang = ["Rad ett.", "x".repeat(200), "y".repeat(100), "#halka #halkvakt"].join("\n");
+  const x = textXTips(lang);
+  assert.ok(Array.from(x).length <= 280);
+  assert.equal(x, "Rad ett.\n" + "x".repeat(200) + "\n\n#halkvakt");
+});

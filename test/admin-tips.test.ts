@@ -1,0 +1,100 @@
+// Tipsen och bildernas ord i admin-funktionen (sql/168, DECISIONS #1082): delarna tips och bildtexter kräver menyvalet
+// social, ett tips prövas innan det sparas, en ändring gör ett godkänt tips till förslag igen, och varje ändring loggas med vem.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+
+registerHooks({
+  resolve: (spec, ctx, next) =>
+    spec.startsWith("https://") ? { url: "data:text/javascript,export default function postgres() {}", shortCircuit: true } : next(spec, ctx),
+});
+
+let hantera: (req: Request) => Promise<Response> = () => { throw new Error("Deno.serve anropades inte"); };
+(globalThis as Record<string, unknown>).Deno = {
+  env: { get: (k: string) => ({ SUPABASE_URL: "http://localhost:54321", SUPABASE_SERVICE_ROLE_KEY: "nyckel" } as Record<string, string>)[k] },
+  serve: (h: typeof hantera) => { hantera = h; },
+};
+
+let menyval: string[] = [];
+let anrop: { url: string; metod: string; kropp?: Record<string, unknown> }[] = [];
+globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+  const url = decodeURIComponent(String(input)), metod = init?.method ?? "GET";
+  if (url.includes("/auth/v1/user")) return Response.json({ id: "00000000-0000-4000-8000-000000000001" });
+  if (url.includes("/rest/v1/admin_behorighet")) return Response.json([{ epost: "malin@exempel.se", menyval }]);
+  anrop.push({ url, metod, kropp: typeof init?.body === "string" ? JSON.parse(init.body) : undefined });
+  if (url.includes("social_tips") && metod === "PATCH") return Response.json(url.includes("id=eq.99") ? [] : [{ id: 3 }]);
+  if (url.includes("social_tips") && metod === "POST") return Response.json([{ id: 3 }]);
+  if (url.includes("social_installning") && metod === "GET")
+    return Response.json([{ nyckel: "tips", varde: { takt: "dag", kl: "19:00" }, andrad: "x", andrad_av: "y" },
+      { nyckel: "bildtext:appraden", varde: "Ladda ner appen", andrad: "x", andrad_av: "y" }]);
+  return Response.json([]);
+}) as typeof fetch;
+
+await import("../supabase/functions/admin/index.ts");
+const get = (q: string) => hantera(new Request(`http://x/admin?${q}`, { headers: { Authorization: "Bearer t" } }));
+const post = (kropp: unknown) => hantera(new Request("http://x/admin", { method: "POST", headers: { Authorization: "Bearer t" }, body: JSON.stringify(kropp) }));
+const patch = () => anrop.filter((a) => a.metod === "PATCH" && a.url.includes("social_tips")).at(-1)!;
+const nytt = { del: "tips", gor: "skapa", kategori: "sakerhet", rubrik: "Bron fryser först", text: "FB", text_ig: "IG" };
+
+test("tipsen och bildtexterna kräver menyvalet social", async () => {
+  menyval = ["statistik"];
+  assert.equal((await get("del=tips")).status, 403);
+  assert.equal((await post(nytt)).status, 403);
+  assert.equal((await get("del=bildtexter")).status, 403);
+  menyval = ["social"];
+  const r = await (await get("del=tips")).json();
+  assert.deepEqual(r.installning, { takt: "dag", kl: "19:00", andrad: "x", andrad_av: "y" });
+  assert.deepEqual(await (await get("del=bildtexter")).json(), [{ nyckel: "appraden", text: "Ladda ner appen", andrad: "x", andrad_av: "y" }]);
+});
+
+test("ett tips prövas, en ändring kräver nytt godkännande, och godkännandet bär vem och när", async () => {
+  menyval = ["social"];
+  anrop = [];
+  assert.equal((await post({ ...nytt, kategori: "reklam" })).status, 400);
+  assert.equal((await post({ ...nytt, rubrik: "x".repeat(61) })).status, 400);
+  assert.equal((await post({ ...nytt, text_ig: "" })).status, 400);
+  assert.equal(anrop.filter((a) => a.metod !== "GET").length, 0, "inget sparas när fälten är fel");
+  assert.equal((await post(nytt)).status, 200);
+  assert.equal(anrop.find((a) => a.metod === "POST" && a.url.includes("social_tips"))!.kropp!.foreslagen_av, "malin@exempel.se");
+
+  assert.equal((await post({ del: "tips", gor: "spara", id: 3, rubrik: "Ny rubrik" })).status, 200);
+  let p = patch();
+  assert.equal(p.kropp!.status, "forslag");
+  assert.equal(p.kropp!.godkand, null);
+  assert.match(p.url, /status=in\.\(forslag,godkand\)/);
+
+  assert.equal((await post({ del: "tips", gor: "godkann", id: 3, text: "FB ändrad" })).status, 200);
+  p = patch();
+  assert.equal(p.kropp!.status, "godkand");
+  assert.equal(p.kropp!.godkand_av, "malin@exempel.se");
+  assert.equal(p.kropp!.text, "FB ändrad");
+
+  assert.equal((await post({ del: "tips", gor: "slang", id: 3 })).status, 200);
+  assert.equal((await post({ del: "tips", gor: "aterta", id: 3 })).status, 200);
+  assert.match(patch().url, /status=in\.\(slangd\)/);
+  assert.equal((await post({ del: "tips", gor: "godkann", id: 99 })).status, 409, "ett postat tips ändras inte");
+  assert.deepEqual(anrop.filter((a) => a.url.includes("admin_logg")).map((a) => a.kropp!.gor),
+    ["skapa_tips", "spara_tips", "godkann_tips", "slang_tips", "aterta_tips"]);
+});
+
+test("takten och klockslaget prövas", async () => {
+  menyval = ["social"];
+  assert.equal((await post({ del: "tips", gor: "installning", takt: "varje timme", kl: "18:00" })).status, 400);
+  assert.equal((await post({ del: "tips", gor: "installning", takt: "dag", kl: "18:15" })).status, 400);
+  assert.equal((await post({ del: "tips", gor: "installning", takt: "dag", kl: "23:00" })).status, 400);
+  anrop = [];
+  assert.equal((await post({ del: "tips", gor: "installning", takt: "varannan", kl: "07:30" })).status, 200);
+  assert.deepEqual(anrop.find((a) => a.metod === "POST" && a.url.includes("social_installning"))!.kropp!.varde, { takt: "varannan", kl: "07:30" });
+});
+
+test("bildens ord: sparas och återställs, och det som aldrig kan vara ett ord stoppas", async () => {
+  menyval = ["social"];
+  anrop = [];
+  assert.equal((await post({ del: "bildtexter", gor: "spara", nyckel: "bildtext:x", text: "a" })).status, 400);
+  assert.equal((await post({ del: "bildtexter", gor: "spara", nyckel: "appraden", text: " " })).status, 400);
+  assert.equal((await post({ del: "bildtexter", gor: "spara", nyckel: "appen.rubrik", text: "Rösten  säger till." })).status, 200);
+  const sparat = anrop.find((a) => a.metod === "POST" && a.url.includes("social_installning"))!;
+  assert.deepEqual([sparat.kropp!.nyckel, sparat.kropp!.varde], ["bildtext:appen.rubrik", "Rösten säger till."]);
+  assert.equal((await post({ del: "bildtexter", gor: "aterstall", nyckel: "appen.rubrik" })).status, 200);
+  assert.ok(anrop.some((a) => a.metod === "DELETE" && a.url.includes("nyckel=eq.bildtext:appen.rubrik")));
+});
