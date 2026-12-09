@@ -78,7 +78,7 @@ export const SATS = {
     ON CONFLICT (id) DO UPDATE SET sha256 = EXCLUDED.sha256, punkter = EXCLUDED.punkter, bytes = EXCLUDED.bytes, gz_bytes = EXCLUDED.gz_bytes,
       json = EXCLUDED.json, skriven_at = now(), i_hinken = NULL, i_github = NULL
     WHERE smavag_punktfil.sha256 IS DISTINCT FROM EXCLUDED.sha256`,
-  // Stationsparen (sql/163, DECISIONS #1075): byggs om när punkterna ändras, annars saknar en ny punkt sina stationer.
+  // Stationsparen (sql/163, DECISIONS #1079): byggs om när punkterna ändras, annars saknar en ny punkt sina stationer.
   finnsStationspar: `SELECT to_regprocedure('smavag_stationspar_bygg()') IS NOT NULL AS ja`,
   stationspar: `SELECT smavag_stationspar_bygg()`,
 };

@@ -7,7 +7,7 @@
 // till exakt samma tal. Jämförelsen mot 0,1 ger då samma svar i båda språken (närmaste tal under 0,1 skrivs 0.09999999999999999).
 // Timmen är regelns bara när den bär minst FULLSTANDIG_ANDEL av punkterna, som smavag_timme() i sql/105; backtesten prövar det med
 // fullstandig(), i heltal som numeric räknar exakt. Färskheten (högst två timmar) gäller bara i drift.
-// STATIONSFUKTEN (sql/163, DECISIONS #1075): med brytaren smavag_stationsbrytare på varnar en punkt också när en väderstation i
+// STATIONSFUKTEN (sql/163, DECISIONS #1079): med brytaren smavag_stationsbrytare på varnar en punkt också när en väderstation i
 // punktens par (smavag_stationspar, inom 15 km) har en rad med regn eller snö efter nu − STATION_TIMMAR timmar. Paren byggs i
 // databasen och har ingen kopia här; fönstret är kopian av sql/163 och vaktas av kontraktsgrinden. Utan mängden `station` räknar
 // varnande() som före sql/163, och det gör backtesten, som inte har stationernas rader.

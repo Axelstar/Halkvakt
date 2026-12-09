@@ -1,4 +1,4 @@
--- 163: SMÅVÄGSRÖSTEN FÅR STATIONERNAS NEDERBÖRD SOM EN TREDJE FUKT, BAKOM EN EGEN BRYTARE SOM BYGGS AV (DECISIONS #1075, kort #714;
+-- 163: SMÅVÄGSRÖSTEN FÅR STATIONERNAS NEDERBÖRD SOM EN TREDJE FUKT, BAKOM EN EGEN BRYTARE SOM BYGGS AV (DECISIONS #1079, kort #714;
 -- halkvakt-kuvos F95 och F101). Bengt 8/12, för sig och Axel: "jag vill att vi jobbar fram så att vi kan slå på den så fort som
 -- möjligt", och "bygg på men vi slår inte på förrän bakåttestet kommit".
 --
@@ -18,7 +18,7 @@
 -- smavag_regel() skapas om ur sql/105 ord för ord, med en ändring: punkten varnar också när den står i smavag_stationsfukt().
 -- Returtypen är densamma, så CREATE OR REPLACE räcker och rättigheterna står kvar. smavag_talar() och smavag_timme() rörs inte.
 -- Funktionerna anropas en gång per publicering eller skuggvarv, inte per rad i en stor sats. De är därför LANGUAGE sql utan SET
--- (CLAUDE.md, #783 och #784). Tidsåtgången prövas i full skala i integrationsprovet (#1075 SS7), med brytaren på och av.
+-- (CLAUDE.md, #783 och #784). Tidsåtgången prövas i full skala i integrationsprovet (#1079 SS7), med brytaren på och av.
 -- Olycksfacits lager för småvägsrösten följer regeln i sql/164.
 -- Ingen förardata. Ingenting raderas. Idempotent. service_role får sina rättigheter i samma fil (DECISIONS #653).
 -- ORDNINGEN: efter sql/105 och sql/151; sedan sql/164. TILLBAKA: kör sql/166 (brytaren av), sedan sql/105 (regeln utan stationerna);
@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS smavag_stationsbrytare (
   id         boolean PRIMARY KEY DEFAULT true CHECK (id),   -- one row
   pa         boolean NOT NULL DEFAULT false,
   andrad_at  timestamptz NOT NULL DEFAULT now(),
-  skal       text NOT NULL DEFAULT 'byggt avstängt (DECISIONS #1075)'
+  skal       text NOT NULL DEFAULT 'byggt avstängt (DECISIONS #1079)'
 );
 INSERT INTO smavag_stationsbrytare (id) VALUES (true) ON CONFLICT (id) DO NOTHING;
 
@@ -54,7 +54,7 @@ BEGIN
 END $$;
 -- PERFORM, inte SELECT: antalet par ska inte skrivas i DB-knappens logg (punkterna är kuvösens, DECISIONS #768).
 DO $$ BEGIN PERFORM smavag_stationspar_bygg(); END $$;
-COMMENT ON FUNCTION smavag_stationspar_bygg() IS 'Bygger om småvägspunkternas stationspar (sql/163, DECISIONS #1075): varje punkt och varje väderstation inom 15 km. Körs när filen körs och när punktlistan laddas. Bara service-rollen.';
+COMMENT ON FUNCTION smavag_stationspar_bygg() IS 'Bygger om småvägspunkternas stationspar (sql/163, DECISIONS #1079): varje punkt och varje väderstation inom 15 km. Körs när filen körs och när punktlistan laddas. Bara service-rollen.';
 
 CREATE OR REPLACE FUNCTION smavag_stationsfukt()
 RETURNS TABLE (punkt text)
@@ -64,7 +64,7 @@ LANGUAGE sql STABLE AS $$
     AND sp.station_id IN (SELECT w.station_id FROM weather_observations w
                           WHERE w.sample_time > now() - interval '6 hours' AND (w.rain_sum_mm > 0 OR w.snow_wateq_mm > 0))  -- VAT_STATION_TIMMAR
 $$;
-COMMENT ON FUNCTION smavag_stationsfukt() IS 'Småvägspunkterna med stationsfukt (sql/163, DECISIONS #1075): en väderstation inom 15 km har haft regn eller snö de senaste 6 h. Tom med brytaren smavag_stationsbrytare av. Bara service-rollen.';
+COMMENT ON FUNCTION smavag_stationsfukt() IS 'Småvägspunkterna med stationsfukt (sql/163, DECISIONS #1079): en väderstation inom 15 km har haft regn eller snö de senaste 6 h. Tom med brytaren smavag_stationsbrytare av. Bara service-rollen.';
 
 CREATE OR REPLACE FUNCTION smavag_regel()
 RETURNS TABLE (punkt text, grupp text, vag text, ordning integer, lon double precision, lat double precision, tid timestamptz,
@@ -84,7 +84,7 @@ LANGUAGE sql STABLE AS $$
   LEFT JOIN smavag_stationsfukt() s ON s.punkt = l.punkt
   WHERE l.tid = (SELECT smavag_timme())                                               -- en gång per körning (#813)
 $$;
-COMMENT ON FUNCTION smavag_regel() IS 'Småvägsröstens regel (sql/105, #828; stationsfukten sql/163, #1075): punkterna där regel D säger fryser i den senaste färska timmen, med N3, radarn i biten, brytaren och utfallet varnar eller torr. Stationernas nederbörd räknas som fukt bara med brytaren smavag_stationsbrytare på. Skuggan läser den oberoende av gruppernas brytare. Bara service-rollen.';
+COMMENT ON FUNCTION smavag_regel() IS 'Småvägsröstens regel (sql/105, #828; stationsfukten sql/163, #1079): punkterna där regel D säger fryser i den senaste färska timmen, med N3, radarn i biten, brytaren och utfallet varnar eller torr. Stationernas nederbörd räknas som fukt bara med brytaren smavag_stationsbrytare på. Skuggan läser den oberoende av gruppernas brytare. Bara service-rollen.';
 
 -- Låst dubbelt (CLAUDE.md): RLS utan policy och REVOKE, vaktat på rollerna (CI:s PostGIS har dem inte).
 ALTER TABLE smavag_stationspar ENABLE ROW LEVEL SECURITY;

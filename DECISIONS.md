@@ -23194,7 +23194,7 @@ och steget i `kuvos-ny-kandidat.yml` byggs och fryses med sha256 före 15/1 2027
 
 **Stomdokument:** MAT §5 vinterprovet för fläckvis Våt rättat efter V8 och signerat
 
-## #1075 (8/12 2026) Småvägsrösten: stationernas nederbörd som en tredje fukt, byggd bakom en egen brytare som står av (kort #714)
+## #1079 (8/12 2026) Småvägsrösten: stationernas nederbörd som en tredje fukt, byggd bakom en egen brytare som står av (kort #714)
 
 **Beslut** (Bengt 8/12, för sig och Axel: *"jag vill att vi jobbar fram så att vi kan slå på den så fort som möjligt det finns inte
 något att vänta på. Axel och jag säger ja"* och *"bygg på men vi slår inte på förrän bakåttestet kommit"*). Småvägsröstens fukt får en

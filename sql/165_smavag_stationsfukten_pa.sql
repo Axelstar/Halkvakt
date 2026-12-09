@@ -1,7 +1,7 @@
--- 165: SMÅVÄGSRÖSTENS STATIONSFUKT PÅ (DECISIONS #1075, kort #714; brytaren i sql/163).
+-- 165: SMÅVÄGSRÖSTENS STATIONSFUKT PÅ (DECISIONS #1079, kort #714; brytaren i sql/163).
 -- Slår på brytaren smavag_stationsbrytare. Från nästa publicering varnar småvägsrösten också där regel D säger fryser och en
 -- väderstation inom 15 km från punkten har haft regn eller snö de senaste sex timmarna. Gruppernas brytare (sql/103) rörs inte.
--- KÖRS MED DB-KNAPPEN PÅ BENGTS OCH AXELS ORD, aldrig av ett flöde, och inte före bakåttestets utfall (#1075). Varje körning ger en
+-- KÖRS MED DB-KNAPPEN PÅ BENGTS OCH AXELS ORD, aldrig av ett flöde, och inte före bakåttestets utfall (#1079). Varje körning ger en
 -- rad i STATUS.
 -- VAKTERNA. Filen vägrar och ändrar ingenting:
 --   * om stationsparen saknas. Utan par ger brytaren ingenting, och påslaget hade sett ut att gälla;
@@ -24,4 +24,4 @@ BEGIN
   END IF;
 END $$;
 
-UPDATE smavag_stationsbrytare SET pa = true, andrad_at = now(), skal = 'på med sql/165 (DECISIONS #1075)' WHERE NOT pa;
+UPDATE smavag_stationsbrytare SET pa = true, andrad_at = now(), skal = 'på med sql/165 (DECISIONS #1079)' WHERE NOT pa;

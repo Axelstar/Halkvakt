@@ -3003,7 +3003,7 @@ test("#1004 småvägsröstens grundnivå: punkterna inom 15 km som talade vid st
   }
 });
 
-// STATIONSFUKTEN I OLYCKSFACITS SMÅVÄGSLAGER (sql/164, DECISIONS #1075). Punkterna längs 65,2° N, där inget annat prov har stationer;
+// STATIONSFUKTEN I OLYCKSFACITS SMÅVÄGSLAGER (sql/164, DECISIONS #1079). Punkterna längs 65,2° N, där inget annat prov har stationer;
 // var och en har en station 14 km norrut. Timmen 12:00 UTC 15/1 2025 skrevs 12:10, alla punkter fryser utan N3 och utan radar, gruppen
 // P1 är på, och olyckorna började 12:30, 0,3 km norr om sin punkt:
 //   SO1 r98821, stationens snö 09:00, stationsbrytaren av     → torr, station false; grundnivån 2 punkter, 0 talar
@@ -3012,7 +3012,7 @@ test("#1004 småvägsröstens grundnivå: punkterna inom 15 km som talade vid st
 //   SO3 r98822, stationens snö 06:30, sex timmar före starten → torr (fönstret är de sex timmarna före starten, strikt)
 //   SO4 r98823, stationens snö 12:45, efter starten           → torr
 //   SO5 r98821, sql/110 och sql/150 körda om (TILLBAKA)       → torr med brytaren på, och lagret bär inte längre station
-test("#1075 stationsfukten i olycksfacits småvägslager och grundnivå: vid starten, och bara med brytaren på", { skip: !url }, async () => {
+test("#1079 stationsfukten i olycksfacits småvägslager och grundnivå: vid starten, och bara med brytaren på", { skip: !url }, async () => {
   const { default: pg } = await import("pg");
   const pool = new pg.Pool({ connectionString: url, max: 1 });
   const q = (s: string, p: unknown[] = []) => pool.query(s, p);
@@ -4180,7 +4180,7 @@ test("#828 småvägsröstens timrader: skrivningen, omskrivningen och gallringen
   }
 });
 
-// SMÅVÄGSRÖSTENS STATIONSFUKT (sql/163–166, DECISIONS #1075, kort #714): fuktens tredje källa, mot riktig PostGIS. Påhittade punkter,
+// SMÅVÄGSRÖSTENS STATIONSFUKT (sql/163–166, DECISIONS #1079, kort #714): fuktens tredje källa, mot riktig PostGIS. Påhittade punkter,
 // stationer och tal. Punkterna ligger längs 58,35° N och 59,35° N och vid 68,35° N, minst en grad isär, var och en med sin egen station:
 //   SS1  sql/163 och sql/164 går att köra två gånger; RLS på båda tabellerna; brytaren har en rad, står av och tar ingen andra rad
 //   SS2  paren: en station 14 km bort ger ett par och 16 km bort inget, också i norr, där 14 km österut är 0,34 grader och ryms i
@@ -4196,7 +4196,7 @@ test("#828 småvägsröstens timrader: skrivningen, omskrivningen och gallringen
 //   SS7  full skala (CLAUDE.md, #783): 90 000 punkter och 2 400 stationer med en rad var trettionde minut i åtta timmar, nederbörd vid
 //        var tredje station; paren byggs, och regeln och beskeden räknas med brytaren av och på, före och efter ANALYZE, allt under
 //        10 s; regeln utanför databasen ger samma underlag; med brytaren av läses paren inte (planen)
-test("#1075 småvägsröstens stationsfukt: paren, brytaren, regeln, underlaget och påslaget, i full skala", { skip: !url }, async () => {
+test("#1079 småvägsröstens stationsfukt: paren, brytaren, regeln, underlaget och påslaget, i full skala", { skip: !url }, async () => {
   const { default: pg } = await import("pg");
   const { skrivTimme, underlag, jamfor } = await import("../ingest/smavag-live-db.ts");
   const { SATS: LADDAREN } = await import("../ingest/smavagspunkter-db.ts");
@@ -4314,11 +4314,11 @@ test("#1075 småvägsröstens stationsfukt: paren, brytaren, regeln, underlaget 
     await vagrar(/olycksfacits lager räknar inte stationsfukten/, "sql/150:s grundnivå");
     await las("164_olycksfacit_smavag_stationsfukt.sql");
     assert.equal(andrade(await las("165_smavag_stationsfukten_pa.sql")), 1, "SS6: sql/165 slår på");
-    assert.deepEqual(await brytaren(), [{ pa: true, skal: "på med sql/165 (DECISIONS #1075)" }], "SS6: brytaren på, med skälet");
+    assert.deepEqual(await brytaren(), [{ pa: true, skal: "på med sql/165 (DECISIONS #1079)" }], "SS6: brytaren på, med skälet");
     assert.equal(andrade(await las("165_smavag_stationsfukten_pa.sql")), 0, "SS6: en andra körning ändrar inget");
     assert.deepEqual(await talar(), ["r97101", "r97105", "r97106", "r97108"], "SS6: efter påslaget talar rösten med stationsfukten");
     assert.equal(andrade(await las("166_smavag_stationsfukten_av.sql")), 1, "SS6: sql/166 slår av");
-    assert.deepEqual(await brytaren(), [{ pa: false, skal: "av med sql/166 (DECISIONS #1075)" }], "SS6: brytaren av, med skälet");
+    assert.deepEqual(await brytaren(), [{ pa: false, skal: "av med sql/166 (DECISIONS #1079)" }], "SS6: brytaren av, med skälet");
     assert.equal(andrade(await las("166_smavag_stationsfukten_av.sql")), 0, "SS6: en andra körning ändrar inget");
     assert.deepEqual(await talar(), ["r97106"], "SS6: av ⇒ rösten som före");
 

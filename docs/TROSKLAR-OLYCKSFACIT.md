@@ -609,14 +609,14 @@ erfarenheten går att räkna. Det gäller från det första veckoärende som fun
 | Bengt | 8/12 2026 | *"ja för 710 och ja till en regel och ja till punkterna 2 och 3 ovan"* |
 | Axel | — | inte signerat |
 
-## 17. Tillägg 8/12 2026: stationsfukten i småvägsröstens lager (DECISIONS #1075)
+## 17. Tillägg 8/12 2026: stationsfukten i småvägsröstens lager (DECISIONS #1079)
 
 **Status:** BYGGT 8/12 på Bengts ord, för sig och Axel (*"bygg på men vi slår inte på förrän bakåttestet kommit"*), inte i drift. Det
 gäller först när `sql/164` är migrerad och brytaren `smavag_stationsbrytare` är på. Tills dess räknar lagret som i §11.4.
 
 ### 17.1 Varför
 
-- Småvägsröstens regel får stationernas nederbörd som en tredje fukt, bakom en egen brytare (DECISIONS #1075). Lagret ska säga vad
+- Småvägsröstens regel får stationernas nederbörd som en tredje fukt, bakom en egen brytare (DECISIONS #1079). Lagret ska säga vad
   rösten hade sagt vid starten, så det räknar samma villkor.
 
 ### 17.2 Vad som ändras

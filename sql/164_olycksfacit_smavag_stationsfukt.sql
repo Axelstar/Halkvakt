@@ -1,4 +1,4 @@
--- 164: OLYCKSFACITS LAGER FÖR SMÅVÄGSRÖSTEN FÖLJER STATIONSFUKTEN (DECISIONS #1075, kort #714; sql/163).
+-- 164: OLYCKSFACITS LAGER FÖR SMÅVÄGSRÖSTEN FÖLJER STATIONSFUKTEN (DECISIONS #1079, kort #714; sql/163).
 -- Lagret (sql/110) och grundnivån (sql/150) räknar småvägsröstens regel vid olyckans start, med egna kopior av regeln. När
 -- stationsfukten slås på (sql/165) varnar rösten också där en väderstation inom 15 km från punkten har haft regn eller snö de sex
 -- timmarna före. Utan den här filen hade en olycka där bara stationen väckte rösten bokförts som torr, alltså som en tystnad fast
@@ -55,7 +55,7 @@ BEGIN
           s_ut := CASE WHEN s_tid <= now() - interval '6 hours' AND NOT EXISTS (SELECT 1 FROM smavag_live g WHERE g.tid = s_tid)
                        THEN 'gallrad' ELSE 'fryser inte' END;
         ELSE
-          -- Stationsfukten (sql/163, DECISIONS #1075), räknad vid starten och bara med brytaren på.
+          -- Stationsfukten (sql/163, DECISIONS #1079), räknad vid starten och bara med brytaren på.
           s_station := coalesce((SELECT b.pa FROM smavag_stationsbrytare b), false) AND EXISTS (
             SELECT 1 FROM smavag_stationspar sp JOIN weather_observations w ON w.station_id = sp.station_id
             WHERE sp.punkt = p_punkt
@@ -81,14 +81,14 @@ BEGIN
   END LOOP;
   RETURN n;
 END $$;
-COMMENT ON FUNCTION olycksfacit_smavag() IS 'Småvägsröstens lager i olycksfacit (sql/110, #852; stationsfukten sql/164, #1075): regeln räknad vid olyckans start för närmaste småvägspunkt inom 0,5 km. En gång per olycka. Bara service-rollen.';
+COMMENT ON FUNCTION olycksfacit_smavag() IS 'Småvägsröstens lager i olycksfacit (sql/110, #852; stationsfukten sql/164, #1079): regeln räknad vid olyckans start för närmaste småvägspunkt inom 0,5 km. En gång per olycka. Bara service-rollen.';
 
 CREATE OR REPLACE FUNCTION olycksfacit_smavag_grund() RETURNS int
 LANGUAGE plpgsql SET search_path = public, extensions AS $$
 DECLARE
   o record; n int := 0; v_punkter int; v_talar int; v_station boolean;
 BEGIN
-  -- Stationsfukten (sql/163, DECISIONS #1075) räknas bara med brytaren på, som i lagret (sql/164).
+  -- Stationsfukten (sql/163, DECISIONS #1079) räknas bara med brytaren på, som i lagret (sql/164).
   v_station := coalesce((SELECT sb.pa FROM smavag_stationsbrytare sb), false);
   FOR o IN
     SELECT f.deviation_id, f.start_time AS t, f.geom, (l.detalj->>'timme')::timestamptz AS timme
@@ -129,4 +129,4 @@ BEGIN
   END LOOP;
   RETURN n;
 END $$;
-COMMENT ON FUNCTION olycksfacit_smavag_grund() IS 'Småvägsröstens grundnivå vid olyckan (sql/150, DECISIONS #1004; stationsfukten sql/164, #1075): av småvägspunkterna inom 15 km, hur många rösten talade vid när olyckan började, med lagrets timme och lagrets regel. En gång per olycka. Bara service-rollen.';
+COMMENT ON FUNCTION olycksfacit_smavag_grund() IS 'Småvägsröstens grundnivå vid olyckan (sql/150, DECISIONS #1004; stationsfukten sql/164, #1079): av småvägspunkterna inom 15 km, hur många rösten talade vid när olyckan började, med lagrets timme och lagrets regel. En gång per olycka. Bara service-rollen.';

@@ -7,7 +7,7 @@
 //   node --experimental-strip-types ingest/smavag-live-db.ts underlag <ut.csv> <tid>          taktens underlag (kuvösen F55, F50 §7 punkt 3):
 //       regelns varnande punkter i timmen, med N3 och radarns medel i biten, så att takten kan räknas med och utan radarn sedan
 //       radar_smavag gallrats. Är timmen inte regelns (smavag_timme()) skrivs ingenting, kod 3. Filen går bara till den privata hinken.
-//       Sedan sql/163 (DECISIONS #1075) bär varje rad också `station`: 1 när punkten har stationsfukt, annars 0, och alltid 0 med
+//       Sedan sql/163 (DECISIONS #1079) bär varje rad också `station`: 1 när punkten har stationsfukt, annars 0, och alltid 0 med
 //       brytaren av. Raden säger då vad som väckte rösten: prognosen (ned), radarn (radar_mmh) eller stationen.
 //   node --experimental-strip-types ingest/smavag-live-db.ts jamfor <tid>                    regeln utanför databasen (smavag-regel.ts,
 //       DECISIONS #843, kuvösen F57 §9 punkt 3) mot smavag_regel() för samma timme, i samma ögonblicksbild: lika (kod 0), olika (kod 1)
@@ -44,7 +44,7 @@ export const SATS = {
   timmen: `SELECT coalesce(smavag_timme() = $1::timestamptz, false) AS ok`,
   underlag: `SELECT r.punkt, r.ned, r.radar_mmh, false AS station FROM smavag_regel() r WHERE r.utfall = 'varnar' AND r.tid = $1::timestamptz
     ORDER BY r.punkt COLLATE "C"`,
-  // Stationsfukten (sql/163, DECISIONS #1075). Före migrationen finns funktionen inte, och då gäller satsen ovan: ingen station.
+  // Stationsfukten (sql/163, DECISIONS #1079). Före migrationen finns funktionen inte, och då gäller satsen ovan: ingen station.
   finnsStation: `SELECT to_regprocedure('smavag_stationsfukt()') IS NOT NULL AS ja`,
   underlagStation: `SELECT r.punkt, r.ned, r.radar_mmh, s.punkt IS NOT NULL AS station
     FROM smavag_regel() r LEFT JOIN smavag_stationsfukt() s ON s.punkt = r.punkt
