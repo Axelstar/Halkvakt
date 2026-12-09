@@ -121,10 +121,19 @@ export const VERKTYG: Verktyg[] = [
         underrad: { type: "string", description: "Bildens korta text under rubriken, högst 160 tecken." },
         text: { type: "string", description: "Facebook-texten, högst 2200 tecken, med länkarna till butikerna." },
         text_ig: { type: "string", description: "Instagram-texten, högst 2200 tecken, utan länkar. X får den, kortad till 280 tecken." },
+        inspiration: { type: "string", description: "Valfritt: id för det trendande inlägg (ur social_trender) som förslaget tog inspiration av." },
       },
       required: ["kategori", "rubrik", "text", "text_ig"],
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
+  {
+    name: "social_trender", title: "Trendande inlägg om trafik och säkerhet", menyval: "social",
+    description: "Inlägg från bevakade Instagramkonton om trafik och säkerhet som går bättre än kontots vanliga, de senaste 30 dagarna, med text, siffror och id. " +
+      "Använd dem som inspiration till Halkvakts egna tips (foresla_inlagg med inspiration = inläggets id): vilket ämne, vilken vinkel, vilken form som engagerar. " +
+      "Kopiera aldrig text, bild eller formuleringar, nämn inte kontot och påstå inget om Halkvakt som inte stämmer.",
+    inputSchema: { type: "object", properties: { antal: { type: "integer", description: "Hur många inlägg, 1–30. Standard 15." } } },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
 ];
 
@@ -316,6 +325,20 @@ async function foreslaInlagg(arg: Record<string, unknown>, data: Data, jag: Jag)
   return text(`Förslaget #${t.id} "${t.rubrik}" väntar nu på att någon godkänner det på admin.halkvakt.se (Sociala medier → Tips).`, false, { tips: t });
 }
 
+async function socialTrender(arg: Record<string, unknown>, data: Data) {
+  const antal = Number.isInteger(arg.antal) && (arg.antal as number) >= 1 && (arg.antal as number) <= 30 ? arg.antal as number : 15;
+  const t = await data.trender();
+  const lista = t.trender.slice(0, antal);
+  if (!lista.length) return text("Inga trender än: kontona läses en gång om dygnet (trender.yml).");
+  const tagna = new Set(t.tips.map((x) => x.inspiration));
+  return text([
+    "Trendande inlägg, starkast först (poäng = engagemang mot kontots eget median; 1 är ett vanligt inlägg):",
+    ...lista.map((x) => `- id ${x.id} · @${x.konto} · ${kl(x.tid)} · poäng ${x.poang} · ${x.gilla ?? "?"} gilla, ${x.kommentarer ?? "?"} kommentarer` +
+      `${tagna.has(x.id) ? " · har redan ett Halkvakt-förslag" : ""}\n  ${x.text.replace(/\s+/g, " ").slice(0, 300)}`),
+    "Ta inspiration, kopiera inte. Ange inläggets id som inspiration i foresla_inlagg.",
+  ].join("\n"), false, { trender: lista });
+}
+
 // ---------- JSON-RPC ----------
 
 type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
@@ -356,6 +379,7 @@ export async function hantera(m: Rpc, jag: Jag, data: Data): Promise<object | nu
         if (namn === "skapa_kort") return svar(m.id, await skapaKort(arg, data, jag));
         if (namn === "andra_kort") return svar(m.id, await andraKort(arg, data, jag));
         if (namn === "social_tips") return svar(m.id, await socialTips(data));
+        if (namn === "social_trender") return svar(m.id, await socialTrender(arg, data));
         if (namn === "foresla_inlagg") return svar(m.id, await foreslaInlagg(arg, data, jag));
         return fel(m.id, -32602, `Okänt verktyg: ${namn}`);
       } catch {

@@ -43,6 +43,9 @@ export type Data = {
   installningar(): Promise<{ nyckel: string; varde: unknown; andrad: string; andrad_av: string }[]>;
   sparaInstallning(nyckel: string, varde: unknown, vem: string): Promise<void>;
   taBortInstallning(nyckel: string): Promise<void>;
+  trender(): Promise<Trender>;
+  laggTillKonto(anvandarnamn: string, vem: string): Promise<void>;
+  taBortKonto(anvandarnamn: string): Promise<boolean>;
 };
 export type KortIn = Partial<Pick<Kort, "rubrik" | "text" | "kolumn" | "omrade" | "agare" | "ordning">>;
 
@@ -83,10 +86,19 @@ export const KATEGORINAMN: Record<Kategori, string> = { nyhet: "Nytt i appen", s
 export type Tips = {
   id: number; kategori: Kategori; rubrik: string; underrad: string; text: string; text_ig: string; status: TipsStatus;
   foreslagen_av: string; skapad: string; andrad: string | null; andrad_av: string | null; godkand: string | null;
-  godkand_av: string | null; postad: string | null; namn: string | null;
+  godkand_av: string | null; postad: string | null; namn: string | null; inspiration: string | null;
 };
-export type TipsIn = Partial<Pick<Tips, "kategori" | "rubrik" | "underrad" | "text" | "text_ig">>;
-const TIPSFALT = "id,kategori,rubrik,underrad,text,text_ig,status,foreslagen_av,skapad,andrad,andrad_av,godkand,godkand_av,postad,namn";
+export type TipsIn = Partial<Pick<Tips, "kategori" | "rubrik" | "underrad" | "text" | "text_ig" | "inspiration">>;
+
+// ---------- Trendar (sql/169, DECISIONS #1083) ----------
+// Instagramkonton om trafik och säkerhet, deras inlägg som går bättre än vanligt, och Halkvakts tips som tog inspiration av dem.
+export type Konto = { anvandarnamn: string; namn: string | null; foljare: number | null; inlagg: number | null; profilbild: string | null;
+  status: "ny" | "ok" | "saknas" | "fel"; fel: string | null; hamtad: string | null; aktiv: boolean; tillagd: string; tillagd_av: string };
+export type Trend = { id: string; konto: string; tid: string; typ: string | null; text: string; lank: string | null; bild: string | null;
+  gilla: number | null; kommentarer: number | null; visningar: number | null; poang: number };
+export type Trender = { konton: Konto[]; trender: Trend[]; tips: Pick<Tips, "id" | "rubrik" | "status" | "inspiration">[] };
+export const ANVANDARNAMN = /^[a-z0-9._]{1,30}$/;
+const TIPSFALT = "id,kategori,rubrik,underrad,text,text_ig,status,foreslagen_av,skapad,andrad,andrad_av,godkand,godkand_av,postad,namn,inspiration";
 
 /** Prövar och rensar ett tips. `ny` kräver kategori, rubrik och båda texterna. Gränserna är tabellens (sql/168). */
 export function rensaTips(d: Record<string, unknown>, ny: boolean): { fel: string } | { tips: TipsIn } {
@@ -104,6 +116,10 @@ export function rensaTips(d: Record<string, unknown>, ny: boolean): { fel: strin
     if (v === undefined) { if (ny && min) return { fel: `${namn} behövs` }; continue; }
     if (v.length < min || v.length > max) return { fel: `${namn} ska vara ${min ? `${min}–` : "högst "}${max} tecken` };
     (t as Record<string, string>)[k] = v;
+  }
+  if (d.inspiration !== undefined && d.inspiration !== null) {
+    if (typeof d.inspiration !== "string" || !/^\d{1,40}$/.test(d.inspiration)) return { fel: "inspirationen ska vara ett inläggs id ur trenderna" };
+    t.inspiration = d.inspiration;
   }
   if (!ny && !Object.keys(t).length) return { fel: "inget att ändra" };
   return { tips: t };
@@ -175,6 +191,27 @@ export function supabaseData(sb: string, nyckel: string, f: typeof fetch = fetch
       await las(await f(`${sb}/rest/v1/social_installning?nyckel=eq.${encodeURIComponent(nyckel)}`, {
         method: "DELETE", headers: { ...H, Prefer: "return=representation" },
       }), "inställningen");
+    },
+    async trender() {
+      const fran = new Date(Date.now() - 30 * 864e5).toISOString();
+      const [konton, trender, tips] = await Promise.all([
+        las(await f(`${sb}/rest/v1/social_konton?select=*&order=anvandarnamn.asc`, { headers: H }), "kontona"),
+        las(await f(`${sb}/rest/v1/social_trender?select=id,konto,tid,typ,text,lank,bild,gilla,kommentarer,visningar,poang&tid=gt.${fran}&order=poang.desc&limit=60`, { headers: H }), "trenderna"),
+        las(await f(`${sb}/rest/v1/social_tips?select=id,rubrik,status,inspiration&inspiration=not.is.null&order=id.desc`, { headers: H }), "tipsen"),
+      ]);
+      return { konton, trender: trender.map((t: Trend) => ({ ...t, poang: Number(t.poang) })), tips };
+    },
+    async laggTillKonto(anvandarnamn, vem) {
+      await las(await f(`${sb}/rest/v1/social_konton?on_conflict=anvandarnamn`, {
+        method: "POST", headers: { ...H, Prefer: "resolution=merge-duplicates,return=representation" },
+        body: JSON.stringify({ anvandarnamn, aktiv: true, tillagd_av: vem }),
+      }), "kontot");
+    },
+    async taBortKonto(anvandarnamn) {
+      const rader = await las(await f(`${sb}/rest/v1/social_konton?anvandarnamn=eq.${encodeURIComponent(anvandarnamn)}`, {
+        method: "DELETE", headers: { ...H, Prefer: "return=representation" },
+      }), "kontot");
+      return rader.length > 0;
     },
     async logg(vem, kanal, gor, detalj) {
       await f(`${sb}/rest/v1/admin_logg`, {

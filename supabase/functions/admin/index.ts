@@ -30,6 +30,8 @@
 // POST {del:"tips", gor:"godkann", id, …fälten?} → godkänner, med texterna som de står; bara ett godkänt tips postas
 // POST {del:"tips", gor:"slang" | "aterta", id} → slänger ett förslag, eller tar tillbaka det
 // POST {del:"tips", gor:"installning", takt, kl} → takten (dag, varannan, av) och klockslaget för tipsen
+// GET  ?del=trender                   (menyval social) → {konton, trender, tips} (sql/169, DECISIONS #1083)
+// POST {del:"trender", gor:"lagg_till" | "ta_bort", anvandarnamn} → bevakar ett Instagramkonto, eller slutar bevaka det
 // GET  ?del=bildtexter                 (menyval social) → [{nyckel, text, andrad, andrad_av}]: bildernas ord som ändrats i admin
 // POST {del:"bildtexter", gor:"spara", nyckel, text} | {del:"bildtexter", gor:"aterstall", nyckel}
 //                                       posta.mjs tar bara ett känt ord som ryms (bildmall.mjs BILDTEXTER); annars gäller standardordet
@@ -43,7 +45,7 @@
 // POST {del:"start", kod, epost, losen} → det första kontot, en gång, mot engångskoden i admin_start. Kräver ingen inloggning.
 import { olycksfacitSvar } from "./olycksfacit.ts";
 import { kvalitetSvar } from "./kvalitet.ts";
-import { detaljerMedNamn, medNamn, rensaKort, rensaTips, supabaseData } from "../_shared/admin-data.ts";
+import { ANVANDARNAMN, detaljerMedNamn, medNamn, rensaKort, rensaTips, supabaseData } from "../_shared/admin-data.ts";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -425,6 +427,23 @@ async function andraBildtexter(jag: Jag, d: Record<string, unknown>) {
   return svar({ klart: true });
 }
 
+// Trendar (sql/169, DECISIONS #1083): kontona som bevakas. Ett namn skrivs som på Instagram, med eller utan @.
+async function andraTrender(jag: Jag, d: Record<string, unknown>) {
+  const namn = typeof d.anvandarnamn === "string" ? d.anvandarnamn.trim().replace(/^@/, "").toLowerCase() : "";
+  if (!ANVANDARNAMN.test(namn)) return fel("användarnamnet ska vara 1–30 tecken: bokstäver a–z, siffror, punkt och understreck", 400);
+  if (d.gor === "lagg_till") {
+    await data.laggTillKonto(namn, jag.epost);
+    await data.logg(jag.epost, "admin", "lagg_till_konto", { anvandarnamn: namn });
+    return svar({ klart: true });
+  }
+  if (d.gor === "ta_bort") {
+    if (!(await data.taBortKonto(namn))) return fel("kontot bevakas inte", 404);
+    await data.logg(jag.epost, "admin", "ta_bort_konto", { anvandarnamn: namn });
+    return svar({ klart: true });
+  }
+  return fel("okänd åtgärd", 400);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   try {
@@ -441,7 +460,7 @@ Deno.serve(async (req) => {
     const del = req.method === "POST" ? String(d.del ?? "") : (u.searchParams.get("del") ?? "");
     if (del === "jag" && req.method === "GET") return svar({ epost: jag.epost, menyval: jag.menyval });
     const meny = del === "oversikt" || del === "detaljer" || del === "kommunvarning" || del === "app" ? "statistik"   // sql/159, DECISIONS #1060, #1067, #1081
-      : del === "kort" ? "prioriteringar" : del === "tips" || del === "bildtexter" ? "social" : del;   // sql/168, DECISIONS #1082
+      : del === "kort" ? "prioriteringar" : del === "tips" || del === "bildtexter" || del === "trender" ? "social" : del;   // sql/168, #1082; sql/169, #1083
     if (!MENYVAL.includes(meny)) return fel("okänd del", 400);
     if (!jag.menyval.includes(meny)) return fel("saknar behörighet", 403);
     if (del === "oversikt" && req.method === "GET") {
@@ -462,6 +481,7 @@ Deno.serve(async (req) => {
     if (del === "anvandare") return req.method === "GET" ? await listaAnvandare() : await andraAnvandare(jag, d);
     if (del === "social") return req.method === "GET" ? await lasUtkast() : await andraUtkast(jag, d);
     if (del === "tips") return req.method === "GET" ? await lasTips() : await andraTips(jag, d);
+    if (del === "trender") return req.method === "GET" ? svar(await data.trender()) : await andraTrender(jag, d);
     if (del === "bildtexter") return req.method === "GET" ? await lasBildtexter() : await andraBildtexter(jag, d);
     if (del === "mallar") return req.method === "GET" ? await lasMallar(u) : await andraMallar(jag, d);
     if (del === "utbyggnad") return req.method === "GET" ? await lasMallar(u, true) : await andraMallar(jag, d, true);
