@@ -15,12 +15,12 @@ WHERE NOT EXISTS (SELECT 1 FROM social_tips WHERE rubrik = 'De stora resdagarna 
 -- 3. Talet om jul och nyår, med Transportstyrelsens senaste medeltal (2020–2025) i stället för 2015–2024.
 UPDATE social_tips SET stat = '10', stat_text = 'omkommer i snitt i trafiken mellan 20 december och 12 januari', kalla = 'Transportstyrelsen',
   kalla_url = 'https://www.transportstyrelsen.se/sv/om-oss/pressrum/nyhetsarkiv/2025/ta-det-lugnt-i-jul--och-nyarstrafiken/'
-WHERE rubrik = 'Håll längre avstånd' AND status IN ('forslag', 'godkand');
+WHERE rubrik = 'Håll längre avstånd' AND status = 'forslag' AND (andrad IS NULL OR andrad_av = 'sql/173');
 
 -- 4. Texterna: ämnet, hur Halkvakt hjälper (rösten och notisen, så att föraren kan fokusera på körningen) och att varningarna
---    bygger på Trafikverket och vägväderstationerna. Ett godkänt tips blir förslag igen, eftersom texten ändras.
-UPDATE social_tips s SET text = v.t, text_ig = v.ti,
-  status = 'forslag', godkand = NULL, godkand_av = NULL, andrad = now(), andrad_av = 'sql/173'
+--    bygger på Trafikverket och vägväderstationerna. Bara förslag som ingen har ändrat för hand: ett tips som någon ändrat eller
+--    godkänt behåller sin text (vid driftsättningen 9/12 18.40: #8, ändrat av Malin, och #20, godkänt och på tur 19.07).
+UPDATE social_tips s SET text = v.t, text_ig = v.ti, andrad = now(), andrad_av = 'sql/173'
 FROM (VALUES
   ($t$Nu finns Halkvakt för Android$t$, $t$Halkvakt finns för både iPhone och Android, med samma röst och samma varningar.
 
@@ -418,7 +418,7 @@ Halkvakt är gratis för iPhone och Android. Länken finns i vår profil.
 
 #halkvakt$t$)
 ) AS v (r, t, ti)
-WHERE s.rubrik = v.r AND s.status IN ('forslag', 'godkand') AND s.text IS DISTINCT FROM v.t;
+WHERE s.rubrik = v.r AND s.status = 'forslag' AND s.andrad IS NULL AND s.text IS DISTINCT FROM v.t;
 
 -- 5. Ett foto till varje tips som saknar ett, ur samma sju vinterfoton som #1084 (Unsplash), i tur och ordning.
 UPDATE social_tips s SET bakgrund = f.url, bakgrund_av = f.av
@@ -431,4 +431,4 @@ FROM (VALUES
   (5, 'https://images.unsplash.com/photo-1614587396292-8e7aefcee7f6?w=1080&h=1350&fit=crop&q=80', 'Nikola Johnny Mirkovic / Unsplash'),
   (6, 'https://images.unsplash.com/photo-1773398348702-500c3d26a6c1?w=1080&h=1350&fit=crop&q=80', 'Krists Luhaers / Unsplash')
 ) AS f (nr, url, av)
-WHERE s.bakgrund IS NULL AND s.status IN ('forslag', 'godkand') AND f.nr = s.id % 7;
+WHERE s.bakgrund IS NULL AND s.status = 'forslag' AND f.nr = s.id % 7;   -- ett godkänt tips ser ut som när det godkändes
