@@ -11,7 +11,7 @@ import { rensaKort } from "../supabase/functions/_shared/admin-data.ts";
 
 const SB = "http://localhost:54321";
 type Rad = Record<string, unknown>;
-const db: Record<string, Rad[]> = { admin_behorighet: [], admin_mcp_klient: [], admin_mcp_kod: [], admin_mcp_nyckel: [], admin_kort: [], admin_logg: [] };
+const db: Record<string, Rad[]> = { admin_behorighet: [], admin_mcp_klient: [], admin_mcp_kod: [], admin_mcp_nyckel: [], admin_kort: [], admin_logg: [], social_tips: [], social_installning: [] };
 const anvandare: Record<string, string> = {};   // Supabase-nyckel från sidan → användarens id
 let oversiktSvar: Rad = {};
 let detaljSvar: Rad = {};
@@ -55,6 +55,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   if (metod === "POST") {
     const nya = (Array.isArray(kropp) ? kropp : [kropp]).map((r: Rad) => {
       if (tabell === "admin_kort") return { id: nastaKort++, text: "", kolumn: "nasta", omrade: "", agare: "", ordning: 0, ...r };
+      if (tabell === "social_tips") return { id: rader.length + 1, underrad: "", status: "forslag", ...r };
       return { ...r };
     });
     rader.push(...nya);
@@ -269,4 +270,26 @@ test("varningarna, appversionerna, samtyckena och motorn", async () => {
   const m = await anropa("motorn");
   assert.match(m, /road_conditions: 5 min sedan/);
   assert.match(m, /halkvakt-gallring \(2\)/);
+});
+
+// Tipsen i sociala medier (DECISIONS #1082): Claude föreslår och läser, men kan aldrig godkänna.
+test("Claude föreslår inlägg med menyvalet social, och förslaget väntar på en människa", async () => {
+  const { access } = await kopplaIn();
+  let namn = (await (await rpc(access, "tools/list")).json()).result.tools.map((t: Rad) => t.name);
+  assert.ok(!namn.includes("foresla_inlagg"));
+  db.admin_behorighet[0].menyval = ["social"];
+  namn = (await (await rpc(access, "tools/list")).json()).result.tools.map((t: Rad) => t.name);
+  assert.deepEqual(namn, ["social_tips", "foresla_inlagg"]);
+  const fel = (await (await rpc(access, "tools/call", { name: "foresla_inlagg", arguments: { kategori: "reklam", rubrik: "X", text: "a", text_ig: "b" } })).json()).result;
+  assert.equal(fel.isError, true);
+  const ok = (await (await rpc(access, "tools/call", { name: "foresla_inlagg",
+    arguments: { kategori: "sakerhet", rubrik: "Bron fryser först", underrad: "Kort.", text: "FB #halkvakt", text_ig: "IG #halkvakt", status: "godkand" } })).json()).result;
+  assert.match(ok.content[0].text, /#1 "Bron fryser först" väntar/);
+  assert.equal(db.social_tips[0].status, "forslag", "ett förslag från Claude är aldrig godkänt");
+  assert.equal(db.social_tips[0].foreslagen_av, "Claude (axel@exempel.se)");
+  assert.ok(db.admin_logg.some((l) => l.gor === "foresla_inlagg"));
+  const lista = (await (await rpc(access, "tools/call", { name: "social_tips", arguments: {} })).json()).result;
+  assert.match(lista.content[0].text, /avstängda/);
+  assert.match(lista.content[0].text, /Förslag \(1\)[\s\S]*Bron fryser först/);
+  db.admin_behorighet[0].menyval = ["statistik"];
 });

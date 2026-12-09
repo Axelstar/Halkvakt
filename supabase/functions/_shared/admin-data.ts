@@ -37,6 +37,12 @@ export type Data = {
   andraKort(id: number, k: KortIn, vem: string): Promise<Kort | null>;
   taBortKort(id: number): Promise<boolean>;
   logg(vem: string, kanal: "admin" | "claude", gor: string, detalj: Record<string, unknown>): Promise<void>;
+  tipsen(): Promise<Tips[]>;
+  skapaTips(t: TipsIn, vem: string): Promise<Tips>;
+  andraTips(id: number, andring: Record<string, unknown>, fran: TipsStatus[]): Promise<Tips | null>;
+  installningar(): Promise<{ nyckel: string; varde: unknown; andrad: string; andrad_av: string }[]>;
+  sparaInstallning(nyckel: string, varde: unknown, vem: string): Promise<void>;
+  taBortInstallning(nyckel: string): Promise<void>;
 };
 export type KortIn = Partial<Pick<Kort, "rubrik" | "text" | "kolumn" | "omrade" | "agare" | "ordning">>;
 
@@ -65,6 +71,42 @@ export function rensaKort(d: Record<string, unknown>, ny: boolean): { fel: strin
   }
   if (!ny && !Object.keys(k).length) return { fel: "inget att ändra" };
   return { kort: k };
+}
+
+// ---------- Tips och nyheter i sociala medier (sql/168, DECISIONS #1082) ----------
+// Claude och admin föreslår, en människa godkänner på admin.halkvakt.se, och posta.mjs postar bara det som är godkänt.
+// Claude-kopplingen kan föreslå och läsa, aldrig godkänna.
+export type TipsStatus = "forslag" | "godkand" | "postad" | "slangd";
+export type Kategori = "nyhet" | "sakerhet" | "appen" | "dela";
+export const KATEGORIER: Kategori[] = ["nyhet", "sakerhet", "appen", "dela"];
+export const KATEGORINAMN: Record<Kategori, string> = { nyhet: "Nytt i appen", sakerhet: "Säker körning", appen: "Om appen", dela: "Tipsa någon" };
+export type Tips = {
+  id: number; kategori: Kategori; rubrik: string; underrad: string; text: string; text_ig: string; status: TipsStatus;
+  foreslagen_av: string; skapad: string; andrad: string | null; andrad_av: string | null; godkand: string | null;
+  godkand_av: string | null; postad: string | null; namn: string | null;
+};
+export type TipsIn = Partial<Pick<Tips, "kategori" | "rubrik" | "underrad" | "text" | "text_ig">>;
+const TIPSFALT = "id,kategori,rubrik,underrad,text,text_ig,status,foreslagen_av,skapad,andrad,andrad_av,godkand,godkand_av,postad,namn";
+
+/** Prövar och rensar ett tips. `ny` kräver kategori, rubrik och båda texterna. Gränserna är tabellens (sql/168). */
+export function rensaTips(d: Record<string, unknown>, ny: boolean): { fel: string } | { tips: TipsIn } {
+  const t: TipsIn = {};
+  const str = (x: unknown) => typeof x === "string" ? x.trim() : undefined;
+  if (d.kategori !== undefined) {
+    if (!KATEGORIER.includes(d.kategori as Kategori)) return { fel: "kategorin ska vara nyhet, sakerhet, appen eller dela" };
+    t.kategori = d.kategori as Kategori;
+  } else if (ny) return { fel: "kategori behövs" };
+  const falt: [keyof TipsIn, number, number, string][] = [
+    ["rubrik", 1, 60, "rubriken"], ["underrad", 0, 160, "bildens text"], ["text", 1, 2200, "Facebook-texten"], ["text_ig", 1, 2200, "Instagram-texten"],
+  ];
+  for (const [k, min, max, namn] of falt) {
+    const v = str(d[k]);
+    if (v === undefined) { if (ny && min) return { fel: `${namn} behövs` }; continue; }
+    if (v.length < min || v.length > max) return { fel: `${namn} ska vara ${min ? `${min}–` : "högst "}${max} tecken` };
+    (t as Record<string, string>)[k] = v;
+  }
+  if (!ny && !Object.keys(t).length) return { fel: "inget att ändra" };
+  return { tips: t };
 }
 
 const KORTFALT = "id,rubrik,text,kolumn,omrade,agare,ordning,skapad,andrad,andrad_av";
@@ -104,6 +146,35 @@ export function supabaseData(sb: string, nyckel: string, f: typeof fetch = fetch
         method: "DELETE", headers: { ...H, Prefer: "return=representation" },
       }), "kortet");
       return rader.length > 0;
+    },
+    async tipsen() {
+      return await las(await f(`${sb}/rest/v1/social_tips?select=${TIPSFALT}&order=id.desc&limit=300`, { headers: H }), "tipsen");
+    },
+    async skapaTips(t, vem) {
+      const [rad] = await las(await f(`${sb}/rest/v1/social_tips?select=${TIPSFALT}`, {
+        method: "POST", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify({ ...t, foreslagen_av: vem }),
+      }), "tipset");
+      return rad;
+    },
+    async andraTips(id, andring, fran) {
+      const rader = await las(await f(`${sb}/rest/v1/social_tips?id=eq.${id}&status=in.(${fran.join(",")})&select=${TIPSFALT}`, {
+        method: "PATCH", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify(andring),
+      }), "tipset");
+      return rader[0] ?? null;
+    },
+    async installningar() {
+      return await las(await f(`${sb}/rest/v1/social_installning?select=nyckel,varde,andrad,andrad_av&order=nyckel.asc`, { headers: H }), "inställningarna");
+    },
+    async sparaInstallning(nyckel, varde, vem) {
+      await las(await f(`${sb}/rest/v1/social_installning?on_conflict=nyckel`, {
+        method: "POST", headers: { ...H, Prefer: "resolution=merge-duplicates,return=representation" },
+        body: JSON.stringify({ nyckel, varde, andrad: new Date().toISOString(), andrad_av: vem }),
+      }), "inställningen");
+    },
+    async taBortInstallning(nyckel) {
+      await las(await f(`${sb}/rest/v1/social_installning?nyckel=eq.${encodeURIComponent(nyckel)}`, {
+        method: "DELETE", headers: { ...H, Prefer: "return=representation" },
+      }), "inställningen");
     },
     async logg(vem, kanal, gor, detalj) {
       await f(`${sb}/rest/v1/admin_logg`, {

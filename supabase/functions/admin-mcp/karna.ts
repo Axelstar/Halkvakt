@@ -7,7 +7,7 @@
 // - Bara summor om förarna: per kommun visas bara kommuner med minst 20 telefoner, avrundat till tiotal (sql/148).
 // - Varje ändring loggas i admin_logg med vem som gjorde den. Inget verktyg skickar en notis eller tar bort något.
 
-import { type Data, type Kort, KOLUMNER, KOLUMNNAMN, rensaKort } from "../_shared/admin-data.ts";
+import { type Data, type Kort, type Tips, KATEGORIER, KATEGORINAMN, KOLUMNER, KOLUMNNAMN, rensaKort, rensaTips } from "../_shared/admin-data.ts";
 import { KOMMUNNAMN } from "../_shared/kommunnamn.ts";
 
 export const PROTOKOLL = ["2025-11-25", "2025-06-18", "2025-03-26"];
@@ -101,6 +101,30 @@ export const VERKTYG: Verktyg[] = [
     description: "Ändrar ett kort på tavlan, eller flyttar det till en annan kolumn (t.ex. kolumn: klart). Ange kortets id från tavlan och bara fälten som ska ändras.",
     inputSchema: { type: "object", properties: { id: { type: "integer", description: "Kortets id." }, ...KORTFALT_SCHEMA }, required: ["id"] },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "social_tips", title: "Tipsen i sociala medier", menyval: "social",
+    description: "Halkvakts egna inlägg i sociala medier (tips och nyheter om appen): förslagen som väntar, de godkända i kön, de postade och de slängda, med takten och klockslaget. Läs dem innan du föreslår nya, så att du inte upprepar något.",
+    inputSchema: { type: "object", properties: {} },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "foresla_inlagg", title: "Föreslå ett inlägg", menyval: "social",
+    description: "Lägger ett nytt förslag till ett eget inlägg på Facebook, Instagram och X. Det postas aldrig av sig själv: en människa läser, ändrar och godkänner det på admin.halkvakt.se (Sociala medier → Tips). " +
+      "Skriv på svenska, kort och sakligt, utan utropstecken och långa tankstreck. Påstå bara det appen gör i dag (produktboken), aldrig mer än datan säger, och en nyhet bara om en version som finns i App Store och Google Play. " +
+      "Facebook-texten slutar med raden 'Ladda ner Halkvakt gratis:' och länkarna till båda butikerna; Instagram-texten med 'Halkvakt är gratis för iPhone och Android. Länken finns i vår profil.' Båda slutar med taggarna, #halkvakt sist.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        kategori: { type: "string", enum: KATEGORIER, description: "nyhet (nytt i appen), sakerhet (säker körning), appen (om appen) eller dela (tipsa någon)." },
+        rubrik: { type: "string", description: "Bildens rubrik, 1–60 tecken." },
+        underrad: { type: "string", description: "Bildens korta text under rubriken, högst 160 tecken." },
+        text: { type: "string", description: "Facebook-texten, högst 2200 tecken, med länkarna till butikerna." },
+        text_ig: { type: "string", description: "Instagram-texten, högst 2200 tecken, utan länkar. X får den, kortad till 280 tecken." },
+      },
+      required: ["kategori", "rubrik", "text", "text_ig"],
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
 ];
 
@@ -269,6 +293,29 @@ async function andraKort(arg: Record<string, unknown>, data: Data, jag: Jag) {
   return text(`Kortet #${k.id} "${k.rubrik}" är ändrat och ligger i ${KOLUMNNAMN[k.kolumn]}.`, false, { kort: k });
 }
 
+const STATUSNAMN: Record<Tips["status"], string> = { forslag: "Förslag", godkand: "Godkänt, i kön", postad: "Postat", slangd: "Slängt" };
+
+async function socialTips(data: Data) {
+  const [tips, inst] = await Promise.all([data.tipsen(), data.installningar()]);
+  const t = (inst.find((r) => r.nyckel === "tips")?.varde ?? { takt: "av", kl: "18:00" }) as { takt: string; kl: string };
+  const takt = t.takt === "dag" ? `varje dag från kl. ${t.kl}` : t.takt === "varannan" ? `varannan dag från kl. ${t.kl}` : "avstängda";
+  const grupp = (s: Tips["status"]) => {
+    const ts = tips.filter((x) => x.status === s);
+    return [`${STATUSNAMN[s]} (${ts.length})`, ...(ts.length ? ts.slice(0, 40).map((x) =>
+      `- #${x.id} [${KATEGORINAMN[x.kategori]}] ${x.rubrik}${x.underrad ? `: ${x.underrad}` : ""}${x.postad ? ` · postat ${kl(x.postad)}` : ""}`) : ["- (inga)"])].join("\n");
+  };
+  return text([`Tipsen postas ${takt}, ett i taget i den ordning de godkändes.`, "",
+    ...(["forslag", "godkand", "postad", "slangd"] as const).map(grupp)].join("\n\n"), false, { installning: t, tips });
+}
+
+async function foreslaInlagg(arg: Record<string, unknown>, data: Data, jag: Jag) {
+  const r = rensaTips(arg, true);
+  if ("fel" in r) return text(`Förslaget lades inte: ${r.fel}.`, true);
+  const t = await data.skapaTips(r.tips, `Claude (${jag.epost})`);
+  await data.logg(jag.epost, "claude", "foresla_inlagg", { id: t.id, kategori: t.kategori, rubrik: t.rubrik });
+  return text(`Förslaget #${t.id} "${t.rubrik}" väntar nu på att någon godkänner det på admin.halkvakt.se (Sociala medier → Tips).`, false, { tips: t });
+}
+
 // ---------- JSON-RPC ----------
 
 type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
@@ -286,7 +333,7 @@ export async function hantera(m: Rpc, jag: Jag, data: Data): Promise<object | nu
         protocolVersion: PROTOKOLL.includes(onskad) ? onskad : PROTOKOLL[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "halkvakt-admin", title: "Halkvakt admin", version: "1.0.0", websiteUrl: "https://admin.halkvakt.se" },
-        instructions: `Halkvakts interna adminpanel, inloggad som ${jag.epost}. Läget för appen (summor, aldrig enskilda förare) och teamets tavla. Skriv tal på svenska: mellanslag i tusental, decimalkomma. Ändringar på tavlan loggas med användarens namn.`,
+        instructions: `Halkvakts interna adminpanel, inloggad som ${jag.epost}. Läget för appen (summor, aldrig enskilda förare), teamets tavla och förslag till egna inlägg i sociala medier (som en människa godkänner). Skriv tal på svenska: mellanslag i tusental, decimalkomma. Ändringar på tavlan loggas med användarens namn.`,
       });
     }
     case "ping": return svar(m.id, {});
@@ -308,6 +355,8 @@ export async function hantera(m: Rpc, jag: Jag, data: Data): Promise<object | nu
         if (namn === "tavlan") return svar(m.id, await tavlan(arg, data));
         if (namn === "skapa_kort") return svar(m.id, await skapaKort(arg, data, jag));
         if (namn === "andra_kort") return svar(m.id, await andraKort(arg, data, jag));
+        if (namn === "social_tips") return svar(m.id, await socialTips(data));
+        if (namn === "foresla_inlagg") return svar(m.id, await foreslaInlagg(arg, data, jag));
         return fel(m.id, -32602, `Okänt verktyg: ${namn}`);
       } catch {
         return svar(m.id, text("Datan gick inte att hämta just nu. Försök igen om en stund.", true));
