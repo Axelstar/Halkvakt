@@ -32,6 +32,9 @@
 // POST {del:"tips", gor:"installning", takt, kl} → takten (dag, varannan, av) och klockslaget för tipsen
 // GET  ?del=trender                   (menyval social) → {konton, trender, tips} (sql/169, DECISIONS #1083)
 // POST {del:"trender", gor:"lagg_till" | "ta_bort", anvandarnamn} → bevakar ett Instagramkonto, eller slutar bevaka det
+// GET  ?del=textmallar                (menyval social) → [{nyckel, text, andrad, andrad_av}]: inläggens fasta rader ändrade i admin
+// POST {del:"textmallar", gor:"spara", nyckel, text} | {del:"textmallar", gor:"aterstall", nyckel} (sql/170, FÖRSLAG DECISIONS #1084)
+//                                       posta.mjs tar bara en känd rad som ryms och bara har sina egna {fält} (textmallar.mjs)
 // GET  ?del=bildtexter                 (menyval social) → [{nyckel, text, andrad, andrad_av}]: bildernas ord som ändrats i admin
 // POST {del:"bildtexter", gor:"spara", nyckel, text} | {del:"bildtexter", gor:"aterstall", nyckel}
 //                                       posta.mjs tar bara ett känt ord som ryms (bildmall.mjs BILDTEXTER); annars gäller standardordet
@@ -405,25 +408,29 @@ async function andraTips(jag: Jag, d: Record<string, unknown>) {
 // Bildernas ord (sql/168): en rad per ändrat ord. Nyckeln och längden prövas också av posta.mjs mot bildmall.mjs BILDTEXTER,
 // som tar standardordet för en nyckel den inte känner och ett ord som inte ryms. Här stoppas bara det som aldrig kan vara ett ord.
 const BILDNYCKEL = /^[a-z]+(\.[a-z]+)?$/;
-async function lasBildtexter() {
-  const inst = await data.installningar();
-  return svar(inst.filter((r) => r.nyckel.startsWith("bildtext:"))
-    .map((r) => ({ nyckel: r.nyckel.slice(9), text: r.varde, andrad: r.andrad, andrad_av: r.andrad_av })));
+// The text lines (sql/170, FÖRSLAG DECISIONS #1084) are stored the same way under text:<nyckel>, and may hold line breaks.
+const PREFIX = { bildtexter: "bildtext:", textmallar: "text:" } as const;
+async function lasBildtexter(del: keyof typeof PREFIX = "bildtexter") {
+  const inst = await data.installningar(), p = PREFIX[del];
+  return svar(inst.filter((r) => r.nyckel.startsWith(p))
+    .map((r) => ({ nyckel: r.nyckel.slice(p.length), text: r.varde, andrad: r.andrad, andrad_av: r.andrad_av })));
 }
 
-async function andraBildtexter(jag: Jag, d: Record<string, unknown>) {
+async function andraBildtexter(jag: Jag, d: Record<string, unknown>, del: keyof typeof PREFIX = "bildtexter") {
   const nyckel = typeof d.nyckel === "string" && BILDNYCKEL.test(d.nyckel) ? d.nyckel : "";
   if (!nyckel) return fel("fel uppgifter", 400);
+  const p = PREFIX[del], vad = del === "bildtexter" ? "bildtext" : "textmall";
   if (d.gor === "aterstall") {
-    await data.taBortInstallning(`bildtext:${nyckel}`);
-    await data.logg(jag.epost, "admin", "aterstall_bildtext", { nyckel });
+    await data.taBortInstallning(`${p}${nyckel}`);
+    await data.logg(jag.epost, "admin", `aterstall_${vad}`, { nyckel });
     return svar({ klart: true });
   }
   if (d.gor !== "spara") return fel("okänd åtgärd", 400);
-  const text = typeof d.text === "string" ? d.text.trim().replace(/\s+/g, " ") : "";
-  if (!text || text.length > 120) return fel("ordet ska vara 1–120 tecken", 400);
-  await data.sparaInstallning(`bildtext:${nyckel}`, text, jag.epost);
-  await data.logg(jag.epost, "admin", "spara_bildtext", { nyckel, text });
+  const text = typeof d.text !== "string" ? "" : del === "bildtexter" ? d.text.trim().replace(/\s+/g, " ") : d.text.trim();
+  const max = del === "bildtexter" ? 120 : 400;
+  if (!text || text.length > max) return fel(`texten ska vara 1–${max} tecken`, 400);
+  await data.sparaInstallning(`${p}${nyckel}`, text, jag.epost);
+  await data.logg(jag.epost, "admin", `spara_${vad}`, { nyckel, text });
   return svar({ klart: true });
 }
 
@@ -460,7 +467,7 @@ Deno.serve(async (req) => {
     const del = req.method === "POST" ? String(d.del ?? "") : (u.searchParams.get("del") ?? "");
     if (del === "jag" && req.method === "GET") return svar({ epost: jag.epost, menyval: jag.menyval });
     const meny = del === "oversikt" || del === "detaljer" || del === "kommunvarning" || del === "app" ? "statistik"   // sql/159, DECISIONS #1060, #1067, #1081
-      : del === "kort" ? "prioriteringar" : del === "tips" || del === "bildtexter" || del === "trender" ? "social" : del;   // sql/168, #1082; sql/169, #1083
+      : del === "kort" ? "prioriteringar" : del === "tips" || del === "bildtexter" || del === "trender" || del === "textmallar" ? "social" : del;   // sql/168–170, #1082–#1084
     if (!MENYVAL.includes(meny)) return fel("okänd del", 400);
     if (!jag.menyval.includes(meny)) return fel("saknar behörighet", 403);
     if (del === "oversikt" && req.method === "GET") {
@@ -483,6 +490,7 @@ Deno.serve(async (req) => {
     if (del === "tips") return req.method === "GET" ? await lasTips() : await andraTips(jag, d);
     if (del === "trender") return req.method === "GET" ? svar(await data.trender()) : await andraTrender(jag, d);
     if (del === "bildtexter") return req.method === "GET" ? await lasBildtexter() : await andraBildtexter(jag, d);
+    if (del === "textmallar") return req.method === "GET" ? await lasBildtexter("textmallar") : await andraBildtexter(jag, d, "textmallar");
     if (del === "mallar") return req.method === "GET" ? await lasMallar(u) : await andraMallar(jag, d);
     if (del === "utbyggnad") return req.method === "GET" ? await lasMallar(u, true) : await andraMallar(jag, d, true);
     return fel("delen är inte byggd än", 404);

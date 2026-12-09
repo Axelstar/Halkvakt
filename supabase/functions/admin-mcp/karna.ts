@@ -112,7 +112,8 @@ export const VERKTYG: Verktyg[] = [
     name: "foresla_inlagg", title: "Föreslå ett inlägg", menyval: "social",
     description: "Lägger ett nytt förslag till ett eget inlägg på Facebook, Instagram och X. Det postas aldrig av sig själv: en människa läser, ändrar och godkänner det på admin.halkvakt.se (Sociala medier → Tips). " +
       "Skriv på svenska, kort och sakligt, utan utropstecken och långa tankstreck. Påstå bara det appen gör i dag (produktboken), aldrig mer än datan säger, och en nyhet bara om en version som finns i App Store och Google Play. " +
-      "Facebook-texten slutar med raden 'Ladda ner Halkvakt gratis:' och länkarna till båda butikerna; Instagram-texten med 'Halkvakt är gratis för iPhone och Android. Länken finns i vår profil.' Båda slutar med taggarna, #halkvakt sist.",
+      "Facebook-texten slutar med raden 'Ladda ner Halkvakt gratis:' och länkarna till båda butikerna; Instagram-texten med 'Halkvakt är gratis för iPhone och Android. Länken finns i vår profil.' Båda slutar med taggarna, #halkvakt sist. " +
+      "Säker körning ska helst ha ett tal med källa (stat, stat_text, kalla, kalla_url) som du har läst hos källan, aldrig ur minnet, och ett foto som bakgrund.",
     inputSchema: {
       type: "object",
       properties: {
@@ -122,6 +123,12 @@ export const VERKTYG: Verktyg[] = [
         text: { type: "string", description: "Facebook-texten, högst 2200 tecken, med länkarna till butikerna." },
         text_ig: { type: "string", description: "Instagram-texten, högst 2200 tecken, utan länkar. X får den, kortad till 280 tecken." },
         inspiration: { type: "string", description: "Valfritt: id för det trendande inlägg (ur social_trender) som förslaget tog inspiration av." },
+        bakgrund: { type: "string", description: "Valfritt, främst för sakerhet: ett foto som bakgrund, en direktlänk på images.unsplash.com eller images.pexels.com (fria licenser). Ange fotografen i bakgrund_av." },
+        bakgrund_av: { type: "string", description: "Fotografen och bildbanken, t.ex. 'Kristaps Grundsteins / Unsplash'." },
+        stat: { type: "string", description: "Valfritt, främst för sakerhet: ett tal som visas stort i bilden, högst 12 tecken, t.ex. '72 320' eller '30 %'. Kräver kalla." },
+        stat_text: { type: "string", description: "Vad talet betyder, högst 90 tecken." },
+        kalla: { type: "string", description: "Källan till talet: en myndighet, ett forskningsinstitut eller en organisation, t.ex. 'Transportstyrelsen'. Skriv också 'Källa: …' i texterna." },
+        kalla_url: { type: "string", description: "Länken där talet står, som du har läst själv." },
       },
       required: ["kategori", "rubrik", "text", "text_ig"],
     },

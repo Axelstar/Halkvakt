@@ -140,34 +140,54 @@ export function html(h, T = BILDTEXT) {
 export const KATEGORIER = { nyhet: "Nytt i appen", sakerhet: "Säker körning", appen: "Om appen", dela: "Tipsa någon" };
 export const TIPS_MAX = { rubrik: 60, underrad: 160 };
 
+// Med ett foto (FÖRSLAG DECISIONS #1084, Malin 9/12: flödet är för statiskt) fyller fotot bilden, tonat mörkt så att texten
+// alltid går att läsa, och fotografen står i foten. Fotot kommer från Unsplash eller Pexels, vars licenser tillåter kommersiellt
+// bruk. Ett statistiktal står stort med sin källa i foten; talet och källan skrivs i admin och godkänns med tipset.
+export const FOTOVARDAR = /^https:\/\/images\.(unsplash|pexels)\.com\/[^\s"'<>]+$/;
+
 export function tipsHtml(t, T = BILDTEXT) {
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const n = Array.from(t.rubrik ?? "").length, storlek = n <= 24 ? 120 : n <= 42 ? 100 : 84;
+  const foto = FOTOVARDAR.test(t.bakgrund ?? "") ? t.bakgrund : null;
+  const kalla = t.kalla ? `KÄLLA ${esc(String(t.kalla).toUpperCase())}` : "HALKVAKT.SE";
   return `<!doctype html><html lang="sv"><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
   :root{--sans:"Instrument Sans","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
   *{box-sizing:border-box;margin:0}
   body{position:relative;width:1080px;height:1350px;padding:72px 120px 60px 72px;display:flex;flex-direction:column;font-family:var(--sans);background:#080B0D;color:#E9EFF2;overflow:hidden}
-  .kant{position:absolute;top:0;right:0;bottom:0;width:40px;background:#FFC94A}
+  .foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+  .ton{position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(8,11,13,.55) 0%,rgba(8,11,13,.25) 30%,rgba(8,11,13,.7) 60%,rgba(8,11,13,.94) 100%)}
+  body>*:not(.foto):not(.ton){position:relative;z-index:1}
+  .kant{position:absolute !important;top:0;right:0;bottom:0;width:40px;background:#FFC94A}
   .meta{display:flex;align-items:center;gap:.6em;font:500 24px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#8FA0A9}
+  .med-foto .meta{color:#E9EFF2}
   .prick{width:.5em;height:.5em;border-radius:50%;background:#FFC94A}
   .mitt{margin:auto 0;padding:40px 0}
+  .med-foto .mitt{margin:auto 0 0}
+  .tal{display:block;font:600 200px/0.95 var(--mono);letter-spacing:-.04em}
+  .taltext{display:block;font:600 40px/1.2 var(--sans);letter-spacing:-.015em;margin-top:16px;max-width:860px}
   h1{margin-top:40px;font-size:${storlek}px;font-weight:600;letter-spacing:-.035em;line-height:1;text-wrap:balance}
+  .tal+.taltext+h1{margin-top:56px;font-size:${Math.min(storlek, 84)}px}
   .panel{margin-top:56px;background:#0F1518;border-radius:36px;padding:40px 44px;font-size:40px;font-weight:500;line-height:1.3;color:#E9EFF2}
+  .med-foto .panel{margin-top:36px;background:rgba(15,21,24,.82)}
   .app{padding-top:28px;font:500 22px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#E9EFF2}
-  .fot{margin-top:20px;padding-top:28px;border-top:2px dashed #253036;display:flex;justify-content:space-between;align-items:center;font:500 20px var(--mono);letter-spacing:.12em;color:#6F7C83}
+  .fot{margin-top:20px;padding-top:28px;border-top:2px dashed #253036;display:flex;justify-content:space-between;align-items:center;gap:24px;font:500 20px var(--mono);letter-spacing:.12em;color:#8FA0A9}
   .fot .lock{display:flex;align-items:center;gap:13px;font:600 22px var(--mono);letter-spacing:.12em;color:#E9EFF2}
-</style></head><body>
+  .fot .h{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right}
+  .fotograf{font:500 16px var(--mono);letter-spacing:.06em;color:#8FA0A9;text-transform:none}
+</style></head><body class="${foto ? "med-foto" : ""}">
+  ${foto ? `<img class="foto" src="${esc(foto)}" alt=""><div class="ton"></div>` : ""}
   <div class="kant"></div>
   <div class="meta"><span class="prick"></span>${esc(KATEGORIER[t.kategori] ?? "Halkvakt")}</div>
   <div class="mitt">
-    <svg width="120" height="106" viewBox="3 3 94 83"><path fill-rule="evenodd" fill="#FFC94A" d="${MARKE}"/></svg>
+    ${t.stat ? `<b class="tal">${esc(t.stat)}</b>${t.stat_text ? `<span class="taltext">${esc(t.stat_text)}</span>` : ""}`
+      : foto ? "" : `<svg width="120" height="106" viewBox="3 3 94 83"><path fill-rule="evenodd" fill="#FFC94A" d="${MARKE}"/></svg>`}
     <h1>${esc(t.rubrik)}</h1>
     ${t.underrad ? `<p class="panel">${esc(t.underrad)}</p>` : ""}
   </div>
   <p class="app">${esc(T["tips.appraden"])}</p>
   <div class="fot"><span class="lock"><svg width="40.5" height="35.8" viewBox="3 3 94 83"><path fill-rule="evenodd" fill="#FFC94A" d="${MARKE}"/></svg>HALKVAKT</span>
-    <span>HALKVAKT.SE</span></div>
+    <span class="h"><span>${kalla}</span>${foto && t.bakgrund_av ? `<span class="fotograf">Foto: ${esc(t.bakgrund_av)}</span>` : ""}</span></div>
 </body></html>`;
 }
