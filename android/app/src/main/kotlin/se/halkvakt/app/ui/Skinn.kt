@@ -716,7 +716,7 @@ private fun Undersida(sida: Sida, activity: MainActivity, back: () -> Unit) {
             }
             Sida.FORVARNING -> {
                 val warn by remember { Prefs.warnDistanceM(ctx) }.collectAsStateWithLifecycle(initialValue = Prefs.WARN_MAX_M)
-                SidRubrik("Förvarning", "Rösten varnar ungefär 30 sekunder före. Du kan korta det, aldrig förlänga. Gäller från nästa start av vakten.")
+                SidRubrik("Förvarning", "Justera när du vill att rösten ska varna i förhållande till registrerad varning. Som referens: Förvarningsinställning med 1,2km, förvarnar ungefär 30 sekunder innan en varning, med en hastighet 110km/h. Gäller från nästa start av vakten.")
                 Spacer(Modifier.height(24.dp))
                 RowPanel {
                     listOf(400f to "Kortast", 800f to "Mellan", 1200f to "Fullt — standard").forEachIndexed { i, (m, namn) ->
