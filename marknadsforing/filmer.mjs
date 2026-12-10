@@ -30,10 +30,10 @@ export const FILMER = {
     namn: "Du väljer varningarna",
     omslagTid: 3.2,
     scener: [
-      // The start page with Plats: Alltid (the guard starts by itself, the box folded): ios-1046-rutan-hopfalld.png without the
-      // card about saving trips at the top (Malin 9/12), kept next to the player as ./startsida-alltid.png. The list beside it
-      // with halkvakt.se's icons, row by row. The feed's cover is taken when the whole list is in (`omslagTid`).
-      { omslag: true, bild: "./startsida-alltid.png", tid: 4.2, rubrik: "Du väljer vad Halkvakt varnar för",
+      // The start page with everything allowed (Malin's own screenshot 10/12, DECISIONS #1099): an accident 5.5 km away on the
+      // map, the guard starting by itself, no box. The driver's own position (the white dot) is painted out, since the repo is
+      // public. The list beside it with halkvakt.se's icons, row by row. The feed's cover is taken when the whole list is in.
+      { omslag: true, bild: "./startsida-olycka.png", tid: 4.2, rubrik: "Du väljer vad Halkvakt varnar för",
         lista: [{ ikon: "olycka", text: "Olyckor och hinder" }, { ikon: "halka", text: "Halt väglag" }, { ikon: "frys", text: "Frysrisk" },
           { ikon: "vilt", text: "Vilt" }, { ikon: "kamera", text: "Fartkameror" }] },
       { bild: "ios-1041-installningar.png", tid: 3.2, text: "Under Inställningar väljer du vad Halkvakt varnar för.",
