@@ -23855,3 +23855,20 @@ kartan omkring, eftersom repot är publikt och en privatpersons position inte f�
 `marknadsforing/tipsfilm/startsida-olycka.png`; produktboken ändras inte.
 
 **Stomdokument:** inga — ett byte av bild i en film; tipsfilmerna står redan i SYS genom #1087 och #1091
+
+## #1100 (10/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): kön av godkända tips går att ordna, och hela raden går att dra
+
+**Beslut.** Under *Tips* i admin går kön av godkända tips att ordna för hand, som förslagen (#1090): dra raden eller använd
+pilarna, och det översta postas först. Malins ord 10/12 16.02: *"jag vill kunna lägga prio högst upp för att redigera och
+godkänna"*, och 16.04 om kön: *"ja också där när det väl finns godkända tips"*. I båda listorna går nu hela raden att dra med musen,
+inte bara handtaget ⋮⋮; ett klick utan rörelse öppnar tipset som förut, och på en pekskärm drar handtaget så att sidan går att rulla.
+
+**Så.** Kön använder samma kolumn `ordning` (sql/176), så ingen migration behövs. `posta.mjs` tar nästa tips med
+`ORDER BY ordning NULLS LAST, godkand, id`: först de ordnade, sedan de övriga i den ordning de godkändes, alltså som förut tills
+någon ordnar kön. Ett nytt godkännande sätter `ordning` till null, så att tipset hamnar sist i kön och inte tar med sig sin plats
+bland förslagen. Admin-funktionens `gor: "ordning"` tar `lista: "kon"` och flyttar då bara godkända tips; utan den bara förslag.
+Sidorna i Axelstar/halkvakt-admin (`social-tips.html`, och kön på `social-inlagg.html`) visar samma ordning.
+
+**Alternativ:** en egen kolumn för köns ordning. Onödigt: ett tips är antingen förslag eller godkänt, och godkännandet nollställer.
+
+**Stomdokument:** inga — en ordning i admin och i tipsjobbet; tipsens kö står i SYS genom #1082 och #1090

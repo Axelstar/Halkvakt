@@ -25,7 +25,8 @@
 // POST {del:"social", gor:"spara", namn, text, textIg} → ändrar texten i ett utkast som väntar
 // POST {del:"social", gor:"slang" | "angra", namn}     → slänger utkastet, eller tar tillbaka det, fram till passet
 // GET  ?del=tips                      (menyval social) → {tips: [...], installning: {takt, kl}} (sql/168, DECISIONS #1082)
-// POST {del:"tips", gor:"ordning", ider} → förslagens ordning i listan, uppifrån (sql/176)
+// POST {del:"tips", gor:"ordning", ider, lista?} → förslagens ordning i listan, uppifrån (sql/176), eller med lista "kon" de
+//      godkända tipsens ordning i kön, det översta postas först (DECISIONS #1100)
 // POST {del:"tips", gor:"skapa", kategori, rubrik, underrad?, text, text_ig} → ett nytt förslag
 // POST {del:"tips", gor:"spara", id, …fälten}   → ändrar ett förslag; ett godkänt tips blir förslag igen och godkänns på nytt
 // POST {del:"tips", gor:"godkann", id, …fälten?} → godkänner, med texterna som de står; bara ett godkänt tips postas
@@ -383,13 +384,15 @@ async function andraTips(jag: Jag, d: Record<string, unknown>) {
     await data.logg(jag.epost, "admin", "tips_installning", { takt, kl });
     return svar({ klart: true });
   }
-  // The proposals' order in the list (sql/176, FÖRSLAG DECISIONS #1090): the ids from the top down.
+  // The proposals' order in the list (sql/176, DECISIONS #1090), or the queue's (DECISIONS #1100): the ids from the top down.
   if (d.gor === "ordning") {
     const ider = Array.isArray(d.ider) ? d.ider.map(Number) : [];
     if (!ider.length || ider.length > 500 || !ider.every((i) => Number.isInteger(i) && i > 0) || new Set(ider).size !== ider.length)
       return fel("ordningen ska vara en lista med förslagens id", 400);
-    const n = await data.ordnaTips(ider);
-    await data.logg(jag.epost, "admin", "ordna_tips", { antal: n });
+    if (d.lista !== undefined && d.lista !== "forslag" && d.lista !== "kon") return fel("listan är forslag eller kon", 400);
+    const status = d.lista === "kon" ? "godkand" : "forslag";
+    const n = await data.ordnaTips(ider, status);
+    await data.logg(jag.epost, "admin", "ordna_tips", { antal: n, lista: status });
     return svar({ klart: true, ordnade: n });
   }
   if (d.gor === "skapa") {
@@ -407,8 +410,9 @@ async function andraTips(jag: Jag, d: Record<string, unknown>) {
     const { id: _i, del: _d, gor: _g, ...falt } = d;
     const r = Object.keys(falt).length ? rensaTips(falt, false) : { tips: {} };
     if ("fel" in r) return fel(r.fel, 400);
+    // A newly approved tip goes last in the queue (DECISIONS #1100): its place among the proposals does not follow it.
     andring = { ...r.tips, andrad: nu, andrad_av: jag.epost, ...(d.gor === "godkann"
-      ? { status: "godkand", godkand: nu, godkand_av: jag.epost } : { status: "forslag", godkand: null, godkand_av: null }) };
+      ? { status: "godkand", godkand: nu, godkand_av: jag.epost, ordning: null } : { status: "forslag", godkand: null, godkand_av: null }) };
     fran = ["forslag", "godkand"];
   } else if (d.gor === "slang") {
     andring = { status: "slangd", godkand: null, godkand_av: null, andrad: nu, andrad_av: jag.epost }; fran = ["forslag", "godkand"];

@@ -395,7 +395,8 @@ async function lasOrd() {
 
 // ---------- Tips och nyheter (DECISIONS #1082) ----------
 // Egna inlägg om appen: nyheter, säker körning, vad appen gör och att tipsa någon. Claude föreslår, en människa ändrar och
-// godkänner i admin.halkvakt.se (Sociala medier → Tips), och bara ett godkänt tips postas, ett i taget i den ordning de godkändes.
+// godkänner i admin.halkvakt.se (Sociala medier → Tips), och bara ett godkänt tips postas, ett i taget i köns ordning: först de Malin har ordnat i admin, sedan de
+// övriga i den ordning de godkändes (DECISIONS #1100).
 // Takten (varje dag, varannan dag eller av) och klockslaget ställs in där. Larmflödet frågar var 30:e minut (halkvakt-larm.yml).
 const TIPS_SIST_H = 22;   // no tips is posted from 22.00 Swedish time: a missed slot waits for the next day instead
 
@@ -429,7 +430,7 @@ async function tips(bara_koll) {
   if (!process.env.DATABASE_URL) { utdata("har", "nej"); return console.log("Tips: ingen DATABASE_URL, inget att läsa."); }
   const { inst, rad } = await databas(async db => ({
     inst: (await db.query("SELECT varde FROM social_installning WHERE nyckel = 'tips'")).rows[0]?.varde ?? null,
-    rad: (await db.query("SELECT id, kategori, rubrik, underrad, text, text_ig, bakgrund, bakgrund_av, visa_bild, stat, stat_text, kalla, kalla_url, film, tema FROM social_tips WHERE status = 'godkand' ORDER BY godkand, id LIMIT 1")).rows[0] ?? null,
+    rad: (await db.query("SELECT id, kategori, rubrik, underrad, text, text_ig, bakgrund, bakgrund_av, visa_bild, stat, stat_text, kalla, kalla_url, film, tema FROM social_tips WHERE status = 'godkand' ORDER BY ordning NULLS LAST, godkand, id LIMIT 1")).rows[0] ?? null,
   }));
   const stopp = tipsDags(nu, inst, postat) ?? (rad ? null : "inget godkänt tips väntar");
   utdata("har", stopp ? "nej" : "ja");
