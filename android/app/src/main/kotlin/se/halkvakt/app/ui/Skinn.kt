@@ -861,20 +861,34 @@ private fun RostVolym(activity: MainActivity, flerVal: () -> Unit) {
     }
 }
 
-/** Startsidan när mediavolymen är låg (DECISIONS #1097): syns bara under gränsen och går bort när föraren drar upp den. */
+/**
+ * Startsidan när mediavolymen är låg (DECISIONS #1097). Står kvar medan föraren drar (Axel 10/12, DECISIONS #1100); när reglaget
+ * släppts över gränsen blir den Volymen är bra och går bort efter ett par sekunder.
+ */
 @Composable
 private fun LagVolymPanel(activity: MainActivity) {
     val andel = volymAndel()
-    if (andel.floatValue >= se.halkvakt.app.Volymen.LAG) return
+    val lag = andel.floatValue < se.halkvakt.app.Volymen.LAG
+    var visas by remember { mutableStateOf(lag) }
+    var slappt by remember { mutableIntStateOf(0) }
+    if (lag) visas = true
+    LaunchedEffect(slappt) {
+        if (slappt > 0 && andel.floatValue >= se.halkvakt.app.Volymen.LAG) {
+            kotlinx.coroutines.delay(2500)
+            if (andel.floatValue >= se.halkvakt.app.Volymen.LAG) visas = false
+        }
+    }
+    if (!visas) return
     Column(Modifier.padding(top = 20.dp).fillMaxWidth().background(Color(0xFF1A2327), RoundedCornerShape(18.dp))
         .padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(7.dp).background(Brand.yellow, CircleShape))
-            Text("Volymen är låg", color = Brand.yellow, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Box(Modifier.size(if (lag) 7.dp else 10.dp).background(if (lag) Brand.yellow else Brand.green, CircleShape))
+            Text(if (lag) "Volymen är låg" else "Volymen är bra", color = if (lag) Brand.yellow else Brand.text,
+                fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
         }
-        Text("Du hör inte varningarna. Dra uppåt, rösten spelas när du släpper.", color = Text2, fontFamily = Typo.sans,
-            fontSize = 14.sp, lineHeight = 20.sp)
-        VolymReglage(activity, andel)
+        Text(if (lag) "Du hör inte varningarna. Dra uppåt, rösten spelas när du släpper." else "Nu hör du varningarna.",
+            color = Text2, fontFamily = Typo.sans, fontSize = 14.sp, lineHeight = 20.sp)
+        VolymReglage(activity, andel) { slappt++ }
     }
 }
 
@@ -895,12 +909,12 @@ private fun volymAndel(): MutableFloatState {
  * så att nivån hörs.
  */
 @Composable
-private fun VolymReglage(activity: MainActivity, andel: MutableFloatState) {
+private fun VolymReglage(activity: MainActivity, andel: MutableFloatState, onSlappt: () -> Unit = {}) {
     val ctx = LocalContext.current
     androidx.compose.material3.Slider(
         value = andel.floatValue,
         onValueChange = { andel.floatValue = it; se.halkvakt.app.Volymen.stall(ctx, it) },
-        onValueChangeFinished = { activity.testVoice() },
+        onValueChangeFinished = { activity.testVoice(); onSlappt() },
         colors = androidx.compose.material3.SliderDefaults.colors(
             thumbColor = Brand.yellow, activeTrackColor = Brand.yellow, inactiveTrackColor = Divider),
         modifier = Modifier.padding(top = 4.dp).semantics { contentDescription = "Röstens volym" })

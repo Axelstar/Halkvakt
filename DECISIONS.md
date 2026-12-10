@@ -23855,3 +23855,17 @@ kartan omkring, eftersom repot är publikt och en privatpersons position inte f�
 `marknadsforing/tipsfilm/startsida-olycka.png`; produktboken ändras inte.
 
 **Stomdokument:** inga — ett byte av bild i en film; tipsfilmerna står redan i SYS genom #1087 och #1091
+
+## #1100 (10/12 2026) Röstens egen volym på iPhone, och panelen på startsidan står kvar tills reglaget släppts (kort #712)
+**Beslut (Axel 10/12 18.27 efter sin skärminspelning av 0.4.4 (102): *"Ja detta måste vara det bästa … Ja jag tycker du ska bygga detta"*):**
+1. **iPhone läser och ställer röstens egen volym.** Rösten talar sedan november som navigationsröst (`.playback`, `.voicePrompt`,
+   SpeechService), och en navigationsröst har en egen volym, skild från musik och media. Läsningen i `Volymen` använde `.ambient` och
+   mätte därför mediavolymen: på inspelningen hördes rösten med reglaget på 0. Nu läser `Volymen` med rösten kategori och läge
+   (`.mixWithOthers` i stället för `.duckOthers`, så att musik inte sänks av en läsning), och medan ett volymreglage syns står den
+   sessionen aktiv, så att systemets reglage ställer röstens volym. Efter att rösten talat tas sessionen tillbaka om ett reglage syns.
+   Gränsen 30 % (#1071) gäller alltså röstens volym. Det är inte provat på telefon ännu: provet är reglaget på 0 (tyst) och halvvägs (hörs).
+2. **Startsidans panel** (#1097) står kvar medan föraren drar. När reglaget släppts över gränsen blir den *Volymen är bra* och går bort
+   efter 2,5 sekunder. iPhone och Android.
+**Alternativ:** att ta bort `.voicePrompt` så att rösten följer mediavolymen. Avvisat: läget infördes för att rösten ska höras över
+musiken i bilen (provkörning 18/10).
+**Stomdokument:** APP
