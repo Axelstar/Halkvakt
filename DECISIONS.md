@@ -23936,4 +23936,5 @@ halkig sträcka, och sträckans kommun med PostGIS mot `kommun_yta`. Läsningen 
 30 i Norrbottens, Västerbottens och Jämtlands kommuner, Uppsala 23, Stockholm 19, Göteborg 9, Malmö 2, Lund 1.
 Frysrisken fylls inte i (den jämförs bara med dagen före). SMHI:s varningar behövs inte: de följer egna regler (sql/157).
 **Alternativ:** vänta 30 dagar (Norrbotten hade räknats som ovanlig halka över jul); köra röstens motor på sparade live.json
-(de sparas inte). **Stomdokument:** SYS
+(de sparas inte).
+**Stomdokument:** SYS
