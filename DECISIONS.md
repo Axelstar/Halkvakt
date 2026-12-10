@@ -23845,3 +23845,13 @@ eller Bengts eget ord som förut.
 **Första användningen:** PR #2177, *Du väljer*-filmens startsida utan kortet om att spara resor (#1091, Malin 9/12 21.43).
 
 **Stomdokument:** BED §4.2
+
+## #1099 (10/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): Du väljer-filmen visar Malins skärmbild av startsidan
+
+**Beslut.** Omslaget i filmen *Du väljer vad Halkvakt varnar för* (#1091) visar Malins egen skärmbild 10/12 10.47 av startsidan där
+allt är tillåtet: *Olycka 5,5 km bort*, *Vakten startar själv när du kör*, kartan och ingen ruta *För bästa upplevelse*. Den ersätter
+den klippta `startsida-alltid.png` (PR #2177), som tas bort. Förarens egen position, den vita pricken på kartan, är bortmålad med
+kartan omkring, eftersom repot är publikt och en privatpersons position inte får ligga där. Bilden ligger i
+`marknadsforing/tipsfilm/startsida-olycka.png`; produktboken ändras inte.
+
+**Stomdokument:** inga — ett byte av bild i en film; tipsfilmerna står redan i SYS genom #1087 och #1091
