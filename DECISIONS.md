@@ -23927,3 +23927,13 @@ som fylls i från röstens skuggrader. Dygnstaket per telefon gäller som förut
 starter, 06.30 annars, reserv på iPhone). Det kräver en ny appversion och byggs som eget steg.
 **Gränsen 10 av 30** är ett förslag som skuggkörningen ska pröva i en vecka (Luleå, Jönköping, Malmö) innan brytaren slås på.
 **Stomdokument:** SYS
+
+## #1103 (10/12 2026) Kommunernas halkdagar bakåt ur Trafikverkets väglagshistorik (sql/179)
+Axel 10/12: *"bör vi inte kunna basera detta på gammal data från Trafikverket / smhi"*. Gränsen för vanlig halka i #1102 (10 av
+30 dagar) behöver 30 dagars historik, och `kommun_halkdag` började fyllas 10/12. sql/179 fyller i halkan för de senaste 45
+dagarna ur `road_condition_history` (sparad sedan februari): väglaget kl. 07.00 och 15.30 svensk tid med röstens regel för en
+halkig sträcka, och sträckans kommun med PostGIS mot `kommun_yta`. Läsningen före körningen, morgnarna 10/11–9/12: halka 30 av
+30 i Norrbottens, Västerbottens och Jämtlands kommuner, Uppsala 23, Stockholm 19, Göteborg 9, Malmö 2, Lund 1.
+Frysrisken fylls inte i (den jämförs bara med dagen före). SMHI:s varningar behövs inte: de följer egna regler (sql/157).
+**Alternativ:** vänta 30 dagar (Norrbotten hade räknats som ovanlig halka över jul); köra röstens motor på sparade live.json
+(de sparas inte). **Stomdokument:** SYS
