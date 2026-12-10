@@ -39,7 +39,7 @@ export type Data = {
   logg(vem: string, kanal: "admin" | "claude", gor: string, detalj: Record<string, unknown>): Promise<void>;
   tipsen(): Promise<Tips[]>;
   skapaTips(t: TipsIn, vem: string): Promise<Tips>;
-  ordnaTips(ider: number[]): Promise<number>;
+  ordnaTips(ider: number[], status: "forslag" | "godkand"): Promise<number>;
   andraTips(id: number, andring: Record<string, unknown>, fran: TipsStatus[]): Promise<Tips | null>;
   installningar(): Promise<{ nyckel: string; varde: unknown; andrad: string; andrad_av: string }[]>;
   sparaInstallning(nyckel: string, varde: unknown, vem: string): Promise<void>;
@@ -253,9 +253,9 @@ export function supabaseData(sb: string, nyckel: string, f: typeof fetch = fetch
       }), "tipset");
       return rader[0] ?? null;
     },
-    async ordnaTips(ider) {
-      // One PATCH per proposal; only proposals move, so an approved or posted tip keeps its place in the queue.
-      const svar = await Promise.all(ider.map((id, i) => f(`${sb}/rest/v1/social_tips?id=eq.${id}&status=eq.forslag`, {
+    async ordnaTips(ider, status) {
+      // One PATCH per tip; only tips with that status move, so ordering the proposals never touches the queue, and the other way.
+      const svar = await Promise.all(ider.map((id, i) => f(`${sb}/rest/v1/social_tips?id=eq.${id}&status=eq.${status}`, {
         method: "PATCH", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify({ ordning: i + 1 }),
       }).then((r) => las(r, "ordningen"))));
       return svar.filter((r: unknown[]) => r.length).length;

@@ -225,3 +225,20 @@ test("förslagen går att ordna: bara förslag flyttas, och en trasig lista stop
   assert.ok(p.every((a) => a.url.includes("status=eq.forslag")));
   assert.equal(anrop.filter((a) => a.url.includes("admin_logg")).at(-1)!.kropp!.gor, "ordna_tips");
 });
+
+test("kön går att ordna: bara godkända flyttas, och ett nytt godkännande hamnar sist (DECISIONS #1100)", async () => {
+  menyval = ["social"];
+  anrop = [];
+  assert.equal((await post({ del: "tips", gor: "ordning", lista: "x", ider: [1] })).status, 400);
+  assert.equal((await post({ del: "tips", gor: "ordning", lista: "kon", ider: [5, 3] })).status, 200);
+  const p = anrop.filter((a) => a.metod === "PATCH" && a.url.includes("social_tips"));
+  assert.deepEqual(p.map((a) => [a.url.match(/id=eq\.(\d+)/)![1], a.kropp!.ordning]), [["5", 1], ["3", 2]]);
+  assert.ok(p.every((a) => a.url.includes("status=eq.godkand")));
+  anrop = [];
+  await post({ del: "tips", gor: "godkann", id: 7 });
+  const g = anrop.filter((a) => a.metod === "PATCH" && a.url.includes("social_tips")).at(-1)!;
+  assert.equal(g.kropp!.status, "godkand");
+  assert.equal(g.kropp!.ordning, null);
+  const posta = readFileSync(new URL("../marknadsforing/posta.mjs", import.meta.url), "utf8");
+  assert.ok(posta.includes("WHERE status = 'godkand' ORDER BY ordning NULLS LAST, godkand, id"), "flödet postar i köns ordning");
+});
