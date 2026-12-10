@@ -86,7 +86,7 @@ window.visa = function (film, bas) {
   LANGD = s + SLUT;
   $("skarm").innerHTML = film.scener.map((sc, i) => `<div class="lager" id="l${i}" style="position:absolute;inset:0">
     ${sc.las ? `<div class="las"><div class="klocka">${esc(sc.las)}</div><div class="datum">${DATUM}</div></div>`
-      : `<img class="bild" src="${esc(bas + sc.bild)}" alt="">`}
+      : `<img class="bild" src="${esc(sc.bild.startsWith("./") ? sc.bild : bas + sc.bild)}" alt="">`}
     ${sc.dolj ? `<div class="dolj" style="top:${sc.dolj * 100}%"></div>` : ""}
     ${sc.ring ? `<div class="ring" id="r${i}"></div>` : ""}
     ${sc.notis ? `<div class="notis" id="n${i}"${sc.las ? ' style="top:420px"' : ""}><div class="ikon">${mark(38, "#FFC94A")}</div><div style="flex:1">
