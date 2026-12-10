@@ -2369,6 +2369,17 @@
       "facebook": "1312515671952967_122119085445516187",
       "instagram": "18123041776993722",
       "x": "2130978843347345749"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-10-live-1337",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Stockholms län:YELLOW",
+      "tid": "2026-12-10T12:37:42.564Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-10-live-1337.jpg",
+      "facebook": "1312515671952967_122119105755516187",
+      "instagram": "18123471844771064",
+      "x": "2131005507477397688"
     }
   ]
 }
