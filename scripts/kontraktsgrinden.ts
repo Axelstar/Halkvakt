@@ -1333,6 +1333,14 @@ export const KONTRAKT: Kontrakt[] = [
     filer: /engine\/Kommunkarta\.kt$|HalkvaktEngine\/Kommunkarta\.swift$|publish\/vilt-aggregat\.ts$/,
     golv: 3,
   },
+  {
+    // Sträcklagret (kort #687) räknar länkarna över samma steg som steg 0 mätte kandidatens takt på (DECISIONS #1022).
+    namn: "Viltkartornas trappa i olyckor per km och år — mätningens och sträcklagrets",
+    varfor: "Driver de isär visar viltsidan sträckor över en annan gräns än den mätningarna och tröskeldokumentet räknar med.",
+    former: [/export const STEG = \[([\d., ]+)\];/, /export const TRAPPA = \[([\d., ]+)\];/],
+    filer: /scripts\/matningar\/vilt-steg0-2026-11-13\.ts$|publish\/vilt-strackor\.ts$/,
+    golv: 2,
+  },
 ];
 
 // ── SJÄLVTEST mot känd sanning, utan disk ──────────────────────────────────────────────
