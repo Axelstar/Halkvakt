@@ -23869,3 +23869,43 @@ kartan omkring, eftersom repot är publikt och en privatpersons position inte f�
 **Alternativ:** att ta bort `.voicePrompt` så att rösten följer mediavolymen. Avvisat: läget infördes för att rösten ska höras över
 musiken i bilen (provkörning 18/10).
 **Stomdokument:** APP
+
+## #1101 (10/12 2026) Broarnas frysrisk byggs om i fyra villkor och prövas tyst i skuggan före påslaget (kort #716, körlistan C24)
+
+**Beslut** (Bengt 10/12: *"ja, och lägg upp det här som ett pågående projekt i projektkartan som ett nytt kort där du sparar hur vi
+tänker och hur långt vi har kommit idag"*, på Claudes rekommendation i chatten samma dag). Broarna står pausade i publiceringen (#788)
+tills en ny regel har gått tyst i skuggan och klarat bokslutet enligt #1064. Den nya regeln har fyra villkor:
+1. **Rätt station.** Bron läser sin närmaste station inom 15 km, som #50 beslutade. Är den torr eller varm tiger bron.
+2. **Luften och fukten.** Bron talar när stationens lufttemperatur är högst X °C och det är fuktigt. Fukt är regn eller snö över 0 vid
+   stationen inom N timmar, som V8 (#1009), och rimfrost när daggpunkten är minst lika hög som brobanans skattade temperatur. X och
+   N mäts i halkvakt-kuvos; de gissas inte. Skälet: brobanan har ingen markvärme under sig och följer luften, medan vägen hålls uppe
+   av marken. Regn vid +2 °C, som i Malmö 4/11, är det fall där bron minst troligt fryser, och lätt snö faller just när luften ligger
+   kring noll.
+3. **En fara per station.** Alla broar som läser samma station räknas som en fara i upprepningsregeln. Rösten talar en gång, och nästa
+   bro från samma station först efter 30 minuter. Som skyddsnät högst ett rop om broar per 10 minuter, tills skuggans takt ger
+   talet (#200).
+4. **Bara din väg.** Broarna hämtas som linjer i stället för punkter, och en bro talar bara när bilen är inom ungefär 40 m från brons
+   linje och kör högst 30° från dess riktning, i samma form som halkans vägtest (#963).
+
+**Fyndet** (läsning 10/12, i chatten). `publish/snapshot-core.ts` lät varje bro läsa den närmaste station som var kall och våt, inte
+den närmaste stationen. Räknat på stationernas lägen ur Trafikverkets öppna API (`data/vagdata/stationer.json`) och broarna ur
+OpenStreetMap (`data/bridges.geojson`), fågelvägen: Vellinge var närmaste station för 1 av de 30 broar den tände 4/11, och Ö Ljungby
+för 4 av de 24 den tände 21/9 (#297). Med rätt station är en station ändå närmast upp till 45 broar, och mellan två broar på samma
+vägnummer är det i median 1,5 km, så halkzonens 500 m (#621) slår inte ihop dem. Fukten är i dag bara nederbörd under stationens
+senaste tio minuter: snö som föll för en timme sedan räknas inte, och rimfrost aldrig. 36 stationer ligger inom 50 m från en bro i
+filen; om de står på själva bron prövas mot stationernas namn.
+
+**Ordningen.** (1) Mätningen av X och N i halkvakt-kuvos: stationer på broar mot närmaste station som inte står på en bro, på förra
+vinterns arkiv; talen står bara där (#768). (2) Villkor 1 och 2 i publiceringen, med broarna i ett eget fält som bara skuggan läser.
+Daggpunkten saknas i `weather_latest` och kräver en migration. (3) Villkor 3 och 4 i motorn och vektorerna i tre språk, på Axels ja.
+(4) Skuggan och bokslutet enligt #1064: rop per 100 km, tätaste följd och olyckorna under varning mot tiden utan. (5) Påslaget på
+Bengts och Axels ord. Prioriteten är låg mot körlistans punkter: genomlysningen av olycksfacit 27/11 fann att broar inte ger fler
+träffar vid olyckor. Det här är en varning om förhöjd risk.
+
+**Vad som inte beslutas.** X, N och taket; Axels del i motorn; att slå på broarna. Inget i driften ändras av beslutet.
+
+**Alternativ.** Att slå på broarna med bara villkor 1, som rättelsen av ett uppenbart fel enligt #1064 punkt 4 (förkastat: en station
+kan vara närmast 45 broar). Att behålla vägytans +3 °C (förkastat: den tände broarna på regn vid +2 °C). Att stryka broarna helt
+(förkastat nu: lätt snö och rimfrost på en kall bro är en risk som vägen bredvid inte har).
+
+**Stomdokument:** SYS, APP, BED §4.2
