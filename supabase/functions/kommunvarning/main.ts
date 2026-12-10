@@ -1,4 +1,4 @@
-// KOMMUNVARNING — röstens regel som källa för kommunvarningarna (Axel 6/12, DECISIONS #1067; sql/161).
+// KOMMUNVARNING — röstens regel som källa för kommunvarningarna (Axel 6/12, DECISIONS #1067; sql/161; nya regler sql/178, DECISIONS #1102).
 // Körs var tionde minut (:09, :19 …). Gör ingenting när kommunvarningarnas brytare är av (sql/157) eller utanför fönstren
 // 05.30–08.00 och 14.30–17.00. Annars läser den live.json ur appens hink, samma fil som telefonerna, och frågar kommunfara.ts
 // vilka kommuner som har en fara som rösten varnar för. Svaret skrivs om i kommun_rostfara. Resten gör SQL-jobbet
@@ -35,6 +35,14 @@ Deno.serve(async (req) => {
     await sql.begin(async (t: typeof sql) => {
       await t`DELETE FROM kommun_rostfara`;
       if (rader.length) await t`INSERT INTO kommun_rostfara ${t(rader, "kommun", "halka", "frys", "uppdaterad")}`;
+      // Historiken för de nya reglerna (sql/178, DECISIONS #1102): vilka kommuner som haft halka eller frysrisk i vilket fönster.
+      const dag = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm" }).format(nu);
+      const hist = rader.map((x) => ({ kommun: x.kommun, dag, fonster: f === "morgon" ? 1 : 2, halka: x.halka, frys: x.frys }));
+      if (hist.length) {
+        await t`INSERT INTO kommun_halkdag ${t(hist, "kommun", "dag", "fonster", "halka", "frys")}
+          ON CONFLICT (kommun, dag, fonster) DO UPDATE
+          SET halka = kommun_halkdag.halka OR EXCLUDED.halka, frys = kommun_halkdag.frys OR EXCLUDED.frys`;
+      }
     });
     return svar(200, { fonster: f, lage: b[0].lage, generated_at: live.generated_at ?? null, kommuner: rader.length,
       halka: rader.filter((x) => x.halka).length, frys: rader.filter((x) => x.frys && !x.halka).length });

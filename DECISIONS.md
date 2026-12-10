@@ -23909,3 +23909,21 @@ kan vara närmast 45 broar). Att behålla vägytans +3 °C (förkastat: den tän
 (förkastat nu: lätt snö och rimfrost på en kall bro är en risk som vägen bredvid inte har).
 
 **Stomdokument:** SYS, APP, BED §4.2
+
+## #1102 (10/12 2026) Kommunnotiserna säger bara det man inte redan vet (sql/178)
+**Beslut (Axel 10/12 22.05, efter sidan *Halkvakts kommunnotiser: så fungerar de*, https://claude.ai/artifact/1teAedAVjfLuE7npwSvdVH:
+*"Jag tycker vi börjar bygga detta nu"*):** röstens kandidater till kommunnotiserna (DECISIONS #1067, sql/161) går genom
+`kommunnotis_ord` (sql/178):
+1. **Bara när något har ändrats:** frysrisk som inte fanns i går (omslaget), halka efter minst tre dagar utan där halka är vanlig,
+   och SMHI:s varningar som förut (sql/157).
+2. **Vanlig eller ovanlig halka:** vanlig = halka minst 10 av de senaste 30 dagarna i kommunen. Där gäller tredagarsregeln. Där den
+   är ovanlig får varje halkmorgon en notis (Axel 10/12: *"i Malmö hade jag velat få notisen båda dagarna … i Malmö är vi mer
+   orutinerade"*). Räknas om varje dag, så det följer vintern.
+3. **Texten säger vad som är nytt:** *Första halkan på flera dagar …*, *… i dag*, *Det kan frysa på i …*.
+4. **Eftermiddagen** bara om faran inte fanns i morgonens fönster.
+Historiken bor i `kommun_halkdag` (kommun, dag, fönster), som funktionen kommunvarning skriver vid varje körning i fönstren och
+som fylls i från röstens skuggrader. Dygnstaket per telefon gäller som förut. Brytaren står i skugga: inget skickas.
+**Inte byggt än:** att notisen visas i telefonen ungefär 15 minuter före förarens vanliga avfärd (lärd i telefonen ur vaktens
+starter, 06.30 annars, reserv på iPhone). Det kräver en ny appversion och byggs som eget steg.
+**Gränsen 10 av 30** är ett förslag som skuggkörningen ska pröva i en vecka (Luleå, Jönköping, Malmö) innan brytaren slås på.
+**Stomdokument:** SYS
