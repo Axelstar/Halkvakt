@@ -21,7 +21,10 @@
 //       Utgångskod 3 = dygnet är inte färdigt (väntar).
 //   node --experimental-strip-types scripts/smavag-uppfoljning.ts larm <dygn> <status.txt> <rapport.json>
 //       vad ärendet om driftkontrollen ska säga, som rader till GITHUB_ENV (kort #685): status.txt har en rad "<dygn> <kod>" per dygn
-//       som driftkontrollen försökte räkna i körningen, och over_<dygn>.txt i katalogen regionerna över larmgränsen.
+//       som driftkontrollen försökte räkna i körningen, over_<dygn>.txt i katalogen regionerna över larmgränsen och drift_<dygn>.log
+//       driftkontrollens logg, där ordet för ett prov som föll står (halkvakt-kuvos F103).
+//   node --experimental-strip-types scripts/smavag-uppfoljning.ts efterhand <status.txt>
+//       samma rader för dygn som räknats i efterhand (flödets fält efterhand): varje dygn som inte gick att räkna larmar.
 import { readFileSync, writeFileSync, existsSync, renameSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -303,18 +306,31 @@ export function markdown(r: Rapport): string {
 }
 
 /** Vad ärendet om driftkontrollen ska säga (kort #685). status: varje dygn som driftkontrollen försökte räkna i körningen, med
- *  utgångskoden (0 räknat, 3 väntar, annat fel); over: regionerna över larmgränsen per räknat dygn. Flödet försöker med dygnet självt
- *  och räknar ikapp de två före som saknar sin fil, så ett dygn som inte gått att räkna när det är två dygn gammalt räknas aldrig:
- *  det är tappat. Förut läste ärendet bara dygnet självt, som alltid väntade, och ett ikapp-räknat dygn över gränsen gav inget. */
-export function larmet(dygn: string, status: { dag: string; kod: number }[], over: Record<string, string[]>, vantarIRad: number):
-    { over: string; tappade: string; vantar: boolean } {
+ *  utgångskoden (0 räknat, 3 väntar på P-II:s fil, annat: ett prov föll); over: regionerna över larmgränsen per räknat dygn; orsak:
+ *  provets ord per dygn som föll, ur loggen. Flödet försöker med dygnet självt och räknar ikapp de två före som saknar sin fil, så ett
+ *  dygn som inte gått att räkna när det är två dygn gammalt räknas inte av sig självt: tappat när P-II:s fil saknades, fallet när ett
+ *  prov föll. Förut stod båda som en saknad fil, och 5–12/12 2026 föll i stället på en radarrad (halkvakt-kuvos F103). I efterhand
+ *  (flödets fält efterhand) larmar varje angivet dygn som inte gick att räkna, och väntan larmar inte. Förut läste ärendet bara dygnet
+ *  självt, som alltid väntade, och ett ikapp-räknat dygn över gränsen gav inget. */
+export function larmet(dygn: string, status: { dag: string; kod: number }[], over: Record<string, string[]>, vantarIRad: number,
+    orsak: Record<string, string> = {}, efterhand = false): { over: string; tappade: string; fallna: string; vantar: boolean } {
   const reg = (x: string) => (x === "soder" ? "söder" : x);
   const overDagar = status.filter((s) => s.kod === 0 && (over[s.dag] ?? []).length > 0).map((s) => s.dag).sort();
+  const slut = status.filter((s) => s.kod !== 0 && (efterhand || s.dag === dagarFore(dygn, 2)));
   return {
     over: overDagar.map((d) => `${d}: ${over[d].map(reg).join(", ")}`).join("; "),
-    tappade: status.filter((s) => s.dag === dagarFore(dygn, 2) && s.kod !== 0).map((s) => s.dag).join(", "),
-    vantar: vantarIRad >= VANTAR_LARM,
+    tappade: slut.filter((s) => s.kod === 3).map((s) => s.dag).join(", "),
+    fallna: slut.filter((s) => s.kod !== 3).map((s) => `${s.dag}: ${orsak[s.dag] ?? "orsaken står i körningens logg"}`).join("; "),
+    vantar: !efterhand && vantarIRad >= VANTAR_LARM,
   };
+}
+
+/** Provets ord ur driftkontrollens logg för dygnet: texten efter tankstrecket på raden "ett prov föll" (rosten_drift.py), eller null.
+ *  Raden står redan i körningens publika logg och bär bara ord och datum. */
+export function provetsOrd(dag: string, logg: string): string | null {
+  const start = `driftkontrollen ${dag}: ett prov föll, inget läses — `;
+  const rad = logg.split("\n").filter((x) => x.startsWith(start)).pop();
+  return rad ? rad.slice(start.length).trim().slice(0, 200) || null : null;
 }
 
 function sjalvtest(): number {
@@ -399,8 +415,18 @@ function sjalvtest(): number {
   k(larmet(D, [{ dag: D, kod: 3 }], { "2026-11-19": ["norr"] }, 1).over === "", "en över-fil för ett dygn som inte räknades i körningen larmar inte");
   k(larmet(D, [{ dag: "2026-11-18", kod: 3 }, { dag: "2026-11-19", kod: 3 }, { dag: D, kod: 3 }], {}, 1).tappade === "2026-11-18",
     "dygnet som väntar två dygn senare är tappat, de yngre inte");
-  k(larmet(D, [{ dag: "2026-11-18", kod: 1 }], {}, 0).tappade === "2026-11-18", "ett fel två dygn senare tappar också dygnet");
+  // F103: ett prov som föll är inte en saknad fil. Ärendet säger provets ord, och förut stod det som P-II:s fil (5–12/12 2026).
+  const Lf = larmet(D, [{ dag: "2026-11-18", kod: 1 }, { dag: "2026-11-19", kod: 1 }], {}, 0, { "2026-11-18": "radarn 2026-11-18: x" });
+  k(Lf.fallna === "2026-11-18: radarn 2026-11-18: x" && Lf.tappade === "", `ett fel två dygn senare är ett fallet dygn, inte ett tappat: ${JSON.stringify(Lf)}`);
+  k(larmet(D, [{ dag: "2026-11-18", kod: 1 }], {}, 0).fallna === "2026-11-18: orsaken står i körningens logg", "utan provets ord: loggen");
   k(larmet(D, [], {}, VANTAR_LARM).vantar && !larmet(D, [], {}, VANTAR_LARM - 1).vantar, "väntan larmar från VANTAR_LARM dygn i rad");
+  const Le = larmet(D, [{ dag: "2026-11-15", kod: 0 }, { dag: "2026-11-16", kod: 3 }, { dag: "2026-11-17", kod: 1 }], { "2026-11-15": ["norr"] },
+    VANTAR_LARM, { "2026-11-17": "y" }, true);
+  k(Le.over === "2026-11-15: norr" && Le.tappade === "2026-11-16" && Le.fallna === "2026-11-17: y" && !Le.vantar,
+    `i efterhand larmar varje angivet dygn som inte gick att räkna, och väntan inte: ${JSON.stringify(Le)}`);
+  const logg = `x\ndriftkontrollen ${D}: ett prov föll, inget läses — radarn ${D}: ett värde utanför spannet\n`;
+  k(provetsOrd(D, logg) === `radarn ${D}: ett värde utanför spannet` && provetsOrd("2026-11-18", logg) === null
+    && provetsOrd(D, `driftkontrollen ${D}: alla under, norr under, söder under (med radarn)`) === null, "provets ord ur loggen, bara för dygnet");
   // Radarn vid stationerna (DECISIONS #992): före posten 20/11 är radarn spärrad och larmet N3:s; efter den räknas larmet på N3 eller
   // radarn, med N3 bredvid. En fil från före radarn (st ovan) läses som förut.
   const n3 = { alla: "under", norr: "för få", soder: "över" }, alla = (x: string) => ({ alla: x, norr: x, soder: x });
@@ -480,13 +506,21 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     const r = rapport(db!, lasJson(a[3]), lasJson(a[4]), a[5] as Lage, tidigare);
     writeFileSync(a[6], JSON.stringify(r)); writeFileSync(a[7], markdown(r));
     console.log(loggrad(r));
-  } else if (a[0] === "larm" && dygnOk && a[2] && a[3]) {
-    const status = (existsSync(a[2]) ? readFileSync(a[2], "utf8") : "").split("\n").map((x) => x.trim().split(/\s+/u))
+  } else if ((a[0] === "larm" && dygnOk && a[2] && a[3]) || (a[0] === "efterhand" && a[1])) {
+    const fil = a[0] === "larm" ? a[2] : a[1];
+    const status = (existsSync(fil) ? readFileSync(fil, "utf8") : "").split("\n").map((x) => x.trim().split(/\s+/u))
       .filter((x) => /^\d{4}-\d\d-\d\d$/u.test(x[0] ?? "") && /^\d+$/u.test(x[1] ?? "")).map(([dag, kod]) => ({ dag, kod: Number(kod) }));
     const over = Object.fromEntries(status.map((s) => [s.dag, existsSync(`over_${s.dag}.txt`) ? readFileSync(`over_${s.dag}.txt`, "utf8").split(/\s+/u).filter(Boolean) : []]));
-    const r = lasJson(a[3]) as Rapport | null;
-    if (!r || r.dygn !== a[1]) { console.error("smavag-uppfoljning: rapporten saknas eller gäller ett annat dygn"); process.exit(1); }
-    const l = larmet(a[1], status, over, r.vantar_i_rad ?? 0);
-    console.log(`OVER=${l.over}\nTAPPADE=${l.tappade}\nVANTAR=${l.vantar ? "ja" : ""}`);
-  } else { console.error("--sjalvtest | db <dygn> <db.json> | radarn <dygn> <ut.json.gz> | rapport <dygn> <db.json> <radar.json|-> <stationer.json|-> <sparrad|vantar|fel> <ut.json> <ut.md> [tidigare.json …] | larm <dygn> <status.txt> <rapport.json>"); process.exit(2); }
+    const orsak = Object.fromEntries(status.flatMap((s) => {
+      const o = existsSync(`drift_${s.dag}.log`) ? provetsOrd(s.dag, readFileSync(`drift_${s.dag}.log`, "utf8")) : null;
+      return o ? [[s.dag, o]] : [];
+    }));
+    let l: ReturnType<typeof larmet>;
+    if (a[0] === "larm") {
+      const r = lasJson(a[3]) as Rapport | null;
+      if (!r || r.dygn !== a[1]) { console.error("smavag-uppfoljning: rapporten saknas eller gäller ett annat dygn"); process.exit(1); }
+      l = larmet(a[1], status, over, r!.vantar_i_rad ?? 0, orsak);
+    } else l = larmet(status.at(-1)?.dag ?? "1970-01-01", status, over, 0, orsak, true);
+    console.log(`OVER=${l.over}\nTAPPADE=${l.tappade}\nFOLL=${l.fallna}\nVANTAR=${l.vantar ? "ja" : ""}`);
+  } else { console.error("--sjalvtest | db <dygn> <db.json> | radarn <dygn> <ut.json.gz> | rapport <dygn> <db.json> <radar.json|-> <stationer.json|-> <sparrad|vantar|fel> <ut.json> <ut.md> [tidigare.json …] | larm <dygn> <status.txt> <rapport.json> | efterhand <status.txt>"); process.exit(2); }
 }
