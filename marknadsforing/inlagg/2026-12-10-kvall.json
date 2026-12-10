@@ -1,0 +1,39 @@
+{
+  "typ": "forandring",
+  "nyckel": "forandring",
+  "etikett": "Sedan i går",
+  "rubrik": "Halkan sprider sig",
+  "underrad": "vägavsnitt med halka, mot samma tid i går",
+  "lyft": {
+    "stort": "330 → 508",
+    "liten": "ny halka i Södermanland, Kalmar län, Halland och Örebro län"
+  },
+  "text": "Trafikverket rapporterar halka på 508 vägavsnitt, mot 330 vid samma tid i går.\nNy halka sedan i går: Södermanland, Kalmar län, Halland och Örebro län.\n\nNorrbotten: halka på 59 av 59 vägavsnitt, 56 stationer under noll, kallast −8,1 °C vid Nedre Soppero.\nVästerbotten: halka på 46 av 46 vägavsnitt, 46 stationer under noll, kallast −10,8 °C vid Meselefors.\nStockholms län: halka på 45 av 45 vägavsnitt, 50 stationer under noll, kallast −3,5 °C vid Ekerö.\nVärmland: halka på 43 av 53 vägavsnitt, 46 stationer under noll, kallast −9,5 °C vid Brattmon.\nDalarna: halka på 37 av 38 vägavsnitt, 28 stationer under noll, kallast −9,4 °C vid Limskogen.\nHalka eller minusgrader även i 16 län till.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Stockholm #Värmland #Dalarna #halkvakt",
+  "textIg": "Trafikverket rapporterar halka på 508 vägavsnitt, mot 330 vid samma tid i går.\nNy halka sedan i går: Södermanland, Kalmar län, Halland och Örebro län.\n\nNorrbotten: halka på 59 av 59 vägavsnitt, 56 stationer under noll, kallast −8,1 °C vid Nedre Soppero.\nVästerbotten: halka på 46 av 46 vägavsnitt, 46 stationer under noll, kallast −10,8 °C vid Meselefors.\nStockholms län: halka på 45 av 45 vägavsnitt, 50 stationer under noll, kallast −3,5 °C vid Ekerö.\nVärmland: halka på 43 av 53 vägavsnitt, 46 stationer under noll, kallast −9,5 °C vid Brattmon.\nDalarna: halka på 37 av 38 vägavsnitt, 28 stationer under noll, kallast −9,4 °C vid Limskogen.\nHalka eller minusgrader även i 16 län till.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Stockholm #Värmland #Dalarna #halkvakt",
+  "pass": "kvall",
+  "datum": "2026-12-10",
+  "generated_at": "2026-12-10T15:00:11.135Z",
+  "lan": [
+    "norrbotten",
+    "vasterbotten",
+    "stockholm",
+    "varmland",
+    "dalarna",
+    "jonkoping",
+    "ostergotland",
+    "orebro",
+    "vastra-gotaland",
+    "vasternorrland",
+    "gavleborg",
+    "uppsala",
+    "sodermanland",
+    "vastmanland",
+    "jamtland",
+    "kronoberg",
+    "kalmar",
+    "gotland",
+    "halland",
+    "skane",
+    "blekinge"
+  ]
+}
