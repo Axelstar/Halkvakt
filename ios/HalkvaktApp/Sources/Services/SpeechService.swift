@@ -75,6 +75,7 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate {
     private func releaseSession() {
         guard !synth.isSpeaking else { return }   // en replik till står i kö — släpp efter den
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        Volymen.shared.efterRosten()   // DECISIONS #1100: ett reglage som syns tar tillbaka sessionen
     }
 
     private var bgTask: UIBackgroundTaskIdentifier = .invalid

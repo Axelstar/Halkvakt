@@ -48,17 +48,52 @@ final class Volymen {
     @discardableResult
     func las() -> Bool {
         guard !SpeechService.shared.talar else { return false }
+        guard aktivera() else { return false }
+        niva = AVAudioSession.sharedInstance().outputVolume
+        if reglage == 0 { try? AVAudioSession.sharedInstance().setActive(false) }
+        return true
+    }
+
+    /// Röstens egen volym (Axel 10/12, DECISIONS #1100): rösten talar som navigationsröst (.playback, .voicePrompt), och den har en
+    /// egen volym, skild från musik och media. Läsningen och reglaget använder därför samma kategori och läge som rösten; med
+    /// .mixWithOthers i stället för .duckOthers, så att musiken inte sänks bara för att volymen läses eller reglaget visas.
+    @discardableResult
+    private func aktivera() -> Bool {
         let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+            try session.setCategory(.playback, mode: .voicePrompt, options: [.mixWithOthers])
             try session.setActive(true)
+            return true
         } catch {
             return false
         }
-        niva = session.outputVolume
-        try? session.setActive(false)
-        return true
     }
+
+    /// Antalet volymreglage som syns. Medan något syns står röstens session aktiv, så att systemets reglage (MPVolumeView)
+    /// ställer röstens volym och inte mediavolymen (DECISIONS #1100).
+    private var reglage = 0
+
+    func reglageVisas() {
+        reglage += 1
+        if !SpeechService.shared.talar { aktivera() }
+    }
+
+    func reglageDolt() {
+        reglage = max(0, reglage - 1)
+        if reglage == 0, !SpeechService.shared.talar {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+    }
+
+    /// Efter att rösten talat och släppt sin session: syns ett reglage tas sessionen tillbaka, i reglagets läge.
+    func efterRosten() {
+        if reglage > 0 { aktivera() }
+    }
+
+    /// Ökar varje gång föraren släpper ett volymreglage (DECISIONS #1100): startsidans panel står kvar medan föraren drar och
+    /// går bort först efter att reglaget släppts.
+    private(set) var slappt = 0
+    func reglagetSlappt() { slappt += 1 }
 
     /// Systemets volymreglage i appen (DECISIONS #1092, #1097) visar volymen för ljudvägen som gäller nu; dess värde är samma tal.
     func satt(_ v: Float) { niva = v }

@@ -27,6 +27,7 @@ struct VaktenView: View {
     @State private var valdFara: String?   // DECISIONS #922: faran föraren tryckt på
     @State private var info: Infoblad.Slag?   // bladet bakom ⓘ i rutan För bästa upplevelse
     @State private var volymen = Volymen.shared   // DECISIONS #1097: raden om låg volym på startsidan
+    @State private var volymPanel = false   // DECISIONS #1100: står kvar tills reglaget släppts över gränsen
     @State private var bedomer = false   // bladet Du kör, du bedömer väglaget (DECISIONS #1046)
     @Environment(\.scenePhase) private var fas
 
@@ -123,10 +124,11 @@ struct VaktenView: View {
 
             // DECISIONS #1097 (Axel 10/12): volymen ändras under dagen. Under gränsen står reglaget här, och raden går bort när
             // föraren drar upp det. Läses när sidan kommer fram och när appen kommer tillbaka.
-            if volymen.lag && !nekad { LagVolymPanel().padding(.top, 20) }
+            // Panelen står kvar tills föraren släppt reglaget över gränsen (DECISIONS #1100), inte bara så länge volymen är låg.
+            if volymPanel && !nekad { LagVolymPanel { volymPanel = false }.padding(.top, 20) }
             Color.clear.frame(height: 0)
-                .onAppear { volymen.las() }
-                .onChange(of: fas) { _, ny in if ny == .active { volymen.las() } }
+                .onAppear { volymen.las(); if volymen.lag { volymPanel = true } }
+                .onChange(of: fas) { _, ny in if ny == .active { volymen.las(); if volymen.lag { volymPanel = true } } }
 
             // Knapparna följer vad föraren har valt för platsen (DECISIONS #981, Malins förslag). Nekad plats: vägen in i
             // inställningarna, utan knappar som inte kan göra något. Självstart: bara Planera resa. Annars båda, bredvid

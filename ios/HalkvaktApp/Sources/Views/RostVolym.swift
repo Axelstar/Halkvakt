@@ -49,17 +49,33 @@ struct RostVolym: View {
     }
 }
 
-/// Startsidan när volymen är låg (DECISIONS #1097): syns bara under gränsen och går bort när föraren drar upp den.
+/// Startsidan när volymen är låg (DECISIONS #1097). Står kvar medan föraren drar (Axel 10/12, DECISIONS #1100); när reglaget
+/// släppts över gränsen blir den Volymen är bra med bock och går bort efter ett par sekunder.
 struct LagVolymPanel: View {
+    var klar: () -> Void
+    @State private var volymen = Volymen.shared
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Circle().fill(Brand.yellow).frame(width: 7, height: 7).accessibilityHidden(true)
-                Text("Volymen är låg").font(Typo.sans(16, .semibold)).foregroundStyle(Brand.yellow)
+                if volymen.lag {
+                    Circle().fill(Brand.yellow).frame(width: 7, height: 7).accessibilityHidden(true)
+                } else {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Brand.green).accessibilityHidden(true)
+                }
+                Text(volymen.lag ? "Volymen är låg" : "Volymen är bra")
+                    .font(Typo.sans(16, .semibold)).foregroundStyle(volymen.lag ? Brand.yellow : Brand.text)
             }
-            Text("Du hör inte varningarna. Dra uppåt, rösten spelas när du släpper.")
+            Text(volymen.lag ? "Du hör inte varningarna. Dra uppåt, rösten spelas när du släpper." : "Nu hör du varningarna.")
                 .font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
             VolymReglage()
+        }
+        .onChange(of: volymen.slappt) {
+            guard !volymen.lag else { return }
+            Task {
+                try? await Task.sleep(for: .seconds(2.5))
+                if !volymen.lag { withAnimation { klar() } }
+            }
         }
         .padding(.horizontal, 18).padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -76,6 +92,9 @@ struct VolymReglage: View {
             SystemVolym().frame(height: 34)
             Image(systemName: "speaker.wave.3.fill").foregroundStyle(Brand.dim).accessibilityHidden(true)
         }
+        // DECISIONS #1100: medan reglaget syns står röstens session aktiv, så att det ställer röstens egen volym.
+        .onAppear { Volymen.shared.reglageVisas() }
+        .onDisappear { Volymen.shared.reglageDolt() }
     }
 }
 
@@ -115,6 +134,7 @@ private struct SystemVolym: UIViewRepresentable {
         @objc func andrad(_ s: UISlider) { Volymen.shared.satt(s.value) }
 
         @objc func slappt() {
+            Volymen.shared.reglagetSlappt()
             SpeechService.shared.speak(provreplik)
             Volymen.shared.lasEfterRosten()
         }
