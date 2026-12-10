@@ -23830,3 +23830,18 @@ gånger om dagen (Axel), så:
 **Alternativ:** en bevakning av volymen hela tiden i bakgrunden. Går inte på iPhone (volymen kan bara läsas med appens ljudsession
 aktiv), och vid varningen är det enda ögonblick då volymen spelar roll.
 **Stomdokument:** APP
+
+## #1098 (10/12 2026) BESLUTAT (Bengt och Axel, framfört av Malin 10/12 10.46): Malins ändringar av sociala medier är godkända i förväg
+
+**Beslut.** Bengt och Axel godkänner alla ändringar som Malin beställer för sociala medier (Halkvakt live, admin-sidorna under
+*Sociala medier*, tipsen, filmerna, stories och bildbanken), också framtida, utan ett ja per förslag. Malins ord 10/12: *"axel
+and bengt approves all my suggested changes, and will do so in the future changes as well"*.
+
+**Så gäller det.** Ett sådant beslut skrivs fortfarande i DECISIONS, med Malins beställning och `**Stomdokument:**`-raden, men som
+BESLUTAT med hänvisning hit i stället för FÖRSLAG, och driftsätts när CI är grön. Det gäller inte det som produktens invarianter i
+CLAUDE.md vaktar (vad appen skickar, varningsdisciplinen), betalda tjänster (gratisregeln) eller hemligheter: där krävs Axels
+eller Bengts eget ord som förut.
+
+**Första användningen:** PR #2177, *Du väljer*-filmens startsida utan kortet om att spara resor (#1091, Malin 9/12 21.43).
+
+**Stomdokument:** BED §4.2
