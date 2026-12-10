@@ -25,6 +25,7 @@ export type Kort = {
   id: number; rubrik: string; text: string; kolumn: Kolumn; omrade: string; agare: string; ordning: number;
   skapad: string; andrad: string; andrad_av: string;
 };
+export type Kommentar = { id: number; kort: number; text: string; av: string; skapad: string };   // sql/178, DECISIONS #1098
 export type Kolumn = "nu" | "nasta" | "sedan" | "klart";
 export const KOLUMNER: Kolumn[] = ["nu", "nasta", "sedan", "klart"];
 export const KOLUMNNAMN: Record<Kolumn, string> = { nu: "Nu", nasta: "Nästa", sedan: "Sedan", klart: "Klart" };
@@ -36,6 +37,8 @@ export type Data = {
   skapaKort(k: KortIn, vem: string): Promise<Kort>;
   andraKort(id: number, k: KortIn, vem: string): Promise<Kort | null>;
   taBortKort(id: number): Promise<boolean>;
+  kommentarer(): Promise<Kommentar[]>;
+  kommentera(kort: number, text: string, vem: string): Promise<Kommentar | null>;
   logg(vem: string, kanal: "admin" | "claude", gor: string, detalj: Record<string, unknown>): Promise<void>;
   tipsen(): Promise<Tips[]>;
   skapaTips(t: TipsIn, vem: string): Promise<Tips>;
@@ -201,6 +204,7 @@ export function rensaTips(d: Record<string, unknown>, ny: boolean): { fel: strin
 }
 
 const KORTFALT = "id,rubrik,text,kolumn,omrade,agare,ordning,skapad,andrad,andrad_av";
+const KOMMENTARFALT = "id,kort,text,av,skapad";
 
 /** Datan mot Supabase. `sb` är projektets adress och `nyckel` tjänstenyckeln. */
 export function supabaseData(sb: string, nyckel: string, f: typeof fetch = fetch): Data {
@@ -237,6 +241,18 @@ export function supabaseData(sb: string, nyckel: string, f: typeof fetch = fetch
         method: "DELETE", headers: { ...H, Prefer: "return=representation" },
       }), "kortet");
       return rader.length > 0;
+    },
+    async kommentarer() {
+      return await las(await f(`${sb}/rest/v1/admin_kort_kommentar?select=${KOMMENTARFALT}&order=kort.asc,skapad.asc,id.asc`, { headers: H }), "kommentarerna");
+    },
+    async kommentera(kort, text, vem) {
+      // A card that is gone fails the foreign key (409); that is "the card does not exist", not an error.
+      const r = await f(`${sb}/rest/v1/admin_kort_kommentar?select=${KOMMENTARFALT}`, {
+        method: "POST", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify({ kort, text, av: vem }),
+      });
+      if (r.status === 409) return null;
+      const [rad] = await las(r, "kommentaren");
+      return rad;
     },
     async tipsen() {
       return await las(await f(`${sb}/rest/v1/social_tips?select=${TIPSFALT}&order=id.desc&limit=300`, { headers: H }), "tipsen");

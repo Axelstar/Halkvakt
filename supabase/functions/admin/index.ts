@@ -49,6 +49,8 @@
 // GET  ?del=kort                        (menyval prioriteringar) → teamets tavla under Projektkartan (sql/159, DECISIONS #1060)
 // POST {del:"kort", gor:"skapa", rubrik, text?, kolumn?, omrade?, agare?}
 // POST {del:"kort", gor:"andra", id, …fälten som ändras} | {del:"kort", gor:"tabort", id}
+// GET  ?del=kort&vy=kommentarer         (menyval prioriteringar) → [{id, kort, text, av, skapad}]: kortens kommentarer (sql/178, DECISIONS #1098)
+// POST {del:"kort", gor:"kommentera", id, text} → en kommentar på kortet, med inloggningens e-post och tiden
 // GET  ?del=kommunvarning              (menyval statistik) → {lage, andrad, rader}: brytaren och jobbets beslut i sju dygn (DECISIONS #1067)
 // POST {del:"kommunvarning", lage}      (menyval statistik och anvandare) → byter läge: av, skugga eller skarp
 // POST {del:"start", kod, epost, losen} → det första kontot, en gång, mot engångskoden i admin_start. Kräver ingen inloggning.
@@ -355,6 +357,14 @@ async function andraKort(jag: Jag, d: Record<string, unknown>) {
     await data.logg(jag.epost, "admin", "andra_kort", { id, ...r.kort });
     return svar(k);
   }
+  if (d.gor === "kommentera") {
+    const text = typeof d.text === "string" ? d.text.trim() : "";
+    if (!text || text.length > 2000) return fel("kommentaren ska vara 1–2000 tecken", 400);
+    const k = await data.kommentera(id, text, jag.epost);
+    if (!k) return fel("kortet finns inte", 404);
+    await data.logg(jag.epost, "admin", "kommentera_kort", { id, kommentar: k.id });
+    return svar(k);
+  }
   if (d.gor === "tabort") {
     if (!(await data.taBortKort(id))) return fel("kortet finns inte", 404);
     await data.logg(jag.epost, "admin", "tabort_kort", { id });
@@ -557,6 +567,7 @@ Deno.serve(async (req) => {
       const dagar = [1, 7, 30].includes(Number(u.searchParams.get("dagar"))) ? Number(u.searchParams.get("dagar")) : 7;
       return svar(detaljerMedNamn(await data.detaljer(dagar)));
     }
+    if (del === "kort" && req.method === "GET" && u.searchParams.get("vy") === "kommentarer") return svar(await data.kommentarer());
     if (del === "kort") return req.method === "GET" ? svar(await data.tavlan()) : await andraKort(jag, d);
     if (del === "kommunvarning") return req.method === "GET" ? await lasKommunvarning() : await andraKommunvarning(jag, d);
     if (del === "statistik" && req.method === "GET") return await statistik(u);
