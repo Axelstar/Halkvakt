@@ -31,5 +31,17 @@ test("#685 the issue reads every day computed in the run, not only the day that 
   assert.match(flode, /echo "\$DAG \$K" >> drift_status\.txt/u, "each computed day is recorded");
   assert.match(flode, /smavag-uppfoljning\.ts larm "\$D" drift_status\.txt "uppfoljning_\$D\.json"/u, "the alarm is decided by larmet()");
   assert.doesNotMatch(flode, /-s "over_\$D\.txt"/u, "the old form read only the day itself");
-  assert.match(flode, /if: \$\{\{ env\.OVER != '' \|\| env\.TAPPADE != '' \|\| env\.VANTAR != '' \}\}/u, "the issue step fires on all three");
+  assert.match(flode, /if: \$\{\{ env\.OVER != '' \|\| env\.TAPPADE != '' \|\| env\.FOLL != '' \|\| env\.VANTAR != '' \}\}/u, "the issue step fires on all four");
+});
+
+// halkvakt-kuvos F103: 5–12/12 2026 the issue said P-II's file was missing, but a radar row outside its span had failed the check.
+test("F103 the issue tells a failed check from a missing file, and a day can be computed afterwards without rewriting the report", () => {
+  assert.match(flode, /if \[ -n "\$FOLL" \]; then TEXT=.*inte P-II:s dygnsfil/u, "a failed check has its own words");
+  assert.doesNotMatch(flode, /dygnet räknas aldrig/u, "the old words said the day is never computed");
+  const efter = flode.slice(flode.indexOf('if [ -n "$EFTERHAND" ]; then'), flode.indexOf('set +e; h finns "$HINK/uppfoljning_$D.json"'));
+  assert.ok(efter.length > 0 && efter.includes("exit 0"), "the afterwards branch ends before the daily report is looked at");
+  assert.match(efter, /h finns "\$HINK\/rosten_drift_\$DAG\.json"/u, "a day with its file is skipped: the same day is never written twice");
+  assert.doesNotMatch(efter, /uppfoljning_/u, "the daily report is not rewritten");
+  assert.match(efter, /rosten_drift\.py --sparren/u, "the lock is tried before any file is read");
+  assert.match(efter, /smavag-uppfoljning\.ts efterhand drift_status\.txt/u, "the alarm is decided by larmet()");
 });
