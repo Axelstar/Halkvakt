@@ -385,6 +385,9 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: 
             MonoLabel("Planerad resa", modifier = Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 10.dp, start = 4.dp))
             PlaneradRad(p) { se.halkvakt.app.AvreseNotis.visaResan.value = true }
         }
+        // DECISIONS #1097 (Axel 10/12): volymen ändras under dagen. Under gränsen står reglaget här, och raden går bort när
+        // föraren drar upp det.
+        if (!nekad) LagVolymPanel(activity)
         Spacer(Modifier.height(32.dp))
         // Knapparna följer vad föraren har valt för platsen (DECISIONS #981). Ingen plats: vägen in i inställningarna, utan
         // knappar som inte kan göra något. Självstart: bara Planera resa. Annars båda, med länken till självstarten.
@@ -832,27 +835,16 @@ private val KALLOR = listOf(
  */
 @Composable
 private fun RostVolym(activity: MainActivity, flerVal: () -> Unit) {
-    val ctx = LocalContext.current
-    var andel by remember { mutableFloatStateOf(se.halkvakt.app.Volymen.andel(ctx)) }
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
-        andel = se.halkvakt.app.Volymen.andel(ctx)
-        onPauseOrDispose { }
-    }
-    val lag = andel < se.halkvakt.app.Volymen.LAG
+    val andel = volymAndel()
+    val lag = andel.floatValue < se.halkvakt.app.Volymen.LAG
     Column(Modifier.padding(top = 14.dp).fillMaxWidth().background(Brand.panel, RoundedCornerShape(18.dp))
         .padding(horizontal = 20.dp, vertical = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Rösten", color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 16.sp,
                 modifier = Modifier.weight(1f))
-            Text("${Math.round(andel * 100)} %", color = Brand.dim, fontFamily = Typo.mono, fontSize = 12.sp)
+            Text("${Math.round(andel.floatValue * 100)} %", color = Brand.dim, fontFamily = Typo.mono, fontSize = 12.sp)
         }
-        androidx.compose.material3.Slider(
-            value = andel,
-            onValueChange = { andel = it; se.halkvakt.app.Volymen.stall(ctx, it) },
-            onValueChangeFinished = { activity.testVoice() },
-            colors = androidx.compose.material3.SliderDefaults.colors(
-                thumbColor = Brand.yellow, activeTrackColor = Brand.yellow, inactiveTrackColor = Divider),
-            modifier = Modifier.padding(top = 4.dp).semantics { contentDescription = "Röstens volym" })
+        VolymReglage(activity, andel)
         Text(if (lag) "Låg volym. Du hör kanske inte varningarna." else "Samma volym som musik och media i telefonen. I bilen gäller bilens volym.",
             color = if (lag) Brand.yellow else Brand.dim, fontFamily = Typo.sans, fontSize = 13.sp, lineHeight = 19.sp)
         Row(Modifier.padding(top = 10.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -867,6 +859,51 @@ private fun RostVolym(activity: MainActivity, flerVal: () -> Unit) {
                 modifier = Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) { flerVal() }.padding(vertical = 14.dp))
         }
     }
+}
+
+/** Startsidan när mediavolymen är låg (DECISIONS #1097): syns bara under gränsen och går bort när föraren drar upp den. */
+@Composable
+private fun LagVolymPanel(activity: MainActivity) {
+    val andel = volymAndel()
+    if (andel.floatValue >= se.halkvakt.app.Volymen.LAG) return
+    Column(Modifier.padding(top = 20.dp).fillMaxWidth().background(Color(0xFF1A2327), RoundedCornerShape(18.dp))
+        .padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(7.dp).background(Brand.yellow, CircleShape))
+            Text("Volymen är låg", color = Brand.yellow, fontFamily = Typo.sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+        }
+        Text("Du hör inte varningarna. Dra uppåt, rösten spelas när du släpper.", color = Text2, fontFamily = Typo.sans,
+            fontSize = 14.sp, lineHeight = 20.sp)
+        VolymReglage(activity, andel)
+    }
+}
+
+/** Mediavolymen som 0–1, läst om varje gång sidan kommer fram, så att volymknapparna syns här. */
+@Composable
+private fun volymAndel(): MutableFloatState {
+    val ctx = LocalContext.current
+    val andel = remember { mutableFloatStateOf(se.halkvakt.app.Volymen.andel(ctx)) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        andel.floatValue = se.halkvakt.app.Volymen.andel(ctx)
+        onPauseOrDispose { }
+    }
+    return andel
+}
+
+/**
+ * Reglaget för mediavolymen, som rösten följer (Axel 9/12, DECISIONS #1092). När föraren släpper det spelas provrepliken,
+ * så att nivån hörs.
+ */
+@Composable
+private fun VolymReglage(activity: MainActivity, andel: MutableFloatState) {
+    val ctx = LocalContext.current
+    androidx.compose.material3.Slider(
+        value = andel.floatValue,
+        onValueChange = { andel.floatValue = it; se.halkvakt.app.Volymen.stall(ctx, it) },
+        onValueChangeFinished = { activity.testVoice() },
+        colors = androidx.compose.material3.SliderDefaults.colors(
+            thumbColor = Brand.yellow, activeTrackColor = Brand.yellow, inactiveTrackColor = Divider),
+        modifier = Modifier.padding(top = 4.dp).semantics { contentDescription = "Röstens volym" })
 }
 
 @Composable

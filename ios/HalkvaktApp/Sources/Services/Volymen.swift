@@ -25,6 +25,8 @@ final class Volymen {
     private(set) var niva: Float = 1
     var lag: Bool { niva < Self.lagGrans }
     private var notisIPasset = false
+    /// DECISIONS #1097: notisen när en varning läses upp med låg volym, högst en per pass.
+    private var varningsnotisIPasset = false
 
     /// Läsningen går på händelser, inte på en timer (Bengt 8/12): när ljudvägen byts. Kopplar en bil eller hörlurar upp
     /// medan vakten går körs kontrollen igen, så att bilens volym läses också när vakten startades för hand före färd (del A1).
@@ -58,6 +60,22 @@ final class Volymen {
         return true
     }
 
+    /// Systemets volymreglage i appen (DECISIONS #1092, #1097) visar volymen för ljudvägen som gäller nu; dess värde är samma tal.
+    func satt(_ v: Float) { niva = v }
+
+    /// Precis innan en varning läses upp (DECISIONS #1097, Axel 10/12): volymen kan ha sänkts mitt i resan. Är den låg och appen
+    /// i bakgrunden kommer en notis med repliken, högst en per pass. Med appen framme visar körläget raden. Läser inte medan rösten
+    /// talar (då står dess session); då gäller förra läsningen.
+    func foreVarning(_ replik: String) {
+        las()
+        guard lag, !varningsnotisIPasset, UIApplication.shared.applicationState != .active else { return }
+        varningsnotisIPasset = true
+        Task {
+            await Self.notis(titel: "Volymen är låg",
+                             text: "Halkvakt varnade: \(replik) Volymen är låg, så du hörde det troligen inte. Höj volymen.")
+        }
+    }
+
     /// Efter att föraren tryckt Spela rösten: läs om när rösten tystnat, så att raden går bort när volymen är höjd.
     func lasEfterRosten() {
         Task {
@@ -70,6 +88,7 @@ final class Volymen {
     /// När vakten startar: ett nytt pass, och kontrollen.
     func vidStart() async {
         notisIPasset = false
+        varningsnotisIPasset = false
         await kontroll()
     }
 
@@ -81,18 +100,26 @@ final class Volymen {
         let d = UserDefaults.standard
         let antal = d.string(forKey: Self.dagNyckel) == idag ? d.integer(forKey: Self.antalNyckel) : 0
         guard antal < Self.notiserPerDag else { return }
-        let center = UNUserNotificationCenter.current()
-        guard await center.notificationSettings().authorizationStatus == .authorized else { return }
-        let c = UNMutableNotificationContent()
-        c.title = "Volymen är låg"
-        c.body = "Halkvakt är igång, men du hör inte varningarna. Tryck här och höj volymen."
-        c.sound = .default
-        c.interruptionLevel = .timeSensitive
-        c.categoryIdentifier = HeadsUpService.kategori   // allowInCarPlay: syns också på bilens skärm
-        try? await center.add(UNNotificationRequest(identifier: Self.notisId, content: c, trigger: nil))
+        guard await Self.notis(titel: "Volymen är låg",
+                               text: "Halkvakt är igång, men du hör inte varningarna. Tryck här och höj volymen.") else { return }
         notisIPasset = true
         d.set(idag, forKey: Self.dagNyckel)
         d.set(antal + 1, forKey: Self.antalNyckel)
+    }
+
+    /// En notis med ljud, också på bilens skärm. Falskt när notiserna inte är tillåtna.
+    @discardableResult
+    private static func notis(titel: String, text: String) async -> Bool {
+        let center = UNUserNotificationCenter.current()
+        guard await center.notificationSettings().authorizationStatus == .authorized else { return false }
+        let c = UNMutableNotificationContent()
+        c.title = titel
+        c.body = text
+        c.sound = .default
+        c.interruptionLevel = .timeSensitive
+        c.categoryIdentifier = HeadsUpService.kategori   // allowInCarPlay: syns också på bilens skärm
+        try? await center.add(UNNotificationRequest(identifier: notisId, content: c, trigger: nil))
+        return true
     }
 
     private static func dag(_ t: Date) -> String {
