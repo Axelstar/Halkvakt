@@ -1628,8 +1628,26 @@ function avstandM(lon1: number, lat1: number, lon2: number, lat2: number): numbe
   return Math.sqrt(dx * dx + dy * dy);
 }
 
+// Bounding box per municipality, so the full even-odd test only runs where the point can lie: a point outside every ring's
+// box has an even crossing count. Without it, kommunvarning ran 4.6 s on 10/12 and hit the edge function's CPU limit.
+const RAMAR = new WeakMap<KommunYta, [number, number, number, number]>();
+function ram(k: KommunYta): [number, number, number, number] {
+  let r = RAMAR.get(k);
+  if (!r) {
+    r = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const ring of k.p) for (const [x, y] of ring) {
+      if (x < r[0]) r[0] = x; if (y < r[1]) r[1] = y; if (x > r[2]) r[2] = x; if (y > r[3]) r[3] = y;
+    }
+    RAMAR.set(k, r);
+  }
+  return r;
+}
+
 export function kommunFor(kommuner: KommunYta[], lon: number, lat: number): KommunYta | null {
-  const inne = kommuner.find((k) => innanfor(k.p, lon, lat));
+  const inne = kommuner.find((k) => {
+    const r = ram(k);
+    return lon >= r[0] && lon <= r[2] && lat >= r[1] && lat <= r[3] && innanfor(k.p, lon, lat);
+  });
   if (inne) return inne;
   let narmast: KommunYta | null = null, kortast = KOMMUN_RESERV_M;
   for (const k of kommuner) {
