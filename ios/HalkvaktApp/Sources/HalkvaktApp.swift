@@ -178,7 +178,7 @@ struct InstallningarView: View {
             }
             .padding(.top, 24)
         case .forvarning:
-            Rubrik(titel: "Förvarning", text: "Justera när du vill att rösten ska varna i förhållande till registrerad varning. Som referens: Förvarningsinställning med 1,2km, förvarnar ungefär 30 sekunder innan en varning, med en hastighet 110km/h.")
+            Rubrik(titel: "Förvarning", text: "Justera när du vill att rösten ska varna i förhållande till registrerad varning. Som referens: Förvarningsinställning med 1,2km, förvarnar ungefär 30 sekunder innan en varning, med en hastighet 110km/h. Gäller från nästa start av vakten.")
             RowPanel {
                 ForEach([400.0, 800.0, 1200.0], id: \.self) { m in
                     let namn = m == 400 ? "Kortast" : m == 800 ? "Mellan" : "Fullt — standard"
