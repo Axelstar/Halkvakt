@@ -23828,3 +23828,19 @@ gånger om dagen (Axel), så:
 **Alternativ:** en bevakning av volymen hela tiden i bakgrunden. Går inte på iPhone (volymen kan bara läsas med appens ljudsession
 aktiv), och vid varningen är det enda ögonblick då volymen spelar roll.
 **Stomdokument:** APP
+## #1098 (10/12 2026) FÖRSLAG, väntar på Bengt och Axel: kommentarer på korten i Projektkartan på admin.halkvakt.se
+**Beställt** 10/12 i sessionen: *"kan du göra så att det är möjligt att kommentera på alla korten i projektkartan, det ska då stå vem
+som kommenterade och när"* (admin.halkvakt.se/prioriteringar, teamets tavla ur #1060).
+**Förslag.**
+1. **Tabellen** `admin_kort_kommentar` (sql/178): kortet, texten (1–2000 tecken), vem och när. Tas kortet bort följer kommentarerna
+   med. Låst dubbelt som `admin_kort` (RLS utan policy och REVOKE); bara `service_role` har rättigheter.
+2. **Admin-funktionen**, delen `kort` (menyvalet `prioriteringar`): `GET ?del=kort&vy=kommentarer` läser alla kommentarer, och
+   `POST {gor:"kommentera", id, text}` sparar en. *Vem* är alltid inloggningens e-post, aldrig något sidan skickar, och tiden sätts av
+   databasen. Varje kommentar loggas i `admin_logg` som `kommentera_kort`. Tavlans eget svar ändras inte.
+3. **Sidan** (halkvakt-admin, `prioriteringar.html`): när ett kort öppnas står kommentarerna under texten, äldst först, med e-post och
+   tid, och en ruta att skriva en ny. Lappen på tavlan visar antalet. Svarar kommentarerna inte visas tavlan ändå.
+4. **Inte med:** att ändra eller ta bort en kommentar, och kommentarer genom Claude-kopplingen (`admin-mcp`). Det byggs om någon vill.
+**Alternativ.** Kommentarerna inbäddade i tavlans svar (PostgREST-inbäddning): då ändras svaret som Claude-kopplingen också läser.
+En fri textrad sist i kortets beskrivning: ingen vem och när som går att lita på, och den skrivs över när kortet ändras.
+**Varför:** ett eget svar rör inte det som redan fungerar, och vem och när kommer ur inloggningen och databasen, inte ur sidan.
+**Stomdokument:** BED §4.2 (förslaget väntar på ja)
