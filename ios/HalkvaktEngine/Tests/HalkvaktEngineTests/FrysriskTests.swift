@@ -25,6 +25,12 @@ struct FrysriskTests {
         #expect(!meta(2.8, fukt: false, bro: true).frysriskGaller())
     }
 
+    @Test func bronMedStationHarRedanAvgjortsAvPubliceringen() {
+        // Broarna, den nya regeln (DECISIONS #1101): publiceringen skriver bara broar som talar, utan yta.
+        #expect(PointMeta(moisture: true, bridge: true, station: "215").frysriskGaller())
+        #expect(!PointMeta(moisture: true, bridge: false, station: "215").frysriskGaller())
+    }
+
     @Test func efterhalkanBaraMedRegnfaltet() {
         #expect(meta(2.0, fukt: false, regnH: 1.0, fall: 1.2).frysriskGaller())
         #expect(!meta(2.0, fukt: false, regnH: nil, fall: 1.2).frysriskGaller())

@@ -5,7 +5,7 @@
 // CI (ci.yml) kör --check och fallerar om index.ts inte matchar källorna.
 //
 // Broarna (#38) bäddas in som en kompakt lista (id, lon, lat, väg) så att Supabase-
-// funktionen inte behöver nå repot: ~2 500 broar ≈ 120 kB. Ändras data/bridges.geojson
+// funktionen inte behöver nå repot: ~2 500 broar med linjer ≈ 400 kB (#1107). Ändras data/bridges.geojson
 // (bridges.yml, en gång i månaden) ändras index.ts, och CI säger till.
 import { readFileSync, writeFileSync } from "node:fs";
 import { bridgesFromGeoJSON } from "../publish/snapshot-core.ts";

@@ -27,6 +27,9 @@ test("kommunfara: frysrisken är röstens regel, broar vid +3 och efterhalkan", 
   assert.equal(frysriskGaller({ surfaceTempC: 3, moisture: true, bridge: true }), true);
   assert.equal(frysriskGaller({ surfaceTempC: 2, moisture: false, rainH: 1, fall30C: 1 }), true);
   assert.equal(frysriskGaller({ surfaceTempC: 2, moisture: false, rainH: 1, fall30C: 1, bridge: true }), false);
+  // Broarna, den nya regeln (DECISIONS #1101): publiceringen skriver bara broar som talar, utan yta.
+  assert.equal(frysriskGaller({ surfaceTempC: null, moisture: true, bridge: true, station: "215" }), true);
+  assert.equal(frysriskGaller({ surfaceTempC: null, moisture: true, bridge: false, station: "215" }), false);
   assert.equal(frysriskGaller({ surfaceTempC: null, moisture: true }), false);
 });
 

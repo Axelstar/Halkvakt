@@ -26,6 +26,8 @@ export function segmentTalar(meta: SegmentHazard["meta"]): boolean {
 }
 
 export function frysriskGaller(meta: PointHazard["meta"], cfg: EngineConfig = DEFAULT_CONFIG): boolean {
+  // Broarna, den nya regeln (DECISIONS #1101): publiceringen har redan avgjort att bron talar.
+  if (meta?.bridge && meta.station != null) return true;
   const t = meta?.surfaceTempC;
   if (t == null) return false;
   if (t <= (meta?.bridge ? 3 : 1) && meta?.moisture === true) return true;

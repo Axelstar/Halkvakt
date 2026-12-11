@@ -79,6 +79,13 @@ class VectorTest {
                 fall30C = m?.let { if (it.has("fall30C") && !it.isNull("fall30C")) it.getDouble("fall30C") else null },
                 road = m?.let { if (it.has("road") && !it.isNull("road")) it.getString("road") else null },
                 endTimeLocal = m?.let { if (it.has("endTimeLocal") && !it.isNull("endTimeLocal")) it.getString("endTimeLocal") else null },
+                station = m?.let { if (it.has("station") && !it.isNull("station")) it.getString("station") else null },
+                lines = m?.optJSONArray("lines")?.let { ls ->
+                    (0 until ls.length()).map { i ->
+                        val l = ls.getJSONArray(i)
+                        (0 until l.length()).map { j -> l.getJSONArray(j).let { q -> doubleArrayOf(q.getDouble(0), q.getDouble(1)) } }
+                    }
+                } ?: emptyList(),
             ),
         )
     }

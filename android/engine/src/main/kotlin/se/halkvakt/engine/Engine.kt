@@ -95,6 +95,9 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
     /** S: when and where the small-roads voice last spoke (DECISIONS #828). */
     private var lastSmavagT: Double? = null
     private var lastSmavagOdoM = 0.0
+    /** Broarna, villkor 4 (DECISIONS #1101): vägtestets linjer per bro-id, varje linje rakt förlängd i båda ändar som A1:s.
+     *  Declared before init for the same reason as the grids. */
+    private var broPa: Map<String, List<List<DoubleArray>>> = emptyMap()
 
     /** Test only (DECISIONS #795): evaluate every hazard on every fix, as before the grid. GridTest runs both paths side by side;
      *  their answers are the same by construction, so nothing else sets it. */
@@ -113,6 +116,8 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
             }
         }
         smavagById = smavagar.withIndex().associate { (i, v) -> v.first.id to i }
+        broPa = points.filter { it.kind == HazardKind.ICING_POINT && it.meta.bridge && it.meta.station != null }
+            .associate { p -> p.id to p.meta.lines.map { paLinje(it) } }
         // The grid (DECISIONS #795), mirror of ingest in engine.ts.
         pointGrid = HazardGrid().apply {
             points.forEachIndexed { i, p -> add(i, listOf(doubleArrayOf(p.lon, p.lat)), reachOf(p.kind)) }
@@ -169,6 +174,10 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
     private var lastSpokenKind: HazardKind? = null
     /** När kandidaten senast talade — taket räknas därifrån, oavsett sträcka (DECISIONS #606). */
     private var lastKandidatT: Double? = null
+    /** Broarna, villkor 3 (DECISIONS #1101): när en bro senast talade — skyddsnätet räknas därifrån, vilken station det än gäller. */
+    private var lastBroT: Double? = null
+    /** Broarna, villkor 5: om en bro ligger inom halkZonM från en sträcka, per bro och sträcka; geometrin ändras inte. */
+    private val broHalka = HashMap<String, Boolean>()
     private val fired = HashMap<String, Pair<Double, Double>>() // id -> (t, odometerM)
 
     private val slipperyInfo = Halkord.INFO
@@ -229,6 +238,8 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
         val eligible = candidates.filter { c ->
             val f = fired[c.alertKey]
             if (f != null && !rearmed(f)) return@filter false
+            // Broarna, villkor 3: en fara per station, tyst i broStationTystS utöver upprepningsregeln.
+            if (f != null && c.alertKey.startsWith("bro@") && fix.t - f.first < cfg.broStationTystS) return@filter false
             // Halkzonen (kort #360, DECISIONS #621, #624): a neighbour stretch within halkZonM spoke and is not re-armed.
             val a = c.hazard as? SegmentHazard
             if (c.kind == HazardKind.SLIPPERY_SEGMENT && a != null &&
@@ -253,6 +264,7 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
         lastSpokenT = fix.t
         lastSpokenKind = win.kind
         if (win.kind == HazardKind.KANDIDAT) lastKandidatT = fix.t
+        if (win.alertKey.startsWith("bro@")) lastBroT = fix.t
         if (win.kind == HazardKind.SMAVAG) { lastSmavagT = fix.t; lastSmavagOdoM = odometerM }
         fired[win.alertKey] = fix.t to odometerM
         val ph = win.hazard as? PointHazard
@@ -306,6 +318,7 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
             }
             HazardKind.ACCIDENT -> evaluateAccident(p, distM)
             HazardKind.ICING_POINT -> {
+                if (p.meta.bridge && p.meta.station != null) return evaluateBro(fix, heading, p, distM, leadM)
                 val t = p.meta.surfaceTempC
                 // Broar (#38): brobanan fryser först — närmaste station på +3 räcker.
                 val threshold = if (p.meta.bridge) 3.0 else 1.0
@@ -356,8 +369,7 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
     private fun evaluateSegment(
         fix: Fix, heading: Double, s: SegmentHazard, samples: List<DoubleArray>, pa: List<DoubleArray>, leadM: Double,
     ): Candidate? {
-        val slippery = (s.meta.code ?: 0) >= 2 || s.meta.info.any { slipperyInfo.containsMatchIn(it) || slipperyStam.containsMatchIn(it) }
-        if (!slippery) return null
+        if (!halkig(s.meta)) return null
         var best: Double? = null
         for (pt in samples) {
             val (ahead, distM) = isAhead(fix, heading, pt[0], pt[1])
@@ -388,6 +400,11 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
         return listOf(ut(pts[0], pts[1])) + pts + listOf(ut(pts[pts.size - 1], pts[pts.size - 2]))
     }
 
+    /** Om en sträcka rapporterar halka och alltså får tala (A1): klass 2 eller sämre, eller ett halkord. Spegel av halkig i engine.ts;
+     *  prövas per sträcka och av villkor 5, som behöver de sträckor halkzonen tystar. */
+    private fun halkig(m: SegmentMeta): Boolean =
+        (m.code ?: 0) >= 2 || m.info.any { slipperyInfo.containsMatchIn(it) || slipperyStam.containsMatchIn(it) }
+
     /**
      * A1, the road test, mirror of paHalkan in engine.ts: the car is on the stretch's road when the fix lies within halkaPaM of
      * one of its lines (the stretch and its two ends drawn straight on) and the heading is at most halkaPaGrader from that line's
@@ -401,6 +418,44 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
             if (minOf(Geo.angDiffDeg(r, heading), Geo.angDiffDeg((r + 180.0) % 360.0, heading)) <= cfg.halkaPaGrader) return true
         }
         return false
+    }
+
+    /**
+     * Broarna, den nya regeln (DECISIONS #1101, #1106, #1107), spegel av evaluateBro i engine.ts. Publiceringen har avgjort att bron
+     * talar, så motorn lägger bara till vägtestet på brons linjer (villkor 4), skyddsnätet och en nyckel per station (villkor 3) och
+     * tystnaden nära en sträcka som rösten räknar som varnad (villkor 5): en vars halkvarning inte har släppts, eller en hal sträcka som
+     * halkzonen tystar med den (kort #360).
+     */
+    private fun evaluateBro(fix: Fix, heading: Double, p: PointHazard, distM: Double, leadM: Double): Candidate? {
+        if (!(distM <= leadM)) return null
+        val pa4 = (broPa[p.id] ?: emptyList()).any { pa ->
+            (1 until pa.size).any { k ->
+                val a = pa[k - 1]; val b = pa[k]
+                Geo.distToSegmentM(fix.lon, fix.lat, a[0], a[1], b[0], b[1]) <= cfg.broPaM && Geo.bearingDeg(a[0], a[1], b[0], b[1]).let { r ->
+                    minOf(Geo.angDiffDeg(r, heading), Geo.angDiffDeg((r + 180.0) % 360.0, heading)) <= cfg.broPaGrader
+                }
+            }
+        }
+        if (!pa4) return null
+        lastBroT?.let { if (fix.t - it < cfg.broTakS) return null }
+        val varnade = segments.map { it.first }.filter { s ->
+            val g = fired[s.id]
+            g != null && !(fix.t - g.first >= cfg.repeatMinS && odometerM - g.second >= cfg.repeatMinM)
+        }
+        if (varnade.isNotEmpty()) {
+            // Brons linje mot sträckan först (billigt: brons linje är kort), grannprovet bara för sträckorna vid bron. Spegel av
+            // engine.ts; samma utfall som i omvänd ordning, utan de långa stegen (Fable 11/12).
+            for (seg in segments) {
+                val s = seg.first
+                val sjalv = varnade.any { it.id == s.id }
+                if (!sjalv && !halkig(s.meta)) continue
+                val nara = broHalka.getOrPut("${p.id}|${s.id}") {
+                    p.meta.lines.any { l -> l.size > 1 && RouteFilter.alongRoute(listOf(s), l, cfg.halkZonM).isNotEmpty() }
+                }
+                if (nara && (sjalv || varnade.any { grannar(s, it) })) return null
+            }
+        }
+        return Candidate(p, p.kind, distM, "bro@${p.meta.station}")
     }
 
     /**

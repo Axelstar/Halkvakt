@@ -47,6 +47,12 @@ export interface PointHazard {
     /** icing_point — this point is a BRIDGE (#38): surfaceTempC/moisture come from the
      *  nearest road weather station; bridges freeze first, so the threshold is +3 °C. */
     bridge?: boolean;
+    /** icing_point bridge, the new rule (DECISIONS #1101, #1106, #1107): the publisher has decided that the bridge speaks, so the
+     *  engine adds no threshold. `station` is the station the bridge reads, one hazard per station in the repeat rule (villkor 3);
+     *  `lines` are the bridge's lines, one per OpenStreetMap way (a motorway bridge has one per carriageway), for the road test
+     *  (villkor 4) and the silence near a halka warning (villkor 5). */
+    station?: string;
+    lines?: [number, number][][];
     /** wildlife */
     active?: boolean;   // precomputed by data layer (season × hour); default true
     /** camera */
@@ -204,6 +210,16 @@ export interface EngineConfig {
    *  halkvakt-kuvos F60). */
   smavagTystS: number;
   smavagTystM: number;
+  /** Bridges, villkor 4 (DECISIONS #1101, #1107): a bridge speaks only when the fix lies within broPaM of its line, or of its first
+   *  or last line drawn straight on beyond the end, at most broPaGrader from that line's direction either way: the halka road
+   *  test (#963) with the bridge's numbers. */
+  broPaM: number;
+  broPaGrader: number;
+  /** Bridges, villkor 3 (DECISIONS #1101, #1107): every bridge that reads the same station is one hazard in the repeat rule, and
+   *  it re-arms after broStationTystS as well as after the repeat rule's 10 min and 5 km. Whatever the station, at most one bridge
+   *  call per broTakS, the safety net until the shadow's cadence gives the number (#200). */
+  broStationTystS: number;
+  broTakS: number;
 }
 
 export const DEFAULT_CONFIG: EngineConfig = {
@@ -262,4 +278,10 @@ export const DEFAULT_CONFIG: EngineConfig = {
   // Samma tal i Types.kt och Engine.swift (kontraktsgrinden).
   smavagTystS: 1800,
   smavagTystM: 20000,
+  // Bridges (DECISIONS #1101, #1107; Axel's yes 11/12): about 40 m and 30° from the bridge's line, the next bridge from the same
+  // station after 30 min, and at most one bridge call per 10 min. Samma tal i Types.kt och Engine.swift (kontraktsgrinden).
+  broPaM: 40,
+  broPaGrader: 30,
+  broStationTystS: 1800,
+  broTakS: 600,
 };

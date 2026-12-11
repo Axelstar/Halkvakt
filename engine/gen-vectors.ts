@@ -51,6 +51,18 @@ function smavag(id: string, eastM: number, fromM: number, toM: number, warn: num
     warn: warn === "alla" ? ordnade.map((_, i) => i) : ordnade.flatMap((y, i) => (warn.includes(y) ? [i] : [])),
   };
 }
+/** Bridges, the new rule (DECISIONS #1101): a 200 m bridge along a road eastM east of the drive, its middle atM north of the start,
+ *  read from `station`. The publisher has decided that it speaks; the engine adds villkor 3–5. */
+function bro(id: string, station: string, atM: number, eastM = 0): Hazard {
+  const x = eastOf(eastM);
+  return { id, kind: "icing_point", lon: x, lat: northOf(atM),
+    meta: { surfaceTempC: null, moisture: true, bridge: true, station, lines: [[[x, northOf(atM - 100)], [x, northOf(atM + 100)]]] } };
+}
+/** A 200 m bridge across the drive at atM: a crossing road (villkor 4). */
+function broTvars(id: string, station: string, atM: number): Hazard {
+  return { id, kind: "icing_point", lon: LON0, lat: northOf(atM),
+    meta: { surfaceTempC: null, moisture: true, bridge: true, station, lines: [[[eastOf(-100), northOf(atM)], [eastOf(100), northOf(atM)]]] } };
+}
 // v05:s kamera B och hela v23 byggdes 13/9 för hand med 111 000 m per latitudgrad (v23 med nio decimaler), inte med
 // northOf:s 111 320. De återskapas exakt så: en frusen vektor ändras inte för att generatorn ska se prydligare ut (#195).
 const n9 = (m: number) => +(LAT0 + m / 111_000).toFixed(9);
@@ -1018,6 +1030,67 @@ const scenarios: Scenario[] = [
       "'Risk för halka på väg 1052 framöver.' Utan nummer är raden som i v51. Samma fix som v51.",
     hazards: [{ ...smavag("smv:v1", 0, -1800, 9000, [4500]), road: "1052" }],
     trace: northTrace(240, 80),
+  },
+  // BROARNAS NYA REGEL (DECISIONS #1101, #1106, #1107): publiceringen har avgjort att bron talar (villkor 1 och 2), och motorn
+  // lägger till villkor 3–5. Varje bro är 200 m lång och har sitt mitt atM norr om start; förvarningen vid 80 km/h är 666,7 m,
+  // så en bro talar vid första fixen 650 m före mitten (16,7 m marginal), i samma fas som halkans vektorer.
+  {
+    file: "v88_bro_en_fara_per_station", name: "Broar som läser samma station är en fara: nästa först efter 30 minuter",
+    description:
+      "Villkor 3 (DECISIONS #1101, #1107). Tre broar längs vägen läser samma station S1. A (2 050 m) talar vid t=63. B (16 050 m) " +
+      "når förvarningen vid t=693, 630 s efter A: skyddsnätets 10 minuter har gått, men stationens 30 minuter inte, så B tiger. " +
+      "C (43 050 m) talar vid t=1908, 1 845 s efter A och 41 km längre fram: både 30 minuter och upprepningsregelns 10 min och 5 km " +
+      "har gått. Nyckeln är stationen, inte bron.",
+    hazards: [bro("bro:a", "S1", 2050), bro("bro:b", "S1", 16050), bro("bro:c", "S1", 43050)],
+    trace: northTrace(2000, 80),
+  },
+  {
+    file: "v89_bro_skyddsnatet_tio_minuter", name: "Högst ett brorop per 10 minuter, vilken station det än gäller",
+    description:
+      "Villkor 3, skyddsnätet (DECISIONS #1101, #1107). A (S1, 2 050 m) talar vid t=63. B (S2, 6 050 m) når förvarningen vid " +
+      "t=243, 180 s efter A, och tiger fast stationen är en annan. C (S3, 16 050 m) talar vid t=693, 630 s efter A.",
+    hazards: [bro("bro:a", "S1", 2050), bro("bro:b", "S2", 6050), bro("bro:c", "S3", 16050)],
+    trace: northTrace(800, 80),
+  },
+  {
+    file: "v90_bro_bara_din_vag", name: "En bro talar bara när bilen kör på brons väg: inom 40 m och 30 grader",
+    description:
+      "Villkor 4 (DECISIONS #1101, #1107), halkans vägtest med brons tal. X (S1, 2 050 m) går tvärs över vägen, en korsande väg, " +
+      "och tiger: bilen korsar linjen i 90 grader. Y (S2, 6 050 m) ligger längs vägen och talar vid t=243. Z (S3, 20 050 m) ligger " +
+      "längs en parallell väg 60 m öster om bilen och tiger, 20 m utanför de 40. W (S4, 35 050 m) ligger 30 m öster om bilen, 10 m " +
+      "innanför, och talar vid t=1548. Z och W ligger mer än 10 minuter efter Y, så skyddsnätet avgör inget.",
+    hazards: [broTvars("bro:x", "S1", 2050), bro("bro:y", "S2", 6050), bro("bro:z", "S3", 20050, 60), bro("bro:w", "S4", 35050, 30)],
+    trace: northTrace(1700, 80),
+  },
+  {
+    file: "v91_bro_tiger_efter_halka", name: "En bro inom 500 m från en sträcka som just fått en halkvarning tiger",
+    description:
+      "Villkor 5 (DECISIONS #1106). Halka rapporterad på vägen 2 011–2 311 m talar vid t=61 (som v75). Bron N (S1, 2 650–2 850 m) " +
+      "ligger 339 m efter sträckans slut, inom halkzonens 500 m, och tiger när den når förvarningen vid t=94, 33 s efter halkan: " +
+      "spärrens 10 s har gått, så det är villkor 5 som tystar den. Bron F (S2, 8 950–9 150 m) ligger 6,6 km bort och talar vid t=378.",
+    hazards: [
+      { id: "h_kod3", kind: "slippery_segment", line: langsVagen(2011, 2311), meta: { code: 3, info: [] } },
+      bro("bro:n", "S1", 2750), bro("bro:f", "S2", 9050),
+    ],
+    trace: northTrace(500, 80),
+  },
+  {
+    file: "v92_bro_tiger_i_halkzonen", name: "En bro på en hal sträcka som halkzonen har tystat tiger",
+    description:
+      "Villkor 5 (DECISIONS #1106) med halkzonen (kort #360). Halka rapporterad på vägen 2 011–5 011 m (A) talar vid t=61. Sträckan " +
+      "efter, 5 011–10 011 m (B), är också hal men tystas av halkzonen, och zonen skriver den inte som sagd. Bron X (S1, 7 950–8 150 m) " +
+      "ligger mitt på B, 2 939 m efter A:s slut, och tiger när den når förvarningen vid t=333: B räknas som varnad så länge A inte har " +
+      "släppts. Utan zonen i villkor 5 talade X vid t=333. Bron Y (S2, 12 445–12 645 m) ligger 2 434 m efter B:s slut och talar vid " +
+      "t=535, medan A ännu inte har släppts (t=661): det är avståndet till de varnade sträckorna som tystar, inte tiden. Fällan: " +
+      "sträckan C (5 011–15 011 m) är rapporterad normal och rör A:s slut, så zonen når den, och Y ligger på C. Bara en hal sträcka " +
+      "räknas som varnad; räknades C hade Y tigit.",
+    hazards: [
+      { id: "h_a", kind: "slippery_segment", line: langsVagen(2011, 5011), meta: { code: 3, info: [] } },
+      { id: "h_b", kind: "slippery_segment", line: langsVagen(5011, 10011), meta: { code: 3, info: [] } },
+      { id: "h_c_normal", kind: "slippery_segment", line: langsVagen(5011, 15011), meta: { code: 1, info: [] } },
+      bro("bro:x", "S1", 8050), bro("bro:y", "S2", 12545),
+    ],
+    trace: northTrace(600, 80),
   },
 ];
 

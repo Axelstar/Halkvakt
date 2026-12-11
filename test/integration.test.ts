@@ -7020,3 +7020,60 @@ test("#1067 kommunvarningarna efter röstens regel: fönstren, raden per kommun 
     await pool.end();
   }
 });
+
+// BROARNAS SKUGGA mot riktig PostGIS (DECISIONS #1101 steg 2): arkivfrågan ger per station den senaste raden som klarar vakterna,
+// om den är färsk, och nederbörd i den pågående halvtimmen och de 23 före. BS_REGN har regnat för elva timmar sedan, BS_TORR för
+// tretton. BS_GAMMAL mätte senast för 90 minuter sedan. BS_75 har en sista rad som bryter #75; raden före är den som räknas.
+test("#1101 broarnas skugga: arkivfrågan läser senaste friska raden, färskheten och nederbörden i tolv timmar", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const { BRO_SKUGGA_SQL } = await import("../publish/snapshot-core.ts");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  try {
+    for (const f of ["001_init.sql", "008_rain_sum.sql"])
+      await pool.query(readFileSync(new URL("../sql/" + f, import.meta.url), "utf8"));
+    await pool.query(`DELETE FROM weather_observations WHERE station_id LIKE 'BS_%'`);
+    const g = `ST_SetSRID(ST_MakePoint(15, 58), 4326)`;
+    const rad = (st: string, min: number, yta: number, luft: number, dagg: number | null, regn = 0) =>
+      `('${st}', 'x', ${g}, now() - interval '${min} minutes', ${yta}, ${luft}, ${dagg ?? "NULL"}, ${regn})`;
+    const rader = [
+      rad("BS_REGN", 660, 1, 3, 0, 0.4), rad("BS_REGN", 5, 0.5, 2, -1),
+      rad("BS_TORR", 780, 1, 3, 0, 0.4), rad("BS_TORR", 5, 0.5, 2, -1),
+      rad("BS_GAMMAL", 90, 0.5, 2, -1, 0.2),
+      rad("BS_75", 15, -0.5, 1, -2), rad("BS_75", 5, -14, 0, -2, 0.3),
+    ];
+    await pool.query(`INSERT INTO weather_observations (station_id, name, geom, sample_time, surface_temp_c, air_temp_c, dewpoint_c, rain_sum_mm)
+      VALUES ${rader.join(",\n")} ON CONFLICT DO NOTHING`);
+    const ut = Object.fromEntries((await pool.query(BRO_SKUGGA_SQL)).rows.filter((r) => r.station_id.startsWith("BS_"))
+      .map((r) => [r.station_id, [r.farsk, r.ned, Number(r.yta), Number(r.luft), r.dagg === null ? null : Number(r.dagg)]]));
+    assert.deepEqual(ut, {
+      BS_REGN: [true, true, 0.5, 2, -1],
+      BS_TORR: [true, false, 0.5, 2, -1],
+      BS_GAMMAL: [false, true, 0.5, 2, -1],
+      BS_75: [true, false, -0.5, 1, -2],   // raden som bryter #75 räknas varken som värde eller som nederbörd
+    });
+  } finally { await pool.end(); }
+});
+
+// BROARNA MED EN STATION PÅ BRON mot riktig PostGIS (sql/181, ingest/brostationer-db.ts; DECISIONS #1101 steg 2). Laddarens satser
+// håller tabellen lika med listan och är idempotenta, och tabellens CHECK vägrar en huvudstation som inte hör till stationen.
+test("#1101 bro_egen_station: sql/181 och laddarens satser, idempotent, och CHECK på huvudstationen", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const { SATS } = await import("../ingest/brostationer-db.ts");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  try {
+    for (const f of ["181_bro_egen_station.sql", "181_bro_egen_station.sql"])
+      await pool.query(readFileSync(new URL("../sql/" + f, import.meta.url), "utf8"));
+    await pool.query("DELETE FROM bro_egen_station");
+    const ladda = async (r: string[][]) => {
+      await pool.query(SATS.skriv, [r.map((x) => x[0]), r.map((x) => x[1]), r.map((x) => x[2])]);
+      await pool.query(SATS.ta_bort, [r.map((x) => x[0])]);
+    };
+    const las = async () => (await pool.query("SELECT bro, station, huvud FROM bro_egen_station ORDER BY bro")).rows.map((x) => [x.bro, x.station, x.huvud]);
+    await ladda([["1", "215100", "215"], ["2", "300", "300"]]);
+    await ladda([["1", "215100", "215"], ["2", "300", "300"]]);
+    assert.deepEqual(await las(), [["1", "215100", "215"], ["2", "300", "300"]], "omkörning ger samma tabell");
+    await ladda([["1", "216100", "216"], ["3", "400", "400"]]);
+    assert.deepEqual(await las(), [["1", "216100", "216"], ["3", "400", "400"]], "ändrad rad skrivs, borttagen tas bort");
+    await assert.rejects(pool.query("INSERT INTO bro_egen_station VALUES ('9', '215100', '216')"), /check/i);
+  } finally { await pool.end(); }
+});
