@@ -52,8 +52,28 @@ function avstandM(lon1: number, lat1: number, lon2: number, lat2: number): numbe
   return Math.sqrt(dx * dx + dy * dy);
 }
 
+// The bounding box of each municipality, computed once per list. The ring test runs only where the point lies inside the box:
+// the morning of 11/12 the server function ran out of CPU time testing every sampled point against all 290 areas.
+const RUTOR = new WeakMap<KommunYta[], number[][]>();
+function rutor(kommuner: KommunYta[]): number[][] {
+  let r = RUTOR.get(kommuner);
+  if (!r) {
+    r = kommuner.map((k) => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const ring of k.p) for (const [x, y] of ring) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+      return [x0, y0, x1, y1];
+    });
+    RUTOR.set(kommuner, r);
+  }
+  return r;
+}
+
 export function kommunFor(kommuner: KommunYta[], lon: number, lat: number): KommunYta | null {
-  const inne = kommuner.find((k) => innanfor(k.p, lon, lat));
+  const r = rutor(kommuner);
+  const inne = kommuner.find((k, i) =>
+    lon >= r[i][0] && lon <= r[i][2] && lat >= r[i][1] && lat <= r[i][3] && innanfor(k.p, lon, lat));
   if (inne) return inne;
   let narmast: KommunYta | null = null, kortast = KOMMUN_RESERV_M;
   for (const k of kommuner) {
