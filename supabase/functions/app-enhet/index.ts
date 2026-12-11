@@ -39,7 +39,10 @@ Deno.serve(async (req) => {
     await sql.begin(async (t) => {
       await t`INSERT INTO app_enhet (id, app, pushtoken, kommun, erbjudanden, kommunvarning) VALUES (${e.id}, ${e.app}, ${e.token}, ${e.kommun}, ${e.erbj}, ${e.varn})
         ON CONFLICT (id) DO UPDATE SET app = excluded.app, pushtoken = excluded.pushtoken, kommun = excluded.kommun,
-          erbjudanden = excluded.erbjudanden, kommunvarning = excluded.kommunvarning, uppdaterad = now()`;
+          erbjudanden = excluded.erbjudanden, kommunvarning = excluded.kommunvarning, uppdaterad = now(),
+          -- När kommunen byts: den förra och tiden, för notisen vid ny kommun (sql/180, DECISIONS #1105). Serverns klocka.
+          kommun_fore = CASE WHEN app_enhet.kommun IS DISTINCT FROM excluded.kommun THEN app_enhet.kommun ELSE app_enhet.kommun_fore END,
+          kommun_sedan = CASE WHEN app_enhet.kommun IS DISTINCT FROM excluded.kommun THEN now() ELSE app_enhet.kommun_sedan END`;
       if (!e.kommuner) return;
       // Dagen räknas här i UTC, aldrig av appen. dagar ökar högst en gång per dag.
       await t`DELETE FROM app_enhet_kommun WHERE id = ${e.id} AND kommun NOT IN ${t(e.kommuner)}`;
