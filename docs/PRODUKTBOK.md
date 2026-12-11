@@ -1449,6 +1449,18 @@ kvar på skärmen. Med "Vid användning" visas Halkvakt en kort stund vid starte
 växlar tillbaka till kartan. Siri fungerar också: *"Starta Halkvakt"*. Appen lämnar
 aldrig ifrån sig din position av sig själv — det gäller precis lika vid autostart.
 
+## Kommunnotiserna: när de går (10–11/12, DECISIONS #1102, #1104, #1105)
+
+Brytaren står i skugga: reglerna räknas och skrivs, men inga notiser skickas förrän Axel slår om den.
+- **Tre fönster:** morgon 05.30–08.00, eftermiddag 14.30–17.00 och kväll 17.00–21.00. Aldrig på natten.
+- **Bara det som är nytt:** frysrisk som inte fanns i går, halka efter minst tre dagar utan där halka är vanlig (minst 10 av de
+  senaste 30 dagarna), och varje halkmorgon där den är ovanlig. Eftermiddagen och kvällen bara det som inte fanns i ett tidigare fönster.
+- **Vem:** telefonerna i kommunen och de som brukar vara där (minst två dagar det senaste året).
+- **Ny kommun:** kommer telefonen under dagen (06–21) till en kommun som redan fått sin notis, och faran gäller fortfarande, får den
+  notisen då, om den inte brukar vara där.
+- **Högst en notis per telefon och dag**, oavsett hur många kommuner den rör sig i, utom när SMHI höjer nivån.
+- **Texterna:** *Halka i Lund* / *Det kan frysa på i Luleå*, och raden säger vad som är nytt (*Första halkan på flera dagar …*).
+
 ## Bannern över kartappen
 
 Kör du med Google Maps eller Apple Kartor framme ligger Halkvakt i bakgrunden. När

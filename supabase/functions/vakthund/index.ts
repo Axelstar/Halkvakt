@@ -289,19 +289,19 @@ Deno.serve(async (req) => {
     } catch (e) { problem.push(`**Storstäderna gick inte att läsa**: ${String(e).slice(0, 120)}`); }
     // 3d. KOMMUNVARNINGEN (Axel 11/12, DECISIONS #1104): räknar funktionen kommunvarning i sina fönster? 11/12 föll varje körning
     //     05.39–08.09 på Supabases CPU-tak (546), utan att något larmade, och morgonens skugga blev tom. När brytaren inte är av och
-    //     klockan i Stockholm är från 20 minuter in i ett fönster (05.30–08.00, 14.30–17.00) till 15 minuter efter det, ska minst ett
-    //     lyckat svar med ett fönster (`"fonster":"morgon"` eller `"eftermiddag"`) ha kommit de senaste 25 minuterna, alltså av två körningar.
+    //     klockan i Stockholm är från 20 minuter in i dagtiden (05.30–21.00, sql/180) till 15 minuter efter den, ska minst ett
+    //     lyckat svar som räknat kommunerna (`"kommuner":`) ha kommit de senaste 25 minuterna, alltså av två körningar.
     try {
       const [k] = await sql`SELECT (SELECT lage FROM kommunvarning_brytare) AS lage,
         (now() AT TIME ZONE 'Europe/Stockholm')::time AS kl,
         (SELECT count(*) FROM net._http_response WHERE created > now() - interval '25 minutes' AND status_code = 200
-           AND content LIKE '{"fonster":"%') AS lyckade,
+           AND content LIKE '%"kommuner":%') AS lyckade,
         (SELECT count(*) FROM net._http_response WHERE created > now() - interval '25 minutes' AND status_code = 546) AS resursfel`;
       const kl = String(k?.kl ?? "");
-      const iFonster = (kl >= "05:50" && kl <= "08:15") || (kl >= "14:50" && kl <= "17:15");
+      const iFonster = kl >= "05:50" && kl <= "21:15";
       rad.push(`kommunvarningen: brytaren ${k?.lage ?? "?"} · ${iFonster ? `${k?.lyckade} lyckade körningar senaste 25 min` : "utanför fönstren"}`);
       if (k?.lage && k.lage !== "av" && iFonster && Number(k.lyckade) === 0)
-        problem.push(`**Kommunvarningen räknar inte**: inget lyckat svar från funktionen kommunvarning de senaste 25 minuterna i fönstret` +
+        problem.push(`**Kommunvarningen räknar inte**: inget lyckat svar från funktionen kommunvarning de senaste 25 minuterna under dagtiden` +
           `${Number(k.resursfel) ? ` (${k.resursfel} svar 546 från funktioner samma tid)` : ""} — kommunernas halka och frysrisk saknas, och notiserna (eller skuggan) blir tomma. Felet står i public.anrop (halkvakt-kommunvarning-rosten).`);
     } catch (e) { problem.push(`**Kommunvarningen gick inte att läsa**: ${String(e).slice(0, 120)}`); }
   } catch (e) {

@@ -23955,7 +23955,25 @@ Axel 11/12: *"det är väldigt viktigt att vi har styr på att det inte stoppas 
 anropsloggen (sopas bara var 30:e minut).
 **Stomdokument:** SYS
 
-## #1105 (11/12 2026) Broarnas villkor 5: brovarningen tiger på en sträcka som redan fått en halkvarning (kort #716, körlistan C24)
+## #1105 (11/12 2026) Kommunnotiserna: kvällsfönstret och notisen vid ny kommun (sql/180)
+Malin 11/12: en förare som varit i Malmö utan halka och kommer till Lund kl. 10, när Lunds notis redan gått, får ingenting; och halka
+som kommer under dagen syns först nästa fönster. Axel: *"Ja gör det"*.
+1. **Kvällsfönstret 17.00–21.00** (fönster 3), med eftermiddagens regel: bara det som inte fanns i ett tidigare fönster samma dag.
+2. **Notisen vid ny kommun:** en telefon som under dagen (06–21) kommit till en kommun efter dagens notis där, och där faran gäller
+   fortfarande (röstens rad högst 30 minuter gammal, SMHI:s varning kvar i flödet), får den notisen, om den inte brukar vara där
+   (minst två dagar) och inte redan fått en notis i dag. Funktionen kommunvarning räknar därför kommunernas faror hela dagtiden
+   05.30–21.00, men skriver historiken bara i fönstren.
+3. **Högst en notis per telefon och dag** gäller som förut (Bengt 11/12: *"två notiser efter varandra eller en samlad?"* — en).
+**Vad som sparas nytt:** `app_enhet.kommun_fore` och `kommun_sedan` (den förra kommunen och när den byttes, med serverns klocka;
+telefonen skickar inget nytt), och `kommunnotis_ny`, en rad per telefon och dag som fått notisen vid ny kommun (slumpat id, dag,
+kommun), borttagen efter två dygn. Behövs för dygnstaket, eftersom inget annat utskick sparar mottagarna.
+**Prov:** lokal Postgres 16 med sql/180 körd två gånger: av sex telefoner i Lund fick bara den som kom dit efter notisen och inte
+fått Malmös; ingen andra gång, ingen på natten, ingen när faran var gammal; kvällsfönstret tiger om halka sedan morgonen.
+Vakthundens kontroll 3d (#1104) gäller hela dagtiden.
+**Alternativ:** en samlad notis för flera kommuner (onödig med dygnstaket); skicka genast när halka uppstår under dagen (fler notiser).
+**Stomdokument:** SYS, APP
+
+## #1106 (11/12 2026) Broarnas villkor 5: brovarningen tiger på en sträcka som redan fått en halkvarning (kort #716, körlistan C24)
 
 **Beslut** (Bengt 11/12: *"ja skriv in det och jag och axel säger ja till detta"*, på Claudes förslag i chatten samma dag). De fyra
 villkoren i #1101 får ett femte:
@@ -23980,7 +23998,7 @@ inne i halksträckan (förkastat: en bro strax efter sträckans slut hör till s
 
 **Stomdokument:** SYS, APP
 
-## #1106 (11/12 2026) Broarnas villkor 3 och 4 byggs i motorn: Axels ja (kort #716, körlistan C24)
+## #1107 (11/12 2026) Broarnas villkor 3 och 4 byggs i motorn: Axels ja (kort #716, körlistan C24)
 
 **Beslut** (Bengt 11/12: *"Ja, skriv in det"*, på Claudes fråga samma dag om Axel har sagt ja till villkor 3 och 4). Axel säger ja,
 genom Bengt, till att villkor 3 och 4 i #1101 byggs i motorn och vektorerna i tre språk:
@@ -23989,7 +24007,7 @@ genom Bengt, till att villkor 3 och 4 i #1101 byggs i motorn och vektorerna i tr
 4. **Bara din väg.** Broarna är linjer i stället för punkter, och en bro talar bara när bilen är inom ungefär 40 m från brons linje och
    kör högst 30° från dess riktning, i samma form som halkans vägtest (#963).
 
-**Skälet.** Motorn är Axels kod, och #1101 lämnade *Axels del i motorn* obeslutad. Villkor 5 fick hans ja 11/12 (#1105). Nu har alla
+**Skälet.** Motorn är Axels kod, och #1101 lämnade *Axels del i motorn* obeslutad. Villkor 5 fick hans ja 11/12 (#1106). Nu har alla
 tre villkor som rör motorn hans ja.
 
 **Hur.** Villkor 3, 4 och 5 byggs tillsammans i #1101 steg 3, efter mätningen av X och N (steg 1) och publiceringen (steg 2), med
