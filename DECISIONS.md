@@ -24117,3 +24117,31 @@ Före påslaget vill Axel också att kortets text *"nära noll och fukt på väg
 driften, och sammanslagningen slår inte på något.
 
 **Stomdokument:** inga — bokföring av Axels svar och körningarna; synken stämmer av #1101–#1109 som förut
+
+## #1112 (11/12 2026) Broarnas takt 6–21/11: över gränsen, domen sämre och broarna förblir pausade (kort #716, körlistan C24)
+
+**Beslut** (Bengt 11/12: *"Ja, bokför domen"*, på frågan om domen ska bokföras som sämre med broarna kvar pausade). Uppspelningen
+`broarnas-takt` (#1101 steg 4) är körd på fönstret 6–21/11, som Axel föreslog (#1110 punkt 3), och den nya regeln talar oftare än
+gränsen i #1108 tillåter. Enligt #1108 punkt 3 blir bokslutets dom *sämre*, vad olycksraderna än säger, och broarna förblir pausade.
+1. **Körningen.** `broarnas-takt` 48792142780 11/12, på Bengts ord (*"Ja, bygg in den gamla regeln och kör allt"*), på grenen
+   `claude/broarnas-linjer-static` (4ef28f9f): ett stickprov varannan timme, 193 tidpunkter, skuggans 20 rutter och 17 broar med egen
+   station. Arkivet hade 43 dygn ur hinken och 9 ur driften, inga saknade. Domlarmet gjorde ärende #2219. Nivån är bakåträknad.
+2. **Förarens öra (#1064, #1108).** Broarna 0,880 rop per 100 km, stationernas frysvarning (A2) 0,652 på samma körningar: över gränsen,
+   med 35 % fler rop. Broarna talade mer än A2 på 15 av 20 rutter; A2 var större bara på de fem nordligaste. 45,8 % av körningarna hörde
+   minst ett brorop.
+3. **Den gamla regeln bredvid, utan gräns.** Samma körningar med den gamla regeln (#38, pausad med #788) i de nyas ställe: 4,396 brorop
+   per 100 km, och alla rop 7,959 per 100 km mot 4,443 med den nya. Den nya regeln tar bort fyra av fem brorop, men inte nog.
+4. **Ett fel i skriptet som inte ändrar domen.** Fönstrets slut räknades en timme för långt, så stickprovet 22/11 kl. 00 svensk tid kom
+   med (20 av 3 860 körningar). Utan det: 0,875 mot 0,647, fortfarande över.
+5. **Bokslutets övriga rader räknas inte,** eftersom domen enligt #1108 punkt 3 är sämre vad de än säger.
+6. **Det som följer, ur #1110.** Ett nytt beslut prövar en stramare regel bland de tre kandidaterna, med en egen skugga (punkt 5 och
+   #1108 punkt 3); Axel lutar åt bara broarna med egen station. De fem funktionerna kan driftsättas så att driften är lika main, med
+   `BROAR_TALAR` av (punkt 4); det väntar på Bengts och Axels ord. Brons linjer i `static.json` (punkt 6) och den gamla regeln i
+   uppspelningen ligger på grenen ovan, utan PR.
+
+**Alternativ.**
+- *Att ändra regeln och köra om på samma fönster:* inte valt. #1108 punkt 3 kräver ett eget beslut och en ny skugga för en ändring som ska
+  komma under gränsen, och gränsen flyttas inte.
+- *Att mäta mot 0,56 per 100 km, talet i #1108:* inte valt. #1108 säger att gränsen räknas om på skuggans egna körningar.
+
+**Stomdokument:** MAT (broarnas bokslut: domen i raden Förarens öra), SYS (broarna förblir pausade)
