@@ -7053,3 +7053,27 @@ test("#1101 broarnas skugga: arkivfrågan läser senaste friska raden, färskhet
     });
   } finally { await pool.end(); }
 });
+
+// BROARNA MED EN STATION PÅ BRON mot riktig PostGIS (sql/181, ingest/brostationer-db.ts; DECISIONS #1101 steg 2). Laddarens satser
+// håller tabellen lika med listan och är idempotenta, och tabellens CHECK vägrar en huvudstation som inte hör till stationen.
+test("#1101 bro_egen_station: sql/181 och laddarens satser, idempotent, och CHECK på huvudstationen", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const { SATS } = await import("../ingest/brostationer-db.ts");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  try {
+    for (const f of ["181_bro_egen_station.sql", "181_bro_egen_station.sql"])
+      await pool.query(readFileSync(new URL("../sql/" + f, import.meta.url), "utf8"));
+    await pool.query("DELETE FROM bro_egen_station");
+    const ladda = async (r: string[][]) => {
+      await pool.query(SATS.skriv, [r.map((x) => x[0]), r.map((x) => x[1]), r.map((x) => x[2])]);
+      await pool.query(SATS.ta_bort, [r.map((x) => x[0])]);
+    };
+    const las = async () => (await pool.query("SELECT bro, station, huvud FROM bro_egen_station ORDER BY bro")).rows.map((x) => [x.bro, x.station, x.huvud]);
+    await ladda([["1", "215100", "215"], ["2", "300", "300"]]);
+    await ladda([["1", "215100", "215"], ["2", "300", "300"]]);
+    assert.deepEqual(await las(), [["1", "215100", "215"], ["2", "300", "300"]], "omkörning ger samma tabell");
+    await ladda([["1", "216100", "216"], ["3", "400", "400"]]);
+    assert.deepEqual(await las(), [["1", "216100", "216"], ["3", "400", "400"]], "ändrad rad skrivs, borttagen tas bort");
+    await assert.rejects(pool.query("INSERT INTO bro_egen_station VALUES ('9', '215100', '216')"), /check/i);
+  } finally { await pool.end(); }
+});

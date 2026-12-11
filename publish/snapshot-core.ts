@@ -126,8 +126,8 @@ export const BROAR_PAUSADE = true;
  *    Är närmaste station torr, varm, gammal eller tystad av vakterna tiger bron; den lånar aldrig en annan station.
  *  - E, brons egen brobana: en bro med en station på bron läser stationens yta. Den talar när ytan är högst BRO_EGEN_YTA_Y_C och det
  *    har fallit regn eller snö vid stationen eller dess huvudstation inom BRO_FUKT_N_H timmar, eller ytan är högst daggpunkten. Har
- *    stationen inget färskt värde läser bron grannen (R). Listan över broar med egen station kommer som indata; publiceringen ger
- *    ännu ingen, för var listan ska bo är inte avgjort, så tills vidare läser alla broar grannen.
+ *    stationen inget färskt värde läser bron grannen (R). Listan över broar med egen station läses ur tabellen bro_egen_station
+ *    (sql/181), som laddas ur kuvösen (Bengt 11/12, halkvakt-kuvos F108); saknas tabellen eller är den tom läser alla broar grannen.
  *  Nederbörden räknas som i mätningen: den sista raden i varje halvtimme som klarar vakterna, i de 2N senaste halvtimmarna. */
 export const BRO_LUFT_X_C = 3;
 export const BRO_FUKT_N_H = 12;
@@ -253,8 +253,7 @@ export function bridgesFromGeoJSON(fc: { features: any[] }): Bridge[] {
   }));
 }
 
-export async function buildSnapshot(qIn: Q, bridgesIn: Bridge[], now: Date = new Date(), broar = !BROAR_PAUSADE,
-  egnaStationer: BroStation[] = []) {
+export async function buildSnapshot(qIn: Q, bridgesIn: Bridge[], now: Date = new Date(), broar = !BROAR_PAUSADE) {
   const notes: string[] = [];
   // Tiden per avsnitt (DECISIONS #741 punkt 1): bygget tog 40,9 s 28/10 18:00 utan att det syntes vilka frågor. Varje fråga räknas
   // på avsnittet den ställs i; det som inte är frågor (JSON, beräkningar) ingår inte. Publiceringen lägger talen i sitt svar.
@@ -573,6 +572,14 @@ export async function buildSnapshot(qIn: Q, bridgesIn: Bridge[], now: Date = new
   // Fail-soft: går arkivet inte att läsa blir fältet tomt och noterna säger varför. Inget annat i filen påverkas.
   let broarSkugga: BroSkugga = [];
   if (bridgesIn.length) {
+    // Broarna med en station på bron (sql/181). En saknad tabell stoppar inte skuggan: då läser alla broar grannen, och noterna säger det.
+    let egnaStationer: BroStation[] = [];
+    try {
+      egnaStationer = (await q(`SELECT bro, station, huvud FROM bro_egen_station`))
+        .map((x) => ({ bro: String(x.bro), station: String(x.station), huvud: String(x.huvud) }));
+    } catch (e) {
+      notes.push(`broarnas skugga: bro_egen_station ej läsbar (${String((e as Error).message).slice(0, 80)}) — alla broar läser grannen`);
+    }
     try {
       const lagen = new Map((await q(BRO_SKUGGA_SQL)).map((r) => [String(r.station_id), r]));
       // Grannarna är alla svenska stationer i stationslistan, också de som tiger: en trasig närmaste station tystar bron.

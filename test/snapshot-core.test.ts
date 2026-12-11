@@ -17,6 +17,10 @@ function fakeDb(rows: Partial<Record<string, any[]>>) {
   const q: Q = async (text, params) => {
     asked.push(text);
     if (text.includes("broarnas skugga (#1101")) return rows.broLage ?? [];   // broarnas skugga: arkivets halvtimmar (#1101 steg 2)
+    if (text.includes("FROM bro_egen_station")) {   // broarna med en station på bron (sql/181)
+      if (rows.broEgnaKastar) throw new Error("relation \"bro_egen_station\" does not exist");
+      return rows.broEgna ?? [];
+    }
     if (text.includes("FROM cameras")) return rows.cameras ?? [];
     if (text.includes("FROM smavagsbrytare")) {   // småvägsröstens brytare (#828), av som standard
       if (rows.smavagKastar) throw new Error("relation \"smavagsbrytare\" does not exist");
@@ -793,4 +797,38 @@ test("#1101 frågan läser arkivet med mätningens vakter och nederbörd i tolv 
   assert.ok(BRO_SKUGGA_SQL.includes("surface_temp_c >= air_temp_c - 12"), "givarvakten (#75)");
   assert.ok(BRO_SKUGGA_SQL.includes("coalesce(rain_sum_mm, 0) > 0 OR coalesce(snow_wateq_mm, 0) > 0"));
   assert.ok(BRO_SKUGGA_SQL.includes("- 23) * 1800"), "24 halvtimmar: den pågående och de 23 före");
+});
+
+test("#1101 broarnas skugga: en bro i bro_egen_station läser sin egen brobana, de andra grannen", async () => {
+  const { q } = fakeDb({
+    broLage: [
+      { station_id: "215100", ned: false, yta: "0.5", luft: null, dagg: null, farsk: true },
+      { station_id: "215", ned: true, yta: "1.5", luft: "2.0", dagg: "-3.0", farsk: true },
+    ],
+    allWx: [
+      { station_id: "215100", name: "215 Farsta Fjärryta", lon: 15.0, lat: 58.0 },
+      { station_id: "215", name: "215 Farsta", lon: 15.001, lat: 58.0 },
+    ],
+    broEgna: [{ bro: "B1", station: "215100", huvud: "215" }],
+  });
+  const bridges = bridgesFromGeoJSON({ features: [
+    { geometry: { coordinates: [15.0, 58.0] }, properties: { id: "B1", road: "E 4" } },
+    { geometry: { coordinates: [15.02, 58.0] }, properties: { id: "B2", road: "E 4" } },
+  ] });
+  const { liveDoc, notes } = await buildSnapshot(q, bridges, NOW);
+  assert.deepEqual(liveDoc.broar_skugga, [{ s: "215", k: "R", b: ["B2"] }, { s: "215100", k: "E", b: ["B1"] }]);
+  assert.ok(notes.some((n) => n.includes("(R 1, E 1)") && n.endsWith("1 broar med egen station i listan")), notes.join("\n"));
+});
+
+test("#1101 broarnas skugga: utan tabellen bro_egen_station läser alla broar grannen, och noterna säger det", async () => {
+  const { q } = fakeDb({
+    broLage: [{ station_id: "215100", ned: true, yta: "0.5", luft: null, dagg: null, farsk: true },
+      { station_id: "215", ned: true, yta: "1.5", luft: "2.0", dagg: "-3.0", farsk: true }],
+    allWx: [{ station_id: "215100", name: "215 Farsta Fjärryta", lon: 15.0, lat: 58.0 }, { station_id: "215", name: "215 Farsta", lon: 15.001, lat: 58.0 }],
+    broEgnaKastar: true,
+  });
+  const bridges = bridgesFromGeoJSON({ features: [{ geometry: { coordinates: [15.0, 58.0] }, properties: { id: "B1", road: "E 4" } }] });
+  const { liveDoc, notes } = await buildSnapshot(q, bridges, NOW);
+  assert.deepEqual(liveDoc.broar_skugga, [{ s: "215", k: "R", b: ["B1"] }]);
+  assert.ok(notes.some((n) => n.startsWith("broarnas skugga: bro_egen_station ej läsbar")));
 });

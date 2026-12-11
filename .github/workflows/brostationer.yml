@@ -1,0 +1,31 @@
+name: brostationer
+# BROARNA MED EN STATION PÅ BRON (DECISIONS #1101 steg 2; sql/181; halkvakt-kuvos F108). Bengt 11/12: listan läses ur kuvösen, inte ur
+# det publika repot. Flödet lägger kuvösens kuvos/brostationer-drift-2026-12.json ovanpå utcheckningen och laddar den till tabellen
+# bro_egen_station med ingest/brostationer-db.ts; publiceringen läser tabellen för broarnas skugga. Loggen säger bara klart eller fel:
+# inga antal, broar eller stationer. Körs för hand när sql/181 har körts och när kuvösens lista ändras. En tom tabell ger bara R.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: brostationer, cancel-in-progress: false }
+jobs:
+  ladda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      # Kuvösen ligger i det privata repot Axelstar/halkvakt-kuvos (DECISIONS #768): listan läggs ovanpå utcheckningen.
+      - uses: actions/checkout@v4
+        with: { repository: Axelstar/halkvakt-kuvos, token: "${{ secrets.KUVOS_LASNYCKEL }}", path: .kuvos-privat, persist-credentials: false }
+      - name: Listan ur det privata repot ovanpå
+        run: rsync -a --exclude .git --exclude '/*.md' .kuvos-privat/ ./ && rm -rf .kuvos-privat
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Självtestet och laddningen
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
+        shell: bash
+        run: |
+          set -o pipefail
+          node --experimental-strip-types ingest/brostationer-db.ts --sjalvtest 2>&1 | grep -v ExperimentalWarning
+          node --experimental-strip-types ingest/brostationer-db.ts ladda 2>&1 | grep -v ExperimentalWarning | tee -a "$GITHUB_STEP_SUMMARY"
