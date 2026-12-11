@@ -23938,3 +23938,19 @@ Frysrisken fylls inte i (den jämförs bara med dagen före). SMHI:s varningar b
 **Alternativ:** vänta 30 dagar (Norrbotten hade räknats som ovanlig halka över jul); köra röstens motor på sparade live.json
 (de sparas inte).
 **Stomdokument:** SYS
+
+## #1104 (11/12 2026) Kommunvarningens uppslag snabbas upp, och vakthunden larmar när den inte räknar
+11/12 föll funktionen kommunvarning på varje körning 05.39–08.09 (14 av 14) med 546 *CPU Time exceeded*, och morgonens skugga och
+`kommun_halkdag` blev tomma. Inget larmade. Orsaken: `kommunFor` (engine/src/kommunfara.ts) prövade varje punkt längs varje halkig
+sträcka, var tusende meter, mot alla 290 kommuners ringar; på morgonen, med mycket halka, räckte inte CPU-tiden.
+1. **Uppslaget:** varje kommun får sin omslutande ruta, räknad en gång per lista, och ringprovet körs bara där punkten ligger i rutan.
+   Samma svar (provat på 800 påhittade sträckor över Sverige: 211 kommuner i båda), 6,9 s → 0,13 s. Testerna gröna.
+2. **Vakthunden (kontroll 3d):** när brytaren inte är av och klockan i Stockholm är från 20 minuter in i ett fönster till 15 minuter
+   efter det, ska ett lyckat svar med ett fönster ha kommit de senaste 25 minuterna. Annars blir vakthunden röd med skälet.
+3. **Grundorsaken:** samma rättning fanns redan i PR #2199 (10/12, en annan session), deployad från sin gren men aldrig
+   ihopslagen. Deployen av sql/178:s funktion från main 10/12 kväll skrev över den. `deploy-supabase.yml` deployar nu bara en
+   commit som står på main; PR #2199 stängs som ersatt av den här.
+Axel 11/12: *"det är väldigt viktigt att vi har styr på att det inte stoppas och allt kör"*.
+**Alternativ:** göra uppslaget i PostGIS (en databasfråga per körning, men en annan väg än apparnas Kommunkarta); larma från
+anropsloggen (sopas bara var 30:e minut).
+**Stomdokument:** SYS
