@@ -24095,3 +24095,25 @@ Beviset är publiceringens not om broarnas skugga, med fler broar än noll i lis
 - *Att Axel skriver motorns del:* förkastat av Bengt, eftersom paketet ska vara klart att driftsätta när det når Axel.
 
 **Stomdokument:** SYS (broarnas skugga i publiceringen och listan ur kuvösen)
+
+## #1110 (11/12 2026) Bropaketet: Axels ja på de sex frågorna, sammanslaget och sql/181 i driften, ingenting påslaget (kort #716, körlistan C24)
+
+**Beslut** (Axel 11/12, på Bengts dokument *Bropaketet: utredningen och förslaget*: *"Japp vi gör allt"*). Axel svarar ja på alla sex frågorna:
+1. PR #2214 och halkvakt-kuvos PR 141 slås ihop utan att något slås på. **Gjort 11/12:** kuvösens PR 141 (7948e27) och PR #2214
+   (bbf78c5), på grön ci, vectors och ios-engine. I flödet android föll introproven, som föll på main också 10/12.
+2. sql/181 körs med DB-knappen och flödet brostationer startas. **Gjort 11/12:** dbknapp 48786986042 (tabellen `bro_egen_station` finns)
+   och brostationer 48787049764 (självtestet och laddningen klart).
+3. Uppspelningen `broarnas-takt` körs före driftsättningen, på ett fönster som Bengt väljer före 1/12, så att V8:s kontrollperiod
+   1/12–22/12 inte berörs. **Väntar på Bengts fönster.**
+4. De fem funktionerna (publicera, skuggmotor, kommunvarning, favoriter, favoritprov) driftsätts efter uppspelningen, så att driften är
+   lika main. `BROAR_TALAR` står av. **Väntar på punkt 3.**
+5. Spricker gränsen i #1108 prövar ett nytt beslut en stramare regel bland de tre kandidaterna (stramare X och N, bara långa broar, bara
+   broarna med egen station). Axel lutar åt den sista, E.
+6. Brons linjer läggs i `static.json` i stället för i varje lägesfil, innan apparnas läsare går ut.
+
+Före påslaget vill Axel också att kortets text *"nära noll och fukt på vägbanan"* ändras, eftersom den lovar mer än grannregeln bär.
+
+**Alternativ.** Att vänta med sammanslagningen till efter uppspelningen: inte valt, eftersom uppspelningen kräver sql/181 och listan i
+driften, och sammanslagningen slår inte på något.
+
+**Stomdokument:** inga — bokföring av Axels svar och körningarna; synken stämmer av #1101–#1109 som förut
