@@ -21,6 +21,16 @@ export function detaljerMedNamn(o: Record<string, unknown>): Record<string, unkn
   return { ...o, par: par.map((x) => ({ ...x, a_namn: KOMMUNNAMN[x.a] ?? x.a, b_namn: KOMMUNNAMN[x.b] ?? x.b })) };
 }
 
+/** Sidan Förare och kommuner (sql/182): exakta tal per kommun och par, med namnen. Bara internt, DECISIONS #1111. */
+export function kommunerMedNamn(o: Record<string, unknown>): Record<string, unknown> {
+  const k = Array.isArray(o.kommuner) ? o.kommuner as { kommun: string }[] : [];
+  const par = Array.isArray(o.par) ? o.par as { a: string; b: string }[] : [];
+  return {
+    kommuner: k.map((x) => ({ ...x, namn: KOMMUNNAMN[x.kommun] ?? x.kommun })),
+    par: par.map((x) => ({ ...x, a_namn: KOMMUNNAMN[x.a] ?? x.a, b_namn: KOMMUNNAMN[x.b] ?? x.b })),
+  };
+}
+
 export type Kort = {
   id: number; rubrik: string; text: string; kolumn: Kolumn; omrade: string; agare: string; ordning: number;
   skapad: string; andrad: string; andrad_av: string;
