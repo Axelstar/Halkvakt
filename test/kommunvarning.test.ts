@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { frysriskGaller, kommunerMedFara, kommunFor, segmentTalar, type KommunYta } from "../engine/src/kommunfara.ts";
 import { AlertEngine } from "../engine/src/engine.ts";
 import type { Hazard } from "../engine/src/types.ts";
-import { farsk, fonster } from "../supabase/functions/kommunvarning/regler.ts";
+import { dagtid, farsk, fonster } from "../supabase/functions/kommunvarning/regler.ts";
 
 const KOMMUNER = JSON.parse(readFileSync("data/kommuner/kommuner.json", "utf8")).kommuner as KommunYta[];
 const namn = (k: string | undefined) => KOMMUNER.find((x) => x.k === k)?.n;
@@ -65,7 +65,13 @@ test("kommunvarning: fönstren 05.30–08.00 och 14.30–17.00 svensk tid, vinte
   assert.equal(fonster(new Date("2026-12-07T07:00:00Z")), null);          // 08.00
   assert.equal(fonster(new Date("2026-12-07T13:30:00Z")), "eftermiddag"); // 14.30
   assert.equal(fonster(new Date("2026-12-07T15:59:00Z")), "eftermiddag"); // 16.59
-  assert.equal(fonster(new Date("2026-12-07T16:00:00Z")), null);          // 17.00
+  assert.equal(fonster(new Date("2026-12-07T16:00:00Z")), "kvall");       // 17.00 (DECISIONS #1105)
+  assert.equal(fonster(new Date("2026-12-07T19:59:00Z")), "kvall");       // 20.59
+  assert.equal(fonster(new Date("2026-12-07T20:00:00Z")), null);          // 21.00
+  assert.equal(fonster(new Date("2026-12-07T09:00:00Z")), null);          // 10.00, mellan fönstren
+  assert.equal(dagtid(new Date("2026-12-07T09:00:00Z")), true);           // 10.00 räknas ändå (notisen vid ny kommun)
+  assert.equal(dagtid(new Date("2026-12-07T04:29:00Z")), false);          // 05.29
+  assert.equal(dagtid(new Date("2026-12-07T20:00:00Z")), false);          // 21.00
   assert.equal(fonster(new Date("2026-04-07T03:30:00Z")), "morgon");      // 05.30 sommartid
   assert.equal(fonster(new Date("2026-12-07T22:00:00Z")), null);          // 23.00
 });
