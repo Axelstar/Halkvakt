@@ -23954,3 +23954,28 @@ Axel 11/12: *"det är väldigt viktigt att vi har styr på att det inte stoppas 
 **Alternativ:** göra uppslaget i PostGIS (en databasfråga per körning, men en annan väg än apparnas Kommunkarta); larma från
 anropsloggen (sopas bara var 30:e minut).
 **Stomdokument:** SYS
+
+## #1105 (11/12 2026) Broarnas villkor 5: brovarningen tiger på en sträcka som redan fått en halkvarning (kort #716, körlistan C24)
+
+**Beslut** (Bengt 11/12: *"ja skriv in det och jag och axel säger ja till detta"*, på Claudes förslag i chatten samma dag). De fyra
+villkoren i #1101 får ett femte:
+5. **Halkan går före bron.** En bro tiger när bilen kör på eller nära en halksträcka som rösten redan har varnat för och som inte har
+   släppts i upprepningsregeln (10 minuter och 5 km). Nära är halkzonens avstånd: brons linje ligger högst 500 m från sträckans
+   (#621, #624). Brovarningen är till för överraskningen, när vägen är bra men bron fryser först. När vägen redan har fått en
+   halkvarning säger bron inget nytt, bara ett rop till.
+
+**Skälet** (läst i koden 11/12, i chatten). Halkvarningen går före bron i prioriteten (`PRIORITY` i `engine/src/types.ts`), men bara när
+båda talar i samma steg. Spärren efter ett rop är 10 sekunder, och halkzonen binder bara ihop halksträckor med varandra. På E4 i halt
+väglag hade bron alltså talat tio sekunder efter halkvarningen, också med villkor 3 och 4.
+
+**Hur.** Villkoret byggs i motorn och vektorerna i tre språk i samma steg som villkor 3 och 4 (#1101 steg 3). Axels ja till villkor 5 är
+givet 11/12 genom Bengt. En vektor visar en halkvarning följd av en bro på samma sträcka som tiger, och en bro utan halkvarning som
+talar. Skuggan mäter villkoret tillsammans med de andra (#1101 steg 4).
+
+**Vad som inte beslutas.** Att slå på broarna, och tröskeln X och fukttiden N. Mätningen av dem är förregistrerad i halkvakt-kuvos och
+väntar på Bengts och Axels signatur (#768). Inget i driften ändras.
+
+**Alternativ.** Att låta bron tala efter halkan som i dag (förkastat: ett rop till om något föraren redan vet). Att låta bron tiga bara
+inne i halksträckan (förkastat: en bro strax efter sträckans slut hör till samma halka, och halkzonen räknar redan med 500 m).
+
+**Stomdokument:** SYS, APP
