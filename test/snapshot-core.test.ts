@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { BROAR_TALAR, broarnasLage, broSkuggaSql, buildSnapshot, manifestFor, smavagBitar, bridgesFromGeoJSON, WX_SANE, WX_SANE_GRANS, BORDER_M, BORDER_DEG, REGN_UTLOSARE_MMH, GIVARFEL_LUFT_MIN_C, GIVARFEL_GAP_C, KARANTAN_DYGN, KARANTAN_BROTT, RADVAKT_SQL, brottSql, karantanSql, givarfelSql, LANGSAM_FRIST_H, buildGrannSnapshot, GRANNAR, type Q,
+import { BROAR_TALAR, broarnasLage, broarnasLinjer, broSkuggaSql, buildSnapshot, manifestFor, smavagBitar, bridgesFromGeoJSON, WX_SANE, WX_SANE_GRANS, BORDER_M, BORDER_DEG, REGN_UTLOSARE_MMH, GIVARFEL_LUFT_MIN_C, GIVARFEL_GAP_C, KARANTAN_DYGN, KARANTAN_BROTT, RADVAKT_SQL, brottSql, karantanSql, givarfelSql, LANGSAM_FRIST_H, buildGrannSnapshot, GRANNAR, type Q,
   broarnasSkugga, BRO_SKUGGA_SQL, type BroStationLage } from "../publish/snapshot-core.ts";
 import { snapshotToHazards } from "../engine/src/snapshot.ts";
 
@@ -700,28 +700,63 @@ test("#828 smavag: bitarna, nyckeln bara med en brytare på, och punktfilen i ma
 test("#1101 broarnas skugga: eget fält bredvid de pausade broarna, och appens `bridges` förblir tomt", async () => {
   const { q, asked } = fakeDb({
     broLage: [{ station_id: "S1", ned: true, yta: "0.5", luft: "2.0", dagg: "-1.0", farsk: true }],
-    allWx: [{ station_id: "S1", name: "Grannen", lon: 15.0, lat: 58.0 }],
+    allWx: [{ station_id: "S1", name: "Stationen på bron", lon: 15.0, lat: 58.0 }],
+    broEgna: [{ bro: "B1", station: "S1", huvud: "S1" }],
   });
-  const bridges = bridgesFromGeoJSON({ features: [{ geometry: { coordinates: [15.05, 58.0] }, properties: { id: "B1", road: "E 4" } }] });
-  const { liveDoc, notes } = await buildSnapshot(q, bridges, NOW);
+  const bridges = bridgesFromGeoJSON({ features: [
+    { geometry: { coordinates: [15.05, 58.0] }, properties: { id: "B1", road: "E 4" } },
+    { geometry: { coordinates: [15.02, 58.0] }, properties: { id: "B2", road: "E 4" } },
+  ] });
+  const { liveDoc, notes, broarSkugga } = await buildSnapshot(q, bridges, NOW);
   assert.deepEqual(liveDoc.bridges, [], "broarna är pausade (#788): appen får inget");
-  assert.deepEqual(liveDoc.broar_skugga, [{ s: "S1", k: "R", b: ["B1"] }]);
-  assert.ok(notes.some((n) => n.startsWith("broarnas skugga (#1101): 1 broar skulle tala (R 1, E 0) vid 1 stationer")), notes.join("\n"));
+  assert.deepEqual(broarSkugga, [{ s: "S1", k: "E", b: ["B1"] }], "B2 saknar egen station och grannen är av (förslaget 11/12)");
+  assert.ok(!("broar_skugga" in liveDoc) && !JSON.stringify(liveDoc).includes("S1"),
+    "skuggan står inte i den publika lägesfilen, och stationen på bron syns inte (DECISIONS #1113 punkt 4)");
+  assert.ok(notes.some((n) => n.startsWith("broarnas skugga (#1101): 1 broar skulle tala (R 0, E 1) vid 1 stationer")), notes.join("\n"));
   assert.ok(asked.some((t) => t.includes("weather_observations") && t.includes("broarnas skugga")), "arkivet läses");
 });
 
-test("#1101 steg 5: fältet `broar` finns inte förrän broarna slås på, och skuggan och lägesfilen bär samma broar med linjerna", async () => {
+test("förslaget 11/12, villkor 6: en E-bro tiger när dess station eller huvudstation själv ger A2 nu", async () => {
+  const skugga = async (wx: Record<string, unknown>[]) => (await buildSnapshot(fakeDb({
+    broLage: [{ station_id: "215100", ned: true, yta: "0.5", luft: null, dagg: null, farsk: true },
+      { station_id: "215", ned: true, yta: "1.5", luft: "2.0", dagg: "-3.0", farsk: true }],
+    allWx: [{ station_id: "215100", name: "215 Farsta Fjärryta", lon: 15.0, lat: 58.0 }, { station_id: "215", name: "215 Farsta", lon: 15.001, lat: 58.0 }],
+    broEgna: [{ bro: "B1", station: "215100", huvud: "215" }],
+    wx,
+  }).q, bridgesFromGeoJSON({ features: [{ geometry: { coordinates: [15.0, 58.0] }, properties: { id: "B1", road: "E 4" } }] }), NOW)).broarSkugga;
+  const rad = (id: string, yta: string, o: Record<string, unknown> = {}) =>
+    ({ station_id: id, surface_temp_c: yta, rain: true, snow: false, precipitation: null, lon: 15.0, lat: 58.0, ...o });
+  assert.deepEqual(await skugga([]), [{ s: "215100", k: "E", b: ["B1"] }], "ingen station ger A2: bron talar");
+  assert.deepEqual(await skugga([rad("215100", "0.5")]), [], "stationen på bron ger A2");
+  assert.deepEqual(await skugga([rad("215", "1.0")]), [], "huvudstationen ger A2 (+1 °C ingår)");
+  assert.deepEqual(await skugga([rad("215", "1.1")]), [{ s: "215100", k: "E", b: ["B1"] }], "huvudstationen över +1 °C: ingen A2");
+  assert.deepEqual(await skugga([rad("215", "0.5", { rain: false, precipitation: "Dry" })]), [{ s: "215100", k: "E", b: ["B1"] }],
+    "huvudstationen torr: ingen A2");
+  assert.deepEqual(await skugga([rad("999", "0.5")]), [{ s: "215100", k: "E", b: ["B1"] }], "en annan station ger A2: bron talar");
+});
+
+test("#1101 steg 5: fältet `broar` finns inte förrän broarna slås på, skuggan och lägesfilen bär samma broar, och linjerna står i static.json", async () => {
   const { q } = fakeDb({
     broLage: [{ station_id: "S1", ned: true, yta: "0.5", luft: "2.0", dagg: "-1.0", farsk: true }],
-    allWx: [{ station_id: "S1", name: "Grannen", lon: 15.0, lat: 58.0 }],
+    allWx: [{ station_id: "S1", name: "Stationen på bron", lon: 15.0, lat: 58.0 }],
+    broEgna: [{ bro: "B1", station: "S1", huvud: "S1" }],
   });
   const linje: [number, number][] = [[15.05, 57.999], [15.05, 58.001]];
   const bridges = bridgesFromGeoJSON({ features: [{ geometry: { coordinates: [15.05, 58.0] }, properties: { id: "B1", road: "E 4", linjer: [linje] } }] });
-  const { liveDoc } = await buildSnapshot(q, bridges, NOW);
+  const { staticDoc, liveDoc, broarSkugga } = await buildSnapshot(q, bridges, NOW);
   assert.equal(BROAR_TALAR, false, "broarna är inte påslagna (#1101 steg 5 väntar på Bengts och Axels ord)");
   assert.ok(!("broar" in liveDoc), "utan påslaget skickas inga broar till de nya apparna");
-  assert.deepEqual(broarnasLage(liveDoc.broar_skugga, bridges), [{ id: "B1", s: "S1", road: "E4", lon: 15.05, lat: 58.0, linjer: [linje] }]);
+  assert.ok(!("broar" in staticDoc), "utan påslaget skickas inga linjer heller (#1110 punkt 6)");
+  assert.deepEqual(broarnasLage(broarSkugga, bridges), [{ id: "B1", s: "S1", road: "E4", lon: 15.05, lat: 58.0 }],
+    "lägesfilen bär stationen men inga linjer (#1110 punkt 6)");
   assert.deepEqual(broarnasLage([{ s: "S1", k: "R", b: ["OKAND"] }], bridges), [], "en bro som inte finns i brofilen faller bort");
+  const utanLinjer = bridgesFromGeoJSON({ features: [{ geometry: { coordinates: [16, 59] }, properties: { id: "B2", road: null } }] });
+  assert.deepEqual(broarnasLinjer([...bridges, ...utanLinjer]), [{ id: "B1", linjer: [linje] }],
+    "static.json bär varje bros linjer per id, och en bro utan linjer står inte med");
+  const bro = snapshotToHazards({ schema: 1, cameras: [], broar: broarnasLinjer(bridges) },
+    { schema: 1, generated_at: "", segments: [], weather: [], deviations: [], smhi: [], broar: broarnasLage(broarSkugga, bridges) });
+  assert.deepEqual(bro.map((h) => [h.id, (h as { meta?: { lines?: unknown } }).meta?.lines]), [["bro:B1", [linje]]],
+    "läsaren hämtar linjerna ur static.json");
   assert.deepEqual(bridgesFromGeoJSON({ features: [{ geometry: { coordinates: [1, 2] }, properties: { id: "X", road: null } }] })[0].linjer, [],
     "en gammal brofil utan linjer ger inga linjer, och bron tiger i vägtestet");
 });
@@ -736,8 +771,8 @@ test("#1101 steg 4: arkivfrågan vid en given tid läser bara rader fram till de
 
 test("#1101 broarnas skugga: utan broar ställs ingen fråga, och fältet är tomt", async () => {
   const { q, asked } = fakeDb({});
-  const { liveDoc } = await buildSnapshot(q, [], NOW);
-  assert.deepEqual(liveDoc.broar_skugga, []);
+  const { broarSkugga } = await buildSnapshot(q, [], NOW);
+  assert.deepEqual(broarSkugga, []);
   assert.ok(!asked.some((t) => t.includes("broarnas skugga")));
 });
 
@@ -745,8 +780,8 @@ test("#1101 broarnas skugga: ett arkiv som inte går att läsa ger ett tomt fäl
   const { q: q0 } = fakeDb({});
   const q: Q = async (t, p) => { if (t.includes("broarnas skugga (#1101")) throw new Error("statement timeout"); return q0(t, p); };
   const bridges = bridgesFromGeoJSON({ features: [{ geometry: { coordinates: [15.05, 58.0] }, properties: { id: "B1", road: "E 4" } }] });
-  const { liveDoc, notes } = await buildSnapshot(q, bridges, NOW);
-  assert.deepEqual(liveDoc.broar_skugga, []);
+  const { liveDoc, notes, broarSkugga } = await buildSnapshot(q, bridges, NOW);
+  assert.deepEqual(broarSkugga, []);
   assert.ok(notes.some((n) => n.startsWith("broarnas skugga: arkivet ej läsbart")));
 });
 
@@ -754,8 +789,23 @@ test("#1101 broarnas skugga: ett arkiv som inte går att läsa ger ett tomt fäl
 const sl = (id: string, lon: number, over: Partial<BroStationLage> = {}): BroStationLage =>
   ({ id, namn: id, lon, lat: 58.0, farsk: true, yta: 0, luft: 2, dagg: -5, ned: true, ...over });
 const bro = (id: string, lon = 15.0) => ({ id, lon, lat: 58.0, road: "E4" });
-const tal = (b: ReturnType<typeof bro>[], s: BroStationLage[], egna: { bro: string; station: string; huvud: string }[] = []) =>
-  broarnasSkugga(b, s, egna).flatMap((g) => g.b.map((x) => `${x}:${g.k}:${g.s}`));
+// #1101:s regel (R och E, utan villkor 6) är kvar i funktionen: uppspelningen räknar den bredvid den stramare (#1112).
+const RE = { grannen: true, a2: null };
+const tal = (b: ReturnType<typeof bro>[], s: BroStationLage[], egna: { bro: string; station: string; huvud: string }[] = [],
+  regel: { grannen: boolean; a2: ReadonlySet<string> | null } = RE) =>
+  broarnasSkugga(b, s, egna, regel).flatMap((g) => g.b.map((x) => `${x}:${g.k}:${g.s}`));
+
+test("förslaget 11/12: utan grannen talar bara broarna med egen station, och villkor 6 tystar dem när stationen själv ger A2", () => {
+  const egna = [{ bro: "B", station: "215100", huvud: "215" }];
+  const s = [sl("215100", 15.0, { namn: "215 Farsta Fjärryta", luft: null, dagg: null, ned: false, yta: 1 }),
+    sl("215", 15.001, { luft: 2, ned: true }), sl("S", 15.01)];
+  const utan = (a2: ReadonlySet<string> | null) => ({ grannen: false, a2 });
+  assert.deepEqual(tal([bro("B"), bro("ANNAN")], s, egna, utan(null)), ["B:E:215100"], "bron utan egen station tiger, fast grannen är kall och våt");
+  assert.deepEqual(tal([bro("B")], s, egna, utan(new Set(["215"]))), [], "huvudstationen ger A2");
+  assert.deepEqual(tal([bro("B")], s, egna, utan(new Set(["215100"]))), [], "stationen på bron ger A2");
+  assert.deepEqual(tal([bro("B")], s, egna, utan(new Set(["S"]))), ["B:E:215100"], "en annan station ger A2");
+  assert.deepEqual(tal([bro("B")], [{ ...s[0], farsk: false }, s[1], s[2]], egna, utan(null)), [], "inget färskt värde på bron: bron tiger");
+});
 
 test("#1101 R: luften högst +3 °C och nederbörd inom tolv timmar; gränsen ingår", () => {
   assert.deepEqual(tal([bro("B")], [sl("S", 15.01, { luft: 3 })]), ["B:R:S"]);
@@ -811,7 +861,7 @@ test("#1101 E: utan färskt värde på bron, eller med #75 brutet mot huvudstati
 });
 
 test("#1101 skuggans form: broarna grupperade per station och läsning, sorterade", () => {
-  const ut = broarnasSkugga([bro("B2", 15.0), bro("B1", 15.0), bro("B3", 16.0)], [sl("S1", 15.01), sl("S2", 16.01)], []);
+  const ut = broarnasSkugga([bro("B2", 15.0), bro("B1", 15.0), bro("B3", 16.0)], [sl("S1", 15.01), sl("S2", 16.01)], [], RE);
   assert.deepEqual(ut, [{ s: "S1", k: "R", b: ["B1", "B2"] }, { s: "S2", k: "R", b: ["B3"] }]);
 });
 
@@ -839,12 +889,12 @@ test("#1101 broarnas skugga: en bro i bro_egen_station läser sin egen brobana, 
     { geometry: { coordinates: [15.0, 58.0] }, properties: { id: "B1", road: "E 4" } },
     { geometry: { coordinates: [15.02, 58.0] }, properties: { id: "B2", road: "E 4" } },
   ] });
-  const { liveDoc, notes } = await buildSnapshot(q, bridges, NOW);
-  assert.deepEqual(liveDoc.broar_skugga, [{ s: "215", k: "R", b: ["B2"] }, { s: "215100", k: "E", b: ["B1"] }]);
-  assert.ok(notes.some((n) => n.includes("(R 1, E 1)") && n.endsWith("1 broar med egen station i listan")), notes.join("\n"));
+  const { liveDoc, notes, broarSkugga } = await buildSnapshot(q, bridges, NOW);
+  assert.deepEqual(broarSkugga, [{ s: "215100", k: "E", b: ["B1"] }], "B2 läser inte grannen (förslaget 11/12)");
+  assert.ok(notes.some((n) => n.includes("(R 0, E 1)") && n.endsWith("1 broar med egen station i listan")), notes.join("\n"));
 });
 
-test("#1101 broarnas skugga: utan tabellen bro_egen_station läser alla broar grannen, och noterna säger det", async () => {
+test("#1101 broarnas skugga: utan tabellen bro_egen_station talar ingen bro (grannen är av), och noterna säger det", async () => {
   const { q } = fakeDb({
     broLage: [{ station_id: "215100", ned: true, yta: "0.5", luft: null, dagg: null, farsk: true },
       { station_id: "215", ned: true, yta: "1.5", luft: "2.0", dagg: "-3.0", farsk: true }],
@@ -852,7 +902,7 @@ test("#1101 broarnas skugga: utan tabellen bro_egen_station läser alla broar gr
     broEgnaKastar: true,
   });
   const bridges = bridgesFromGeoJSON({ features: [{ geometry: { coordinates: [15.0, 58.0] }, properties: { id: "B1", road: "E 4" } }] });
-  const { liveDoc, notes } = await buildSnapshot(q, bridges, NOW);
-  assert.deepEqual(liveDoc.broar_skugga, [{ s: "215", k: "R", b: ["B1"] }]);
-  assert.ok(notes.some((n) => n.startsWith("broarnas skugga: bro_egen_station ej läsbar")));
+  const { liveDoc, notes, broarSkugga } = await buildSnapshot(q, bridges, NOW);
+  assert.deepEqual(broarSkugga, []);
+  assert.ok(notes.some((n) => n.startsWith("broarnas skugga: bro_egen_station ej läsbar") && n.endsWith("ingen bro talar")), notes.join("\n"));
 });

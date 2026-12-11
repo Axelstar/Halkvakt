@@ -5,6 +5,7 @@ package se.halkvakt.app
 
 import android.content.Context
 import kotlinx.coroutines.flow.first
+import org.json.JSONArray
 import org.json.JSONObject
 import se.halkvakt.engine.*
 import java.io.File
@@ -246,10 +247,15 @@ object SnapshotRepo {
                 ))
             }
         }
-        liveDoc.optJSONArray("broar")?.let { bs ->   // #1101 — broarna som talar, med stationen och linjerna
+        // #1110 punkt 6 — brons linjer står i static.json, per id; en bro utan linjer där tiger i vägtestet
+        val broLinjer = HashMap<String, JSONArray>()
+        staticDoc.optJSONArray("broar")?.let { sb ->
+            for (i in 0 until sb.length()) sb.getJSONObject(i).let { x -> x.optJSONArray("linjer")?.let { broLinjer[x.idText()] = it } }
+        }
+        liveDoc.optJSONArray("broar")?.let { bs ->   // #1101 — broarna som talar, med stationen
             for (i in 0 until bs.length()) {
                 val b = bs.getJSONObject(i)
-                val ls = b.optJSONArray("linjer")
+                val ls = broLinjer[b.idText()]
                 out.add(PointHazard(
                     id = "bro:${b.idText()}", kind = HazardKind.ICING_POINT,
                     lon = b.getDouble("lon"), lat = b.getDouble("lat"),

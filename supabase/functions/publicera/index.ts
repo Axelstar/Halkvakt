@@ -276,8 +276,10 @@ const BRIDGE_M = 15_000;
 export const BROAR_PAUSADE = true;
 
 /** BROARNAS NYA REGEL, I SKUGGAN (DECISIONS #1101 steg 2: villkor 1 och 2, och brons egen brobana; talen ur halkvakt-kuvos F107).
- *  Fältet `broar_skugga` bär de broar som skulle tala nu, grupperade per station. Inget läser det: appen läser `bridges`, som är tomt
- *  så länge broarna är pausade, och uppspelningen (scripts/broarnas-takt.ts) räknar om regeln ur arkivet, så dess tal är bakåträknade.
+ *  Skuggan (`broarSkugga` i buildSnapshots svar) bär de broar som skulle tala nu, grupperade per station. Den står inte i lägesfilen
+ *  (DECISIONS #1113 punkt 4): filen är publik, och med bara egna stationer vore skuggan kuvösens lista varje gång broarna är tända.
+ *  Noterna bär antalen. Appen läser `bridges`, som är tomt så länge broarna är pausade, och uppspelningen (scripts/broarnas-takt.ts)
+ *  räknar om regeln ur arkivet, så dess tal är bakåträknade. När broarna talar står de i `broar`, som K:s varningar (#804).
  *  Påslaget kräver villkor 3–5 i motorn, uppspelningen och bokslutet (#1064, #1108) och Bengts och Axels ord.
  *  - R, grannen (villkor 1 och 2): bron läser sin närmaste station inom 15 km (BRIDGE_M, som förut), utom fjärrytor och stationer som står på en bro.
  *    Den talar när stationens luft är högst BRO_LUFT_X_C och det har fallit regn eller snö där inom BRO_FUKT_N_H timmar, eller när
@@ -287,7 +289,10 @@ export const BROAR_PAUSADE = true;
  *    har fallit regn eller snö vid stationen eller dess huvudstation inom BRO_FUKT_N_H timmar, eller ytan är högst daggpunkten. Har
  *    stationen inget färskt värde läser bron grannen (R). Listan över broar med egen station läses ur tabellen bro_egen_station
  *    (sql/181), som laddas ur kuvösen (Bengt 11/12, halkvakt-kuvos F108); saknas tabellen eller är den tom läser alla broar grannen.
- *  Nederbörden räknas som i mätningen: den sista raden i varje halvtimme som klarar vakterna, i de 2N senaste halvtimmarna. */
+ *  Nederbörden räknas som i mätningen: den sista raden i varje halvtimme som klarar vakterna, i de 2N senaste halvtimmarna.
+ *  DEN STRAMARE REGELN (förslaget 11/12 efter DECISIONS #1112, väntar på beslut): R och E spräckte gränsen i #1108, så grannen R är
+ *  av (BRO_GRANNEN) och bara broarna med egen station talar; utan färskt värde på bron, eller utan tabellen, tiger bron. Villkor 6: en E-bro tiger när dess station eller huvudstation själv ger
+ *  stationens frysvarning nu (A2: ytan högst +1 °C och fukt nu), så att föraren inte hör två rop om samma bro. */
 export const BRO_LUFT_X_C = 3;
 export const BRO_FUKT_N_H = 12;
 export const BRO_AVVIKELSE_D_C = 0;
@@ -302,11 +307,16 @@ export interface BroStationLage {
   yta: number | null; luft: number | null; dagg: number | null; ned: boolean;
 }
 export type BroSkugga = { s: string; k: "R" | "E"; b: string[] }[];
+/** Regelns två val: `grannen` slår på R för broar utan färsk egen station, och `a2` är stationerna som själva ger A2 nu (villkor 6;
+ *  null = villkor 6 av). Publiceringen använder BRO_GRANNEN och väderpunkterna; uppspelningen räknar också #1112:s regel (R, inget
+ *  villkor 6) bredvid. */
+export type BroRegel = { grannen: boolean; a2: ReadonlySet<string> | null };
+export const BRO_GRANNEN = false;
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
 const FJARRYTA = /fjärryta$/i;
 
 /** Vilka broar som skulle tala med den nya regeln, per station (R eller E). Ren funktion; frågorna står i buildSnapshot. */
-export function broarnasSkugga(bridges: Bridge[], stationer: BroStationLage[], egna: BroStation[]): BroSkugga {
+export function broarnasSkugga(bridges: Bridge[], stationer: BroStationLage[], egna: BroStation[], regel: BroRegel): BroSkugga {
   const perId = new Map(stationer.map((x) => [x.id, x]));
   const egenPerBro = new Map(egna.map((e) => [e.bro, e]));
   const paBro = new Set(egna.map((e) => e.station));
@@ -329,10 +339,12 @@ export function broarnasSkugga(bridges: Bridge[], stationer: BroStationLage[], e
       if (luft === null || r3(B.yta) >= r3(luft - 12)) {
         const dagg = B.dagg ?? H?.dagg ?? null;
         const rim = dagg !== null && r3(B.yta) <= r3(dagg);
-        if (r3(B.yta) <= BRO_EGEN_YTA_Y_C && (B.ned || !!H?.ned || rim)) lagg(egen.station, "E", br.id);
+        const a2 = regel.a2 !== null && (regel.a2.has(egen.station) || regel.a2.has(egen.huvud));   // villkor 6
+        if (r3(B.yta) <= BRO_EGEN_YTA_Y_C && (B.ned || !!H?.ned || rim) && !a2) lagg(egen.station, "E", br.id);
         continue;
       }
     }
+    if (!regel.grannen) continue;
     let S: BroStationLage | null = null, bastD = Infinity;
     for (const x of grannar) {
       if (Math.abs(x.lat - br.lat) > DLAT) continue;
@@ -373,20 +385,44 @@ export const broSkuggaSql = (tid: string, vakt = "") => `
   FROM r GROUP BY station_id`;
 export const BRO_SKUGGA_SQL = broSkuggaSql("now()");
 
-/** BROARNA TALAR (DECISIONS #1101 steg 5): lägesfilen bär fältet `broar`, som de nya apparna läser och motorn prövar med villkor 3–5.
- *  Av tills Bengt och Axel slår på broarna efter skuggan och bokslutet (#1064, #1108); då ändras raden och publicera deployas. */
+/** BROARNA TALAR (DECISIONS #1101 steg 5): lägesfilen bär fältet `broar` och static.json brons linjer, som de nya apparna läser och
+ *  motorn prövar med villkor 3–5. Av tills Bengt och Axel slår på broarna efter skuggan och bokslutet (#1064, #1108); då ändras raden
+ *  och publicera deployas. */
 export const BROAR_TALAR = false;
 
-/** Broarna som talar, som lägesfilens `broar`: varje bro i skuggans grupper med stationen den läser (motorns nyckel, villkor 3) och sina
- *  linjer (vägtestet, villkor 4). Uppspelningen läser samma lista, så att skuggan och appen hör samma broar. En bro utan linjer klarar
- *  aldrig vägtestet och tiger. */
+/** Broarna som talar, som lägesfilens `broar`: varje bro i skuggans grupper med stationen den läser (motorns nyckel, villkor 3).
+ *  Linjerna (vägtestet, villkor 4) står i static.json (broarnasLinjer, DECISIONS #1110 punkt 6). Uppspelningen läser samma lista, så
+ *  att skuggan och appen hör samma broar. */
 export function broarnasLage(skugga: BroSkugga, bridges: Bridge[]):
-  { id: string; s: string; road: string | null; lon: number; lat: number; linjer: [number, number][][] }[] {
+  { id: string; s: string; road: string | null; lon: number; lat: number }[] {
   const byId = new Map(bridges.map((b) => [b.id, b]));
   return skugga.flatMap((g) => g.b.flatMap((id) => {
     const b = byId.get(id);
-    return b ? [{ id, s: g.s, road: b.road, lon: b.lon, lat: b.lat, linjer: b.linjer ?? [] }] : [];
+    return b ? [{ id, s: g.s, road: b.road, lon: b.lon, lat: b.lat }] : [];
   }));
+}
+
+/** Brons linjer, som static.json:s `broar` (DECISIONS #1110 punkt 6): de ändras inte, så de laddas ner när static.json byts (några
+ *  gånger i veckan) i stället för med varje lägesfil. En bro utan linjer står inte med; läsaren ger den inga linjer, och den tiger i
+ *  vägtestet. */
+export function broarnasLinjer(bridges: Bridge[]): { id: string; linjer: [number, number][][] }[] {
+  return bridges.flatMap((b) => (b.linjer?.length ? [{ id: b.id, linjer: b.linjer }] : []));
+}
+
+/** Den gamla broregeln (#38, pausad med #788), lägesfilens `bridges`: varje bro vars närmaste kalla och våta station (ytan högst
+ *  +3 °C och fukt) ligger högst 15 km bort, med den stationens yta. Uppspelningen räknar den bredvid den nya (#1064, #1108). */
+export function gamlaBroarna(stationer: { lon: number; lat: number; yta: number; fukt: boolean }[], bridgesIn: Bridge[]) {
+  const cold = stationer.filter((w) => w.yta <= 3 && w.fukt);
+  const ut: { id: string; lon: number; lat: number; road: string | null; yta: number | null; fukt: boolean }[] = [];
+  for (const b of bridgesIn) {
+    let best: typeof cold[number] | null = null, bestD = Infinity;
+    for (const w of cold) {
+      const d = Math.hypot((w.lon - b.lon) * 111_320 * Math.cos(b.lat * Math.PI / 180), (w.lat - b.lat) * 111_000);
+      if (d < bestD) { bestD = d; best = w; }
+    }
+    if (best && bestD <= BRIDGE_M) ut.push({ id: b.id, lon: b.lon, lat: b.lat, road: b.road, yta: best.yta, fukt: true });
+  }
+  return ut;
 }
 
 /** RADARN PER STATION (DECISIONS #459): radarns högsta RÅA `rate_mean_mmh` över väglagssträckorna inom 5 km från stationen
@@ -461,6 +497,8 @@ export async function buildSnapshot(qIn: Q, bridgesIn: Bridge[], now: Date = new
       bearing: num(r.bearing), road: vagKod(r.road_number),
     })),
     stations: stns.map((r) => ({ id: String(r.station_id), lon: Number(r.lon), lat: Number(r.lat) })),
+    // Brons linjer för de nya apparna (DECISIONS #1110 punkt 6); fältet finns bara när broarna är påslagna.
+    ...(BROAR_TALAR ? { broar: broarnasLinjer(bridgesIn) } : {}),
   };
 
   // ---- live: väglag ----
@@ -732,18 +770,9 @@ export async function buildSnapshot(qIn: Q, bridgesIn: Bridge[], now: Date = new
     const allWx = await q(`
       SELECT station_id, surface_temp_c, rain, snow, precipitation, ST_X(geom) AS lon, ST_Y(geom) AS lat
       FROM weather_latest WHERE ${WX_SANE}`);
-    const cold = allWx
+    bridges.push(...gamlaBroarna(allWx
       .filter((r) => !karantan.has(String(r.station_id)))
-      .map((r) => ({ lon: Number(r.lon), lat: Number(r.lat), yta: Number(r.surface_temp_c), fukt: fukt(r) }))
-      .filter((w) => w.yta <= 3 && w.fukt);
-    for (const b of bridgesIn) {
-      let best: typeof cold[number] | null = null, bestD = Infinity;
-      for (const w of cold) {
-        const d = Math.hypot((w.lon - b.lon) * 111_320 * Math.cos(b.lat * Math.PI / 180), (w.lat - b.lat) * 111_000);
-        if (d < bestD) { bestD = d; best = w; }
-      }
-      if (best && bestD <= BRIDGE_M) bridges.push({ id: b.id, lon: b.lon, lat: b.lat, road: b.road, yta: best.yta, fukt: true });
-    }
+      .map((r) => ({ lon: Number(r.lon), lat: Number(r.lat), yta: Number(r.surface_temp_c), fukt: fukt(r) })), bridgesIn));
   }
 
   // ---- broarnas nya regel i skuggan (DECISIONS #1101 steg 2): ett eget fält som bara skuggan läser ----
@@ -751,13 +780,15 @@ export async function buildSnapshot(qIn: Q, bridgesIn: Bridge[], now: Date = new
   // Fail-soft: går arkivet inte att läsa blir fältet tomt och noterna säger varför. Inget annat i filen påverkas.
   let broarSkugga: BroSkugga = [];
   if (bridgesIn.length) {
-    // Broarna med en station på bron (sql/181). En saknad tabell stoppar inte skuggan: då läser alla broar grannen, och noterna säger det.
+    // Broarna med en station på bron (sql/181). En saknad tabell stoppar inte skuggan: då talar ingen bro (grannen är av), och noterna
+    // säger det.
     let egnaStationer: BroStation[] = [];
     try {
       egnaStationer = (await q(`SELECT bro, station, huvud FROM bro_egen_station`))
         .map((x) => ({ bro: String(x.bro), station: String(x.station), huvud: String(x.huvud) }));
     } catch (e) {
-      notes.push(`broarnas skugga: bro_egen_station ej läsbar (${String((e as Error).message).slice(0, 80)}) — alla broar läser grannen`);
+      notes.push(`broarnas skugga: bro_egen_station ej läsbar (${String((e as Error).message).slice(0, 80)}) — ` +
+        (BRO_GRANNEN ? "alla broar läser grannen" : "ingen bro talar"));
     }
     try {
       const lagen = new Map((await q(BRO_SKUGGA_SQL)).map((r) => [String(r.station_id), r]));
@@ -770,7 +801,9 @@ export async function buildSnapshot(qIn: Q, bridgesIn: Bridge[], now: Date = new
           yta: num(l?.yta), luft: num(l?.luft), dagg: num(l?.dagg), ned: !!l?.ned,
         };
       });
-      broarSkugga = broarnasSkugga(bridgesIn, st, egnaStationer);
+      // Villkor 6: stationerna som själva ger A2 nu, ur samma väderpunkter som appen läser (motorns tröskel +1 °C och fukt).
+      const a2Nu = new Set(wx.filter((r) => r.surface_temp_c != null && Number(r.surface_temp_c) <= 1 && fukt(r)).map((r) => String(r.station_id)));
+      broarSkugga = broarnasSkugga(bridgesIn, st, egnaStationer, { grannen: BRO_GRANNEN, a2: a2Nu });
       const n = (k: "R" | "E") => broarSkugga.filter((g) => g.k === k).reduce((a, g) => a + g.b.length, 0);
       notes.push(`broarnas skugga (#1101): ${n("R") + n("E")} broar skulle tala (R ${n("R")}, E ${n("E")}) vid ${broarSkugga.length} stationer; ${egnaStationer.length} broar med egen station i listan`);
     } catch (e) {
@@ -883,12 +916,10 @@ export async function buildSnapshot(qIn: Q, bridgesIn: Bridge[], now: Date = new
       art: djurart(r.message), slut: hhmmStockholm(r.end_time),
     })),
     bridges,
-    // Bara skuggan läser fältet (DECISIONS #1101 steg 2); appen läser `bridges`.
-    broar_skugga: broarSkugga,
-    // De nya apparna läser `broar` (DECISIONS #1101 steg 5); fältet finns bara när broarna är påslagna.
+    // De nya apparna läser `broar` (DECISIONS #1101 steg 5); fältet finns bara när broarna är påslagna. Skuggan står inte här (#1113).
     ...(BROAR_TALAR ? { broar: broarnasLage(broarSkugga, bridgesIn) } : {}),
   };
-  return { staticDoc, liveDoc, border, notes, delar };
+  return { staticDoc, liveDoc, border, notes, delar, broarSkugga };
 }
 
 /** Djurslaget ur Trafikverkets fritext ("Älg i vägområdet …"), grundform eller null. Samma artlista som
