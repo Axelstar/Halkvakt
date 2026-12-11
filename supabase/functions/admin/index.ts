@@ -49,12 +49,13 @@
 // GET  ?del=kort                        (menyval prioriteringar) → teamets tavla under Projektkartan (sql/159, DECISIONS #1060)
 // POST {del:"kort", gor:"skapa", rubrik, text?, kolumn?, omrade?, agare?}
 // POST {del:"kort", gor:"andra", id, …fälten som ändras} | {del:"kort", gor:"tabort", id}
+// GET  ?del=kommuner                   (menyval statistik) → exakta tal per kommun och par ur admin_kommuner() (sql/182, DECISIONS #1111)
 // GET  ?del=kommunvarning              (menyval statistik) → {lage, andrad, rader}: brytaren och jobbets beslut i sju dygn (DECISIONS #1067)
 // POST {del:"kommunvarning", lage}      (menyval statistik och anvandare) → byter läge: av, skugga eller skarp
 // POST {del:"start", kod, epost, losen} → det första kontot, en gång, mot engångskoden i admin_start. Kräver ingen inloggning.
 import { olycksfacitSvar } from "./olycksfacit.ts";
 import { kvalitetSvar } from "./kvalitet.ts";
-import { ANVANDARNAMN, detaljerMedNamn, FOTO, medNamn, rensaKort, rensaSantfalskt, rensaTips, supabaseData, TEMAN } from "../_shared/admin-data.ts";
+import { ANVANDARNAMN, detaljerMedNamn, FOTO, kommunerMedNamn, medNamn, rensaKort, rensaSantfalskt, rensaTips, supabaseData, TEMAN } from "../_shared/admin-data.ts";
 import type { Tema } from "../_shared/admin-data.ts";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
@@ -545,7 +546,7 @@ Deno.serve(async (req) => {
     if (!jag) return fel("inte inloggad", 401);
     const del = req.method === "POST" ? String(d.del ?? "") : (u.searchParams.get("del") ?? "");
     if (del === "jag" && req.method === "GET") return svar({ epost: jag.epost, menyval: jag.menyval });
-    const meny = del === "oversikt" || del === "detaljer" || del === "kommunvarning" || del === "app" ? "statistik"   // sql/159, DECISIONS #1060, #1067, #1081
+    const meny = del === "oversikt" || del === "detaljer" || del === "kommunvarning" || del === "app" || del === "kommuner" ? "statistik"   // sql/159, DECISIONS #1060, #1067, #1081, #1111
       : del === "kort" ? "prioriteringar" : del === "tips" || del === "bildtexter" || del === "trender" || del === "textmallar" || del === "bilder" || del === "santfalskt" ? "social" : del;   // sql/168–175, #1082–#1088
     if (!MENYVAL.includes(meny)) return fel("okänd del", 400);
     if (!jag.menyval.includes(meny)) return fel("saknar behörighet", 403);
@@ -561,6 +562,11 @@ Deno.serve(async (req) => {
     if (del === "kommunvarning") return req.method === "GET" ? await lasKommunvarning() : await andraKommunvarning(jag, d);
     if (del === "statistik" && req.method === "GET") return await statistik(u);
     if (del === "app" && req.method === "GET") return await appen(u);
+    if (del === "kommuner" && req.method === "GET") {   // bara internt, exakt (sql/182, DECISIONS #1111)
+      const r = await fetch(`${SB}/rest/v1/rpc/admin_kommuner`, { method: "POST", headers: H, body: "{}" });
+      if (!r.ok) return fel("kommunerna kunde inte läsas", 502);
+      return svar(kommunerMedNamn(await r.json()));
+    }
     if (del === "olyckor" && req.method === "GET") {   // menyvalet Olyckor (DECISIONS #936), och kvalitetstavlan under det (DECISIONS #973)
       return svar(u.searchParams.get("vy") === "kvalitet" ? await kvalitetSvar() : await olycksfacitSvar());
     }

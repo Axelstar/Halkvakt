@@ -24145,3 +24145,28 @@ gränsen i #1108 tillåter. Enligt #1108 punkt 3 blir bokslutets dom *sämre*, v
 - *Att mäta mot 0,56 per 100 km, talet i #1108:* inte valt. #1108 säger att gränsen räknas om på skuggans egna körningar.
 
 **Stomdokument:** MAT (broarnas bokslut: domen i raden Förarens öra), SYS (broarna förblir pausade)
+
+## #1111 (11/12 2026) Admin visar exakta tal per kommun internt, och integritetspolicyn säger att gränsen 20 gäller statistik utanför Halkvakt (ändrar DECISIONS #977)
+
+**Beslut** (Axel 11/12, på sidan Förare och kommuner där bara Malmö syntes: *"Ja jag vill att vi visar det internt"*, och på förslaget att
+ändra policyn först: *"Japp"*). Sidan Förare och kommuner i adminpanelen visar antalet telefoner per kommun och per kommunpar exakt, utan
+gränsen 20 och utan avrundning. Gränsen och avrundningen ur #977 gäller statistik som visas utanför Halkvakt, till exempel för tidningar,
+kommuner och partner. Integritetspolicyn lovade *"Statistiken är … aldrig visas för färre än tjugo telefoner"* utan att skilja på
+internt och utåt, så meningen ändras i samma veva till: *"Statistik som vi visar utanför Halkvakt, till exempel för tidningar, kommuner
+och partner, är sammanräknade tal, avrundade till tiotal, som aldrig visas för färre än tjugo telefoner. Internt ser Lagerlöf Labs
+antalet per kommun."* Harald läser meningen innan den går ut.
+
+**Byggt, inte i drift:** `sql/182_admin_kommuner.sql`: `admin_kommuner()` ger antal per kommun (den senaste kommunen ur `app_enhet`) och
+de 50 största kommunparen (ur `app_enhet_kommun`), exakt, bara summor. Edge-funktionen admin får delen `kommuner` bakom menyvalet
+statistik. Prövat mot en lokal Postgres 16: filen körd två gånger, 73, 3 och 1 telefon gav 73, 3 och 1, och paret med två telefoner
+syntes. `app_enhet_kommun_stat()` och `app_enhet_kommunpar_stat()` är oförändrade och är fortfarande den enda vägen ut för statistik
+utanför Halkvakt. Sidan i halkvakt-admin och policyn i halkvakt-karta har egna PR:er.
+
+**Ordning:** Axel 11/12 16.19: *"Ja kör så jag kan se"*, alltså samma dag och innan Harald har läst meningen; Harald läser den i
+efterhand, och ändrar han den rättas policyn. Policyn slås ihop först, sedan körs sql/182 med DB-knappen, admin driftsätts och sidan i
+halkvakt-admin slås ihop sist. Admin får aldrig visa exakta tal före policyn.
+
+**Alternativ.** Att behålla löftet och sidan som de var: sidan fylls bara i takt med att kommuner når tjugo telefoner. Att visa "under 20"
+för de små kommunerna: också det visar en kommun med färre än tjugo telefoner, så löftet måste ändras ändå.
+
+**Stomdokument:** SYS — platsdelningens statistik: gränsen gäller det som visas utanför Halkvakt
