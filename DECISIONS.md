@@ -24020,3 +24020,41 @@ Vem som skriver koden i apparna bestäms när steget börjar. Att slå på broar
 **Alternativ.** Inga nya. Villkoren och alternativen till dem står i #1101; det här är Axels ja till hans del.
 
 **Stomdokument:** SYS, APP
+
+## #1108 (11/12 2026) Broarnas gräns för förarens öra, skriven före skuggan: inte fler rop per 100 km än stationernas frysvarning på samma körningar (kort #716, körlistan C24)
+
+**Beslut** (Bengt 11/12: *"Skriv gränsen för rop per 100 km före skuggan"*). Bokslutet för broarnas nya regel (#1101 steg 4, i #1064:s form) får en gräns i
+raden *Förarens öra*. Gränsen skrivs innan skuggan har räknat ett enda brorop längs vägen.
+1. **Gränsen.** Broarnas rop per 100 km får inte vara fler än stationernas frysvarningar (A2, `icing_point` utan bro) per 100 km på
+   samma körningar, summerat över skuggans hela fönster.
+2. **Var det räknas.** I uppspelningen längs skuggans tjugo huvudrutter (#945), med den nya regeln hel: villkor 1 och 2 och brons egen
+   brobana i publiceringen, och villkor 3–5 i motorn. Talet är alltså det föraren skulle höra. Uppspelningen för broarna byggs i
+   steg 4. Bredvid gränsen redovisas, utan egen gräns, rop per 100 km per dygn, andelen körningar med ett brorop, tätaste följd och
+   följder inom 60 s (#200).
+3. **Över gränsen** blir bokslutets dom *sämre*, vad olycksraderna än säger, och broarna förblir pausade. En ändring av regeln för
+   att komma under gränsen är en ny regeländring, med ett eget beslut och en ny skugga. Gränsen flyttas inte efter att skuggan räknat.
+4. **Under gränsen** avgör #1064 punkt 2 som förut. Gränsen är ett villkor för påslaget, inte ett skäl till det.
+
+**Varför stationernas frysvarning.** #200: ett tak ska komma ur en uppmätt takt, inte ur en siffra som låter lagom. Bron är samma
+slags varning som stationens (`icing_point` med `bridge`), om samma väder, och den talar om förhöjd risk: genomlysningen 27/11 fann
+att broar inte ger fler träffar vid olyckor (#1101). Den ska då inte höras oftare än stationens frysvarning. Jämförelsen på samma
+körningar tar bort vädret, som #1064 kräver.
+
+**Dagens nivå, som jämförelse och inte som gräns.** I uppspelningen 6–21/11 (#945; 181 varv på skuggans tjugo rutter, omkring
+3 480 km per varv) gav stationernas frysvarning 3 546 yttranden, omkring 0,56 per 100 km. Gränsen räknas om på skuggans egna körningar.
+
+**Varför nu.** Publiceringen (steg 2) och motorn (steg 3) är inte byggda, och skuggan har inte börjat. Skälet till att skriva gränsen
+före skuggan står i halkvakt-kuvos F107 (#768).
+
+**Alternativ.**
+- *En fast siffra,* som 0,56 per 100 km: förkastad, eftersom vädret flyttar talet mer än regeln gör (#1064:s skäl).
+- *Den gamla broregeln på samma körningar:* förkastad som gräns, eftersom den pausades när den talade för ofta (#788). Den redovisas
+  ändå bredvid, som #1064 kräver.
+- *Hela förarens öra, alla varningar:* förkastad, eftersom fartkamerorna talar oberoende av vädret och skulle göra gränsen slappare på
+  rutter med många kameror.
+- *Skyddsnätet i villkor 3* (högst ett brorop per 10 minuter, omkring 7,5 per 100 km i 80 km/h) är ett tak för rösten och ingen
+  gräns för bokslutet.
+
+**Axels ord** är inte inhämtat. Påslaget kräver det ändå (#1101).
+
+**Stomdokument:** MAT (broarnas bokslut: gränsen i raden Förarens öra)
