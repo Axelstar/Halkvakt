@@ -4,15 +4,21 @@ name: kuvos-broarna
 # Kuvösens vinter 2024/25 läses in i en slit-och-släng-PostGIS exakt som kuvos-frysoenighet.yml gör (leveransen ur hinken med summorna,
 # SMHI, migrationerna och klockan, inläsningen, vakterna och värdevakten), och mätskriptet scripts/matningar/kuvos-broarna-2026-12.ts
 # jämför stationerna på broarna med sina grannar. Trafikverkets rader stannar i jobbet; inläsningens utskrift går till en fil i jobbet,
-# och mätningens tal går bara till hinken, kuvos/kuvos-broarna-2026-12-<körningens nummer>/. Loggen bär bara filnamn, summornas utfall
-# och klart eller fel. Körs för hand.
+# och mätningens tal går bara till hinken, kuvos/kuvos-broarna-2026-12-<körningens nummer>/, och därifrån till grenen resultat/broarna
+# i det privata repot (förregistreringen §12), som i kuvos-olycksvagarna.yml. Loggen bär bara filnamn, summornas utfall och klart
+# eller fel. Körs för hand.
 on:
   workflow_dispatch:
+    inputs:
+      korning:
+        description: "Tomt = mät och lägg filen i kuvösen. Ett körningsnummer = lägg bara den körningens fil ur hinken i kuvösen"
+        default: ""
 permissions:
   contents: read
 concurrency: { group: kuvos-broarna, cancel-in-progress: false }
 jobs:
   matningen:
+    if: ${{ inputs.korning == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     services:
@@ -139,3 +145,50 @@ jobs:
           echo "broarna.json: i hinken, kontrollerad" | tee -a "$GITHUB_STEP_SUMMARY"
           rm -rf ut hinken.log
           [ "$UNDERLAG_RC" -eq 0 ] || { echo "::error::underlagsvakten (§8) höll inte — inget mått är räknat"; exit 1; }
+
+  till-kuvosen:
+    needs: matningen
+    if: ${{ always() && (needs.matningen.result == 'success' || needs.matningen.result == 'failure' || (needs.matningen.result == 'skipped' && inputs.korning != '')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NR: "${{ inputs.korning || github.run_number }}"
+    steps:
+      - name: Filen ur hinken till grenen resultat/broarna i kuvösen
+        shell: bash
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}", SKRIV: "${{ secrets.KUVOS_SKRIVNYCKEL }}" }
+        run: |
+          set -euo pipefail
+          [[ "$NR" =~ ^[0-9]+$ ]] || { echo "::error::korning ska vara ett körningsnummer"; exit 1; }
+          [ -n "$SKRIV" ] || { echo "::error::hemligheten KUVOS_SKRIVNYCKEL saknas"; exit 1; }
+          command -v psql >/dev/null || sudo apt-get -qq install -y postgresql-client >/dev/null
+          read -r FN KEY < <(psql "$DATABASE_URL" -At -F ' ' -c "select substring(command from '(https://[a-z0-9]+[.]supabase[.]co)') || '/functions/v1/arkivdump', substring(command from 'x-halkvakt-key[^A-Za-z0-9_-]+([A-Za-z0-9_-]+)') from cron.job where jobname = 'halkvakt-arkivexport'")
+          [ "${#KEY}" -ge 32 ] || { echo "::error::nyckeln gick inte att läsa ur cron.job (halkvakt-arkivexport)"; exit 1; }
+          echo "::add-mask::$KEY"
+          export FN KEY
+          UT="broarna-2026-12-$NR.json"
+          node -e '
+            const { execFileSync } = require("child_process"), fs = require("fs");
+            const curl = (a, vad) => { try { return execFileSync("curl", ["-sS", "--fail", ...a], { maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] }); }
+              catch (e) { console.error(`${vad} föll (curl ${e.status})`); process.exit(1); } };
+            const namn = `kuvos-broarna-2026-12-${process.env.NR}/broarna.json`;
+            const s = JSON.parse(curl(["-X", "POST", `${process.env.FN}?lage=kuvos_hamta`, "-H", `x-halkvakt-key: ${process.env.KEY}`,
+              "-H", "Content-Type: application/json", "-d", JSON.stringify({ filer: [namn] })], "adressen (finns filen i hinken?)"));
+            fs.writeFileSync(process.argv[1], curl([s.filer[0].url], "hämtningen ur hinken"));
+            console.log("filen ur hinken: klart");' "$UT"
+          SHA=$(sha256sum "$UT" | cut -c1-64)
+          git clone -q "https://x-access-token:${SKRIV}@github.com/Axelstar/halkvakt-kuvos.git" kuvos 2>/dev/null || { echo "::error::kuvösen gick inte att klona med KUVOS_SKRIVNYCKEL"; exit 1; }
+          cd kuvos
+          git config user.name "halkvakt-actions"; git config user.email "actions@users.noreply.github.com"
+          G=resultat/broarna
+          if git ls-remote -q --exit-code --heads origin "$G" >/dev/null 2>&1; then git fetch -q origin "$G" && git checkout -q -B "$G" FETCH_HEAD; else git checkout -q -b "$G"; fi
+          mkdir -p resultat
+          if [ -f "resultat/$UT" ]; then
+            [ "$(sha256sum "resultat/$UT" | cut -c1-64)" = "$SHA" ] || { echo "::error::filen finns redan i kuvösen med annat innehåll — ingenting skrivs över"; exit 1; }
+            echo "filen finns redan i kuvösen, byte för byte lika: klart"; exit 0
+          fi
+          mv "../$UT" "resultat/$UT"
+          git add "resultat/$UT"
+          git commit -q -m "Broarna: utskriften ur hinken (BESLUT F104, F105)"
+          git push -q origin "$G" 2>/dev/null || { echo "::error::pushen till kuvösen föll"; exit 1; }
+          echo "filen till kuvösen, grenen $G: klart"
