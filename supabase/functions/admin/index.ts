@@ -17,6 +17,10 @@
 // GET  ?del=mallar&slug=…               → dokumentet med sin text
 // POST {del:"mallar", gor:"spara", slug, grupp, rubrik, text}
 // POST {del:"mallar", gor:"tabort", slug}
+// GET  ?del=releaser                   (menyval prioriteringar) → [{id, status, plattform, version, datum, rubrik, overblick, artifakt,
+//                                       beskrivning, andrad, andrad_av}], nyast först (sql/182, DECISIONS #1111)
+// POST {del:"releaser", gor:"spara", id?, status, plattform, version, datum, rubrik, overblick, artifakt, beskrivning} → ny eller ändrad
+// POST {del:"releaser", gor:"tabort", id}
 // GET  ?del=utbyggnad                   (menyval utbyggnad) → som mallar, för dokumenten under Förslag utbyggnad (DECISIONS #1029)
 // GET  ?del=utbyggnad&slug=utb-…        → dokumentet med sin text, där bilderna står som data:image/…;base64
 // POST {del:"utbyggnad", gor:"spara" | "tabort", …} → som mallar; slug börjar med utb-, texten högst MAX_UTB tecken
@@ -530,6 +534,51 @@ async function andraTrender(jag: Jag, d: Record<string, unknown>) {
   return fel("okänd åtgärd", 400);
 }
 
+// Releases: proposals and what has shipped, per platform (sql/182, DECISIONS #1111).
+async function lasReleaser() {
+  const r = await fetch(`${SB}/rest/v1/admin_releaser?select=id,status,plattform,version,datum,rubrik,overblick,artifakt,beskrivning,andrad,andrad_av&order=datum.desc.nullsfirst,andrad.desc`, { headers: H });
+  return r.ok ? svar(await r.json()) : fel("kunde inte läsa releaserna", 500);
+}
+
+async function andraReleaser(jag: Jag, d: Record<string, unknown>) {
+  const id = typeof d.id === "string" && UUID.test(d.id) ? d.id : "";
+  if (d.gor === "tabort") {
+    if (!id) return fel("fel uppgifter", 400);
+    const r = await fetch(`${SB}/rest/v1/admin_releaser?id=eq.${id}`, { method: "DELETE", headers: { ...H, Prefer: "return=representation" } });
+    if (!r.ok) return fel("kunde inte ta bort", 500);
+    if (!(await r.json()).length) return fel("releasen finns inte", 404);
+    await data.logg(jag.epost, "admin", "ta_bort_release", { id });
+    return svar({ klart: true });
+  }
+  if (d.gor !== "spara") return fel("okänd åtgärd", 400);
+  const str = (v: unknown, max: number) => typeof v === "string" ? v.trim().slice(0, max) : "";
+  const lank = (v: unknown) => { const x = str(v, 500); return x && /^https:\/\//.test(x) ? x : null; };
+  const rad = {
+    status: d.status === "slappt" ? "slappt" : "forslag",
+    plattform: ["iphone", "android", "webb"].includes(String(d.plattform)) ? String(d.plattform) : "",
+    version: str(d.version, 40),
+    datum: typeof d.datum === "string" && DATUM.test(d.datum) ? d.datum : null,
+    rubrik: str(d.rubrik, 120),
+    overblick: str(d.overblick, 4000),
+    artifakt: lank(d.artifakt),
+    beskrivning: lank(d.beskrivning),
+    andrad: new Date().toISOString(),
+    andrad_av: jag.epost,
+  };
+  if (!rad.plattform) return fel("välj plattform", 400);
+  if (!rad.rubrik) return fel("rubriken saknas", 400);
+  if (rad.status === "slappt" && !rad.datum) return fel("ett släpp behöver ett datum", 400);
+  if ((str(d.artifakt, 500) && !rad.artifakt) || (str(d.beskrivning, 500) && !rad.beskrivning)) return fel("länkarna ska börja med https://", 400);
+  const r = id
+    ? await fetch(`${SB}/rest/v1/admin_releaser?id=eq.${id}`, { method: "PATCH", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify(rad) })
+    : await fetch(`${SB}/rest/v1/admin_releaser`, { method: "POST", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify(rad) });
+  if (!r.ok) return fel("kunde inte spara", 500);
+  const [ny] = await r.json();
+  if (!ny) return fel("releasen finns inte", 404);
+  await data.logg(jag.epost, "admin", id ? "andra_release" : "ny_release", { id: ny.id, status: rad.status, plattform: rad.plattform, version: rad.version });
+  return svar({ klart: true, id: ny.id });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   try {
@@ -546,7 +595,7 @@ Deno.serve(async (req) => {
     const del = req.method === "POST" ? String(d.del ?? "") : (u.searchParams.get("del") ?? "");
     if (del === "jag" && req.method === "GET") return svar({ epost: jag.epost, menyval: jag.menyval });
     const meny = del === "oversikt" || del === "detaljer" || del === "kommunvarning" || del === "app" ? "statistik"   // sql/159, DECISIONS #1060, #1067, #1081
-      : del === "kort" ? "prioriteringar" : del === "tips" || del === "bildtexter" || del === "trender" || del === "textmallar" || del === "bilder" || del === "santfalskt" ? "social" : del;   // sql/168–175, #1082–#1088
+      : del === "kort" || del === "releaser" ? "prioriteringar" : del === "tips" || del === "bildtexter" || del === "trender" || del === "textmallar" || del === "bilder" || del === "santfalskt" ? "social" : del;   // sql/168–175, #1082–#1088
     if (!MENYVAL.includes(meny)) return fel("okänd del", 400);
     if (!jag.menyval.includes(meny)) return fel("saknar behörighet", 403);
     if (del === "oversikt" && req.method === "GET") {
@@ -573,6 +622,7 @@ Deno.serve(async (req) => {
     if (del === "bildtexter") return req.method === "GET" ? await lasBildtexter() : await andraBildtexter(jag, d);
     if (del === "textmallar") return req.method === "GET" ? await lasBildtexter("textmallar") : await andraBildtexter(jag, d, "textmallar");
     if (del === "mallar") return req.method === "GET" ? await lasMallar(u) : await andraMallar(jag, d);
+    if (del === "releaser") return req.method === "GET" ? await lasReleaser() : await andraReleaser(jag, d);
     if (del === "utbyggnad") return req.method === "GET" ? await lasMallar(u, true) : await andraMallar(jag, d, true);
     return fel("delen är inte byggd än", 404);
   } catch (_e) {
