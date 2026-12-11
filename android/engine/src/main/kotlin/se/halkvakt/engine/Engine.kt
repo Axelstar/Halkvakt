@@ -400,16 +400,16 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
         return listOf(ut(pts[0], pts[1])) + pts + listOf(ut(pts[pts.size - 1], pts[pts.size - 2]))
     }
 
-    /**
-     * A1, the road test, mirror of paHalkan in engine.ts: the car is on the stretch's road when the fix lies within halkaPaM of
-     * one of its lines (the stretch and its two ends drawn straight on) and the heading is at most halkaPaGrader from that line's
-     * direction, either way. The corridor alone let a stretch on another road speak (Skeppsbron 24/11).
-     */
     /** Om en sträcka rapporterar halka och alltså får tala (A1): klass 2 eller sämre, eller ett halkord. Spegel av halkig i engine.ts;
      *  prövas per sträcka och av villkor 5, som behöver de sträckor halkzonen tystar. */
     private fun halkig(m: SegmentMeta): Boolean =
         (m.code ?: 0) >= 2 || m.info.any { slipperyInfo.containsMatchIn(it) || slipperyStam.containsMatchIn(it) }
 
+    /**
+     * A1, the road test, mirror of paHalkan in engine.ts: the car is on the stretch's road when the fix lies within halkaPaM of
+     * one of its lines (the stretch and its two ends drawn straight on) and the heading is at most halkaPaGrader from that line's
+     * direction, either way. The corridor alone let a stretch on another road speak (Skeppsbron 24/11).
+     */
     private fun paHalkan(fix: Fix, heading: Double, pa: List<DoubleArray>): Boolean {
         for (k in 1 until pa.size) {
             val a = pa[k - 1]; val b = pa[k]
@@ -442,13 +442,18 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
             val g = fired[s.id]
             g != null && !(fix.t - g.first >= cfg.repeatMinS && odometerM - g.second >= cfg.repeatMinM)
         }
-        for (seg in segments) {
-            val s = seg.first
-            if (varnade.none { it.id == s.id } && !(varnade.isNotEmpty() && halkig(s.meta) && varnade.any { grannar(s, it) })) continue
-            val nara = broHalka.getOrPut("${p.id}|${s.id}") {
-                p.meta.lines.any { l -> l.size > 1 && RouteFilter.alongRoute(listOf(s), l, cfg.halkZonM).isNotEmpty() }
+        if (varnade.isNotEmpty()) {
+            // Brons linje mot sträckan först (billigt: brons linje är kort), grannprovet bara för sträckorna vid bron. Spegel av
+            // engine.ts; samma utfall som i omvänd ordning, utan de långa stegen (Fable 11/12).
+            for (seg in segments) {
+                val s = seg.first
+                val sjalv = varnade.any { it.id == s.id }
+                if (!sjalv && !halkig(s.meta)) continue
+                val nara = broHalka.getOrPut("${p.id}|${s.id}") {
+                    p.meta.lines.any { l -> l.size > 1 && RouteFilter.alongRoute(listOf(s), l, cfg.halkZonM).isNotEmpty() }
+                }
+                if (nara && (sjalv || varnade.any { grannar(s, it) })) return null
             }
-            if (nara) return null
         }
         return Candidate(p, p.kind, distM, "bro@${p.meta.station}")
     }

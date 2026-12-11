@@ -1286,15 +1286,21 @@ export class AlertEngine {
       const g = this.fired.get(s.h.id);
       return g !== undefined && !(fix.t - g.t >= this.cfg.repeatMinS && this.odometerM - g.odometerM >= this.cfg.repeatMinM);
     });
-    for (const s of this.segments) {
-      if (!varnade.includes(s) && !(varnade.length > 0 && this.halkig(s.h.meta) && varnade.some((v) => this.grannar(s.h, v.h)))) continue;
-      const nyckel = `${p.id}|${s.h.id}`;
-      let nara = this.broHalka.get(nyckel);
-      if (nara === undefined) {
-        nara = (p.meta?.lines ?? []).some((l) => l.length > 1 && farorLangsRutten([s.h], l, this.cfg.halkZonM).length > 0);
-        this.broHalka.set(nyckel, nara);
+    if (varnade.length > 0) {
+      // The bridge against the stretch first: the bridge's line is short, so that test is cheap, and the neighbour test (a warned
+      // stretch's line against this one's, every slippery stretch in the file) then runs only for the stretches by the bridge.
+      // Asked the other way round, the first test of a bridge after a new halka warning took ~200 ms (Fable 11/12); same outcome.
+      for (const s of this.segments) {
+        const sjalv = varnade.includes(s);
+        if (!sjalv && !this.halkig(s.h.meta)) continue;
+        const nyckel = `${p.id}|${s.h.id}`;
+        let nara = this.broHalka.get(nyckel);
+        if (nara === undefined) {
+          nara = (p.meta?.lines ?? []).some((l) => l.length > 1 && farorLangsRutten([s.h], l, this.cfg.halkZonM).length > 0);
+          this.broHalka.set(nyckel, nara);
+        }
+        if (nara && (sjalv || varnade.some((v) => this.grannar(s.h, v.h)))) return null;
       }
-      if (nara) return null;
     }
     return { hazard: p, kind: "icing_point", distM, alertKey: `bro@${p.meta?.station}` };
   }

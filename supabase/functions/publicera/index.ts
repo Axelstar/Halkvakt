@@ -276,9 +276,9 @@ const BRIDGE_M = 15_000;
 export const BROAR_PAUSADE = true;
 
 /** BROARNAS NYA REGEL, I SKUGGAN (DECISIONS #1101 steg 2: villkor 1 och 2, och brons egen brobana; talen ur halkvakt-kuvos F107).
- *  Fältet `broar_skugga` bär de broar som skulle tala nu, grupperade per station, och bara skuggan läser det; appen läser `bridges`,
- *  som är tomt så länge broarna är pausade. Påslaget kräver villkor 3–5 i motorn, skuggan och bokslutet (#1064, #1108) och Bengts
- *  och Axels ord.
+ *  Fältet `broar_skugga` bär de broar som skulle tala nu, grupperade per station. Inget läser det: appen läser `bridges`, som är tomt
+ *  så länge broarna är pausade, och uppspelningen (scripts/broarnas-takt.ts) räknar om regeln ur arkivet, så dess tal är bakåträknade.
+ *  Påslaget kräver villkor 3–5 i motorn, uppspelningen och bokslutet (#1064, #1108) och Bengts och Axels ord.
  *  - R, grannen (villkor 1 och 2): bron läser sin närmaste station inom 15 km (BRIDGE_M, som förut), utom fjärrytor och stationer som står på en bro.
  *    Den talar när stationens luft är högst BRO_LUFT_X_C och det har fallit regn eller snö där inom BRO_FUKT_N_H timmar, eller när
  *    det är rimfrost: daggpunkten minst lika hög som brobanans skattade temperatur (luften + BRO_AVVIKELSE_D_C), och den högst 0.

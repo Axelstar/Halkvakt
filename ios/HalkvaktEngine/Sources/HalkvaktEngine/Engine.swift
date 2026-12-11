@@ -754,15 +754,19 @@ public final class AlertEngine {
             guard let g = fired[s.id] else { return false }
             return !(fix.t - g.t >= cfg.repeatMinS && odometerM - g.odo >= cfg.repeatMinM)
         }
-        for s in segments {
-            if !varnade.contains(where: { $0.id == s.id })
-                && !(!varnade.isEmpty && halkig(s.meta) && varnade.contains(where: { grannar(s, $0) })) { continue }
-            let nyckel = "\(id)|\(s.id)"
-            let nara = broHalka[nyckel] ?? meta.lines.contains { l in
-                l.count > 1 && !RouteFilter.alongRoute([.segment(id: s.id, line: s.line, meta: s.meta)], l, marginM: cfg.halkZonM).isEmpty
+        if !varnade.isEmpty {
+            // Brons linje mot sträckan först (billigt: brons linje är kort), grannprovet bara för sträckorna vid bron. Spegel av
+            // engine.ts; samma utfall som i omvänd ordning, utan de långa stegen (Fable 11/12).
+            for s in segments {
+                let sjalv = varnade.contains(where: { $0.id == s.id })
+                if !sjalv && !halkig(s.meta) { continue }
+                let nyckel = "\(id)|\(s.id)"
+                let nara = broHalka[nyckel] ?? meta.lines.contains { l in
+                    l.count > 1 && !RouteFilter.alongRoute([.segment(id: s.id, line: s.line, meta: s.meta)], l, marginM: cfg.halkZonM).isEmpty
+                }
+                broHalka[nyckel] = nara
+                if nara && (sjalv || varnade.contains(where: { grannar(s, $0) })) { return false }
             }
-            broHalka[nyckel] = nara
-            if nara { return false }
         }
         return true
     }
