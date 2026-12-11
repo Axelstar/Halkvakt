@@ -1369,6 +1369,17 @@ export const KONTRAKT: Kontrakt[] = [
     filer: /scripts\/matningar\/vilt-steg0-2026-11-13\.ts$|publish\/vilt-strackor\.ts$/,
     golv: 2,
   },
+  {
+    // A2:s yta stod i tre motorer, rutfiltret och fuktskuggan utan kontrakt; broarnas villkor 6 (förslaget 11/12 efter #1112) läser
+    // samma tröskel i publiceringen och uppspelningen. "1.0" i Kotlin läses som "1".
+    namn: "A2:s yta i °C — motorerna, rutfiltret, fuktskuggan och broarnas villkor 6",
+    varfor: "Driver de isär tystar villkor 6 en bro när stationen inte talar, eller låter bron tala ovanpå stationen om samma plats.",
+    former: [/bridge \? \d+ : ([\d.]+?)(?:\.0)?(?![\d.])/, /bridge\) \d+\.0 else ([\d.]+?)(?:\.0)?(?![\d.])/,
+      /surfaceTempC <= ([\d.]+?)(?:\.0)?(?![\d.]) && h\.meta\?\.moisture/, /s\.yta <= ([\d.]+?)(?:\.0)?(?![\d.]) && (?:fukt\(s\)|s\.fukt)/,
+      /Number\(r\.surface_temp_c\) <= ([\d.]+?)(?:\.0)?(?![\d.]) && fukt\(r\)/],
+    filer: /engine\/src\/(?:engine|kommunfara|rutfilter)\.ts$|halkvakt\/engine\/(?:Engine|Types)\.kt$|HalkvaktEngine\/Engine\.swift$|scripts\/(?:fuktskuggan|broarnas)-takt\.ts$|publish\/snapshot-core\.ts$/,
+    golv: 10,
+  },
 ];
 
 // ── SJÄLVTEST mot känd sanning, utan disk ──────────────────────────────────────────────
