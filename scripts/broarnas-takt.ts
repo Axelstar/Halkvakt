@@ -25,7 +25,7 @@ import { snapshotToHazards } from "../engine/src/snapshot.ts";
 import { haversineM } from "../engine/src/geo.ts";
 import type { Alert, Hazard } from "../engine/src/types.ts";
 import {
-  bridgesFromGeoJSON, broarnasLage, broarnasSkugga, broSkuggaSql, karantanSql,
+  bridgesFromGeoJSON, broarnasLage, broarnasLinjer, broarnasSkugga, broSkuggaSql, karantanSql,
   type Bridge, type BroStation, type BroStationLage,
 } from "../publish/snapshot-core.ts";
 import { segmentAt } from "../publish/rekonstruktion.ts";
@@ -60,10 +60,11 @@ export function rakna(r: Rakning, alerts: Alert[], km: number): void {
   }
 }
 
-/** Broarna som faror, som appen läser dem: publiceringens lista genom appens läsare. */
+/** Broarna som faror, som appen läser dem: publiceringens lista och static.json:s linjer genom appens läsare. */
 export function broFaror(lagen: BroStationLage[], bridges: Bridge[], egna: BroStation[]): Hazard[] {
-  return snapshotToHazards({ schema: 1, cameras: [] }, { schema: 1, generated_at: "", segments: [], weather: [], deviations: [], smhi: [],
-    broar: broarnasLage(broarnasSkugga(bridges, lagen, egna), bridges) });
+  return snapshotToHazards({ schema: 1, cameras: [], broar: broarnasLinjer(bridges) },
+    { schema: 1, generated_at: "", segments: [], weather: [], deviations: [], smhi: [],
+      broar: broarnasLage(broarnasSkugga(bridges, lagen, egna), bridges) });
 }
 
 const langdKm = (line: [number, number][]) =>

@@ -62,8 +62,13 @@ public enum SnapshotReader {
                               meta: PointMeta(surfaceTempC: optDbl(b, "yta"),
                                               moisture: (b["fukt"] as? Bool) ?? false, bridge: true)))
         }
-        for b in arr(liveDoc, "broar") {   // #1101 — broarna som talar, med stationen och linjerna
-            let rawLinjer: [[Any]] = b["linjer"] as? [[Any]] ?? []
+        // #1110 punkt 6 — brons linjer står i static.json, per id; en bro utan linjer där tiger i vägtestet
+        var broLinjer: [String: [[Any]]] = [:]
+        for x in arr(staticDoc, "broar") {
+            if let l = x["linjer"] as? [[Any]] { broLinjer[str(x, "id")] = l }
+        }
+        for b in arr(liveDoc, "broar") {   // #1101 — broarna som talar, med stationen
+            let rawLinjer: [[Any]] = broLinjer[str(b, "id")] ?? []
             var linjer: [[[Double]]] = []
             for l in rawLinjer {
                 var linje: [[Double]] = []

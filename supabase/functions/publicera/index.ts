@@ -373,20 +373,28 @@ export const broSkuggaSql = (tid: string, vakt = "") => `
   FROM r GROUP BY station_id`;
 export const BRO_SKUGGA_SQL = broSkuggaSql("now()");
 
-/** BROARNA TALAR (DECISIONS #1101 steg 5): lägesfilen bär fältet `broar`, som de nya apparna läser och motorn prövar med villkor 3–5.
- *  Av tills Bengt och Axel slår på broarna efter skuggan och bokslutet (#1064, #1108); då ändras raden och publicera deployas. */
+/** BROARNA TALAR (DECISIONS #1101 steg 5): lägesfilen bär fältet `broar` och static.json brons linjer, som de nya apparna läser och
+ *  motorn prövar med villkor 3–5. Av tills Bengt och Axel slår på broarna efter skuggan och bokslutet (#1064, #1108); då ändras raden
+ *  och publicera deployas. */
 export const BROAR_TALAR = false;
 
-/** Broarna som talar, som lägesfilens `broar`: varje bro i skuggans grupper med stationen den läser (motorns nyckel, villkor 3) och sina
- *  linjer (vägtestet, villkor 4). Uppspelningen läser samma lista, så att skuggan och appen hör samma broar. En bro utan linjer klarar
- *  aldrig vägtestet och tiger. */
+/** Broarna som talar, som lägesfilens `broar`: varje bro i skuggans grupper med stationen den läser (motorns nyckel, villkor 3).
+ *  Linjerna (vägtestet, villkor 4) står i static.json (broarnasLinjer, DECISIONS #1110 punkt 6). Uppspelningen läser samma lista, så
+ *  att skuggan och appen hör samma broar. */
 export function broarnasLage(skugga: BroSkugga, bridges: Bridge[]):
-  { id: string; s: string; road: string | null; lon: number; lat: number; linjer: [number, number][][] }[] {
+  { id: string; s: string; road: string | null; lon: number; lat: number }[] {
   const byId = new Map(bridges.map((b) => [b.id, b]));
   return skugga.flatMap((g) => g.b.flatMap((id) => {
     const b = byId.get(id);
-    return b ? [{ id, s: g.s, road: b.road, lon: b.lon, lat: b.lat, linjer: b.linjer ?? [] }] : [];
+    return b ? [{ id, s: g.s, road: b.road, lon: b.lon, lat: b.lat }] : [];
   }));
+}
+
+/** Brons linjer, som static.json:s `broar` (DECISIONS #1110 punkt 6): de ändras inte, så de laddas ner när static.json byts (några
+ *  gånger i veckan) i stället för med varje lägesfil. En bro utan linjer står inte med; läsaren ger den inga linjer, och den tiger i
+ *  vägtestet. */
+export function broarnasLinjer(bridges: Bridge[]): { id: string; linjer: [number, number][][] }[] {
+  return bridges.flatMap((b) => (b.linjer?.length ? [{ id: b.id, linjer: b.linjer }] : []));
 }
 
 /** RADARN PER STATION (DECISIONS #459): radarns högsta RÅA `rate_mean_mmh` över väglagssträckorna inom 5 km från stationen
@@ -461,6 +469,8 @@ export async function buildSnapshot(qIn: Q, bridgesIn: Bridge[], now: Date = new
       bearing: num(r.bearing), road: vagKod(r.road_number),
     })),
     stations: stns.map((r) => ({ id: String(r.station_id), lon: Number(r.lon), lat: Number(r.lat) })),
+    // Brons linjer för de nya apparna (DECISIONS #1110 punkt 6); fältet finns bara när broarna är påslagna.
+    ...(BROAR_TALAR ? { broar: broarnasLinjer(bridgesIn) } : {}),
   };
 
   // ---- live: väglag ----
@@ -883,7 +893,7 @@ export async function buildSnapshot(qIn: Q, bridgesIn: Bridge[], now: Date = new
       art: djurart(r.message), slut: hhmmStockholm(r.end_time),
     })),
     bridges,
-    // Bara skuggan läser fältet (DECISIONS #1101 steg 2); appen läser `bridges`.
+    // Inget läser fältet (DECISIONS #1101 steg 2): appen läser `bridges`, och uppspelningen räknar om regeln ur arkivet.
     broar_skugga: broarSkugga,
     // De nya apparna läser `broar` (DECISIONS #1101 steg 5); fältet finns bara när broarna är påslagna.
     ...(BROAR_TALAR ? { broar: broarnasLage(broarSkugga, bridgesIn) } : {}),

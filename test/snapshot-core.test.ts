@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { BROAR_TALAR, broarnasLage, broSkuggaSql, buildSnapshot, manifestFor, smavagBitar, bridgesFromGeoJSON, WX_SANE, WX_SANE_GRANS, BORDER_M, BORDER_DEG, REGN_UTLOSARE_MMH, GIVARFEL_LUFT_MIN_C, GIVARFEL_GAP_C, KARANTAN_DYGN, KARANTAN_BROTT, RADVAKT_SQL, brottSql, karantanSql, givarfelSql, LANGSAM_FRIST_H, buildGrannSnapshot, GRANNAR, type Q,
+import { BROAR_TALAR, broarnasLage, broarnasLinjer, broSkuggaSql, buildSnapshot, manifestFor, smavagBitar, bridgesFromGeoJSON, WX_SANE, WX_SANE_GRANS, BORDER_M, BORDER_DEG, REGN_UTLOSARE_MMH, GIVARFEL_LUFT_MIN_C, GIVARFEL_GAP_C, KARANTAN_DYGN, KARANTAN_BROTT, RADVAKT_SQL, brottSql, karantanSql, givarfelSql, LANGSAM_FRIST_H, buildGrannSnapshot, GRANNAR, type Q,
   broarnasSkugga, BRO_SKUGGA_SQL, type BroStationLage } from "../publish/snapshot-core.ts";
 import { snapshotToHazards } from "../engine/src/snapshot.ts";
 
@@ -710,18 +710,27 @@ test("#1101 broarnas skugga: eget fält bredvid de pausade broarna, och appens `
   assert.ok(asked.some((t) => t.includes("weather_observations") && t.includes("broarnas skugga")), "arkivet läses");
 });
 
-test("#1101 steg 5: fältet `broar` finns inte förrän broarna slås på, och skuggan och lägesfilen bär samma broar med linjerna", async () => {
+test("#1101 steg 5: fältet `broar` finns inte förrän broarna slås på, skuggan och lägesfilen bär samma broar, och linjerna står i static.json", async () => {
   const { q } = fakeDb({
     broLage: [{ station_id: "S1", ned: true, yta: "0.5", luft: "2.0", dagg: "-1.0", farsk: true }],
     allWx: [{ station_id: "S1", name: "Grannen", lon: 15.0, lat: 58.0 }],
   });
   const linje: [number, number][] = [[15.05, 57.999], [15.05, 58.001]];
   const bridges = bridgesFromGeoJSON({ features: [{ geometry: { coordinates: [15.05, 58.0] }, properties: { id: "B1", road: "E 4", linjer: [linje] } }] });
-  const { liveDoc } = await buildSnapshot(q, bridges, NOW);
+  const { staticDoc, liveDoc } = await buildSnapshot(q, bridges, NOW);
   assert.equal(BROAR_TALAR, false, "broarna är inte påslagna (#1101 steg 5 väntar på Bengts och Axels ord)");
   assert.ok(!("broar" in liveDoc), "utan påslaget skickas inga broar till de nya apparna");
-  assert.deepEqual(broarnasLage(liveDoc.broar_skugga, bridges), [{ id: "B1", s: "S1", road: "E4", lon: 15.05, lat: 58.0, linjer: [linje] }]);
+  assert.ok(!("broar" in staticDoc), "utan påslaget skickas inga linjer heller (#1110 punkt 6)");
+  assert.deepEqual(broarnasLage(liveDoc.broar_skugga, bridges), [{ id: "B1", s: "S1", road: "E4", lon: 15.05, lat: 58.0 }],
+    "lägesfilen bär stationen men inga linjer (#1110 punkt 6)");
   assert.deepEqual(broarnasLage([{ s: "S1", k: "R", b: ["OKAND"] }], bridges), [], "en bro som inte finns i brofilen faller bort");
+  const utanLinjer = bridgesFromGeoJSON({ features: [{ geometry: { coordinates: [16, 59] }, properties: { id: "B2", road: null } }] });
+  assert.deepEqual(broarnasLinjer([...bridges, ...utanLinjer]), [{ id: "B1", linjer: [linje] }],
+    "static.json bär varje bros linjer per id, och en bro utan linjer står inte med");
+  const bro = snapshotToHazards({ schema: 1, cameras: [], broar: broarnasLinjer(bridges) },
+    { schema: 1, generated_at: "", segments: [], weather: [], deviations: [], smhi: [], broar: broarnasLage(liveDoc.broar_skugga, bridges) });
+  assert.deepEqual(bro.map((h) => [h.id, (h as { meta?: { lines?: unknown } }).meta?.lines]), [["bro:B1", [linje]]],
+    "läsaren hämtar linjerna ur static.json");
   assert.deepEqual(bridgesFromGeoJSON({ features: [{ geometry: { coordinates: [1, 2] }, properties: { id: "X", road: null } }] })[0].linjer, [],
     "en gammal brofil utan linjer ger inga linjer, och bron tiger i vägtestet");
 });
