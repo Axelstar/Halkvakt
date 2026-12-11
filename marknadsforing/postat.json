@@ -2426,6 +2426,17 @@
       "facebook": "1312515671952967_122119330323516187",
       "instagram": "17980109538193759",
       "x": "2131341313354203162"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-11-live-1208",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Gotland:YELLOW",
+      "tid": "2026-12-11T11:08:30.375Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-11-live-1208.jpg",
+      "facebook": "1312515671952967_122119334799516187",
+      "instagram": "18138348628669314",
+      "x": "2131345425806356987"
     }
   ]
 }
