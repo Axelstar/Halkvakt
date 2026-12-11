@@ -24170,3 +24170,44 @@ halkvakt-admin slås ihop sist. Admin får aldrig visa exakta tal före policyn.
 för de små kommunerna: också det visar en kommun med färre än tjugo telefoner, så löftet måste ändras ändå.
 
 **Stomdokument:** SYS — platsdelningens statistik: gränsen gäller det som visas utanför Halkvakt
+
+## #1113 (11/12 2026) Broarnas stramare regel: bara broarna med egen station, villkor 6 och skuggan utanför lägesfilen (kort #716, körlistan C24)
+
+**Beslut** (Bengt 11/12: *"kör alla och säg till sedan"*, på listan över det som väntade efter förslaget *Den stramare broregeln*:
+uppspelningen 6–30/11, en PR för grenen, beslutet om förslaget och valet om listan i lägesfilen, och driftsättningen av de fem
+funktionerna). Den stramare regeln som #1110 punkt 5 och #1112 punkt 6 kräver är Axels kandidat, bara broarna med egen station (E):
+1. **Regeln.** Bara en bro med en station på bron talar, och den läser sin egen brobana som i #1101 (E). Grannregeln R är av för alla
+   broar, och en bro utan färskt värde på bron tiger. Talen är #1101:s; inget tal ändras.
+2. **Villkor 6.** En E-bro tiger när dess station eller huvudstation själv ger stationens frysvarning (A2) nu: ytan högst +1 °C och fukt.
+   Annars hör föraren bron och stationen om samma plats inom några sekunder. Villkoret står i publiceringen; motorn, vektorerna och
+   apparna ändras inte. A2:s +1 °C är ett kontrakt i kontraktsgrinden, med publiceringen och uppspelningen bland kopiorna.
+3. **Skuggan.** Uppspelningen `broarnas-takt` körs på 6–30/11, före V8:s kontrollperiod, med #1112:s regel (R och E) och den gamla
+   regeln bredvid utan egen gräns. Gränsen i #1108 gäller som förut och flyttas inte. Bokslutet läser också hur ofta villkor 6 tystar E
+   och hur många brorop som kommer inom 60 s från ett A2-rop. Fönstrets slut räknas rätt (#1112 punkt 4). **Körd 11/12:** körning
+   48818815807 på 793ce937, 300 tidpunkter, skuggans 20 rutter och 17 broar med egen station. Utfallet står i körningens sammanfattning
+   och bokförs på Bengts ord i ett eget beslut. Domlarmet gjorde inget nytt ärende, eftersom ärende #2219 redan bär grinden och utfallet
+   LÄS.
+4. **Listan i lägesfilen** (valet lämnat till Claude, Bengt 11/12). Skuggans fält `broar_skugga` står inte i den publika `live.json`:
+   med bara egna stationer vore fältet kuvösens lista över broarna och deras stationer varje gång broarna är tända, och inget läser
+   det. Publiceringens noter bär antalen. När broarna slås på står de broar som talar i fältet `broar`, som K:s varningar (#804); listan
+   `bro_egen_station` och kuvösens tal stannar i databasen och i halkvakt-kuvos. Ett ogenomskinligt stations-id valdes inte: brons eget
+   id och plats står ändå i fältet när bron talar, så det döljer ingenting. Driften har aldrig publicerat skuggans fält.
+5. **Koden** är PR #2221: linjerna i `static.json` (#1110 punkt 6), den gamla regeln i uppspelningen (#1112), regeln och villkor 6 och
+   skuggan utanför lägesfilen. **Gjort 11/12:** ihopslagen på grön ci (48819818633) som de57855c. ios-engine var grön på 4ef28f9f, och
+   de senare commitarna rör inte motorn.
+6. **Driftsättningen** (#1110 punkt 4): publicera, skuggmotor, kommunvarning, favoriter och favoritprov driftsätts från main (#1104), med
+   `BROAR_PAUSADE` på och `BROAR_TALAR` av. **Gjort 11/12:** deploy-supabase 48845480839 (publicera), 48845486079 (skuggmotor), 48845492388 (kommunvarning), 48845499255 (favoriter) och 48845506827 (favoritprov), alla från de57855c. Beviset är kartcommiten 5d5b940d1fe809c434d5dab40cdf7891e45917f7 (2026-12-11 18.20 UTC), den första efter
+   deployen: manifestets live-sha är lika med sha256 av `live.json`, och `live.json` bär inget fält för broarna.
+7. **Före påslaget:** bokslutet (#1064, #1108) med uppspelningen och kuvösens mätning (halkvakt-kuvos F107), kortets text, som inte får
+   lova mer än brobanan bär (iPhone: *"Stationen på bron visar högst +1 grad på brobanan, efter regn, snö eller rimfrost det senaste
+   halvdygnet."*; Android: *"Brobanan högst +1°, fukt senaste 12 h"*; rösten oförändrad), produktboken, och Bengts och Axels ord.
+
+**Alternativ.**
+- *Bara långa broar:* inte valt först. Den behåller grannregeln, vars utfall står i halkvakt-kuvos F107, och en längdgräns vald nu vore
+  anpassad efter fönstret som fällde regeln.
+- *Stramare X och N:* inte valt först. Kräver en ny förregistrering i halkvakt-kuvos och behåller grannregeln.
+- *E utan villkor 6:* inte valt. Bron och stationen skulle ropa om samma plats inom sekunder.
+- *Att låta broarna vila:* billigast, och svaret om villkor 6 tystar nästan alla E-rop.
+- *Skuggans fält kvar i lägesfilen, eller med ett ogenomskinligt id:* inte valt, se punkt 4.
+
+**Stomdokument:** MAT (broarnas bokslut för den stramare regeln och uppspelningen 6–30/11), SYS (broarna med bara egen station och villkor 6 och skuggan utanför lägesfilen och driften lika main), APP (kortets text före påslaget)
