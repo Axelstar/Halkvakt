@@ -276,8 +276,10 @@ const BRIDGE_M = 15_000;
 export const BROAR_PAUSADE = true;
 
 /** BROARNAS NYA REGEL, I SKUGGAN (DECISIONS #1101 steg 2: villkor 1 och 2, och brons egen brobana; talen ur halkvakt-kuvos F107).
- *  Fältet `broar_skugga` bär de broar som skulle tala nu, grupperade per station. Inget läser det: appen läser `bridges`, som är tomt
- *  så länge broarna är pausade, och uppspelningen (scripts/broarnas-takt.ts) räknar om regeln ur arkivet, så dess tal är bakåträknade.
+ *  Skuggan (`broarSkugga` i buildSnapshots svar) bär de broar som skulle tala nu, grupperade per station. Den står inte i lägesfilen
+ *  (DECISIONS #1113 punkt 4): filen är publik, och med bara egna stationer vore skuggan kuvösens lista varje gång broarna är tända.
+ *  Noterna bär antalen. Appen läser `bridges`, som är tomt så länge broarna är pausade, och uppspelningen (scripts/broarnas-takt.ts)
+ *  räknar om regeln ur arkivet, så dess tal är bakåträknade. När broarna talar står de i `broar`, som K:s varningar (#804).
  *  Påslaget kräver villkor 3–5 i motorn, uppspelningen och bokslutet (#1064, #1108) och Bengts och Axels ord.
  *  - R, grannen (villkor 1 och 2): bron läser sin närmaste station inom 15 km (BRIDGE_M, som förut), utom fjärrytor och stationer som står på en bro.
  *    Den talar när stationens luft är högst BRO_LUFT_X_C och det har fallit regn eller snö där inom BRO_FUKT_N_H timmar, eller när
@@ -914,12 +916,10 @@ export async function buildSnapshot(qIn: Q, bridgesIn: Bridge[], now: Date = new
       art: djurart(r.message), slut: hhmmStockholm(r.end_time),
     })),
     bridges,
-    // Inget läser fältet (DECISIONS #1101 steg 2): appen läser `bridges`, och uppspelningen räknar om regeln ur arkivet.
-    broar_skugga: broarSkugga,
-    // De nya apparna läser `broar` (DECISIONS #1101 steg 5); fältet finns bara när broarna är påslagna.
+    // De nya apparna läser `broar` (DECISIONS #1101 steg 5); fältet finns bara när broarna är påslagna. Skuggan står inte här (#1113).
     ...(BROAR_TALAR ? { broar: broarnasLage(broarSkugga, bridgesIn) } : {}),
   };
-  return { staticDoc, liveDoc, border, notes, delar };
+  return { staticDoc, liveDoc, border, notes, delar, broarSkugga };
 }
 
 /** Djurslaget ur Trafikverkets fritext ("Älg i vägområdet …"), grundform eller null. Samma artlista som
