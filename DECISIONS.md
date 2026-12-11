@@ -24058,3 +24058,40 @@ före skuggan står i halkvakt-kuvos F107 (#768).
 **Axels ord** är inte inhämtat. Påslaget kräver det ändå (#1101).
 
 **Stomdokument:** MAT (broarnas bokslut: gränsen i raden Förarens öra)
+
+## #1109 (11/12 2026) Broarnas steg 2 byggt som utkast, listan över broarna med en station på bron läses ur kuvösen, och Claude bygger steg 3 och 4 före Axels granskning (kort #716, körlistan C24)
+
+**Beslut** (Bengt 11/12):
+1. *"Läs ur kuvösen"*, på frågan om listan över appens broar med en station på bron får ligga i det här repot eller ska läsas ur
+   kuvösen. Listan står i halkvakt-kuvos (F108) och aldrig här. Den laddas till tabellen `bro_egen_station` (`sql/181`) med
+   `ingest/brostationer-db.ts` genom överlägget, och flödet `brostationer` kör laddaren för hand. Det är samma mönster som för
+   storstädernas punkter (#804). Loggen säger bara klart eller fel.
+2. *"Bokför steg 2 hur mycket mer kan vi göra så att det är nästan klart innan vi skickar till axel. Jag vill att det bara ska vara trycka på knappen för driftsättning när vi skickar till honom"*. Claude bygger också steg 3 (villkor 3–5 i motorn
+   och vektorerna i tre språk) och steg 4 (skuggans uppspelning och bokslutet) som utkast. Det avgör frågan i #1107 om vem som skriver
+   koden i apparna: Claude skriver den, Axel granskar hela paketet och trycker på knappen. Inget slås ihop, körs eller driftsätts före
+   Axels ok på hela bropaketet (Bengt 11/12: *"Jag vill ha axels ok på hela bropaketet innan det sker en driftsättning"*).
+
+**Steg 2** (PR #2214, utkast; kuvösens PR 141). Publiceringen räknar villkor 1 och 2 och brons egen brobana med utfallet i
+halkvakt-kuvos F107. Broarna som skulle tala läggs i fältet `broar_skugga` i live.json, per station och läsning, och bara skuggan
+ska läsa det. Appens `bridges` är tomt så länge broarna är pausade (#788). En bro på listan läser sin egen brobana, de andra närmaste
+station. Två val i bygget ingår i det Axel granskar:
+- Daggpunkten och nederbörden läses ur väderarkivet `weather_observations`, med mätningens vakter, i stället för en ny kolumn i
+  `weather_latest`. Det avviker från #1101, som sade att daggpunkten kräver en migration. Den enda migrationen är tabellen för listan.
+- Saknar stationen på bron ett färskt värde, eller bryter dess yta #75, läser bron närmaste station i stället. I mätningen tystnade
+  bron då.
+
+**Driftsättningen, när Axel sagt ja:**
+1. Kuvösens PR 141 och PR #2214 slås ihop.
+2. `sql/181` körs med DB-knappen.
+3. Flödet `brostationer` startas.
+4. `publicera` driftsätts.
+
+Beviset är publiceringens not om broarnas skugga, med fler broar än noll i listan, och fältet i live.json.
+
+**Alternativ.**
+- *Listan som datafil i det här repot:* förkastat av Bengt, eftersom den är gjord i kuvösen.
+- *En ny kolumn för daggpunkten i `weather_latest`:* inte vald, eftersom arkivet redan bär daggpunkten och har samma vakter som
+  mätningen.
+- *Att Axel skriver motorns del:* förkastat av Bengt, eftersom paketet ska vara klart att driftsätta när det når Axel.
+
+**Stomdokument:** SYS (broarnas skugga i publiceringen och listan ur kuvösen)
