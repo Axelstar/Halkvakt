@@ -7020,3 +7020,36 @@ test("#1067 kommunvarningarna efter röstens regel: fönstren, raden per kommun 
     await pool.end();
   }
 });
+
+// BROARNAS SKUGGA mot riktig PostGIS (DECISIONS #1101 steg 2): arkivfrågan ger per station den senaste raden som klarar vakterna,
+// om den är färsk, och nederbörd i den pågående halvtimmen och de 23 före. BS_REGN har regnat för elva timmar sedan, BS_TORR för
+// tretton. BS_GAMMAL mätte senast för 90 minuter sedan. BS_75 har en sista rad som bryter #75; raden före är den som räknas.
+test("#1101 broarnas skugga: arkivfrågan läser senaste friska raden, färskheten och nederbörden i tolv timmar", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const { BRO_SKUGGA_SQL } = await import("../publish/snapshot-core.ts");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  try {
+    for (const f of ["001_init.sql", "008_rain_sum.sql"])
+      await pool.query(readFileSync(new URL("../sql/" + f, import.meta.url), "utf8"));
+    await pool.query(`DELETE FROM weather_observations WHERE station_id LIKE 'BS_%'`);
+    const g = `ST_SetSRID(ST_MakePoint(15, 58), 4326)`;
+    const rad = (st: string, min: number, yta: number, luft: number, dagg: number | null, regn = 0) =>
+      `('${st}', 'x', ${g}, now() - interval '${min} minutes', ${yta}, ${luft}, ${dagg ?? "NULL"}, ${regn})`;
+    const rader = [
+      rad("BS_REGN", 660, 1, 3, 0, 0.4), rad("BS_REGN", 5, 0.5, 2, -1),
+      rad("BS_TORR", 780, 1, 3, 0, 0.4), rad("BS_TORR", 5, 0.5, 2, -1),
+      rad("BS_GAMMAL", 90, 0.5, 2, -1, 0.2),
+      rad("BS_75", 15, -0.5, 1, -2), rad("BS_75", 5, -14, 0, -2, 0.3),
+    ];
+    await pool.query(`INSERT INTO weather_observations (station_id, name, geom, sample_time, surface_temp_c, air_temp_c, dewpoint_c, rain_sum_mm)
+      VALUES ${rader.join(",\n")} ON CONFLICT DO NOTHING`);
+    const ut = Object.fromEntries((await pool.query(BRO_SKUGGA_SQL)).rows.filter((r) => r.station_id.startsWith("BS_"))
+      .map((r) => [r.station_id, [r.farsk, r.ned, Number(r.yta), Number(r.luft), r.dagg === null ? null : Number(r.dagg)]]));
+    assert.deepEqual(ut, {
+      BS_REGN: [true, true, 0.5, 2, -1],
+      BS_TORR: [true, false, 0.5, 2, -1],
+      BS_GAMMAL: [false, true, 0.5, 2, -1],
+      BS_75: [true, false, -0.5, 1, -2],   // raden som bryter #75 räknas varken som värde eller som nederbörd
+    });
+  } finally { await pool.end(); }
+});

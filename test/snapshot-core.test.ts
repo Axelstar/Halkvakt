@@ -6,7 +6,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { buildSnapshot, manifestFor, smavagBitar, bridgesFromGeoJSON, WX_SANE, WX_SANE_GRANS, BORDER_M, BORDER_DEG, REGN_UTLOSARE_MMH, GIVARFEL_LUFT_MIN_C, GIVARFEL_GAP_C, KARANTAN_DYGN, KARANTAN_BROTT, RADVAKT_SQL, brottSql, karantanSql, givarfelSql, LANGSAM_FRIST_H, buildGrannSnapshot, GRANNAR, type Q } from "../publish/snapshot-core.ts";
+import { buildSnapshot, manifestFor, smavagBitar, bridgesFromGeoJSON, WX_SANE, WX_SANE_GRANS, BORDER_M, BORDER_DEG, REGN_UTLOSARE_MMH, GIVARFEL_LUFT_MIN_C, GIVARFEL_GAP_C, KARANTAN_DYGN, KARANTAN_BROTT, RADVAKT_SQL, brottSql, karantanSql, givarfelSql, LANGSAM_FRIST_H, buildGrannSnapshot, GRANNAR, type Q,
+  broarnasSkugga, BRO_SKUGGA_SQL, type BroStationLage } from "../publish/snapshot-core.ts";
 import { snapshotToHazards } from "../engine/src/snapshot.ts";
 
 /** Låtsasdatabas: svarar på frågorna efter vilken tabell de läser, och loggar frågetexten. */
@@ -15,6 +16,7 @@ function fakeDb(rows: Partial<Record<string, any[]>>) {
   const anyParams: unknown[] = [];   // parametrarna till regnsegmentens geometrifråga (#154)
   const q: Q = async (text, params) => {
     asked.push(text);
+    if (text.includes("broarnas skugga (#1101")) return rows.broLage ?? [];   // broarnas skugga: arkivets halvtimmar (#1101 steg 2)
     if (text.includes("FROM cameras")) return rows.cameras ?? [];
     if (text.includes("FROM smavagsbrytare")) {   // småvägsröstens brytare (#828), av som standard
       if (rows.smavagKastar) throw new Error("relation \"smavagsbrytare\" does not exist");
@@ -688,4 +690,107 @@ test("#828 smavag: bitarna, nyckeln bara med en brytare på, och punktfilen i ma
   assert.deepEqual((m.files as any).smavag, { path: "app/v1/smavag.json", sha256: sha, bytes: 5, gz_bytes: 3 });
   assert.deepEqual(Object.keys(m.files), ["static", "live", "smavag"]);
   assert.deepEqual(Object.keys((await manifestFor("x", { static: "{}", live: "{}" })).files), ["static", "live"]);
+});
+
+// ── BROARNAS NYA REGEL I SKUGGAN (DECISIONS #1101 steg 2) ──────────────────────────────────────────
+test("#1101 broarnas skugga: eget fält bredvid de pausade broarna, och appens `bridges` förblir tomt", async () => {
+  const { q, asked } = fakeDb({
+    broLage: [{ station_id: "S1", ned: true, yta: "0.5", luft: "2.0", dagg: "-1.0", farsk: true }],
+    allWx: [{ station_id: "S1", name: "Grannen", lon: 15.0, lat: 58.0 }],
+  });
+  const bridges = bridgesFromGeoJSON({ features: [{ geometry: { coordinates: [15.05, 58.0] }, properties: { id: "B1", road: "E 4" } }] });
+  const { liveDoc, notes } = await buildSnapshot(q, bridges, NOW);
+  assert.deepEqual(liveDoc.bridges, [], "broarna är pausade (#788): appen får inget");
+  assert.deepEqual(liveDoc.broar_skugga, [{ s: "S1", k: "R", b: ["B1"] }]);
+  assert.ok(notes.some((n) => n.startsWith("broarnas skugga (#1101): 1 broar skulle tala (R 1, E 0) vid 1 stationer")), notes.join("\n"));
+  assert.ok(asked.some((t) => t.includes("weather_observations") && t.includes("broarnas skugga")), "arkivet läses");
+});
+
+test("#1101 broarnas skugga: utan broar ställs ingen fråga, och fältet är tomt", async () => {
+  const { q, asked } = fakeDb({});
+  const { liveDoc } = await buildSnapshot(q, [], NOW);
+  assert.deepEqual(liveDoc.broar_skugga, []);
+  assert.ok(!asked.some((t) => t.includes("broarnas skugga")));
+});
+
+test("#1101 broarnas skugga: ett arkiv som inte går att läsa ger ett tomt fält och en not, inget annat stannar", async () => {
+  const { q: q0 } = fakeDb({});
+  const q: Q = async (t, p) => { if (t.includes("broarnas skugga (#1101")) throw new Error("statement timeout"); return q0(t, p); };
+  const bridges = bridgesFromGeoJSON({ features: [{ geometry: { coordinates: [15.05, 58.0] }, properties: { id: "B1", road: "E 4" } }] });
+  const { liveDoc, notes } = await buildSnapshot(q, bridges, NOW);
+  assert.deepEqual(liveDoc.broar_skugga, []);
+  assert.ok(notes.some((n) => n.startsWith("broarnas skugga: arkivet ej läsbart")));
+});
+
+// Regeln själv, utan databas (talen ur halkvakt-kuvos F107: R med X = 3 °C och N = 12 h, d = 0; E med y = 1 °C).
+const sl = (id: string, lon: number, over: Partial<BroStationLage> = {}): BroStationLage =>
+  ({ id, namn: id, lon, lat: 58.0, farsk: true, yta: 0, luft: 2, dagg: -5, ned: true, ...over });
+const bro = (id: string, lon = 15.0) => ({ id, lon, lat: 58.0, road: "E4" });
+const tal = (b: ReturnType<typeof bro>[], s: BroStationLage[], egna: { bro: string; station: string; huvud: string }[] = []) =>
+  broarnasSkugga(b, s, egna).flatMap((g) => g.b.map((x) => `${x}:${g.k}:${g.s}`));
+
+test("#1101 R: luften högst +3 °C och nederbörd inom tolv timmar; gränsen ingår", () => {
+  assert.deepEqual(tal([bro("B")], [sl("S", 15.01, { luft: 3 })]), ["B:R:S"]);
+  assert.deepEqual(tal([bro("B")], [sl("S", 15.01, { luft: 3.1 })]), [], "luften över +3 °C");
+  assert.deepEqual(tal([bro("B")], [sl("S", 15.01, { ned: false })]), [], "torrt och ingen rimfrost");
+});
+
+test("#1101 R: rimfrosten med d = 0 kräver daggpunkt minst lika hög som luften och luft högst 0", () => {
+  assert.deepEqual(tal([bro("B")], [sl("S", 15.01, { ned: false, luft: -1, dagg: -1 })]), ["B:R:S"]);
+  assert.deepEqual(tal([bro("B")], [sl("S", 15.01, { ned: false, luft: -1, dagg: -1.1 })]), [], "daggpunkten under luften");
+  assert.deepEqual(tal([bro("B")], [sl("S", 15.01, { ned: false, luft: 0.5, dagg: 1 })]), [], "luften över 0");
+  assert.deepEqual(tal([bro("B")], [sl("S", 15.01, { ned: false, luft: -1, dagg: null })]), [], "ingen daggpunkt");
+});
+
+test("#1101 villkor 1: bara närmaste station, inom 15 km; en torr, gammal eller tystad granne lånar inte en annan", () => {
+  const blot = sl("LANGRE", 15.1);   // ~5,9 km bort, kall och blöt
+  assert.deepEqual(tal([bro("B")], [sl("NARA", 15.01, { ned: false }), blot]), [], "närmaste är torr");
+  assert.deepEqual(tal([bro("B")], [sl("NARA", 15.01, { farsk: false }), blot]), [], "närmaste är gammal eller tystad");
+  assert.deepEqual(tal([bro("B")], [sl("NARA", 15.01, { luft: null }), blot]), [], "närmaste saknar luft");
+  assert.deepEqual(tal([bro("B")], [sl("LANGT", 15.26)]), [], "~15,3 km bort");
+  assert.deepEqual(tal([bro("B")], [sl("NARA", 15.25)]), ["B:R:NARA"], "~14,7 km bort");
+});
+
+test("#1101 villkor 1: en fjärryta och en station på en bro är aldrig grannen", () => {
+  const egna = [{ bro: "ANNAN", station: "PABRO", huvud: "PABRO" }];
+  assert.deepEqual(tal([bro("B")], [sl("215100", 15.001, { namn: "215 Farsta Fjärryta", ned: false }), sl("S", 15.01)]), ["B:R:S"]);
+  assert.deepEqual(tal([bro("B")], [sl("PABRO", 15.001, { ned: false }), sl("S", 15.01)], egna), ["B:R:S"]);
+});
+
+test("#1101 E: en bro med egen station läser sin brobana, med nederbörden vid stationen eller huvudstationen", () => {
+  const egna = [{ bro: "B", station: "215100", huvud: "215" }];
+  const fjarr = (over: Partial<BroStationLage> = {}) =>
+    sl("215100", 15.0, { namn: "215 Farsta Fjärryta", luft: null, dagg: null, ned: false, yta: 1, ...over });
+  const huvud = (over: Partial<BroStationLage> = {}) => sl("215", 15.001, { luft: 2, dagg: -5, ned: true, ...over });
+  const granne = sl("S", 15.01);   // kall och blöt: R skulle tala
+  assert.deepEqual(tal([bro("B")], [fjarr(), huvud(), granne], egna), ["B:E:215100"], "ytan +1 °C ingår, nederbörden vid huvudstationen");
+  assert.deepEqual(tal([bro("B")], [fjarr({ yta: 1.1 }), huvud(), granne], egna), [], "ytan över +1: brobanan avgör, grannen frågas inte");
+  assert.deepEqual(tal([bro("B")], [fjarr(), huvud({ ned: false }), granne], egna), [], "torrt vid båda och ingen rimfrost");
+  assert.deepEqual(tal([bro("B")], [fjarr({ yta: -0.5 }), huvud({ ned: false, dagg: -0.4 }), granne], egna), ["B:E:215100"],
+    "rimfrost: ytan högst huvudstationens daggpunkt");
+});
+
+test("#1101 E: utan färskt värde på bron, eller med #75 brutet mot huvudstationens luft, läser bron grannen", () => {
+  const egna = [{ bro: "B", station: "215100", huvud: "215" }];
+  const huvud = sl("215", 15.001, { luft: 2, ned: true });
+  const granne = sl("S", 15.01);
+  const fjarr = (over: Partial<BroStationLage>) => sl("215100", 15.0, { namn: "215 Farsta Fjärryta", luft: null, ned: true, ...over });
+  // Grannen är huvudstationen, närmast och ingen fjärryta (som i kuvösens lista: "samma plats").
+  assert.deepEqual(tal([bro("B")], [fjarr({ farsk: false }), huvud, granne], egna), ["B:R:215"]);
+  assert.deepEqual(tal([bro("B")], [fjarr({ yta: null }), huvud, granne], egna), ["B:R:215"]);
+  assert.deepEqual(tal([bro("B")], [fjarr({ yta: -10.5 }), huvud, granne], egna), ["B:R:215"], "ytan 12,5 ° under huvudstationens luft");
+  assert.deepEqual(tal([bro("B")], [fjarr({ yta: -9.9 }), huvud, granne], egna), ["B:E:215100"], "11,9 ° under: klarar #75");
+});
+
+test("#1101 skuggans form: broarna grupperade per station och läsning, sorterade", () => {
+  const ut = broarnasSkugga([bro("B2", 15.0), bro("B1", 15.0), bro("B3", 16.0)], [sl("S1", 15.01), sl("S2", 16.01)], []);
+  assert.deepEqual(ut, [{ s: "S1", k: "R", b: ["B1", "B2"] }, { s: "S2", k: "R", b: ["B3"] }]);
+});
+
+test("#1101 frågan läser arkivet med mätningens vakter och nederbörd i tolv timmar", () => {
+  assert.ok(BRO_SKUGGA_SQL.includes("FROM weather_observations"));
+  assert.ok(BRO_SKUGGA_SQL.includes(RADVAKT_SQL), "radvakten (#234)");
+  assert.ok(BRO_SKUGGA_SQL.includes("surface_temp_c >= air_temp_c - 12"), "givarvakten (#75)");
+  assert.ok(BRO_SKUGGA_SQL.includes("coalesce(rain_sum_mm, 0) > 0 OR coalesce(snow_wateq_mm, 0) > 0"));
+  assert.ok(BRO_SKUGGA_SQL.includes("- 23) * 1800"), "24 halvtimmar: den pågående och de 23 före");
 });
