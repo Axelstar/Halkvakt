@@ -28,12 +28,19 @@ public struct PointMeta {
     /// icing_point — S3 (DECISIONS #222, #524): timmar sedan regn och ytans fall på 30 min, positivt = faller. nil ⇒ tyst.
     public var rainH: Double? = nil
     public var fall30C: Double? = nil
+    /// icing_point bro, den nya regeln (DECISIONS #1101, #1106, #1107): publiceringen har avgjort att bron talar. `station` är
+    /// stationen bron läser, en fara per station (villkor 3); `lines` är brons linjer, en per OSM-väg, för vägtestet (villkor 4) och
+    /// tystnaden nära en halkvarning (villkor 5). Spegel av engine/src/types.ts.
+    public var station: String? = nil
+    public var lines: [[[Double]]] = []
     public init(surfaceTempC: Double? = nil, moisture: Bool = false, active: Bool = true,
                 speedLimitKmh: Int? = nil, severityCode: Int? = nil, endTimeLocal: String? = nil,
-                bridge: Bool = false, road: String? = nil, rainH: Double? = nil, fall30C: Double? = nil) {
+                bridge: Bool = false, road: String? = nil, rainH: Double? = nil, fall30C: Double? = nil,
+                station: String? = nil, lines: [[[Double]]] = []) {
         self.surfaceTempC = surfaceTempC; self.moisture = moisture; self.active = active
         self.speedLimitKmh = speedLimitKmh; self.severityCode = severityCode; self.endTimeLocal = endTimeLocal
         self.bridge = bridge; self.road = road; self.rainH = rainH; self.fall30C = fall30C
+        self.station = station; self.lines = lines
     }
 }
 
@@ -42,6 +49,8 @@ public extension PointMeta {
     /// colder with moisture, a bridge at +3 °C or colder with moisture, or S3 (the beta, only when `rainH` is present). The
     /// start page and the list show only these. Mirror of the `.icing_point` branch in `AlertEngine` and of frysriskGaller in Types.kt.
     func frysriskGaller(_ cfg: EngineConfig = EngineConfig()) -> Bool {
+        // Broarna, den nya regeln (DECISIONS #1101): publiceringen har redan avgjort att bron talar.
+        if bridge, station != nil { return true }
         guard let t = surfaceTempC else { return false }
         if t <= (bridge ? 3 : 1), moisture { return true }
         guard !bridge, let rainH, let fall30C else { return false }
@@ -182,6 +191,13 @@ public struct EngineConfig {
     // S, tystnaden efter ett besked (DECISIONS #828, #863): båda ska ha gått — samma tal som engine/src/types.ts (kontraktsgrinden).
     public var smavagTystS = 1800.0
     public var smavagTystM = 20000.0
+    // Broarna (DECISIONS #1101, #1107): inom så här många meter och grader från brons linje eller dess raka förlängning (villkor 4);
+    // nästa bro från samma station efter broStationTystS och högst ett brorop per broTakS (villkor 3) — samma tal som
+    // engine/src/types.ts (kontraktsgrinden).
+    public var broPaM = 40.0
+    public var broPaGrader = 30.0
+    public var broStationTystS = 1800.0
+    public var broTakS = 600.0
     public init() {}
 }
 
@@ -442,6 +458,12 @@ public final class AlertEngine {
     private var fired: [String: (t: Double, odo: Double)] = [:]
     /// Halkzonen (kort #360): whether two stretches are neighbours, per sorted id pair (the geometry does not change).
     private var zonGrannar: [String: Bool] = [:]
+    /// Broarna, villkor 3 (DECISIONS #1101): när en bro senast talade — skyddsnätet räknas därifrån, vilken station det än gäller.
+    private var lastBroT: Double?
+    /// Broarna, villkor 4: vägtestets linjer per bro-id, varje linje rakt förlängd i båda ändar som A1:s.
+    private var broPa: [String: [[[Double]]]] = [:]
+    /// Broarna, villkor 5: om en bro ligger inom halkZonM från en sträcka, per bro och sträcka; geometrin ändras inte.
+    private var broHalka: [String: Bool] = [:]
 
     private let slipperyInfo = Halkord.info
     private let slipperyStam = Halkord.stam
@@ -461,11 +483,13 @@ public final class AlertEngine {
         segmentGrid = HazardGrid()
         kandidatGrid = HazardGrid()
         smavagGrid = HazardGrid()
+        broPa = [:]
         for h in hazards {
             switch h {
             case .point(let id, let kind, let lon, let lat, let bearing, let meta):
                 pointGrid.add(points.count, [[lon, lat]], reachOf(kind))
                 points.append(Point(id: id, kind: kind, lon: lon, lat: lat, bearing: bearing, meta: meta))
+                if kind == .icing_point, meta.bridge, meta.station != nil { broPa[id] = meta.lines.map { paLinje($0) } }
             case .segment(let id, let line, let meta):
                 let samples = Geo.samplePolyline(line, cfg.segmentSampleM)
                 segmentGrid.add(segments.count, samples, reachOf(.slippery_segment))
@@ -586,6 +610,13 @@ public final class AlertEngine {
                     }
                 }
             case .icing_point:
+                if p.meta.bridge, let station = p.meta.station {
+                    if broTalar(fix, heading, p.id, p.meta, distM, leadM) {
+                        candidates.append(Candidate(id: p.id, kind: p.kind, distM: distM, limit: nil, alertKey: "bro@\(station)",
+                                                    bridge: true, road: p.meta.road))
+                    }
+                    continue
+                }
                 // Broar (#38): brobanan fryser först — närmaste station på +3 räcker.
                 if let t = p.meta.surfaceTempC, t <= (p.meta.bridge ? 3 : 1), p.meta.moisture {
                     if distM <= leadM {
@@ -663,6 +694,8 @@ public final class AlertEngine {
         var eligible: [Candidate] = []
         for c in candidates {
             if let f = fired[c.alertKey], !rearmed(f) { continue }
+            // Broarna, villkor 3: en fara per station, tyst i broStationTystS utöver upprepningsregeln.
+            if let f = fired[c.alertKey], c.alertKey.hasPrefix("bro@"), fix.t - f.t < cfg.broStationTystS { continue }
             // Halkzonen (kort #360, DECISIONS #621, #624): a neighbour stretch within halkZonM spoke and is not re-armed.
             if c.kind == .slippery_segment, let a = segments.first(where: { $0.id == c.id }),
                segments.contains(where: { s in
@@ -688,6 +721,7 @@ public final class AlertEngine {
         lastSpokenT = fix.t
         lastSpokenKind = win.kind
         if win.kind == .kandidat { lastKandidatT = fix.t }
+        if win.alertKey.hasPrefix("bro@") { lastBroT = fix.t }
         if win.kind == .smavag { lastSmavagT = fix.t; lastSmavagOdoM = odometerM }
         fired[win.alertKey] = (fix.t, odometerM)
         let segMeta = win.kind == .slippery_segment ? segments.first(where: { $0.id == win.id })?.meta : nil
@@ -703,6 +737,34 @@ public final class AlertEngine {
     }
 
     public func run(_ trace: [Fix]) -> [Alert] { trace.compactMap { step($0) } }
+
+    /// Broarna, den nya regeln (DECISIONS #1101, #1106, #1107), spegel av evaluateBro i engine.ts. Publiceringen har avgjort att bron
+    /// talar, så motorn lägger bara till vägtestet på brons linjer (villkor 4), skyddsnätet (villkor 3; nyckeln per station sätts av
+    /// anroparen) och tystnaden nära en sträcka vars halkvarning inte har släppts (villkor 5).
+    private func broTalar(_ fix: Fix, _ heading: Double, _ id: String, _ meta: PointMeta, _ distM: Double, _ leadM: Double) -> Bool {
+        if !(distM <= leadM) { return false }
+        let pa4 = (broPa[id] ?? []).contains { pa in
+            stride(from: 1, to: pa.count, by: 1).contains { k in
+                let a = pa[k - 1], b = pa[k]
+                guard Geo.distToSegmentM(fix.lon, fix.lat, a[0], a[1], b[0], b[1]) <= cfg.broPaM else { return false }
+                let r = Geo.bearingDeg(a[0], a[1], b[0], b[1])
+                return min(Geo.angDiffDeg(r, heading), Geo.angDiffDeg((r + 180).truncatingRemainder(dividingBy: 360), heading)) <= cfg.broPaGrader
+            }
+        }
+        if !pa4 { return false }
+        if let lb = lastBroT, fix.t - lb < cfg.broTakS { return false }
+        for s in segments {
+            guard let g = fired[s.id] else { continue }
+            if fix.t - g.t >= cfg.repeatMinS && odometerM - g.odo >= cfg.repeatMinM { continue }
+            let nyckel = "\(id)|\(s.id)"
+            let nara = broHalka[nyckel] ?? meta.lines.contains { l in
+                l.count > 1 && !RouteFilter.alongRoute([.segment(id: s.id, line: s.line, meta: s.meta)], l, marginM: cfg.halkZonM).isEmpty
+            }
+            broHalka[nyckel] = nara
+            if nara { return false }
+        }
+        return true
+    }
 
     /// A1, the road test, mirror of paLinje in engine.ts: the stretch's break points without repeats, with one point added before the
     /// first and one after the last, straight on along the first and the last line as far as the longest lead. Fewer than two

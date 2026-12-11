@@ -50,6 +50,12 @@ export interface PointHazard {
     /** icing_point — this point is a BRIDGE (#38): surfaceTempC/moisture come from the
      *  nearest road weather station; bridges freeze first, so the threshold is +3 °C. */
     bridge?: boolean;
+    /** icing_point bridge, the new rule (DECISIONS #1101, #1106, #1107): the publisher has decided that the bridge speaks, so the
+     *  engine adds no threshold. `station` is the station the bridge reads, one hazard per station in the repeat rule (villkor 3);
+     *  `lines` are the bridge's lines, one per OpenStreetMap way (a motorway bridge has one per carriageway), for the road test
+     *  (villkor 4) and the silence near a halka warning (villkor 5). */
+    station?: string;
+    lines?: [number, number][][];
     /** wildlife */
     active?: boolean;   // precomputed by data layer (season × hour); default true
     /** camera */
@@ -207,6 +213,16 @@ export interface EngineConfig {
    *  halkvakt-kuvos F60). */
   smavagTystS: number;
   smavagTystM: number;
+  /** Bridges, villkor 4 (DECISIONS #1101, #1107): a bridge speaks only when the fix lies within broPaM of its line, or of its first
+   *  or last line drawn straight on beyond the end, at most broPaGrader from that line's direction either way: the halka road
+   *  test (#963) with the bridge's numbers. */
+  broPaM: number;
+  broPaGrader: number;
+  /** Bridges, villkor 3 (DECISIONS #1101, #1107): every bridge that reads the same station is one hazard in the repeat rule, and
+   *  it re-arms after broStationTystS as well as after the repeat rule's 10 min and 5 km. Whatever the station, at most one bridge
+   *  call per broTakS, the safety net until the shadow's cadence gives the number (#200). */
+  broStationTystS: number;
+  broTakS: number;
 }
 
 export const DEFAULT_CONFIG: EngineConfig = {
@@ -265,6 +281,12 @@ export const DEFAULT_CONFIG: EngineConfig = {
   // Samma tal i Types.kt och Engine.swift (kontraktsgrinden).
   smavagTystS: 1800,
   smavagTystM: 20000,
+  // Bridges (DECISIONS #1101, #1107; Axel's yes 11/12): about 40 m and 30° from the bridge's line, the next bridge from the same
+  // station after 30 min, and at most one bridge call per 10 min. Samma tal i Types.kt och Engine.swift (kontraktsgrinden).
+  broPaM: 40,
+  broPaGrader: 30,
+  broStationTystS: 1800,
+  broTakS: 600,
 };
 
 
@@ -822,6 +844,12 @@ export class AlertEngine {
   /** S: when and where the small-roads voice last spoke — its silence runs from there, whatever the road (DECISIONS #828). */
   private lastSmavagT: number | null = null;
   private lastSmavagOdoM = 0;
+  /** Bridges, villkor 3 (DECISIONS #1101): when a bridge last spoke — the safety net runs from there, whatever the station. */
+  private lastBroT: number | null = null;
+  /** Bridges, villkor 4: the road-test lines per bridge id (each line drawn straight on at both ends, as A1's). */
+  private broPa = new Map<string, LonLat[][]>();
+  /** Bridges, villkor 5: whether a bridge lies within halkZonM of a stretch, per bridge and stretch id; geometry does not change. */
+  private broHalka = new Map<string, boolean>();
   /** Skuggmotorn lyssnar här (#127 a): vad spärren kastar syns annars ingenstans. */
   onSuppressed?: (c: { kind: HazardKind; hazardId: string; distM: number; by: HazardKind; sinceS: number; zon?: string }) => void;
   /** Halkans vägtest (DECISIONS #963, #967): skuggmotorn lyssnar här, för vad vägtestet stoppar syns annars ingenstans. Called for a
@@ -854,6 +882,7 @@ export class AlertEngine {
     this.smavagar = [];
     this.smavagGrid = new HazardGrid();
     this.smavagById = new Map();
+    this.broPa = new Map();
     for (const h of hazards) {
       if (h.kind === "slippery_segment") {
         const samples = samplePolyline(h.line, this.cfg.segmentSampleM);
@@ -872,6 +901,9 @@ export class AlertEngine {
       } else {
         this.pointGrid.add(this.points.length, [h], this.reachOf(h.kind));
         this.points.push(h);
+        if (h.kind === "icing_point" && h.meta?.bridge && h.meta.station != null) {
+          this.broPa.set(h.id, (h.meta.lines ?? []).map((l) => this.paLinje(l)));
+        }
       }
     }
   }
@@ -989,6 +1021,8 @@ export class AlertEngine {
     const eligible = candidates.filter((c) => {
       const f = this.fired.get(c.alertKey);
       if (f && !rearmed(f)) return false;
+      // Bridges, villkor 3: one hazard per station, silent for broStationTystS as well as the repeat rule.
+      if (f && c.alertKey.startsWith("bro@") && fix.t - f.t < this.cfg.broStationTystS) return false;
       // The halka zone (kort #360): a neighbour stretch within halkZonM spoke and is not re-armed ⇒ this one is the same zone.
       if (c.kind === "slippery_segment") {
         for (const s of this.segments) {
@@ -1038,6 +1072,7 @@ export class AlertEngine {
     this.lastSpokenT = fix.t;
     this.lastSpokenKind = win.kind;
     if (win.kind === "kandidat") this.lastKandidatT = fix.t;
+    if (win.alertKey.startsWith("bro@")) this.lastBroT = fix.t;
     if (win.kind === "smavag") { this.lastSmavagT = fix.t; this.lastSmavagOdoM = this.odometerM; }
     this.fired.set(win.alertKey, { t: fix.t, odometerM: this.odometerM });
     const pointHazard = win.hazard.kind === "slippery_segment" || win.hazard.kind === "kandidat" || win.hazard.kind === "smavag"
@@ -1112,6 +1147,7 @@ export class AlertEngine {
       case "accident":
         return this.evaluateAccident(p, distM);
       case "icing_point": {
+        if (p.meta?.bridge && p.meta.station != null) return this.evaluateBro(fix, heading, p, distM, leadM);
         const t = p.meta?.surfaceTempC;
         // Bridges (#38): the deck freezes before the road — nearest station at +3 is enough.
         const threshold = p.meta?.bridge ? 3 : 1;
@@ -1220,6 +1256,39 @@ export class AlertEngine {
       if (Math.min(angDiffDeg(r, heading), angDiffDeg((r + 180) % 360, heading)) <= this.cfg.halkaPaGrader) return true;
     }
     return false;
+  }
+
+  /**
+   * Bridges, the new rule (DECISIONS #1101, #1106, #1107). The publisher has decided that the bridge speaks (villkor 1 and 2), so
+   * the engine adds no threshold, only:
+   *   4. the road test on the bridge's line drawn straight on (broPaM, broPaGrader), so a bridge on a crossing road stays silent;
+   *   3. the safety net, at most one bridge call per broTakS, and one alert key per station (the repeat rule, step());
+   *   5. silence while a stretch whose halka warning spoke and is not re-armed lies within halkZonM of the bridge's line.
+   */
+  private evaluateBro(fix: Fix, heading: number, p: PointHazard, distM: number, leadM: number): Candidate | null {
+    if (!(distM <= leadM)) return null;
+    let pa4 = false;
+    for (const pa of this.broPa.get(p.id) ?? []) {
+      for (let k = 1; k < pa.length && !pa4; k++) {
+        if (!(distToSegmentM(fix, pa[k - 1], pa[k]) <= this.cfg.broPaM)) continue;
+        const r = bearingDeg(pa[k - 1], pa[k]);
+        pa4 = Math.min(angDiffDeg(r, heading), angDiffDeg((r + 180) % 360, heading)) <= this.cfg.broPaGrader;
+      }
+    }
+    if (!pa4) return null;
+    if (this.lastBroT !== null && fix.t - this.lastBroT < this.cfg.broTakS) return null;
+    for (const s of this.segments) {
+      const g = this.fired.get(s.h.id);
+      if (!g || (fix.t - g.t >= this.cfg.repeatMinS && this.odometerM - g.odometerM >= this.cfg.repeatMinM)) continue;
+      const nyckel = `${p.id}|${s.h.id}`;
+      let nara = this.broHalka.get(nyckel);
+      if (nara === undefined) {
+        nara = (p.meta?.lines ?? []).some((l) => l.length > 1 && farorLangsRutten([s.h], l, this.cfg.halkZonM).length > 0);
+        this.broHalka.set(nyckel, nara);
+      }
+      if (nara) return null;
+    }
+    return { hazard: p, kind: "icing_point", distM, alertKey: `bro@${p.meta?.station}` };
   }
 
   /**
@@ -1537,6 +1606,9 @@ export interface LiveDoc {
   djur?: { id: string; lon: number; lat: number; art: string | null; slut?: string | null }[];
   /** #38 — bridges whose nearest station is near freezing. Publisher pre-filters; engine re-checks. */
   bridges?: { id: string; lon: number; lat: number; road: string | null; yta: number | null; fukt: boolean }[];
+  /** Bridges, the new rule (DECISIONS #1101): the bridges that speak now, each with the station it reads and its line. Old apps
+   *  read only `bridges`, which stays empty, so they never hear a bridge without villkor 3–5. Absent or empty = no bridge. */
+  broar?: { id: string; s: string; road: string | null; lon: number; lat: number; linjer: [number, number][][] }[];
   /** #576 — the candidate's warning stretches: the database rule's `varnar` points per stretch. Absent = switched off (#562
    *  punkt 5), empty = the rule is silent; both mean no candidate hazard. `tid` is the rule's hour; the engine does not read it. */
   kandidat?: { id: string; tid: string; punkter: [number, number][] }[];
@@ -1570,6 +1642,10 @@ export function snapshotToHazards(staticDoc: StaticDoc, liveDoc: LiveDoc): Hazar
     out.push({ id: `bro:${b.id}`, kind: "icing_point", lon: b.lon, lat: b.lat,
                meta: { surfaceTempC: b.yta, moisture: b.fukt, bridge: true } });
   }
+  for (const b of liveDoc.broar ?? []) {
+    out.push({ id: `bro:${b.id}`, kind: "icing_point", lon: b.lon, lat: b.lat,
+               meta: { surfaceTempC: null, moisture: true, bridge: true, road: b.road, station: b.s, lines: b.linjer } });
+  }
   for (const k of liveDoc.kandidat ?? []) {
     out.push({ id: `kand:${k.id}`, kind: "kandidat", points: k.punkter, segmentHazardId: `seg:${k.id}` });
   }
@@ -1602,6 +1678,8 @@ export function segmentTalar(meta: SegmentHazard["meta"]): boolean {
 }
 
 export function frysriskGaller(meta: PointHazard["meta"], cfg: EngineConfig = DEFAULT_CONFIG): boolean {
+  // Broarna, den nya regeln (DECISIONS #1101): publiceringen har redan avgjort att bron talar.
+  if (meta?.bridge && meta.station != null) return true;
   const t = meta?.surfaceTempC;
   if (t == null) return false;
   if (t <= (meta?.bridge ? 3 : 1) && meta?.moisture === true) return true;

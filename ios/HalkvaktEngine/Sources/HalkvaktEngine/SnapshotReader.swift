@@ -62,6 +62,15 @@ public enum SnapshotReader {
                               meta: PointMeta(surfaceTempC: optDbl(b, "yta"),
                                               moisture: (b["fukt"] as? Bool) ?? false, bridge: true)))
         }
+        for b in arr(liveDoc, "broar") {   // #1101 — broarna som talar, med stationen och linjerna
+            let linjer = (b["linjer"] as? [[[Any]]] ?? []).map { l in
+                l.filter { $0.count >= 2 }.map { p in [(p[0] as? NSNumber)?.doubleValue ?? 0, (p[1] as? NSNumber)?.doubleValue ?? 0] }
+            }
+            out.append(.point(id: "bro:\(str(b, "id"))", kind: .icing_point,
+                              lon: dbl(b, "lon"), lat: dbl(b, "lat"), bearing: nil,
+                              meta: PointMeta(moisture: true, bridge: true, road: b["road"] as? String,
+                                              station: str(b, "s"), lines: linjer)))
+        }
         for k in arr(liveDoc, "kandidat") {   // #576, #577 — kandidatens varnande punkter per sträcka
             let rawPoints = k["punkter"] as? [[Any]] ?? []
             var points: [[Double]] = []

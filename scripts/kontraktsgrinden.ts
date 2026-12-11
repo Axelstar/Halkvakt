@@ -647,6 +647,34 @@ export const KONTRAKT: Kontrakt[] = [
     filer: /engine\/src\/types\.ts|engine\/Types\.kt|HalkvaktEngine\/Engine\.swift/,
     golv: 3,
   },
+  {
+    namn: "Broarnas vägtest — så här många meter från brons linje eller dess raka förlängning",
+    varfor: "Motorns tre portar ska känna igen samma väg över bron (DECISIONS #1101, #1107, villkor 4); en port med vidare marginal säger 'bro' om en bro på vägen bredvid.",
+    former: [/\bbroPaM(?::\s*\w+)?\s*[:=]\s*(\d+)(?:\.0)?(?![\d.])/],
+    filer: /engine\/src\/types\.ts|engine\/Types\.kt|HalkvaktEngine\/Engine\.swift/,
+    golv: 3,
+  },
+  {
+    namn: "Broarnas vägtest — så här många grader från brons riktning",
+    varfor: "Motorns tre portar ska skilja en bro på en korsande väg från bron bilen kör över lika (DECISIONS #1107, villkor 4).",
+    former: [/\bbroPaGrader(?::\s*\w+)?\s*[:=]\s*(\d+)(?:\.0)?(?![\d.])/],
+    filer: /engine\/src\/types\.ts|engine\/Types\.kt|HalkvaktEngine\/Engine\.swift/,
+    golv: 3,
+  },
+  {
+    namn: "Broarna — nästa bro från samma station först efter så här många sekunder",
+    varfor: "Alla broar som läser samma station är en fara (DECISIONS #1101, #1107, villkor 3); en port med kortare tystnad ropar fler broar ur samma mätning.",
+    former: [/\bbroStationTystS(?::\s*\w+)?\s*[:=]\s*(\d+)(?:\.0)?(?![\d.])/],
+    filer: /engine\/src\/types\.ts|engine\/Types\.kt|HalkvaktEngine\/Engine\.swift/,
+    golv: 3,
+  },
+  {
+    namn: "Broarna — högst ett brorop per så här många sekunder",
+    varfor: "Skyddsnätet (DECISIONS #1101, #1107, villkor 3) ska vara lika i alla tre portar; det ändras bara ur skuggans takt (#200).",
+    former: [/\bbroTakS(?::\s*\w+)?\s*[:=]\s*(\d+)(?:\.0)?(?![\d.])/],
+    filer: /engine\/src\/types\.ts|engine\/Types\.kt|HalkvaktEngine\/Engine\.swift/,
+    golv: 3,
+  },
   // MOTORNS RUTNÄT (DECISIONS #795). Talen ändrar inget beteende i någon port — varje port är exakt för sig, och det differentiella
   // provet i alla tre visar det — men portarna ska vara en algoritm, och en port med annan ruta eller marginal mäter en annan takt
   // än de två andra. Bunten i skuggmotorn bär samma rader och vaktas av bundle-skuggmotor --check, så den räknas inte här.

@@ -46,6 +46,11 @@ class LasarkontraktetTest {
             "speedLimitKmh" -> h.meta.speedLimitKmh
             "rainH" -> h.meta.rainH
             "fall30C" -> h.meta.fall30C
+            // Broarna (#1101): stationen, antalet linjer och första linjens första punkt.
+            "station" -> h.meta.station
+            "antalLinjer" -> h.meta.lines.size
+            "linjeLon0" -> h.meta.lines.firstOrNull()?.firstOrNull()?.get(0)
+            "linjeLat0" -> h.meta.lines.firstOrNull()?.firstOrNull()?.get(1)
             else -> error("${h.id}: unknown point field $nyckel")
         }
         // Kandidaten (DECISIONS #577): the number of points and the first point's lon and lat.

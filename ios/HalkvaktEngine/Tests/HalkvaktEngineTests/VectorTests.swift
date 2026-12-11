@@ -54,7 +54,9 @@ final class VectorTests: XCTestCase {
                 bridge: (m?["bridge"] as? Bool) ?? false,
                 road: m?["road"] as? String,
                 rainH: (m?["rainH"] as? NSNumber)?.doubleValue,
-                fall30C: (m?["fall30C"] as? NSNumber)?.doubleValue))
+                fall30C: (m?["fall30C"] as? NSNumber)?.doubleValue,
+                station: m?["station"] as? String,
+                lines: (m?["lines"] as? [[[NSNumber]]] ?? []).map { l in l.map { p in p.map(\.doubleValue) } }))
     }
 
     func runFile(_ url: URL) throws -> ([Alert], [[String: Any]]) {

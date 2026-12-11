@@ -246,6 +246,25 @@ object SnapshotRepo {
                 ))
             }
         }
+        liveDoc.optJSONArray("broar")?.let { bs ->   // #1101 — broarna som talar, med stationen och linjerna
+            for (i in 0 until bs.length()) {
+                val b = bs.getJSONObject(i)
+                val ls = b.optJSONArray("linjer")
+                out.add(PointHazard(
+                    id = "bro:${b.idText()}", kind = HazardKind.ICING_POINT,
+                    lon = b.getDouble("lon"), lat = b.getDouble("lat"),
+                    meta = PointMeta(
+                        moisture = true, bridge = true,
+                        road = if (b.isNull("road")) null else b.optString("road"),
+                        station = b.optString("s"),
+                        lines = if (ls == null) emptyList() else (0 until ls.length()).map { j ->
+                            val l = ls.getJSONArray(j)
+                            (0 until l.length()).map { k -> l.getJSONArray(k).let { doubleArrayOf(it.getDouble(0), it.getDouble(1)) } }
+                        },
+                    ),
+                ))
+            }
+        }
         liveDoc.optJSONArray("kandidat")?.let { ks ->   // #576, #577 — kandidatens varnande punkter per sträcka
             for (i in 0 until ks.length()) {
                 val k = ks.getJSONObject(i)

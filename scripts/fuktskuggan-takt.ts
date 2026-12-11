@@ -27,6 +27,7 @@
 // Run: DATABASE_URL=... node --experimental-strip-types scripts/fuktskuggan-takt.ts <från ÅÅÅÅ-MM-DD> [till ÅÅÅÅ-MM-DD] [--steg minuter] [--json fil]
 // Självtest utan databas: --sjalvtest
 import { readFileSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { AlertEngine } from "../engine/src/engine.ts";
 import { farorLangsRutten, farorVidLinjen, farorNaraRutten, punktLangs } from "../engine/src/rutfilter.ts";
 import { haversineM } from "../engine/src/geo.ts";
@@ -150,7 +151,7 @@ export const STATIONER_SQL = `
 const SVDAG = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", year: "numeric", month: "2-digit", day: "2-digit" });
 const procent = (a: number, b: number) => (b ? `${((100 * a) / b).toFixed(1)} %` : "–");
 
-function huvudrutter(): [string, [number, number][]][] {
+export function huvudrutter(): [string, [number, number][]][] {
   const osrm = JSON.parse(readFileSync(new URL("../data/favoritprov/rutter-osrm.json", import.meta.url), "utf8")).rutter as
     Record<string, { punkter: [number, number][] }>;
   return Object.keys(skuggmotornsRutter()).sort().map((n) => {
@@ -159,7 +160,8 @@ function huvudrutter(): [string, [number, number][]][] {
   });
 }
 
-if (process.argv.includes("--sjalvtest")) {
+// Bara när skriptet körs självt: broarnas takt (scripts/broarnas-takt.ts) importerar det och har ett eget självtest.
+if (process.argv.includes("--sjalvtest") && import.meta.url === pathToFileURL(process.argv[1]).href) {
   let ok = true;
   const k = (namn: string, fick: unknown, vantat: unknown) => {
     const lika = JSON.stringify(fick) === JSON.stringify(vantat);

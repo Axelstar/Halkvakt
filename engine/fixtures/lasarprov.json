@@ -28,6 +28,8 @@
   "wildlife": [{ "id": "v1", "lon": 15.9, "lat": 60.9, "art": null }],
   "djur": [{ "id": "j1", "lon": 16.1, "lat": 61.1, "art": "Älg", "slut": null }],
   "bridges": [{ "id": "b1", "lon": 16.0, "lat": 61.0, "road": null, "yta": 2.5, "fukt": true }],
+  "broar": [{ "id": "b2", "s": "215100", "road": "E4", "lon": 16.2, "lat": 61.2,
+              "linjer": [[[16.2, 61.199], [16.2005, 61.201]], [[16.2003, 61.199], [16.2008, 61.201]]] }],
   "kandidat": [
    { "id": "k1", "tid": "2026-10-15T16:00:00.000Z", "punkter": [[20.5, 67.1], [20.52, 67.12]] },
    { "id": 4712, "tid": "2026-10-15T16:00:00.000Z", "punkter": [[21.0, 66.5]] }
@@ -47,6 +49,7 @@
   { "id": "vilt:v1", "kind": "wildlife" },
   { "id": "djur:j1", "kind": "wildlife", "_varfor": "#318: Trafikverkets djur på vägen ersätter wildlife, som publiceras tom" },
   { "id": "bro:b1", "kind": "icing_point", "surfaceTempC": 2.5, "bridge": true },
+  { "id": "bro:b2", "kind": "icing_point", "surfaceTempC": null, "bridge": true, "station": "215100", "road": "E4", "antalLinjer": 2, "linjeLon0": 16.2, "linjeLat0": 61.199, "_varfor": "#1101: broarna som talar bär stationen som ord (aldrig ett tal: 215100 är ett id) och linjerna med lon först; ytan finns inte, för publiceringen har redan avgjort att bron talar" },
   { "id": "kand:k1", "kind": "kandidat", "segmentHazardId": "seg:k1", "antalPunkter": 2, "lon0": 20.5, "lat0": 67.1, "_varfor": "DECISIONS #577: EN fara per sträcka med alla dess punkter; lon först och lat sedan — omkastat hamnar punkten i Norska havet" },
   { "id": "kand:4712", "kind": "kandidat", "segmentHazardId": "seg:4712", "antalPunkter": 1, "lon0": 21.0, "lat0": 66.5, "_varfor": "id som TAL, som dev:4711" }
  ]

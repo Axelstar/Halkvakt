@@ -38,6 +38,11 @@ data class PointMeta(
     val fall30C: Double? = null,
     /** accident — vägnummer ur Trafikverket ("E18", "25"). Rösten säger VAR (2/9). */
     val road: String? = null,
+    /** icing_point bro, den nya regeln (DECISIONS #1101, #1106, #1107): publiceringen har avgjort att bron talar. `station` är
+     *  stationen bron läser, en fara per station (villkor 3); `lines` är brons linjer, en per OSM-väg, för vägtestet (villkor 4)
+     *  och tystnaden nära en halkvarning (villkor 5). Spegel av engine/src/types.ts. */
+    val station: String? = null,
+    val lines: List<List<DoubleArray>> = emptyList(),
 )
 
 /**
@@ -46,6 +51,8 @@ data class PointMeta(
  * these. Mirror of the ICING_POINT branch in AlertEngine and of frysriskGaller in Engine.swift.
  */
 fun PointMeta.frysriskGaller(cfg: EngineConfig = EngineConfig()): Boolean {
+    // Broarna, den nya regeln (DECISIONS #1101): publiceringen har redan avgjort att bron talar.
+    if (bridge && station != null) return true
     val t = surfaceTempC ?: return false
     if (t <= (if (bridge) 3.0 else 1.0) && moisture) return true
     val r = rainH ?: return false
@@ -173,6 +180,13 @@ data class EngineConfig(
     // S, tystnaden efter ett besked (DECISIONS #828, #863): båda ska ha gått — samma tal som engine/src/types.ts (kontraktsgrinden).
     val smavagTystS: Double = 1800.0,
     val smavagTystM: Double = 20000.0,
+    // Broarna (DECISIONS #1101, #1107): inom så här många meter och grader från brons linje eller dess raka förlängning (villkor 4);
+    // nästa bro från samma station efter broStationTystS och högst ett brorop per broTakS (villkor 3) — samma tal som
+    // engine/src/types.ts (kontraktsgrinden).
+    val broPaM: Double = 40.0,
+    val broPaGrader: Double = 30.0,
+    val broStationTystS: Double = 1800.0,
+    val broTakS: Double = 600.0,
 )
 
 // ---- geo (mirror of geo.ts, same formula sequences) ----

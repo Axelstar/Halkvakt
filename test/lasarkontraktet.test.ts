@@ -40,7 +40,12 @@ test("läsarkontraktet: TS-läsaren ger provfilens väntade utfall, och null bli
       const k = h!.kind === "kandidat" ? (h as { points: [number, number][] }).points : null;
       const fick = k ? ({ antalPunkter: k.length, lon0: k[0]?.[0], lat0: k[0]?.[1],
                           segmentHazardId: (h as { segmentHazardId?: string }).segmentHazardId } as Record<string, unknown>)[nyckel]
-        : nyckel === "bearing" ? (h as { bearing?: unknown }).bearing : meta[nyckel];
+        : nyckel === "bearing" ? (h as { bearing?: unknown }).bearing
+        // Broarna (#1101): stationen, antalet linjer och första linjens första punkt.
+        : nyckel === "antalLinjer" ? (meta.lines as unknown[] | undefined)?.length
+        : nyckel === "linjeLon0" ? (meta.lines as number[][][] | undefined)?.[0]?.[0]?.[0]
+        : nyckel === "linjeLat0" ? (meta.lines as number[][][] | undefined)?.[0]?.[0]?.[1]
+        : meta[nyckel];
       assert.strictEqual(fick === undefined ? null : fick, forvantat, `${v.id}: ${nyckel} — ${v._varfor ?? ""}`);
     }
   }

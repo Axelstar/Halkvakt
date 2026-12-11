@@ -21,7 +21,8 @@ import { vagKod } from "../supabase/functions/_shared/vagnamn.ts";
 
 export type Q = (text: string, params?: unknown[]) => Promise<Record<string, any>[]>;
 
-export interface Bridge { id: string; lon: number; lat: number; road: string | null }
+/** `linjer`: brons linjer, en per OSM-väg i sammanslagningen (en motorvägsbro har en per bana), för motorns vägtest (DECISIONS #1107). */
+export interface Bridge { id: string; lon: number; lat: number; road: string | null; linjer?: [number, number][][] }
 
 /** RADVAKTEN (kort #234, DECISIONS #298): luft ≥ +10 °C och ytan ≥ 8 ° under luften = givarfel, inte kyla.
  *  Ö Ljungby 1106 visade yta +1…+3 °C vid luft +13 °C och regn, ~12 ° fel — precis kring #75:s gräns — och 24 broar på
@@ -192,23 +193,43 @@ export function broarnasSkugga(bridges: Bridge[], stationer: BroStationLage[], e
 
 /** Broarnas skugga: sista raden per station och halvtimme i de 2N senaste halvtimmarna, med givarvakten (#75) och radvakten (#234),
  *  som i mätningen. Bara svenska stationer: broarna är svenska, och grannländernas id:n kan krocka. */
-export const BRO_SKUGGA_SQL = `
+/** Broarnas arkivfråga vid tiden `tid` (ett SQL-uttryck): publiceringen frågar vid now(), uppspelningen (scripts/broarnas-takt.ts)
+ *  vid varje halvtimme i fönstret och lägger då arkivets radvakter till (`vakt`, som fuktskuggan). */
+export const broSkuggaSql = (tid: string, vakt = "") => `
   -- broarnas skugga (#1101 steg 2)
   WITH r AS (
     SELECT DISTINCT ON (station_id, b) station_id, b, sample_time, surface_temp_c, air_temp_c, dewpoint_c, ned
     FROM (SELECT station_id, floor(extract(epoch FROM sample_time) / ${HALVTIMME_S})::bigint AS b, sample_time,
                  surface_temp_c, air_temp_c, dewpoint_c,
                  (coalesce(rain, false) OR coalesce(snow, false) OR coalesce(rain_sum_mm, 0) > 0 OR coalesce(snow_wateq_mm, 0) > 0) AS ned
-          FROM weather_observations
-          WHERE sample_time >= to_timestamp((floor(extract(epoch FROM now()) / ${HALVTIMME_S}) - ${2 * BRO_FUKT_N_H - 1}) * ${HALVTIMME_S})
-            AND surface_temp_c IS NOT NULL AND (air_temp_c IS NULL OR surface_temp_c >= air_temp_c - 12) AND ${RADVAKT_SQL}) x
+          FROM weather_observations w
+          WHERE sample_time >= to_timestamp((floor(extract(epoch FROM ${tid}) / ${HALVTIMME_S}) - ${2 * BRO_FUKT_N_H - 1}) * ${HALVTIMME_S})
+            AND sample_time <= ${tid}
+            AND surface_temp_c IS NOT NULL AND (air_temp_c IS NULL OR surface_temp_c >= air_temp_c - 12) AND ${RADVAKT_SQL}${vakt}) x
     ORDER BY station_id, b, sample_time DESC)
   SELECT station_id, bool_or(ned) AS ned,
          (array_agg(surface_temp_c ORDER BY sample_time DESC))[1] AS yta,
          (array_agg(air_temp_c ORDER BY sample_time DESC))[1] AS luft,
          (array_agg(dewpoint_c ORDER BY sample_time DESC))[1] AS dagg,
-         max(sample_time) > now() - interval '60 minutes' AS farsk
+         max(sample_time) > ${tid} - interval '60 minutes' AS farsk
   FROM r GROUP BY station_id`;
+export const BRO_SKUGGA_SQL = broSkuggaSql("now()");
+
+/** BROARNA TALAR (DECISIONS #1101 steg 5): lägesfilen bär fältet `broar`, som de nya apparna läser och motorn prövar med villkor 3–5.
+ *  Av tills Bengt och Axel slår på broarna efter skuggan och bokslutet (#1064, #1108); då ändras raden och publicera deployas. */
+export const BROAR_TALAR = false;
+
+/** Broarna som talar, som lägesfilens `broar`: varje bro i skuggans grupper med stationen den läser (motorns nyckel, villkor 3) och sina
+ *  linjer (vägtestet, villkor 4). Uppspelningen läser samma lista, så att skuggan och appen hör samma broar. En bro utan linjer klarar
+ *  aldrig vägtestet och tiger. */
+export function broarnasLage(skugga: BroSkugga, bridges: Bridge[]):
+  { id: string; s: string; road: string | null; lon: number; lat: number; linjer: [number, number][][] }[] {
+  const byId = new Map(bridges.map((b) => [b.id, b]));
+  return skugga.flatMap((g) => g.b.flatMap((id) => {
+    const b = byId.get(id);
+    return b ? [{ id, s: g.s, road: b.road, lon: b.lon, lat: b.lat, linjer: b.linjer ?? [] }] : [];
+  }));
+}
 
 /** RADARN PER STATION (DECISIONS #459): radarns högsta RÅA `rate_mean_mmh` över väglagssträckorna inom 5 km från stationen
  *  (kopplingen station–väg, Bengt 17/9, DECISIONS #225 — samma som uppspelningens radarvariant) de senaste N timmarna, där N är
@@ -249,7 +270,7 @@ export function hhmmStockholm(ts: Date | string | null): string | null {
 export function bridgesFromGeoJSON(fc: { features: any[] }): Bridge[] {
   return fc.features.map((f) => ({
     id: String(f.properties.id), lon: Number(f.geometry.coordinates[0]),
-    lat: Number(f.geometry.coordinates[1]), road: vagKod(f.properties.road),
+    lat: Number(f.geometry.coordinates[1]), road: vagKod(f.properties.road), linjer: f.properties.linjer ?? [],
   }));
 }
 
@@ -706,6 +727,8 @@ export async function buildSnapshot(qIn: Q, bridgesIn: Bridge[], now: Date = new
     bridges,
     // Bara skuggan läser fältet (DECISIONS #1101 steg 2); appen läser `bridges`.
     broar_skugga: broarSkugga,
+    // De nya apparna läser `broar` (DECISIONS #1101 steg 5); fältet finns bara när broarna är påslagna.
+    ...(BROAR_TALAR ? { broar: broarnasLage(broarSkugga, bridgesIn) } : {}),
   };
   return { staticDoc, liveDoc, border, notes, delar };
 }

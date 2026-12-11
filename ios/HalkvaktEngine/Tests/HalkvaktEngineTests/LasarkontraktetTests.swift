@@ -47,6 +47,11 @@ struct LasarkontraktetTests {
             case "speedLimitKmh": return meta.speedLimitKmh
             case "rainH": return meta.rainH
             case "fall30C": return meta.fall30C
+            // Broarna (#1101): stationen, antalet linjer och första linjens första punkt.
+            case "station": return meta.station
+            case "antalLinjer": return meta.lines.count
+            case "linjeLon0": return meta.lines.first?.first?[0]
+            case "linjeLat0": return meta.lines.first?.first?[1]
             default: break
             }
         case .kandidat(_, let points, let seg):

@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { buildSnapshot, manifestFor, smavagBitar, bridgesFromGeoJSON, WX_SANE, WX_SANE_GRANS, BORDER_M, BORDER_DEG, REGN_UTLOSARE_MMH, GIVARFEL_LUFT_MIN_C, GIVARFEL_GAP_C, KARANTAN_DYGN, KARANTAN_BROTT, RADVAKT_SQL, brottSql, karantanSql, givarfelSql, LANGSAM_FRIST_H, buildGrannSnapshot, GRANNAR, type Q,
+import { BROAR_TALAR, broarnasLage, broSkuggaSql, buildSnapshot, manifestFor, smavagBitar, bridgesFromGeoJSON, WX_SANE, WX_SANE_GRANS, BORDER_M, BORDER_DEG, REGN_UTLOSARE_MMH, GIVARFEL_LUFT_MIN_C, GIVARFEL_GAP_C, KARANTAN_DYGN, KARANTAN_BROTT, RADVAKT_SQL, brottSql, karantanSql, givarfelSql, LANGSAM_FRIST_H, buildGrannSnapshot, GRANNAR, type Q,
   broarnasSkugga, BRO_SKUGGA_SQL, type BroStationLage } from "../publish/snapshot-core.ts";
 import { snapshotToHazards } from "../engine/src/snapshot.ts";
 
@@ -708,6 +708,30 @@ test("#1101 broarnas skugga: eget fält bredvid de pausade broarna, och appens `
   assert.deepEqual(liveDoc.broar_skugga, [{ s: "S1", k: "R", b: ["B1"] }]);
   assert.ok(notes.some((n) => n.startsWith("broarnas skugga (#1101): 1 broar skulle tala (R 1, E 0) vid 1 stationer")), notes.join("\n"));
   assert.ok(asked.some((t) => t.includes("weather_observations") && t.includes("broarnas skugga")), "arkivet läses");
+});
+
+test("#1101 steg 5: fältet `broar` finns inte förrän broarna slås på, och skuggan och lägesfilen bär samma broar med linjerna", async () => {
+  const { q } = fakeDb({
+    broLage: [{ station_id: "S1", ned: true, yta: "0.5", luft: "2.0", dagg: "-1.0", farsk: true }],
+    allWx: [{ station_id: "S1", name: "Grannen", lon: 15.0, lat: 58.0 }],
+  });
+  const linje: [number, number][] = [[15.05, 57.999], [15.05, 58.001]];
+  const bridges = bridgesFromGeoJSON({ features: [{ geometry: { coordinates: [15.05, 58.0] }, properties: { id: "B1", road: "E 4", linjer: [linje] } }] });
+  const { liveDoc } = await buildSnapshot(q, bridges, NOW);
+  assert.equal(BROAR_TALAR, false, "broarna är inte påslagna (#1101 steg 5 väntar på Bengts och Axels ord)");
+  assert.ok(!("broar" in liveDoc), "utan påslaget skickas inga broar till de nya apparna");
+  assert.deepEqual(broarnasLage(liveDoc.broar_skugga, bridges), [{ id: "B1", s: "S1", road: "E4", lon: 15.05, lat: 58.0, linjer: [linje] }]);
+  assert.deepEqual(broarnasLage([{ s: "S1", k: "R", b: ["OKAND"] }], bridges), [], "en bro som inte finns i brofilen faller bort");
+  assert.deepEqual(bridgesFromGeoJSON({ features: [{ geometry: { coordinates: [1, 2] }, properties: { id: "X", road: null } }] })[0].linjer, [],
+    "en gammal brofil utan linjer ger inga linjer, och bron tiger i vägtestet");
+});
+
+test("#1101 steg 4: arkivfrågan vid en given tid läser bara rader fram till den, och uppspelningen lägger sina vakter till", () => {
+  assert.equal(BRO_SKUGGA_SQL, broSkuggaSql("now()"), "publiceringen frågar vid now()");
+  const t = broSkuggaSql("$1::timestamptz", " AND VAKT");
+  assert.ok(t.includes("extract(epoch FROM $1::timestamptz)") && t.includes("sample_time <= $1::timestamptz"), "fönstret slutar vid tiden");
+  assert.ok(t.includes("max(sample_time) > $1::timestamptz - interval '60 minutes' AS farsk"), "färsk räknas från tiden, inte från nu");
+  assert.ok(t.includes(`${RADVAKT_SQL} AND VAKT`), "uppspelningens vakter läggs efter driftens");
 });
 
 test("#1101 broarnas skugga: utan broar ställs ingen fråga, och fältet är tomt", async () => {
