@@ -63,8 +63,14 @@ public enum SnapshotReader {
                                               moisture: (b["fukt"] as? Bool) ?? false, bridge: true)))
         }
         for b in arr(liveDoc, "broar") {   // #1101 — broarna som talar, med stationen och linjerna
-            let linjer = (b["linjer"] as? [[[Any]]] ?? []).map { l in
-                l.filter { $0.count >= 2 }.map { p in [(p[0] as? NSNumber)?.doubleValue ?? 0, (p[1] as? NSNumber)?.doubleValue ?? 0] }
+            let rawLinjer: [[Any]] = b["linjer"] as? [[Any]] ?? []
+            var linjer: [[[Double]]] = []
+            for l in rawLinjer {
+                var linje: [[Double]] = []
+                for case let p as [Any] in l where p.count >= 2 {
+                    linje.append([(p[0] as? NSNumber)?.doubleValue ?? 0, (p[1] as? NSNumber)?.doubleValue ?? 0])
+                }
+                linjer.append(linje)
             }
             out.append(.point(id: "bro:\(str(b, "id"))", kind: .icing_point,
                               lon: dbl(b, "lon"), lat: dbl(b, "lat"), bearing: nil,

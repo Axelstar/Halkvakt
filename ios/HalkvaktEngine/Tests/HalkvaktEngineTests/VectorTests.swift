@@ -39,6 +39,8 @@ final class VectorTests: XCTestCase {
                     road: m?["road"] as? String))
         }
         let m = o["meta"] as? [String: Any]
+        let rawLines: [[[Any]]] = m?["lines"] as? [[[Any]]] ?? []
+        let lines: [[[Double]]] = rawLines.map { l in l.map { p in p.map { ($0 as! NSNumber).doubleValue } } }
         return .point(
             id: o["id"] as! String, kind: kind,
             lon: (o["lon"] as! NSNumber).doubleValue,
@@ -56,7 +58,7 @@ final class VectorTests: XCTestCase {
                 rainH: (m?["rainH"] as? NSNumber)?.doubleValue,
                 fall30C: (m?["fall30C"] as? NSNumber)?.doubleValue,
                 station: m?["station"] as? String,
-                lines: (m?["lines"] as? [[[NSNumber]]] ?? []).map { l in l.map { p in p.map(\.doubleValue) } }))
+                lines: lines))
     }
 
     func runFile(_ url: URL) throws -> ([Alert], [[String: Any]]) {
