@@ -2404,6 +2404,17 @@
       "facebook": "1312515671952967_122119267563516187",
       "instagram": "18107003432537583",
       "x": "2131250539988230177"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-11-live-1137",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Nordligaste Uppland och östra Gästrikland:YELLOW",
+      "tid": "2026-12-11T10:37:48.540Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-11-live-1137.jpg",
+      "facebook": "1312515671952967_122119327503516187",
+      "instagram": "18113206432960963",
+      "x": "2131337722967326963"
     }
   ]
 }
