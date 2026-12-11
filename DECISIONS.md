@@ -23979,3 +23979,26 @@ väntar på Bengts och Axels signatur (#768). Inget i driften ändras.
 inne i halksträckan (förkastat: en bro strax efter sträckans slut hör till samma halka, och halkzonen räknar redan med 500 m).
 
 **Stomdokument:** SYS, APP
+
+## #1106 (11/12 2026) Broarnas villkor 3 och 4 byggs i motorn: Axels ja (kort #716, körlistan C24)
+
+**Beslut** (Bengt 11/12: *"Ja, skriv in det"*, på Claudes fråga samma dag om Axel har sagt ja till villkor 3 och 4). Axel säger ja,
+genom Bengt, till att villkor 3 och 4 i #1101 byggs i motorn och vektorerna i tre språk:
+3. **En fara per station.** Alla broar som läser samma station är en fara i upprepningsregeln. Rösten talar en gång, och nästa bro
+   från samma station först efter 30 minuter, och som skyddsnät högst ett rop om broar per 10 minuter.
+4. **Bara din väg.** Broarna är linjer i stället för punkter, och en bro talar bara när bilen är inom ungefär 40 m från brons linje och
+   kör högst 30° från dess riktning, i samma form som halkans vägtest (#963).
+
+**Skälet.** Motorn är Axels kod, och #1101 lämnade *Axels del i motorn* obeslutad. Villkor 5 fick hans ja 11/12 (#1105). Nu har alla
+tre villkor som rör motorn hans ja.
+
+**Hur.** Villkor 3, 4 och 5 byggs tillsammans i #1101 steg 3, efter mätningen av X och N (steg 1) och publiceringen (steg 2), med
+vektorer i `engine/vectors/` som alla tre språk klarar. Villkor 4 ändrar broarnas fil från punkter till linjer; filens form bestäms
+när steget byggs.
+
+**Vad som inte beslutas.** Talen i villkoren står som i #1101, och taket på ett rop per 10 minuter ändras bara ur skuggans takt (#200).
+Vem som skriver koden i apparna bestäms när steget börjar. Att slå på broarna. Inget i driften ändras.
+
+**Alternativ.** Inga nya. Villkoren och alternativen till dem står i #1101; det här är Axels ja till hans del.
+
+**Stomdokument:** SYS, APP
