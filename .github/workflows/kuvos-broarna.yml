@@ -1,0 +1,141 @@
+name: kuvos-broarna
+# BROARNAS X OCH N (Halkvakts DECISIONS #1101, steg 1, kort #716; förregistreringen docs/FORREGISTRERING-BROARNA-2026-12.md i det
+# privata repot, signerad 11/12 2026). Diagnos, ingen dom: inget når förarna, och inga trösklar rörs.
+# Kuvösens vinter 2024/25 läses in i en slit-och-släng-PostGIS exakt som kuvos-frysoenighet.yml gör (leveransen ur hinken med summorna,
+# SMHI, migrationerna och klockan, inläsningen, vakterna och värdevakten), och mätskriptet scripts/matningar/kuvos-broarna-2026-12.ts
+# jämför stationerna på broarna med sina grannar. Trafikverkets rader stannar i jobbet; inläsningens utskrift går till en fil i jobbet,
+# och mätningens tal går bara till hinken, kuvos/kuvos-broarna-2026-12-<körningens nummer>/. Loggen bär bara filnamn, summornas utfall
+# och klart eller fel. Körs för hand.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: kuvos-broarna, cancel-in-progress: false }
+jobs:
+  matningen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      PGPASSWORD: postgres
+      HINK: "kuvos-broarna-2026-12-${{ github.run_number }}"
+      FORREG: docs/FORREGISTRERING-BROARNA-2026-12.md
+    steps:
+      - uses: actions/checkout@v4
+      # Fysiken och kuvösen ligger i det privata repot Axelstar/halkvakt-kuvos (DECISIONS #768): koden läggs ovanpå utcheckningen.
+      - uses: actions/checkout@v4
+        with: { repository: Axelstar/halkvakt-kuvos, token: "${{ secrets.KUVOS_LASNYCKEL }}", path: .kuvos-privat, persist-credentials: false }
+      - name: Koden ur det privata repot ovanpå
+        run: rsync -a --exclude .git --exclude '/*.md' .kuvos-privat/ ./ && rm -rf .kuvos-privat
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      # SPÄRREN först: utan båda signaturerna läses ingenting (fysik/ny_kandidat/sparren.py). Självtestet och dess två motprov före
+      # leveransen: motproven ska fällas av självtestet (förregistreringen §8).
+      - name: Spärren, självtestet och motproven
+        shell: bash
+        run: |
+          prov() { if "${@:2}" > /dev/null 2>&1; then echo "$1: klart"; else echo "::error::$1: fel"; return 1; fi; }
+          mot() { if BROARNA_MOTPROV="$2" node --experimental-strip-types scripts/matningar/kuvos-broarna-2026-12.ts --sjalvtest > /dev/null 2>&1; then
+            echo "::error::motprovet $1 fälldes inte av självtestet"; return 1; else echo "motprovet $1: fällt av självtestet"; fi; }
+          prov "spärren (förregistreringen signerad)" python3 fysik/ny_kandidat/sparren.py "$FORREG"
+          prov "självtestet (påhittade data)" node --experimental-strip-types scripts/matningar/kuvos-broarna-2026-12.ts --sjalvtest
+          mot "utan rimfrost" rimfrost
+          mot "utan fördröjning" fordrojning
+      - name: Leveransen ur hinken, kontrollsummorna mot manifestet
+        shell: bash
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
+        run: |
+          set -euo pipefail
+          command -v psql >/dev/null || sudo apt-get -qq install -y postgresql-client
+          read -r FN KEY < <(psql "$DATABASE_URL" -At -F ' ' -c "select substring(command from '(https://[a-z0-9]+[.]supabase[.]co)') || '/functions/v1/arkivdump', substring(command from 'x-halkvakt-key[^A-Za-z0-9_-]+([A-Za-z0-9_-]+)') from cron.job where jobname = 'halkvakt-arkivexport'")
+          [ "${#KEY}" -ge 32 ] || { echo "::error::nyckeln gick inte att läsa ur cron.job (halkvakt-arkivexport)"; exit 1; }
+          echo "::add-mask::$KEY"
+          FILER=$(node -e 'console.log(JSON.stringify(require("./kuvos/leverans.json").filer.map((f) => "kuvos-trv-2024-25/" + f.packad)))')
+          curl -sS --fail-with-body -X POST "$FN?lage=kuvos_hamta" -H "x-halkvakt-key: $KEY" -H "Content-Type: application/json" -d "{\"filer\":$FILER}" > hamta.json
+          mkdir -p leverans
+          node -e 'for (const d of require("./hamta.json").filer) console.log(d.fil.split("/").pop() + " " + d.url)' | while read -r FIL URL; do
+            curl -sS --fail -o "leverans/$FIL" "$URL"
+          done
+          rm hamta.json
+          node -e '
+            const m = require("./kuvos/leverans.json"), c = require("crypto"), fs = require("fs");
+            let fel = 0;
+            for (const f of m.filer) {
+              const h = c.createHash("sha256").update(fs.readFileSync("leverans/" + f.packad)).digest("hex");
+              console.log(`${f.packad}: ${h === f.packad_sha256 ? "ok" : "FEL " + h}`); if (h !== f.packad_sha256) fel++;
+            }
+            process.exit(fel ? 1 : 0);'
+          # Stationernas lägen ur kartans static.json i samma version som kuvos-frysoenighet.yml (kartrepots commit c8c0a2d), så att
+          # populationen är densamma som i de andra läsningarna av vintern. Alla brostationerna och grannarna har ett läge i den.
+          curl -sSfL -o static.json https://raw.githubusercontent.com/Axelstar/halkvakt-karta/c8c0a2d935891938e1b3e6ed59ece4acffec5dce/data/app/v1/static.json
+          echo "static.json: kartans version c8c0a2d"
+      - name: SMHI ur releasen, kontrollsummorna mot manifestet
+        if: ${{ hashFiles('kuvos/smhi-leverans.json') != '' }}
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p smhi && gh release download kuvos-smhi-2024-25 --dir smhi --pattern '*.csv.gz'
+          node -e '
+            const m = require("./kuvos/smhi-leverans.json"), c = require("crypto"), fs = require("fs");
+            let fel = 0;
+            for (const f of m.filer) {
+              const h = c.createHash("sha256").update(fs.readFileSync("smhi/" + f.fil)).digest("hex");
+              console.log(`${f.fil}: ${h === f.sha256 ? "ok" : "FEL " + h}`); if (h !== f.sha256) fel++;
+            }
+            process.exit(fel ? 1 : 0);'
+      - name: Migrationerna och klockan
+        shell: bash
+        run: |
+          psql -h localhost -U postgres -qc "CREATE EXTENSION IF NOT EXISTS postgis"
+          for f in sql/*.sql; do psql -h localhost -U postgres -q -v ON_ERROR_STOP=1 -f "$f" >/dev/null 2>err.txt || echo "föll (väntat om driftens tabell saknas): $f — $(tail -1 err.txt)"; done
+          psql -h localhost -U postgres -q -v ON_ERROR_STOP=1 -f kuvos/klocka.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -Atc "
+            SELECT 'weather_observations'::regclass, 'givarfel_dygn'::regclass, 'weather_obs_brott_idx'::regclass,
+                   'langsam_vakt(interval)'::regprocedure, 'kuvos.now()'::regprocedure"
+      - name: Inläsningen, vakterna och värdevakten
+        shell: bash
+        run: |
+          fel() { echo "::error::$1: fel"; exit 1; }
+          node --experimental-strip-types kuvos/inlasning.ts leverans static.json >> inlasning.txt 2>&1 || fel "inläsningen"
+          if [ -d smhi ]; then node --experimental-strip-types kuvos/smhi-inlasning.ts smhi >> inlasning.txt 2>&1 || fel "SMHI-inläsningen"; fi
+          psql -h localhost -U postgres -qc "ANALYZE weather_observations" >> inlasning.txt 2>&1 || fel "ANALYZE"
+          node --experimental-strip-types kuvos/vakterna.ts >> inlasning.txt 2>&1 || fel "vakterna"
+          node --experimental-strip-types kuvos/trend.ts >> inlasning.txt 2>&1 || fel "trenden"
+          node --experimental-strip-types scripts/vardevakten.ts 1000 >> inlasning.txt 2>&1 || fel "värdevakten"
+          echo "inläsningen, vakterna och värdevakten: klart"
+      - name: Mätningen
+        shell: bash
+        run: |
+          mkdir -p ut
+          RC=0; node --experimental-strip-types scripts/matningar/kuvos-broarna-2026-12.ts --ut ut/broarna.json > matning.txt 2>&1 || RC=$?
+          # Vilket prov som föll: bara ordet ur skriptets sista rad, aldrig talen.
+          PROVET=$(sed -n 's/^BROARNA FÖLL: \(spärren\|DATABASE_URL\|kuvösen\|underlaget (§8)\)$/\1/p' matning.txt | tail -1)
+          rm -f matning.txt
+          if [ "$RC" -ne 0 ] && [ "$PROVET" != "underlaget (§8)" ]; then echo "::error::mätningen: fel i ${PROVET:-skriptet, utan besked (kod $RC)}"; exit "$RC"; fi
+          if [ "$RC" -ne 0 ]; then echo "::warning::underlagsvakten (§8) höll inte: bara antalen går till hinken, och inget mått är räknat"; fi
+          [ "$RC" -eq 0 ] && echo "mätningen: klart"
+          echo "UNDERLAG_RC=$RC" >> "$GITHUB_ENV"
+      # Talen går bara till den privata hinken. Finns filen redan skrivs ingenting över. Kontrollen är hinkens ETag (ingest/hinken.ts,
+      # DECISIONS #850), inte en hämtning tillbaka.
+      - name: Mätningens fil till hinken, kontrollerad
+        shell: bash
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
+        run: |
+          set -euo pipefail
+          read -r FN KEY < <(psql "$DATABASE_URL" -At -F ' ' -c "select substring(command from '(https://[a-z0-9]+[.]supabase[.]co)') || '/functions/v1/arkivdump', substring(command from 'x-halkvakt-key[^A-Za-z0-9_-]+([A-Za-z0-9_-]+)') from cron.job where jobname = 'halkvakt-arkivexport'")
+          [ "${#KEY}" -ge 32 ] || { echo "::error::nyckeln gick inte att läsa ur cron.job (halkvakt-arkivexport)"; exit 1; }
+          echo "::add-mask::$KEY"
+          FN="$FN" KEY="$KEY" node --experimental-strip-types ingest/hinken.ts ladda ut/broarna.json "$HINK/broarna.json" 2> hinken.log \
+            || { echo "::error::mätningens fil gick inte till hinken"; exit 1; }
+          echo "broarna.json: i hinken, kontrollerad" | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -rf ut hinken.log
+          [ "$UNDERLAG_RC" -eq 0 ] || { echo "::error::underlagsvakten (§8) höll inte — inget mått är räknat"; exit 1; }
