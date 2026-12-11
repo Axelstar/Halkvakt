@@ -5,6 +5,11 @@
 // körningar. Bredvid gränsen: ropen per 100 km per dygn, andelen körningar med ett brorop, den tätaste följden och följderna inom
 // 60 s (DECISIONS #200). Bokslutet (#1064) skrivs ur utskriften och bokförs på Bengts ord.
 //
+// DEN GAMLA REGELN BREDVID (#1064, #1108), utan egen gräns. Samma körningar en gång till med den gamla broregeln (#38, pausad med
+// #788) i de nya brornas ställe: publiceringens egen funktion (gamlaBroarna) på A2:s stationer vid tiden, och motorns gamla väg
+// (ytan högst +3 °C, utan villkor 3–5). Publiceringen läste weather_latest (högst 60 minuter gammal); här läses samma stationer som
+// A2, den senaste vaktade raden de 45 minuterna före tiden, så att båda reglerna ser samma rader.
+//
 // UPPSPELNINGEN. Varje halvtimme (eller var N:e minut med --steg) i fönstret:
 //   broarna  publiceringens egen kedja vid tiden: arkivfrågan (broSkuggaSql, med fuktskuggans vakter: #75, radvakten, karantänen och
 //            den långsamma vakten), regeln (broarnasSkugga, villkor 1 och 2 och brons egen brobana ur bro_egen_station), lägesfilens
@@ -25,7 +30,7 @@ import { snapshotToHazards } from "../engine/src/snapshot.ts";
 import { haversineM } from "../engine/src/geo.ts";
 import type { Alert, Hazard } from "../engine/src/types.ts";
 import {
-  bridgesFromGeoJSON, broarnasLage, broarnasLinjer, broarnasSkugga, broSkuggaSql, karantanSql,
+  bridgesFromGeoJSON, broarnasLage, broarnasLinjer, broarnasSkugga, broSkuggaSql, gamlaBroarna, karantanSql,
   type Bridge, type BroStation, type BroStationLage,
 } from "../publish/snapshot-core.ts";
 import { segmentAt } from "../publish/rekonstruktion.ts";
@@ -33,14 +38,18 @@ import { a2Faror, huvudrutter, SLOT_S, STATIONER_SQL, traceAlong, type Station }
 import { domrad } from "./domrad.ts";
 
 export type Rakning = { korningar: number; km: number; bro: number; a2: number; korningarMedBro: number;
-  tatastFoljdS: number | null; foljderInom60s: number };
-export const tom = (): Rakning => ({ korningar: 0, km: 0, bro: 0, a2: 0, korningarMedBro: 0, tatastFoljdS: null, foljderInom60s: 0 });
+  tatastFoljdS: number | null; foljderInom60s: number; alla: number;
+  /** Samma körningar med den gamla broregeln: brorop, körningar med brorop och alla rop. */
+  broGammal: number; korningarMedBroGammal: number; allaGammal: number };
+export const tom = (): Rakning => ({ korningar: 0, km: 0, bro: 0, a2: 0, korningarMedBro: 0, tatastFoljdS: null, foljderInom60s: 0,
+  alla: 0, broGammal: 0, korningarMedBroGammal: 0, allaGammal: 0 });
 const arBro = (a: Alert) => a.hazardId.startsWith("bro:");
 
 /** Lägger räkningen `b` till `a`. */
 export function slaIhop(a: Rakning, b: Rakning): void {
   a.korningar += b.korningar; a.km += b.km; a.bro += b.bro; a.a2 += b.a2; a.korningarMedBro += b.korningarMedBro;
   a.foljderInom60s += b.foljderInom60s;
+  a.alla += b.alla; a.broGammal += b.broGammal; a.korningarMedBroGammal += b.korningarMedBroGammal; a.allaGammal += b.allaGammal;
   if (b.tatastFoljdS !== null && (a.tatastFoljdS === null || b.tatastFoljdS < a.tatastFoljdS)) a.tatastFoljdS = b.tatastFoljdS;
 }
 
@@ -48,6 +57,7 @@ export function slaIhop(a: Rakning, b: Rakning): void {
 export function rakna(r: Rakning, alerts: Alert[], km: number): void {
   r.korningar++;
   r.km += km;
+  r.alla += alerts.length;
   const bro = alerts.filter(arBro).length;
   r.bro += bro;
   r.a2 += alerts.filter((a) => a.kind === "icing_point" && !arBro(a)).length;
@@ -60,6 +70,20 @@ export function rakna(r: Rakning, alerts: Alert[], km: number): void {
   }
 }
 
+/** Samma körning med den gamla broregeln: bara broropen och alla rop, ingen takt. */
+export function raknaGammal(r: Rakning, alerts: Alert[]): void {
+  const bro = alerts.filter(arBro).length;
+  r.broGammal += bro;
+  if (bro) r.korningarMedBroGammal++;
+  r.allaGammal += alerts.length;
+}
+
+/** Den gamla regelns broar som faror, som de gamla apparna läste lägesfilens `bridges`. */
+export function gamlaBroFaror(a2st: Station[], bridges: Bridge[]): Hazard[] {
+  return snapshotToHazards({ schema: 1, cameras: [] },
+    { schema: 1, generated_at: "", segments: [], weather: [], deviations: [], smhi: [], bridges: gamlaBroarna(a2st, bridges) });
+}
+
 /** Broarna som faror, som appen läser dem: publiceringens lista och static.json:s linjer genom appens läsare. */
 export function broFaror(lagen: BroStationLage[], bridges: Bridge[], egna: BroStation[]): Hazard[] {
   return snapshotToHazards({ schema: 1, cameras: [], broar: broarnasLinjer(bridges) },
@@ -70,14 +94,15 @@ export function broFaror(lagen: BroStationLage[], bridges: Bridge[], egna: BroSt
 const langdKm = (line: [number, number][]) =>
   line.slice(1).reduce((s, p, i) => s + haversineM({ lon: line[i][0], lat: line[i][1] }, { lon: p[0], lat: p[1] }), 0) / 1000;
 
-/** En halvtimme: varje rutt genom motorn med A1, A2 och broarna på en gång; en räkning per rutt. */
-export function korSlot(a2st: Station[], segment: Hazard[], broar: Hazard[], rutter: [string, [number, number][]][]): [string, Rakning][] {
+/** En halvtimme: varje rutt genom motorn med A1, A2 och broarna på en gång, och en gång till med den gamla regelns broar i de nyas
+ *  ställe; en räkning per rutt. */
+export function korSlot(a2st: Station[], segment: Hazard[], broar: Hazard[], gamla: Hazard[],
+  rutter: [string, [number, number][]][]): [string, Rakning][] {
   return rutter.map(([namn, line]) => {
-    const faror = farorVidLinjen([
-      ...farorNaraRutten(segment, line), ...farorNaraRutten(a2Faror(a2st, "BAS", line), line), ...farorNaraRutten(broar, line),
-    ], line);
+    const bas = [...farorNaraRutten(segment, line), ...farorNaraRutten(a2Faror(a2st, "BAS", line), line)];
     const r = tom();
-    rakna(r, new AlertEngine(faror).run(traceAlong(line)), langdKm(line));
+    rakna(r, new AlertEngine(farorVidLinjen([...bas, ...farorNaraRutten(broar, line)], line)).run(traceAlong(line)), langdKm(line));
+    raknaGammal(r, new AlertEngine(farorVidLinjen([...bas, ...farorNaraRutten(gamla, line)], line)).run(traceAlong(line)));
     return [namn, r];
   });
 }
@@ -88,6 +113,12 @@ const HUVUD = "| | körningar | km | brorop | per 100 km | A2-rop | per 100 km |
   "|---|---|---|---|---|---|---|---|---|---|";
 const rad = (namn: string, r: Rakning) => `| ${namn} | ${r.korningar} | ${Math.round(r.km)} | ${r.bro} | ${per100(r.bro, r.km)} | ${r.a2} | ` +
   `${per100(r.a2, r.km)} | ${procent(r.korningarMedBro, r.korningar)} | ${r.foljderInom60s} | ${r.tatastFoljdS ?? "–"} |`;
+
+const HUVUD_GAMMAL = "| | km | brorop ny | per 100 km | brorop gammal | per 100 km | körningar med brorop ny | gammal | alla rop ny per 100 km | " +
+  "alla rop gammal per 100 km |\n|---|---|---|---|---|---|---|---|---|---|";
+const radGammal = (namn: string, r: Rakning) => `| ${namn} | ${Math.round(r.km)} | ${r.bro} | ${per100(r.bro, r.km)} | ${r.broGammal} | ` +
+  `${per100(r.broGammal, r.km)} | ${procent(r.korningarMedBro, r.korningar)} | ${procent(r.korningarMedBroGammal, r.korningar)} | ` +
+  `${per100(r.alla, r.km)} | ${per100(r.allaGammal, r.km)} |`;
 
 /** Gränsen (#1108): broarnas rop per 100 km högst A2:s på samma körningar. */
 export const inomGransen = (r: Rakning) => r.bro <= r.a2;
@@ -109,8 +140,12 @@ if (HUVUDSKRIPT && process.argv.includes("--sjalvtest")) {
   const st = (id: string, lon: number, o: Partial<BroStationLage> = {}): BroStationLage =>
     ({ id, namn: "Station", lon, lat: 60.01, farsk: true, yta: 0, luft: 1, dagg: -5, ned: true, ...o });
   const kor = (a2st: Station[], broar: Hazard[], segment: Hazard[] = []) => {
-    const [[, r]] = korSlot(a2st, segment, broar, [["prov", line]]);
+    const [[, r]] = korSlot(a2st, segment, broar, [], [["prov", line]]);
     return [r.korningar, Math.round(r.km), r.bro, r.a2, r.korningarMedBro];
+  };
+  const korGammal = (a2st: Station[], bridges: Bridge[]) => {
+    const [[, r]] = korSlot(a2st, [], [], gamlaBroFaror(a2st, bridges), [["prov", line]]);
+    return [r.broGammal, r.korningarMedBroGammal, r.allaGammal, r.bro, r.alla];
   };
   k("rutten är 100 km", Math.round(langdKm(line)), 100);
   // Kall och våt granne: bron talar. Samma station: två broar 5 km isär är en fara (villkor 3).
@@ -129,10 +164,21 @@ if (HUVUDSKRIPT && process.argv.includes("--sjalvtest")) {
   // En halksträcka längs vägen strax före bron: bron tiger (villkor 5).
   const halka: Hazard = { id: "seg:H", kind: "slippery_segment", line: [[15.28, 60.0], [15.295, 60.0]], meta: { code: 3, info: [] } };
   k("en bro 200 m efter en hal sträcka som just talat: tyst (villkor 5)", kor([], broFaror([st("S1", 15.4)], [bro("B1", 15.3)], []), [halka]), [1, 100, 0, 0, 0]);
+  // Den gamla regeln: en kall (+2 °C, över A2:s +1) och våt station 6 km bort räcker, och den gamla vägen saknar villkor 3–5.
+  const ljum: Station = { id: "G", lon: 15.4, lat: 60.01, yta: 2, fukt: true, dagg: false };
+  k("gamla regeln: två broar vid samma station talar båda, den nya regeln räknas inte här, A2 tiger vid +2", korGammal([ljum], [bro("B1", 15.3), bro("B2", 15.39)]),
+    [2, 1, 2, 0, 0]);
+  k("gamla regeln: en bro på en korsande väg talar (inget vägtest)", korGammal([ljum], [tvars])[0], 1);
+  k("gamla regeln: torr station eller ytan över +3 °C: tyst", [korGammal([{ ...ljum, fukt: false }], [bro("B1", 15.3)])[0],
+    korGammal([{ ...ljum, yta: 3.2 }], [bro("B1", 15.3)])[0]], [0, 0]);
+  k("gamla regeln: närmaste kalla station 16 km bort: tyst", korGammal([{ ...ljum, lon: 15.3, lat: 60.0 + 16 / 111 }], [bro("B1", 15.3)])[0], 0);
   const r = tom();
   rakna(r, [{ t: 0, hazardId: "bro:B1", kind: "icing_point", distanceM: 0, text: "" }, { t: 40, hazardId: "seg:1", kind: "slippery_segment", distanceM: 0, text: "" },
     { t: 200, hazardId: "wx:A", kind: "icing_point", distanceM: 0, text: "" }], 50);
   k("takten: brorop, A2-rop, tätaste följd och följder inom 60 s", [r.bro, r.a2, r.km, r.tatastFoljdS, r.foljderInom60s], [1, 1, 50, 40, 1]);
+  k("alla rop räknas, och slaIhop lägger ihop den gamla regelns fält", (() => { const s = tom(); slaIhop(s, { ...r, broGammal: 2, allaGammal: 5 });
+    slaIhop(s, { ...r, broGammal: 1, korningarMedBroGammal: 1, allaGammal: 1 }); return [s.alla, s.broGammal, s.korningarMedBroGammal, s.allaGammal]; })(),
+    [6, 3, 1, 6]);
   k("gränsen: lika många brorop som A2-rop håller, ett till gör det inte", [inomGransen({ ...tom(), bro: 3, a2: 3 }), inomGransen({ ...tom(), bro: 4, a2: 3 })], [true, false]);
   console.log(ok ? "\nSJÄLVTEST OK" : "\nSJÄLVTEST FEL");
   process.exit(ok ? 0 : 1);
@@ -188,7 +234,7 @@ if (HUVUDSKRIPT && !process.argv.includes("--sjalvtest")) {
     });
     const segment = await segmentAt(fraga, tid);
     const dag = SVDAG.format(tid);
-    for (const [rutt, r] of korSlot(a2st, segment, broFaror(st, bridges, egna), rutter)) {
+    for (const [rutt, r] of korSlot(a2st, segment, broFaror(st, bridges, egna), gamlaBroFaror(a2st, bridges), rutter)) {
       for (const m of [hamta(perDag, dag), hamta(perRutt, rutt), summa]) slaIhop(m, r);
     }
   }
@@ -199,8 +245,11 @@ if (HUVUDSKRIPT && !process.argv.includes("--sjalvtest")) {
   console.log(`## Summa\n${HUVUD}\n${rad("alla", summa)}\n`);
   console.log(`## Per dygn\n${HUVUD}\n${[...perDag].sort().map(([d, r]) => rad(d, r)).join("\n")}\n`);
   console.log(`## Per rutt\n${HUVUD}\n${[...perRutt].sort().map(([n, r]) => rad(n, r)).join("\n")}\n`);
+  console.log(`## Den gamla regeln bredvid (#1064, #1108), utan egen gräns\n${HUVUD_GAMMAL}\n${radGammal("alla", summa)}\n` +
+    `${[...perDag].sort().map(([d, r]) => radGammal(d, r)).join("\n")}\n`);
   console.log(`GRÄNSEN (DECISIONS #1108): broarna ${per100(summa.bro, summa.km)} rop per 100 km, A2 ${per100(summa.a2, summa.km)} — ` +
-    `${inomGransen(summa) ? "inom gränsen" : "ÖVER gränsen"}. Bokslutet (#1064) läses och bokförs på Bengts ord.`);
+    `${inomGransen(summa) ? "inom gränsen" : "ÖVER gränsen"}. Den gamla regeln, bredvid och utan gräns: ${per100(summa.broGammal, summa.km)} ` +
+    `rop per 100 km. Bokslutet (#1064) läses och bokförs på Bengts ord.`);
   domrad("broarnas takt (#1108)", "LÄS", `${fran}–${till}: broarna ${inomGransen(summa) ? "inom" : "över"} gränsen mot A2 per 100 km`);
   if (jsonI > 0) {
     writeFileSync(process.argv[jsonI + 1], JSON.stringify({ fran, till, slots, tomma, rutter: rutter.length, egna: egna.length,

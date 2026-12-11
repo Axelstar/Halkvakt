@@ -239,6 +239,22 @@ export function broarnasLinjer(bridges: Bridge[]): { id: string; linjer: [number
   return bridges.flatMap((b) => (b.linjer?.length ? [{ id: b.id, linjer: b.linjer }] : []));
 }
 
+/** Den gamla broregeln (#38, pausad med #788), lägesfilens `bridges`: varje bro vars närmaste kalla och våta station (ytan högst
+ *  +3 °C och fukt) ligger högst 15 km bort, med den stationens yta. Uppspelningen räknar den bredvid den nya (#1064, #1108). */
+export function gamlaBroarna(stationer: { lon: number; lat: number; yta: number; fukt: boolean }[], bridgesIn: Bridge[]) {
+  const cold = stationer.filter((w) => w.yta <= 3 && w.fukt);
+  const ut: { id: string; lon: number; lat: number; road: string | null; yta: number | null; fukt: boolean }[] = [];
+  for (const b of bridgesIn) {
+    let best: typeof cold[number] | null = null, bestD = Infinity;
+    for (const w of cold) {
+      const d = Math.hypot((w.lon - b.lon) * 111_320 * Math.cos(b.lat * Math.PI / 180), (w.lat - b.lat) * 111_000);
+      if (d < bestD) { bestD = d; best = w; }
+    }
+    if (best && bestD <= BRIDGE_M) ut.push({ id: b.id, lon: b.lon, lat: b.lat, road: b.road, yta: best.yta, fukt: true });
+  }
+  return ut;
+}
+
 /** RADARN PER STATION (DECISIONS #459): radarns högsta RÅA `rate_mean_mmh` över väglagssträckorna inom 5 km från stationen
  *  (kopplingen station–väg, Bengt 17/9, DECISIONS #225 — samma som uppspelningens radarvariant) de senaste N timmarna, där N är
  *  svepets längsta (N_SVEP), samma fönster som bevisets väta. Råskala, eftersom R_SVEP är det. Bara stationer med en rad kommer
@@ -584,18 +600,9 @@ export async function buildSnapshot(qIn: Q, bridgesIn: Bridge[], now: Date = new
     const allWx = await q(`
       SELECT station_id, surface_temp_c, rain, snow, precipitation, ST_X(geom) AS lon, ST_Y(geom) AS lat
       FROM weather_latest WHERE ${WX_SANE}`);
-    const cold = allWx
+    bridges.push(...gamlaBroarna(allWx
       .filter((r) => !karantan.has(String(r.station_id)))
-      .map((r) => ({ lon: Number(r.lon), lat: Number(r.lat), yta: Number(r.surface_temp_c), fukt: fukt(r) }))
-      .filter((w) => w.yta <= 3 && w.fukt);
-    for (const b of bridgesIn) {
-      let best: typeof cold[number] | null = null, bestD = Infinity;
-      for (const w of cold) {
-        const d = Math.hypot((w.lon - b.lon) * 111_320 * Math.cos(b.lat * Math.PI / 180), (w.lat - b.lat) * 111_000);
-        if (d < bestD) { bestD = d; best = w; }
-      }
-      if (best && bestD <= BRIDGE_M) bridges.push({ id: b.id, lon: b.lon, lat: b.lat, road: b.road, yta: best.yta, fukt: true });
-    }
+      .map((r) => ({ lon: Number(r.lon), lat: Number(r.lat), yta: Number(r.surface_temp_c), fukt: fukt(r) })), bridgesIn));
   }
 
   // ---- broarnas nya regel i skuggan (DECISIONS #1101 steg 2): ett eget fält som bara skuggan läser ----
