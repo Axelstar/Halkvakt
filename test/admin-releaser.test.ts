@@ -64,7 +64,7 @@ test("ett släpp sparas med fälten rensade, och ändringen loggas med vem", asy
 test("releaser prövar fälten: plattform, rubrik, datum för ett släpp och https-länkar", async () => {
   const bas = { del: "releaser", gor: "spara", status: "forslag", plattform: "android", rubrik: "Android 0.4.5" };
   for (const [fel, andring] of [["plattform", { plattform: "windows" }], ["rubrik", { rubrik: " " }], ["datum", { status: "slappt" }],
-    ["länk", { artifakt: "http://exempel.se" }], ["länk", { beskrivning: "javascript:alert(1)" }]] as const) {
+    ["länk", { artifakt: "http:fel-utan-https" }], ["länk", { beskrivning: "javascript:alert(1)" }]] as const) {
     const r = await forsok(["prioriteringar"], () => skicka({ ...bas, ...andring }));
     assert.equal(r.status, 400, fel);
     assert.equal(rel(r.anrop).length, 0, fel);
