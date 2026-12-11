@@ -369,8 +369,7 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
     private fun evaluateSegment(
         fix: Fix, heading: Double, s: SegmentHazard, samples: List<DoubleArray>, pa: List<DoubleArray>, leadM: Double,
     ): Candidate? {
-        val slippery = (s.meta.code ?: 0) >= 2 || s.meta.info.any { slipperyInfo.containsMatchIn(it) || slipperyStam.containsMatchIn(it) }
-        if (!slippery) return null
+        if (!halkig(s.meta)) return null
         var best: Double? = null
         for (pt in samples) {
             val (ahead, distM) = isAhead(fix, heading, pt[0], pt[1])
@@ -406,6 +405,11 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
      * one of its lines (the stretch and its two ends drawn straight on) and the heading is at most halkaPaGrader from that line's
      * direction, either way. The corridor alone let a stretch on another road speak (Skeppsbron 24/11).
      */
+    /** Om en sträcka rapporterar halka och alltså får tala (A1): klass 2 eller sämre, eller ett halkord. Spegel av halkig i engine.ts;
+     *  prövas per sträcka och av villkor 5, som behöver de sträckor halkzonen tystar. */
+    private fun halkig(m: SegmentMeta): Boolean =
+        (m.code ?: 0) >= 2 || m.info.any { slipperyInfo.containsMatchIn(it) || slipperyStam.containsMatchIn(it) }
+
     private fun paHalkan(fix: Fix, heading: Double, pa: List<DoubleArray>): Boolean {
         for (k in 1 until pa.size) {
             val a = pa[k - 1]; val b = pa[k]
@@ -419,7 +423,8 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
     /**
      * Broarna, den nya regeln (DECISIONS #1101, #1106, #1107), spegel av evaluateBro i engine.ts. Publiceringen har avgjort att bron
      * talar, så motorn lägger bara till vägtestet på brons linjer (villkor 4), skyddsnätet och en nyckel per station (villkor 3) och
-     * tystnaden nära en sträcka vars halkvarning inte har släppts (villkor 5).
+     * tystnaden nära en sträcka som rösten räknar som varnad (villkor 5): en vars halkvarning inte har släppts, eller en hal sträcka som
+     * halkzonen tystar med den (kort #360).
      */
     private fun evaluateBro(fix: Fix, heading: Double, p: PointHazard, distM: Double, leadM: Double): Candidate? {
         if (!(distM <= leadM)) return null
@@ -433,10 +438,13 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
         }
         if (!pa4) return null
         lastBroT?.let { if (fix.t - it < cfg.broTakS) return null }
+        val varnade = segments.map { it.first }.filter { s ->
+            val g = fired[s.id]
+            g != null && !(fix.t - g.first >= cfg.repeatMinS && odometerM - g.second >= cfg.repeatMinM)
+        }
         for (seg in segments) {
             val s = seg.first
-            val g = fired[s.id] ?: continue
-            if (fix.t - g.first >= cfg.repeatMinS && odometerM - g.second >= cfg.repeatMinM) continue
+            if (varnade.none { it.id == s.id } && !(varnade.isNotEmpty() && halkig(s.meta) && varnade.any { grannar(s, it) })) continue
             val nara = broHalka.getOrPut("${p.id}|${s.id}") {
                 p.meta.lines.any { l -> l.size > 1 && RouteFilter.alongRoute(listOf(s), l, cfg.halkZonM).isNotEmpty() }
             }

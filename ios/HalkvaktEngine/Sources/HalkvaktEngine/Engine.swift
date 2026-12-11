@@ -640,11 +640,7 @@ public final class AlertEngine {
         }
         for i in (allStretches ? segmentGrid.all : segmentGrid.near(fix.lon, fix.lat)) {
             let s = segments[i]
-            let slippery = (s.meta.code ?? 0) >= 2 || s.meta.info.contains { info in
-                let r = NSRange(info.startIndex..., in: info)
-                return slipperyInfo.firstMatch(in: info, range: r) != nil || slipperyStam.firstMatch(in: info, range: r) != nil
-            }
-            if !slippery { continue }
+            if !halkig(s.meta) { continue }
             var best: Double?
             for pt in s.samples {
                 let (ahead, distM) = isAhead(fix, heading, pt[0], pt[1])
@@ -740,7 +736,8 @@ public final class AlertEngine {
 
     /// Broarna, den nya regeln (DECISIONS #1101, #1106, #1107), spegel av evaluateBro i engine.ts. Publiceringen har avgjort att bron
     /// talar, så motorn lägger bara till vägtestet på brons linjer (villkor 4), skyddsnätet (villkor 3; nyckeln per station sätts av
-    /// anroparen) och tystnaden nära en sträcka vars halkvarning inte har släppts (villkor 5).
+    /// anroparen) och tystnaden nära en sträcka som rösten räknar som varnad (villkor 5): en vars halkvarning inte har släppts, eller
+    /// en hal sträcka som halkzonen tystar med den (kort #360).
     private func broTalar(_ fix: Fix, _ heading: Double, _ id: String, _ meta: PointMeta, _ distM: Double, _ leadM: Double) -> Bool {
         if !(distM <= leadM) { return false }
         let pa4 = (broPa[id] ?? []).contains { pa in
@@ -753,9 +750,13 @@ public final class AlertEngine {
         }
         if !pa4 { return false }
         if let lb = lastBroT, fix.t - lb < cfg.broTakS { return false }
+        let varnade = segments.filter { s in
+            guard let g = fired[s.id] else { return false }
+            return !(fix.t - g.t >= cfg.repeatMinS && odometerM - g.odo >= cfg.repeatMinM)
+        }
         for s in segments {
-            guard let g = fired[s.id] else { continue }
-            if fix.t - g.t >= cfg.repeatMinS && odometerM - g.odo >= cfg.repeatMinM { continue }
+            if !varnade.contains(where: { $0.id == s.id })
+                && !(!varnade.isEmpty && halkig(s.meta) && varnade.contains(where: { grannar(s, $0) })) { continue }
             let nyckel = "\(id)|\(s.id)"
             let nara = broHalka[nyckel] ?? meta.lines.contains { l in
                 l.count > 1 && !RouteFilter.alongRoute([.segment(id: s.id, line: s.line, meta: s.meta)], l, marginM: cfg.halkZonM).isEmpty
@@ -764,6 +765,15 @@ public final class AlertEngine {
             if nara { return false }
         }
         return true
+    }
+
+    /// Om en sträcka rapporterar halka och alltså får tala (A1): klass 2 eller sämre, eller ett halkord. Spegel av halkig i engine.ts;
+    /// prövas per sträcka och av villkor 5, som behöver de sträckor halkzonen tystar.
+    private func halkig(_ m: SegmentMeta) -> Bool {
+        (m.code ?? 0) >= 2 || m.info.contains { info in
+            let r = NSRange(info.startIndex..., in: info)
+            return slipperyInfo.firstMatch(in: info, range: r) != nil || slipperyStam.firstMatch(in: info, range: r) != nil
+        }
     }
 
     /// A1, the road test, mirror of paLinje in engine.ts: the stretch's break points without repeats, with one point added before the

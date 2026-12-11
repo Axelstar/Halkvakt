@@ -1074,6 +1074,24 @@ const scenarios: Scenario[] = [
     ],
     trace: northTrace(500, 80),
   },
+  {
+    file: "v92_bro_tiger_i_halkzonen", name: "En bro på en hal sträcka som halkzonen har tystat tiger",
+    description:
+      "Villkor 5 (DECISIONS #1106) med halkzonen (kort #360). Halka rapporterad på vägen 2 011–5 011 m (A) talar vid t=61. Sträckan " +
+      "efter, 5 011–10 011 m (B), är också hal men tystas av halkzonen, och zonen skriver den inte som sagd. Bron X (S1, 7 950–8 150 m) " +
+      "ligger mitt på B, 2 939 m efter A:s slut, och tiger när den når förvarningen vid t=333: B räknas som varnad så länge A inte har " +
+      "släppts. Utan zonen i villkor 5 talade X vid t=333. Bron Y (S2, 12 445–12 645 m) ligger 2 434 m efter B:s slut och talar vid " +
+      "t=535, medan A ännu inte har släppts (t=661): det är avståndet till de varnade sträckorna som tystar, inte tiden. Fällan: " +
+      "sträckan C (5 011–15 011 m) är rapporterad normal och rör A:s slut, så zonen når den, och Y ligger på C. Bara en hal sträcka " +
+      "räknas som varnad; räknades C hade Y tigit.",
+    hazards: [
+      { id: "h_a", kind: "slippery_segment", line: langsVagen(2011, 5011), meta: { code: 3, info: [] } },
+      { id: "h_b", kind: "slippery_segment", line: langsVagen(5011, 10011), meta: { code: 3, info: [] } },
+      { id: "h_c_normal", kind: "slippery_segment", line: langsVagen(5011, 15011), meta: { code: 1, info: [] } },
+      bro("bro:x", "S1", 8050), bro("bro:y", "S2", 12545),
+    ],
+    trace: northTrace(600, 80),
+  },
 ];
 
 /** Canonical replay-with-updates — the reference all three test runners mirror. */

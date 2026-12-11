@@ -531,11 +531,7 @@ export class AlertEngine {
   private evaluateSegment(
     fix: Fix, heading: number, s: { h: SegmentHazard; samples: LonLat[]; box: Box; pa: LonLat[] }, leadM: number,
   ): Candidate | null {
-    const meta = s.h.meta ?? {};
-    const slippery =
-      (meta.code != null && meta.code >= 2) ||
-      (meta.info ?? []).some((i) => SLIPPERY_INFO.test(i) || SLIPPERY_STAM.test(i));
-    if (!slippery) return null; // "Normalt"/"Våt" segments make no sound — silence is default
+    if (!this.halkig(s.h.meta)) return null; // "Normalt"/"Våt" segments make no sound — silence is default
     // Kort #375: a stretch whose box lies farther away than the lead holds no sample within it, and only a sample within the lead
     // can speak (best > leadM ⇒ null below), so the samples are not walked. Exact: the bound never exceeds the true distance, and
     // 1 m covers rounding. Walking every sample of long stretches at every fix ran the skugga's försprång out of compute (546).
@@ -552,6 +548,13 @@ export class AlertEngine {
       return null;
     }
     return { hazard: s.h, kind: "slippery_segment", distM: best, alertKey: s.h.id };
+  }
+
+  /** Whether a stretch reports halka and so may speak (A1): class 2 or worse, or a halka word in its info. Evaluated per stretch and
+   *  by villkor 5, which needs the stretches the halka zone silences. */
+  private halkig(meta: SegmentHazard["meta"]): boolean {
+    const m = meta ?? {};
+    return (m.code != null && m.code >= 2) || (m.info ?? []).some((i) => SLIPPERY_INFO.test(i) || SLIPPERY_STAM.test(i));
   }
 
   /** For the shadow only (onVagtestStopp): the nearest of the road test's lines and the course's difference from its direction. */
@@ -588,7 +591,9 @@ export class AlertEngine {
    * the engine adds no threshold, only:
    *   4. the road test on the bridge's line drawn straight on (broPaM, broPaGrader), so a bridge on a crossing road stays silent;
    *   3. the safety net, at most one bridge call per broTakS, and one alert key per station (the repeat rule, step());
-   *   5. silence while a stretch whose halka warning spoke and is not re-armed lies within halkZonM of the bridge's line.
+   *   5. silence while a stretch the voice counts as warned lies within halkZonM of the bridge's line: one whose halka warning spoke
+   *      and is not re-armed, or a slippery stretch the halka zone silences with it (kort #360) — the zone never marks those as
+   *      spoken, so a bridge in the middle of a long slippery road would otherwise speak once it is 500 m past the first stretch.
    */
   private evaluateBro(fix: Fix, heading: number, p: PointHazard, distM: number, leadM: number): Candidate | null {
     if (!(distM <= leadM)) return null;
@@ -602,9 +607,12 @@ export class AlertEngine {
     }
     if (!pa4) return null;
     if (this.lastBroT !== null && fix.t - this.lastBroT < this.cfg.broTakS) return null;
-    for (const s of this.segments) {
+    const varnade = this.segments.filter((s) => {
       const g = this.fired.get(s.h.id);
-      if (!g || (fix.t - g.t >= this.cfg.repeatMinS && this.odometerM - g.odometerM >= this.cfg.repeatMinM)) continue;
+      return g !== undefined && !(fix.t - g.t >= this.cfg.repeatMinS && this.odometerM - g.odometerM >= this.cfg.repeatMinM);
+    });
+    for (const s of this.segments) {
+      if (!varnade.includes(s) && !(varnade.length > 0 && this.halkig(s.h.meta) && varnade.some((v) => this.grannar(s.h, v.h)))) continue;
       const nyckel = `${p.id}|${s.h.id}`;
       let nara = this.broHalka.get(nyckel);
       if (nara === undefined) {
