@@ -1,0 +1,45 @@
+name: rimfrostdiagnosen
+# RIMFROSTDIAGNOSEN (DECISIONS #1063; kort #710, körlistan C20). Olycksfacits klass TROLIG, rimfrost läst mot singelolyckorna per
+# fordonskilometer och mot friktionen. Ett medvetet tryck, aldrig ett schema. Två perioder:
+#   prov  24/10–5/11, före perioden: knappens generalrepetition mot driften och hinken. Skriver bara antal.
+#   las   förregistreringens period 6/11–21/12. Skriptet vägrar läsa den före 21/12 24.00 svensk tid.
+# Skriptet läser driften och stationernas rader ur hinken (arkivdump dygn_hamta, som stationssno-kandidaten.yml), skriver ingenting och
+# skriver bara antal och summor per klass i loggen.
+on:
+  workflow_dispatch:
+    inputs:
+      period:
+        description: "prov: generalrepetitionen före perioden, bara antal. las: förregistreringens period, tidigast 22/12."
+        type: choice
+        options: [prov, las]
+        default: prov
+permissions:
+  contents: read
+concurrency: { group: rimfrostdiagnosen, cancel-in-progress: false }
+jobs:
+  las:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Självprovet (påhittade data)
+        run: node --experimental-strip-types scripts/matningar/rimfrostdiagnosen-2026-12-22.ts --rimfrostprov
+      - name: Läsningen
+        shell: bash
+        env:
+          DATABASE_URL: "${{ secrets.DATABASE_URL }}"
+          PERIOD: "${{ inputs.period }}"
+        run: |
+          set -euo pipefail
+          command -v psql >/dev/null || sudo apt-get -qq install -y postgresql-client >/dev/null
+          read -r FN KEY < <(psql "$DATABASE_URL" -At -F ' ' -c "select substring(command from '(https://[a-z0-9]+[.]supabase[.]co)') || '/functions/v1/arkivdump', substring(command from 'x-halkvakt-key[^A-Za-z0-9_-]+([A-Za-z0-9_-]+)') from cron.job where jobname = 'halkvakt-arkivexport'")
+          [ "${#KEY}" -ge 32 ] || { echo "::error::nyckeln gick inte att läsa ur cron.job (halkvakt-arkivexport)"; exit 1; }
+          echo "::add-mask::$KEY"
+          export FN KEY
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          node --experimental-strip-types scripts/matningar/rimfrostdiagnosen-2026-12-22.ts --period "$PERIOD" 2>&1 | grep -v ExperimentalWarning | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
