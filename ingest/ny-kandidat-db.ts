@@ -52,6 +52,10 @@ export const SATS = {
   logga: `SELECT ${TABELLER.logga}() AS m`,
   loggaStad: `SELECT ny_kandidat_logga_stad() AS m`,   // sql/096 (#815)
   fuktskugga: `SELECT ny_kandidat_logga_fuktskugga() AS m`,   // sql/127 (#907)
+  // The shadow hit the database's two-minute limit in every run that took 120–122 s from 3/12 (55 of 120 hours 7–12/12). 270 s fits
+  // in the step's five minutes. LOCAL and inside a transaction: DATABASE_URL is the transaction pooler (port 6543), where a session SET
+  // may land on another connection than the call.
+  fuktskuggaTid: `SET LOCAL statement_timeout = '270s'`,
   // MET Nordic's moisture at the city points (sql/126, #908): keyed and replaced as ny_kandidat_ph, so the row for an hour is the run
   // whose PH del B read for it; kept 48 hours.
   skrivMetStad: `INSERT INTO ny_kandidat_met_stad (tid, punkt, korning, met_td_c, rh2m, raknad_at)
@@ -187,7 +191,14 @@ export async function main(arg: string[], flaggfil: string = FLAGGA): Promise<st
     // The moisture shadow in the cities (sql/127, #907): a call of its own after logga-stad, so that an error here cannot undo the
     // city log. The function answers klart, tyst or brytarna av, never a number (#768).
     const p = await pool();
-    try { console.log(`ny_kandidat_logga_fuktskugga: ${(await p.query(SATS.fuktskugga)).rows[0].m}`); } finally { await p.end(); }
+    const c = await p.connect();
+    try {
+      await c.query("BEGIN");
+      await c.query(SATS.fuktskuggaTid);
+      const m = (await c.query(SATS.fuktskugga)).rows[0].m;
+      await c.query("COMMIT");
+      console.log(`ny_kandidat_logga_fuktskugga: ${m}`);
+    } catch (e) { await c.query("ROLLBACK").catch(() => {}); throw e; } finally { c.release(); await p.end(); }
   } else if (kmd === "skriv-met-stad") {
     // MET Nordic's moisture at the city points (sql/126, #908), right after the city PH of the same run.
     const rader = lasMetStad(a);
@@ -305,6 +316,9 @@ async function sjalvtest() {
   k(SNABB.skrivPunkter.includes("INSERT INTO kandidat_punkter") && SNABB.skrivPar.includes("INSERT INTO kandidat_par")
     && !/ny_kandidat_|(?<![\w])kandidat_(ph|live|logga|skugga|station|timme|regel)\b/u.test(Object.values(SNABB).join("\n")),
     "skriv-punkter och skriv-par skriver bara kandidat_punkter och kandidat_par");
+  // The shadow's limit: LOCAL (a session SET does nothing reliable on the transaction pooler) and below the step's five minutes.
+  const tid = SATS.fuktskuggaTid.match(/^SET LOCAL statement_timeout = '(\d+)s'$/u);
+  k(tid !== null && Number(tid[1]) > 120 && Number(tid[1]) < 300, `fuktskuggans tidsgräns är SET LOCAL mellan 120 och 300 s: ${SATS.fuktskuggaTid}`);
   if (fel) process.exit(1);
   console.log("✓ självtest: flaggan (av utan skriv, utan klarat paritetsprov, utan körningens nummer, trasig och saknad fil; på bara med båda), "
     + "flaggan av skriver ingenting och öppnar aldrig databasen (motprov: på försöker), bara den nyas tabeller, satserna som den frystas med bytta namn, "
