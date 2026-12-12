@@ -31,7 +31,7 @@ struct KommunRuta: View {
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .background(Brand.bg)
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])   // hela höjden: på halva klipptes Okej (Axel 12/12)
     }
 
     private func stycke(_ rubrik: String, _ text: String) -> some View {
