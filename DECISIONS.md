@@ -24211,3 +24211,36 @@ funktionerna). Den stramare regeln som #1110 punkt 5 och #1112 punkt 6 kräver �
 - *Skuggans fält kvar i lägesfilen, eller med ett ogenomskinligt id:* inte valt, se punkt 4.
 
 **Stomdokument:** MAT (broarnas bokslut för den stramare regeln och uppspelningen 6–30/11), SYS (broarna med bara egen station och villkor 6 och skuggan utanför lägesfilen och driften lika main), APP (kortets text före påslaget)
+
+## #1114 (12/12 2026) Broarnas takt 6–30/11 med den stramare regeln: inom gränsen för förarens öra, bokslutets dom inte fälld och broarna förblir pausade (kort #716, körlistan C24)
+
+**Beslut** (Bengt 12/12: *"Ja, bokför domen"*, på frågan om broarnas rad för förarens öra ska bokföras som att den klarar gränsen i
+#1108, i ett eget beslut utan att något slås på). Uppspelningen `broarnas-takt` för den stramare regeln (#1113 punkt 3) är körd på
+6–30/11, och regeln talar mer sällan än gränsen i #1108 kräver. Raden *Förarens öra* i bokslutet klarar alltså gränsen. Enligt #1108
+punkt 4 är gränsen ett villkor för påslaget och inte ett skäl till det: bokslutets dom avgörs av #1064 punkt 2, vars rader inte är
+räknade, och broarna förblir pausade.
+1. **Körningen.** `broarnas-takt` 48818815807 11/12 på 793ce937. Regeln är densamma som på main (de57855c); commiten efter (dc7be3d3)
+   flyttade bara skuggans lista ur lägesfilen. Fönstret är 6–30/11 svensk tid med en tidpunkt varannan timme: 300 tidpunkter, ingen
+   utan väderrader, skuggans 20 rutter och 17 broar med egen station, 6 000 körningar och 1 042 974 km. Nivån är bakåträknad.
+   Domlarmet gjorde inget nytt ärende, eftersom ärende #2219 redan bar grinden och utfallet LÄS (#1113 punkt 3).
+2. **Förarens öra (#1108 punkt 1).** Broarna 217 rop, 0,021 per 100 km; stationernas frysvarning (A2) 6 259 rop, 0,600 per 100 km på
+   samma körningar. Inom gränsen, med färre än en tjugondel av A2:s rop. Gränsen gäller hela fönstret.
+3. **Bredvid, utan egen gräns (#1108 punkt 2).** 3,6 % av körningarna hörde minst ett brorop. Broropen kom på 5 av 20 rutter, och
+   ingen rutt hade fler brorop än A2-rop. Två dygn hade fler: 9/11 (1 mot 0) och 28/11 (20 mot 16). Broropen var flest 25–29/11, 13–23
+   per dygn medan A2 var lågt, och högst 0,055 per 100 km på ett dygn (26/11). I hela rösten med den nya regeln var den tätaste följden
+   5 s och följderna inom 60 s 1 002, och inget brorop kom inom 60 s från ett A2-rop. E var tänd vid 1 188 station-tidpunkter i landet,
+   och villkor 6 tystade 373 av dem.
+4. **Reglerna bredvid (#1064, #1108).** På samma körningar gav #1112:s regel (R och E) 0,964 brorop per 100 km och den gamla regeln
+   4,155. Alla rop: 3,608 per 100 km med den nya, 4,552 med R och E och 7,742 med den gamla. #1112:s regel är över gränsen också på det
+   längre fönstret, så #1112 står.
+5. **Bokslutets dom är inte fälld.** Raderna *Priset*, *Det som läggs till* och *Det som tas bort* (#1064 punkt 1 och 2) är inte
+   räknade för den stramare regeln. Domen bokförs i ett eget beslut när de är lästa.
+6. **Före påslaget,** som i #1113 punkt 7: bokslutets övriga rader med kuvösens mätning (halkvakt-kuvos F107), kortets text,
+   produktboken, och Bengts och Axels ord. Broarna förblir pausade, med `BROAR_PAUSADE` på och `BROAR_TALAR` av.
+
+**Alternativ.**
+- *Att kalla bokslutet bättre nu:* inte valt. #1108 punkt 4 gör gränsen till ett villkor för påslaget, inte ett skäl till det.
+- *Att vänta med bokföringen tills bokslutets alla rader är räknade:* inte valt. Raden är räknad på hela fönstret, och #1112 bokförde
+  samma rad för sig.
+
+**Stomdokument:** MAT (broarnas bokslut: raden Förarens öra för den stramare regeln)
