@@ -1,0 +1,41 @@
+{
+  "typ": "smhi",
+  "nyckel": "smhi:Snöfall:Gotland:YELLOW",
+  "etikett": "SMHI-varning",
+  "rubrik": "Varning för väglaget",
+  "underrad": "Halkläget kl. 08:30",
+  "varning": {
+    "niva": "Gul varning",
+    "event": "Snöfall",
+    "omrade": "Gotland",
+    "fler": 1
+  },
+  "text": "SMHI har utfärdat en gul varning för snöfall i Gotland. Det finns 1 varning till för snö eller halka.\n\nHalkläget kl. 08:30:\nVästra Götaland: halka på 70 av 133 vägavsnitt, 107 stationer under noll, kallast −10,9 °C vid Kalseröd.\nNorrbotten: halka på 58 av 59 vägavsnitt, 57 stationer under noll, kallast −14,6 °C vid Vassijaure.\nVästerbotten: halka på 46 av 46 vägavsnitt, 46 stationer under noll, kallast −9,6 °C vid Ruskträsk.\nDalarna: halka på 38 av 38 vägavsnitt, 28 stationer under noll, kallast −9,3 °C vid Sörsjön.\nStockholms län: halka på 34 av 45 vägavsnitt, 50 stationer under noll, kallast −3,5 °C vid Ekerö.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #VästraGötaland #Norrbotten #Västerbotten #Dalarna #Stockholm #halkvakt",
+  "textIg": "SMHI har utfärdat en gul varning för snöfall i Gotland. Det finns 1 varning till för snö eller halka.\n\nHalkläget kl. 08:30:\nVästra Götaland: halka på 70 av 133 vägavsnitt, 107 stationer under noll, kallast −10,9 °C vid Kalseröd.\nNorrbotten: halka på 58 av 59 vägavsnitt, 57 stationer under noll, kallast −14,6 °C vid Vassijaure.\nVästerbotten: halka på 46 av 46 vägavsnitt, 46 stationer under noll, kallast −9,6 °C vid Ruskträsk.\nDalarna: halka på 38 av 38 vägavsnitt, 28 stationer under noll, kallast −9,3 °C vid Sörsjön.\nStockholms län: halka på 34 av 45 vägavsnitt, 50 stationer under noll, kallast −3,5 °C vid Ekerö.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #VästraGötaland #Norrbotten #Västerbotten #Dalarna #Stockholm #halkvakt",
+  "pass": "live",
+  "datum": "2026-12-12",
+  "generated_at": "2026-12-12T07:30:06.559Z",
+  "lan": [
+    "vastra-gotaland",
+    "norrbotten",
+    "vasterbotten",
+    "dalarna",
+    "stockholm",
+    "uppsala",
+    "gavleborg",
+    "vasternorrland",
+    "jamtland",
+    "varmland",
+    "jonkoping",
+    "sodermanland",
+    "vastmanland",
+    "gotland",
+    "halland",
+    "kalmar",
+    "ostergotland",
+    "skane",
+    "orebro",
+    "kronoberg",
+    "blekinge"
+  ]
+}
