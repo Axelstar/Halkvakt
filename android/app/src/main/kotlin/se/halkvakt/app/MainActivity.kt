@@ -102,6 +102,7 @@ class MainActivity : ComponentActivity() {
         setContent { HalkvaktApp(this) }
         if (intent?.getBooleanExtra(FavoritNotis.EXTRA_FAVORITER, false) == true) Favoriter.visaFliken.value = true   // #817
         if (intent?.getBooleanExtra(AvreseNotis.EXTRA_RESAN, false) == true) AvreseNotis.visaResan.value = true   // #983: påminnelsens tryck
+        Kommunnotis.tryckt(intent)   // #1116: kommunnotisens tryck öppnar rutan
         lifecycleScope.launch(Dispatchers.IO) { Resplan.ladda(this@MainActivity) }
         handleAutoStart(intent)
         // Betatestet är borttaget (DECISIONS #1044): det det lämnade i telefonen tas bort, och notiskanalen Efter resan likaså.
@@ -184,6 +185,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(FavoritNotis.EXTRA_FAVORITER, false)) Favoriter.visaFliken.value = true   // #817: notisens tryck
         if (intent.getBooleanExtra(AvreseNotis.EXTRA_RESAN, false)) AvreseNotis.visaResan.value = true   // #983: påminnelsens tryck
+        Kommunnotis.tryckt(intent)   // #1116: kommunnotisens tryck öppnar rutan
         handleAutoStart(intent)   // the "Kör du?" notification while the app is already open
     }
 

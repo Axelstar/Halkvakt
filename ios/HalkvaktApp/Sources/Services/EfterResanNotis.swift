@@ -77,9 +77,10 @@ final class EfterResanNotis: NSObject, UNUserNotificationCenterDelegate {
         let avresa = response.notification.request.identifier == AvreseNotis.id
         let rubrik = n.title, kropp = n.body
         let partner = n.userInfo["partner"] as? String, lank = n.userInfo["lank"] as? String
+        let varfor = n.userInfo["varfor"] as? String, sen = n.userInfo["sen"] as? String   // rutan (DECISIONS #1116)
         Task { @MainActor in
             if let slag {
-                Servernotis.shared.tryckt(slag: slag, rubrik: rubrik, text: kropp, partner: partner, lank: lank)
+                Servernotis.shared.tryckt(slag: slag, rubrik: rubrik, text: kropp, partner: partner, lank: lank, varfor: varfor, sen: sen)
             } else if avresa {
                 Resplan.shared.begarResan()   // påminnelsen öppnar den planerade resan (DECISIONS #991)
             } else if favorit {

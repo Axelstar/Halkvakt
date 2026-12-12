@@ -513,6 +513,8 @@ struct RootView: View {
         // Ett tryck på en varning från servern (DECISIONS #926): startsidan med kartan Nära dig. Ett erbjudande: bladet.
         .onChange(of: notis.visaStart) { _, visa in if visa { tab = 0; notis.visaStart = false } }
         .sheet(item: $notis.erbjudande) { ErbjudandeBlad(erbjudande: $0) }
+        // En kommunnotis från notisflödet (DECISIONS #1116): rutan med varför den kom och vad som händer sen.
+        .sheet(item: $notis.ruta) { KommunRuta(ruta: $0) }
         // Frågan om varningen före resan för den som redan har appen (DECISIONS #979): ett blad över startsidan, en gång av sig
         // självt, bara med platsen på och aldrig under körning. Sedan öppnas det från raden på startsidan.
         .sheet(isPresented: $plats.visaBladet) { ForeResanBlad() }

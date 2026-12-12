@@ -11,6 +11,8 @@
 //
 // The server sends data only, {slag, rubrik, text}, so that the app decides: never a notification while the guard runs
 // (DECISIONS #923: never while you drive), and none if the toggle has been turned off since the server last heard.
+// Since the notice flow (DECISIONS #1116) a warning also carries varfor and sen, the two lines of the box a tap opens, and a
+// warning that arrives while the guard runs is held on the phone and shown when the guard stops, the same Swedish day.
 package se.halkvakt.app
 
 import android.app.Notification
@@ -31,7 +33,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.MutableStateFlow
 
 object Kommunnotis {
     /** High importance, so the notice shows as a banner and on the lock screen. A new id: Android never raises the importance of a
@@ -41,6 +47,51 @@ object Kommunnotis {
     const val LOGG = "Kommunnotis"
     /** Own id: the foreground notification has 1, heads-up 2, Efter resan 3, Spara resan 4 and the reminder 5. */
     private const val NOTIF_ID = 6
+
+    const val EXTRA_RUBRIK = "kommunnotis_rubrik"
+    const val EXTRA_TEXT = "kommunnotis_text"
+    const val EXTRA_VARFOR = "kommunnotis_varfor"
+    const val EXTRA_SEN = "kommunnotis_sen"
+    private const val HALLEN = "kommunnotis_hallen"
+
+    /** The box over the start page (DECISIONS #1116): why the notice came and what happens next. Set by a tap, read by App.kt. */
+    data class Ruta(val rubrik: String, val text: String, val varfor: String?, val sen: String?)
+    val ruta = MutableStateFlow<Ruta?>(null)
+
+    /** A tap on a kommun notice: the box, if the notice carries its lines and the guard does not run. */
+    fun tryckt(i: Intent?) {
+        val rubrik = i?.getStringExtra(EXTRA_RUBRIK) ?: return
+        val text = i.getStringExtra(EXTRA_TEXT) ?: return
+        val varfor = i.getStringExtra(EXTRA_VARFOR); val sen = i.getStringExtra(EXTRA_SEN)
+        if ((varfor != null || sen != null) && !GuardService.running) ruta.value = Ruta(rubrik, text, varfor, sen)
+    }
+
+    /** A warning that would have been shown if the guard did not run: it is held until the guard stops. Pure. */
+    fun halls(data: Map<String, String>, vaktenGar: Boolean, skickas: Boolean): Boolean =
+        vaktenGar && data["slag"] == "varning" && notis(data, vaktenGar = false, skickas = skickas) != null
+
+    private fun idag(): String = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("Europe/Stockholm") }
+        .format(System.currentTimeMillis())
+
+    /** Keeps the latest held warning on the phone, with the day. Nothing leaves the phone. */
+    fun hall(ctx: Context, data: Map<String, String>) {
+        ctx.getSharedPreferences(HALLEN, Context.MODE_PRIVATE).edit().clear()
+            .putString("dag", idag()).putString("rubrik", data["rubrik"]).putString("text", data["text"])
+            .putString("varfor", data["varfor"]).putString("sen", data["sen"]).apply()
+    }
+
+    /** When the guard stops: the held warning is shown if it came today, and removed either way. */
+    fun visaHallen(ctx: Context) {
+        val p = ctx.getSharedPreferences(HALLEN, Context.MODE_PRIVATE)
+        val dag = p.getString("dag", null) ?: return
+        val rubrik = p.getString("rubrik", null); val text = p.getString("text", null)
+        val varfor = p.getString("varfor", null); val sen = p.getString("sen", null)
+        p.edit().clear().apply()
+        if (dag != idag() || rubrik == null || text == null) return
+        if (!ctx.getSystemService(NotificationManager::class.java).areNotificationsEnabled()) return
+        runCatching { visa(ctx, rubrik, text, varfor, sen) }.onFailure { Log.w(LOGG, "den hållna notisen föll", it) }
+        Log.i(LOGG, "hållen notis visad efter vakten")
+    }
 
     /** False in a build without google-services.json: then there is no Firebase to ask. */
     fun finns(ctx: Context): Boolean = FirebaseApp.getApps(ctx).isNotEmpty()
@@ -63,13 +114,14 @@ object Kommunnotis {
         return rubrik to text
     }
 
-    fun visa(ctx: Context, rubrik: String, text: String) {
+    fun visa(ctx: Context, rubrik: String, text: String, varfor: String? = null, sen: String? = null) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(GAMMAL_KANAL) != null) nm.deleteNotificationChannel(GAMMAL_KANAL)
         if (nm.getNotificationChannel(KANAL) == null)
             nm.createNotificationChannel(NotificationChannel(KANAL, "Varningar inom kommunen", NotificationManager.IMPORTANCE_HIGH)
                 .apply { lockscreenVisibility = Notification.VISIBILITY_PUBLIC })
-        val oppna = PendingIntent.getActivity(ctx, NOTIF_ID, Intent(ctx, MainActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        val oppna = PendingIntent.getActivity(ctx, NOTIF_ID, Intent(ctx, MainActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra(EXTRA_RUBRIK, rubrik).putExtra(EXTRA_TEXT, text).putExtra(EXTRA_VARFOR, varfor).putExtra(EXTRA_SEN, sen),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         nm.notify(NOTIF_ID, Notification.Builder(ctx, KANAL).setSmallIcon(R.drawable.ikon_mark).setContentTitle(rubrik).setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(oppna).setAutoCancel(true)
@@ -94,8 +146,12 @@ class Kommunnotistjanst : FirebaseMessagingService() {
                     val l = Platsdelning.lage(ctx).first()
                     val notiser = ctx.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
                     val n = Kommunnotis.notis(m.data, GuardService.running, Kommunvarning.Lage(notiser, l.delar, l.reglage).skickas)
-                    if (n == null) Log.w(Kommunnotis.LOGG, "ingen notis: slag=${m.data["slag"]} vakten=${GuardService.running} notiser=$notiser")
-                    n?.let { (rubrik, text) -> Kommunnotis.visa(ctx, rubrik, text) } != null
+                    val skickas = Kommunvarning.Lage(notiser, l.delar, l.reglage).skickas
+                    if (Kommunnotis.halls(m.data, GuardService.running, skickas)) {
+                        Kommunnotis.hall(ctx, m.data)   // DECISIONS #1116: shown when the guard stops
+                        Log.i(Kommunnotis.LOGG, "notisen hålls tills vakten stannar")
+                    } else if (n == null) Log.w(Kommunnotis.LOGG, "ingen notis: slag=${m.data["slag"]} vakten=${GuardService.running} notiser=$notiser")
+                    n?.let { (rubrik, text) -> Kommunnotis.visa(ctx, rubrik, text, m.data["varfor"], m.data["sen"]) } != null
                 } ?: run { Log.w(Kommunnotis.LOGG, "ingen notis: läget lästes inte inom 10 s"); false }
             }
         }.onFailure { Log.w(Kommunnotis.LOGG, "notisen föll", it) }.getOrDefault(false)
