@@ -214,7 +214,7 @@ krymper och tonar bort; stapeln börjar om.
 | Frysrisk efter regnet (beta, S3) | *Frysrisk* — *Halkvakt tror — efter regnet* | *FRAMÖVER* | *BETA* |
 | Halka enligt kandidaten (beta, nivå 2) | *Halka* — *Halkvakt tror — modellerat* | *FRAMÖVER* | *BETA*, halkans ikon |
 | Halka på småvägarna (beta, S) | *Halka* — *Småvägarna — modellerat* | *FRAMÖVER* | *BETA*, halkans ikon |
-| Frysrisk på bro | *Frysrisk* — *Bro* | *600 M* (hundratal, som rösten) | egen ikon |
+| Frysrisk på bro (visas inte: broarna är avstängda sedan 4/11, DECISIONS #788, #1115) | *Frysrisk* — *Bro* | *600 M* (hundratal, som rösten) | egen ikon |
 | Vilt | *Vilt* | *FRAMÖVER* | — |
 | Fartkamera | *Fartkamera* | *500 M* | hastighetsskylt när gränsen är känd |
 
@@ -1034,7 +1034,7 @@ De tre första stegen är de iPhone hade före 28/11 (DECISIONS #979 är inte by
 2. **Varningarna** (steg 1 av 5) — *"Halka, fartkameror och mer"*, *"Fem slags varningar, alla påslagna från början."* Fem rader
    med ikon: *Halka* (*Rapporterade hala vägsträckor*), *Fartkameror* (*Fasta kameror på din väg, 500 meter innan och med
    hastighetsgränsen*), *Olyckor och hinder* (*Trafikverkets pågående lägen*), *Vilt* (*Djur på vägen*) och *Frysrisk*
-   (*Vägbanan nära noll och vått, även på broar*). Under listan: *DU VÄLJER SJÄLV VILKA I INSTÄLLNINGAR*. Knappen *Nästa*.
+   (*Vägbanan nära noll och vått, även på broar*; broarna är avstängda sedan 4/11, DECISIONS #788, och raden står kvar i appen, #1115). Under listan: *DU VÄLJER SJÄLV VILKA I INSTÄLLNINGAR*. Knappen *Nästa*.
 3. **Så märks en varning** (steg 2 av 5) — *"Du hör den först"*, *"Rösten säger vad som ligger framför dig, ungefär 30 sekunder
    innan du är framme."* Ett litet varningskort i gult (*HALKVAKT VARNAR*, *Halka*, *FRAMFÖR DIG* och repliken *"Varning: halka
    rapporterad på vägen framför dig."*) och tre rader: *Rösten säger till* (*I bilens högtalare om telefonen är kopplad till bilen, annars i telefonens.*),
@@ -1088,7 +1088,7 @@ tillverkare kan ha andra ord. Inte provat på en telefon. Skärmbilder ur fotost
 | När | Frasen |
 |---|---|
 | Lindrig olycka framför dig | "Olycka rapporterad **på väg 25** 3 kilometer framför dig." (utan kommatecken, som koden säger det; DECISIONS #882) |
-| Bro nära frysande station (0.3.3) | "Frysrisk framöver — bro om 700 meter." |
+| Bro nära frysande station (0.3.3; avstängd sedan 4/11, DECISIONS #788) | "Frysrisk framöver — bro om 700 meter." |
 | **Allvarlig olycka — tidigt ropet, ca 10 km** | "Allvarlig olycka **på E18** 10 kilometer framför dig — stor påverkan på trafiken. Överväg annan väg. Beräknas röjd vid 14:20." |
 | **Allvarlig olycka — påminnelsen, ca 2 km** | "Sakta ner — olycksplats strax framför dig." |
 | **Allvarlig olycka du kom nära utan att höra det tidiga ropet** | "Allvarlig olycka 2 kilometer framför dig — stor påverkan. Sakta ner." |
@@ -1165,16 +1165,22 @@ en lång sträcka: *"halka"* igen efter 10 minuter och 5 km, så åtta mil is fo
 påminner var tionde minut. Två sträckor med halka som ligger långt isär talar var för sig,
 som förut. Rösttexten är densamma.
 
-## Broarna (0.3.3)
+## Broarna (0.3.3, avstängda sedan 4/11)
 
-Broar fryser före vägen. Halkvakt känner till varje bro på riks- och europavägarna (ur
-OpenStreetMap) och säger till när närmaste vägväderstation ligger nära noll och det är
-vått: *"Frysrisk framöver — bro om sjuhundra meter."* Tröskeln för bron är +3 grader,
-högre än vägens +1, för att brobanan kyls från två håll. Det är en mätning plus ett
-faktum — ingen prognos. Är stationen varmare än tre grader tiger vakten om bron.
-2 476 broar ligger i publiceringen (OpenStreetMap, ODbL). Snapshoten till telefonen bär bara de broar
-vars närmaste station inom 15 km är +3 grader eller kallare och våt — så länge ingen station är nära noll
-är listan tom.
+**Vakten varnar inte för broar.** Brovarningen är avstängd i publiceringen sedan 4/11 (DECISIONS #788), och lägesfilen till
+telefonen bär inga broar. Bengt lät broarna vila 12/12 (DECISIONS #1115): de väcks bara av ett nytt beslut av Bengt och Axel.
+
+*Den gamla regeln* (0.3.3 till 4/11). Halkvakt kände till varje bro på riks- och europavägarna (2 476 broar ur OpenStreetMap,
+ODbL) och sa till när en vägväderstation inom 15 km var +3 grader eller kallare och våt: *"Frysrisk framöver — bro om sjuhundra
+meter."* Tröskeln var högre än vägens +1, för att brobanan kyls från två håll. Regeln talade för ofta, bland annat på regn vid
++2 grader i Malmö 4/11, och stängdes av.
+
+*Den nya regeln* (i driften men tyst sedan 11/12, DECISIONS #1101, #1113). Bara en bro med en vägväderstation på själva bron talar,
+när stationen visar högst +1 grad på brobanan efter regn, snö eller rimfrost det senaste halvdygnet, och bron tiger när stationen
+själv redan ger frysvarningen. Broarna från samma station är en fara, och en bro talar bara när bilen kör längs dess linje.
+Uppspelningen 6–30/11 gav den färre än en tjugondel av stationernas frysvarningar (DECISIONS #1114). Bokslutet mot olyckorna är
+inte räknat. Rösttexten är densamma som förut, men kortet på iPhone och resans rapport i båda apparna säger fortfarande den gamla
+regelns *närmaste station*, och de ändras före ett påslag.
 
 ## Flöde 1 — en körning
 

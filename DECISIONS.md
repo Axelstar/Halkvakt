@@ -24244,3 +24244,31 @@ räknade, och broarna förblir pausade.
   samma rad för sig.
 
 **Stomdokument:** MAT (broarnas bokslut: raden Förarens öra för den stramare regeln)
+
+## #1115 (12/12 2026) Broarna vilar: bokslutets olycksrader räknas inte, och produktboken säger att broarna är avstängda (kort #716, körlistan C24)
+
+**Beslut** (Bengt 12/12, valet *"Låt broarna vila"* på frågan om hur det som saknas före broarnas påslag ska göras klart). Claude
+bedömde att bokslutets olycksrader (#1064) troligen blir oavgjorda, så att broarna då står kvar avstängda (#1064 punkt 2), och gav tre
+vägar: bokslutet först, ett avsteg från #1064 eller att låta broarna vila.
+1. **Broarna förblir avstängda** (#788), som i #1113: `BROAR_PAUSADE` på och `BROAR_TALAR` av. Koden från #1113 ligger kvar på main
+   och i driften, och publiceringen räknar skuggan utan att lägga den i lägesfilen. Inget i driften ändras.
+2. **Bokslutets olycksrader räknas inte nu.** Raderna *Priset*, *Det som läggs till* och *Det som tas bort* (#1064) kräver en
+   förregistrering och en mätning mot olyckorna. Claudes bedömning, inte mätt: regeln gäller 17 broar och talar sällan (#1114), så
+   fordonskilometerna under brovarning blir få och olyckorna på broarna under de timmarna troligen noll eller en. Då kan intervallet
+   inte ligga klart över basen, och bokslutet blir oavgjort. Genomlysningen av olycksfacit 27/11 fann att broar inte ger fler träffar
+   vid olyckor (#1101).
+3. **Kort #716 och körlistans C24 vilar** och står öppna, med det som krävs för att väcka dem. Kortet flyttar till de låsta, med
+   nyckeln ett nytt beslut av Bengt och Axel, och projektkartans del står som parkerad.
+4. **Produktboken rättas.** Avsnittet om broarna beskrev den gamla regeln som om den vore i drift. Det säger nu att broarna är
+   avstängda sedan 4/11, och vad den nya regeln skulle göra.
+5. **Det som väcker broarna** är ett nytt beslut av Bengt och Axel. Före ett påslag krävs då bokslutets olycksrader eller ett beslutat
+   avsteg från #1064, kortets text i båda apparna, introduktionens text, produktboken och en ny appversion. Kortet på iPhone säger
+   i dag *"Närmaste station visar … och fukt på vägbanan. En bro fryser före vägen."*, som inte stämmer med den nya regeln, och
+   introduktionen säger under *Frysrisk* *"Vägbanan nära noll och vått, även på broar"*, fast broarna är avstängda sedan 4/11.
+   Apparna ändras inte av beslutet: Bengts val var bara produktboken.
+
+**Alternativ.**
+- *Bokslutet först:* förregistrering, mätning och körning av olycksraderna på 6–30/11. Inte valt; det väntade utfallet är oavgjort.
+- *Ett avsteg från #1064,* som #1080: påslaget på örats rad och kuvösens mätning, med kortets text i båda apparna. Inte valt.
+
+**Stomdokument:** SYS (broarna vilar), APP (kortets text och introduktionens även på broar), MAT (broarnas bokslut räknas inte), BED §4.2
