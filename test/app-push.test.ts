@@ -73,3 +73,14 @@ test("app-push: urvalet för en kommunvarning är sql/157:s mottagare, med dygns
   for (const villkor of ["pushtoken IS NOT NULL", "OR kommunvarning)", "k.dagar >= 2"])
     assert.ok(k.includes(villkor), `app-push bär villkoret: ${villkor}`);
 });
+
+test("app-push: en varning bär rutans två rader till båda apparna, ett erbjudande och ett prov gör det inte (DECISIONS #1116)", () => {
+  const u = { slag: "varning" as const, rubrik: "Halka i Lund", text: "T", kommun: "1281", varfor: "Varför", sen: "Sen" };
+  const a = JSON.parse(apnsKropp(u));
+  assert.equal(a.varfor, "Varför");
+  assert.equal(a.sen, "Sen");
+  const g = JSON.parse(fcmKropp(u, "a"));
+  assert.deepEqual(g.message.data, { slag: "varning", rubrik: "Halka i Lund", text: "T", varfor: "Varför", sen: "Sen" });
+  assert.equal(JSON.parse(apnsKropp({ slag: "prov", rubrik: "R", text: "T", varfor: "V" })).varfor, undefined);
+  assert.equal(JSON.parse(apnsKropp({ slag: "varning", rubrik: "R", text: "T", varfor: null })).varfor, undefined);
+});

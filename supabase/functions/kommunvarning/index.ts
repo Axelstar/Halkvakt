@@ -1786,10 +1786,9 @@ const KOMMUNER: KommunYta[] = [{"k":"0114","n":"Upplands Väsby","c":[17.9052,59
 
 // ═══ supabase/functions/kommunvarning/regler.ts ═══
 // KOMMUNVARNING, reglerna (Axel 6/12, DECISIONS #1067). Ren kod utan import, så att den prövas i test/kommunvarning.test.ts.
-// Fönstren: 05.30–08.00 och 14.30–17.00 svensk tid, före morgonens och eftermiddagens pendling, och sedan 11/12 kvällen
-// 17.00–21.00 (Malin och Axel, DECISIONS #1105). Aldrig på natten. Samma fönster som kommunvarning_rost_fonster i sql/180.
-// Mellan fönstren, 05.30–21.00 (dagtid), räknar funktionen ändå kommunernas faror, så att en telefon som kommer till en ny
-// kommun under dagen kan få dagens notis därifrån (sql/180).
+// Dagens delar: morgon 05.30–14.30, eftermiddag 14.30–17.00 och kväll 17.00–21.00 svensk tid. Aldrig på natten. Sedan notisflödet
+// (sql/183, DECISIONS #1116) går notiserna hela dagtiden, och delarna märker bara historiken i kommun_halkdag, som skrivs i varje
+// körning under dagtid (05.30–21.00).
 export type Fonster = "morgon" | "eftermiddag" | "kvall";
 
 const STHLM = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -1797,7 +1796,7 @@ const STHLM = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", h
 export function fonster(nu: Date): Fonster | null {
   const p = Object.fromEntries(STHLM.formatToParts(nu).map((x) => [x.type, x.value]));
   const min = Number(p.hour) * 60 + Number(p.minute);
-  if (min >= 5 * 60 + 30 && min < 8 * 60) return "morgon";
+  if (min >= 5 * 60 + 30 && min < 14 * 60 + 30) return "morgon";
   if (min >= 14 * 60 + 30 && min < 17 * 60) return "eftermiddag";
   if (min >= 17 * 60 && min < 21 * 60) return "kvall";
   return null;
@@ -1823,9 +1822,9 @@ export function farsk(generatedAt: string | undefined, nu: Date): boolean {
 // KOMMUNVARNING — röstens regel som källa för kommunvarningarna (Axel 6/12, DECISIONS #1067; sql/161; nya regler sql/178, DECISIONS #1102).
 // Körs var tionde minut (:09, :19 …). Gör ingenting när kommunvarningarnas brytare är av (sql/157) eller utanför dagtiden
 // 05.30–21.00. Annars läser den live.json ur appens hink, samma fil som telefonerna, och frågar kommunfara.ts vilka kommuner som
-// har en fara som rösten varnar för. Svaret skrivs om i kommun_rostfara, och i fönstren (05.30–08.00, 14.30–17.00, 17.00–21.00)
-// också i historiken kommun_halkdag. Resten gör SQL-jobbet halkvakt-kommunvarningar (:01, :11 …): skuggan eller utskicket,
-// dygnstaket, notisen vid ny kommun (sql/180) och brytaren, som för SMHI:s varningar.
+// har en fara som rösten varnar för. Svaret skrivs om i kommun_rostfara och läggs
+// i historiken kommun_halkdag (sql/183, DECISIONS #1116). Resten gör SQL-jobbet halkvakt-kommunvarningar (:01, :11 …): notisflödet (sql/183), skuggan
+// eller utskicket, notisen vid ny kommun och brytaren, som för SMHI:s varningar.
 // En lägesfil äldre än 90 minuter ger en tom tabell: då tiger rösten hellre än varnar för något som kanske inte gäller.
 //
 // index.ts är GENERERAD av scripts/bundle-kommunvarning.ts ur engine/src, data/kommuner/kommuner.json, regler.ts och den här filen.
@@ -1860,7 +1859,7 @@ Deno.serve(async (req) => {
       if (rader.length) await t`INSERT INTO kommun_rostfara ${t(rader, "kommun", "halka", "frys", "uppdaterad")}`;
       // Historiken för de nya reglerna (sql/178, DECISIONS #1102): vilka kommuner som haft halka eller frysrisk i vilket fönster.
       const dag = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm" }).format(nu);
-      // Bara i fönstren; mellan dem skrivs bara kommun_rostfara, för notisen vid ny kommun (sql/180, DECISIONS #1105).
+      // I varje körning under dagtid (sql/183, DECISIONS #1116): dagens del märker raden.
       const hist = f ? rader.map((x) => ({ kommun: x.kommun, dag, fonster: FONSTER_NR[f], halka: x.halka, frys: x.frys })) : [];
       if (hist.length) {
         await t`INSERT INTO kommun_halkdag ${t(hist, "kommun", "dag", "fonster", "halka", "frys")}
