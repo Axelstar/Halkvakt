@@ -80,4 +80,12 @@ class PlatsdelningTest {
         assertEquals("Prov" to "Hej", Kommunnotis.notis(mapOf("slag" to "prov", "rubrik" to "Prov", "text" to "Hej"), vaktenGar = false, skickas = false), "provnotisen går till en telefon, inte efter kommunen")
         assertEquals(null, Kommunnotis.notis(mapOf("slag" to "varning", "rubrik" to "Bara rubrik"), vaktenGar = false, skickas = true), "ett ofullständigt meddelande visas inte")
     }
+
+    @Test fun enVarningUnderKorningHallsTillsVaktenStannar() {
+        val m = mapOf("slag" to "varning", "rubrik" to "Halka i Lund", "text" to "T", "varfor" to "V", "sen" to "S")
+        assertTrue(Kommunnotis.halls(m, vaktenGar = true, skickas = true), "hålls under körning (DECISIONS #1116)")
+        assertFalse(Kommunnotis.halls(m, vaktenGar = false, skickas = true), "visas direkt när vakten inte går")
+        assertFalse(Kommunnotis.halls(m, vaktenGar = true, skickas = false), "inte när reglaget är av")
+        assertFalse(Kommunnotis.halls(mapOf("slag" to "erbjudande", "rubrik" to "R", "text" to "T"), vaktenGar = true, skickas = true), "ett erbjudande hålls inte")
+    }
 }

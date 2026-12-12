@@ -110,6 +110,9 @@ fun HalkvaktApp(activity: MainActivity) {
         // Den planerade resan (DECISIONS #983): fliken Resor öppnar den och nollar flaggan.
         val visaResan by se.halkvakt.app.AvreseNotis.visaResan.collectAsStateWithLifecycle()
         LaunchedEffect(visaResan) { if (visaResan) tab = 1 }
+        // Kommunnotisens ruta (DECISIONS #1116): startsidan med rutan över.
+        val ruta by se.halkvakt.app.Kommunnotis.ruta.collectAsStateWithLifecycle()
+        LaunchedEffect(ruta) { if (ruta != null) tab = 0 }
         val warning by GuardService.currentWarning.collectAsStateWithLifecycle()
         val running by GuardService.runningFlow.collectAsStateWithLifecycle()
         DisposableEffect(running) {
@@ -122,6 +125,7 @@ fun HalkvaktApp(activity: MainActivity) {
             IntroScreen(activity, startSteg = fotoIntro ?: 0) { visaIntro = false; activity.fotostudioIntro.value = null }
             return@MaterialTheme
         }
+        ruta?.takeIf { !running }?.let { KommunRuta(it) { se.halkvakt.app.Kommunnotis.ruta.value = null } }
         Box(Modifier.fillMaxSize().background(Natt)) {
             Box(Modifier.fillMaxSize().statusBarsPadding()) {
                 // Ingen flikrad medan vakten kör: körläget täcker allt (designen v2, DECISIONS #444).

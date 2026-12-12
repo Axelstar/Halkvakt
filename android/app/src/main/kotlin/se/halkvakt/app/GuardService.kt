@@ -411,6 +411,7 @@ class GuardService : Service() {
         CoroutineScope(Dispatchers.IO).launch { runCatching { Prefs.raknaVaktPass(app) } }   // #829: kortet Tipsa en vän
         sparaTuren()
         favoritResanSlut(this)   // kort #357, #817: dagens resor och notisen, bara om insamlingen var på
+        runCatching { Kommunnotis.visaHallen(app) }   // DECISIONS #1116: the kommun notice held during the drive
         scope.cancel()
         running = false
         // The guard has stopped and the car stands: the kommun is worked out on the phone and sent if the driver has said yes (Platsdelning.kt).
