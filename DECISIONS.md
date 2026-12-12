@@ -24272,3 +24272,34 @@ vägar: bokslutet först, ett avsteg från #1064 eller att låta broarna vila.
 - *Ett avsteg från #1064,* som #1080: påslaget på örats rad och kuvösens mätning, med kortets text i båda apparna. Inte valt.
 
 **Stomdokument:** SYS (broarna vilar), APP (kortets text och introduktionens även på broar), MAT (broarnas bokslut räknas inte), BED §4.2
+
+## #1116 (12/12 2026) Notisflödet för kommunnotiserna: bara där telefonen står, hela dagen, halkperioder och rutan (ersätter #1102 och #1105)
+
+**Beslut** (Malins regler 11/12; Axel 12/12: *"Ja vi måste få ut detta så vi bygger allt"*). Serverdelen i sql/183, app-push och
+kommunvarning; appdelen i egna PR:er. Brytaren står kvar i skugga.
+1. **Bara telefonerna som står i kommunen eller senast stod där** får dess notis. Kommuner där telefonen brukar vara (app_enhet_kommun,
+   minst två dagar) räknas inte längre för de automatiska notiserna. Admins egna kommunutskick är orörda.
+2. **Hela dagtiden 06–21 i stället för de tre fönstren.** Kandidaterna räknas var tionde minut, så det som rapporteras på natten går 06.00.
+   Historiken kommun_halkdag skrivs i varje körning under dagtid, märkt med dagens del (morgon 05.30–14.30, eftermiddag, kväll).
+3. **Högst en notis per kommun och dag** (röstens rad har warning_id −ÅÅÅÅMMDD), utom när SMHI höjer nivån.
+4. **Halkperioden** (tabellen kommun_period, per läge): börjar på den tionde halkdagen på 30 dagar (kommunnotis_vanlig_halka, sql/178),
+   påminnelse varje måndag från 06.30, notis vid frysrisk som inte fanns i går, och slut efter 7 dagar i rad utan halka.
+   Utanför en period: en notis varje halkdag, och vid ny frysrisk.
+5. **Ny kommun:** telefonen ska ha stått i kommunen minst 10 minuter (kommun_sedan, sql/180). En kommun med halkperiod ger notisen
+   *Halkperiod i X* också utan dagens rad. En gång per telefon, kommun och dag (kommunnotis_ny får kommunen i nyckeln).
+6. **Rutan:** varje notis bär två rader till, *varför* och *vad händer sen* (kommunvarning och push_utskick, kolumnerna varfor och sen),
+   som går med i notisens data hos Apple och Google. Samma för alla i utskicket och ingenting om föraren.
+
+**Prövat** på en lokal Postgres 16 med migrationerna 131–183 och stubbar för PostGIS: Malmö (4 halkdagar) fick *Halka*, Lund (10)
+*Halkperioden har börjat*, Höör (8 dagar utan) *Halkperioden är över*, Hörby *Det kan frysa på*; Eslöv i period teg på en tisdag;
+telefonen som bara brukar vara i Malmö och den med reglaget av fick inget; en andra körning samma dag gav 0; ny kommun efter 5 minuter
+gav inget och efter 10 en notis, en gång; natten gav 0; måndag 06.20 gav 0 och 06.40 påminnelser i Lund och Eslöv.
+
+**Alternativ.** *Malins dagliga variant* (*"halka råder i kommun, kör säkert"* varje dag i en halkperiod): inte valt, den blir brus;
+veckans påminnelse plus rutans rad *ingen notis betyder att halkan fortsätter* svarar på hur föraren skiljer tystnad från inget nytt.
+Trösklarna (10 av 30, 7 dagar, måndag 06.30, 10 minuter) är Claudes förslag och kan ändras på Axels ord.
+
+**Öppet:** att inga notiser kommer under körning är redan regeln på Android och med appen framme på iPhone (#923, #1039); att hålla
+notisen till efter resan, rutan, kommunens läge på startsidan och rösten vid start byggs i apparna.
+
+**Stomdokument:** SYS (kommunnotisernas flöde), APP (rutan och notisflödet), BED §4.2 (trösklarna)

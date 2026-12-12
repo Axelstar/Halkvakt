@@ -1,6 +1,16 @@
 // APP-PUSH, reglerna (DECISIONS #924). Ren kod utan import, så att den prövas i test/app-push.test.ts.
 export type Utskick = { slag: "prov" | "varning" | "erbjudande"; rubrik: string; text: string; partner?: string | null; lank?: string | null;
-  enhet?: string | null; kommun?: string | null; lan?: string | null };
+  enhet?: string | null; kommun?: string | null; lan?: string | null; varfor?: string | null; sen?: string | null };
+
+// Rutan som en varning öppnar (notisflödet, sql/183, DECISIONS #1116): varför notisen kom och vad som händer sen. Samma för alla
+// i utskicket, och ingenting om föraren. Bara på en varning som bär dem.
+function ruta(u: Utskick): Record<string, string> {
+  if (u.slag !== "varning") return {};
+  const r: Record<string, string> = {};
+  if (u.varfor) r.varfor = u.varfor;
+  if (u.sen) r.sen = u.sen;
+  return r;
+}
 
 // Ett utskick som riktas efter var telefonen har varit (en kommun eller ett län) går bara till den som har reglaget Varningar
 // inom kommunen på (DECISIONS #1032; kolumnen kommunvarning, sql/154). Ett utskick till en enda telefon (provet) och ett till
@@ -13,7 +23,8 @@ export function kraverKommunval(u: Pick<Utskick, "kommun" | "lan">): boolean {
 // appen vad ett tryck öppnar (DECISIONS #926), och ett erbjudande bär också partnerns namn och länk till bladet i appen.
 export function apnsKropp(u: Utskick): string {
   const erbj = u.slag === "erbjudande" ? { partner: u.partner, lank: u.lank } : {};
-  return JSON.stringify({ aps: { alert: { title: u.rubrik, body: u.text }, "thread-id": `halkvakt.${u.slag}` }, slag: u.slag, ...erbj });
+  return JSON.stringify({ aps: { alert: { title: u.rubrik, body: u.text }, "thread-id": `halkvakt.${u.slag}` }, slag: u.slag, ...erbj,
+    ...ruta(u) });
 }
 
 // Det Google tar emot för en Android-telefon (Firebase Cloud Messaging, HTTP v1; DECISIONS #941, #1033). Ingenting om föraren.
@@ -21,7 +32,7 @@ export function apnsKropp(u: Utskick): string {
 // aldrig en notis medan vakten går (DECISIONS #923). Hög prioritet, så att meddelandet kommer fram också när telefonen vilar.
 // Fälten är text, som FCM kräver. Ett erbjudande bär partnerns namn och länk, som hos Apple.
 export function fcmKropp(u: Utskick, adress: string): string {
-  const data: Record<string, string> = { slag: u.slag, rubrik: u.rubrik, text: u.text };
+  const data: Record<string, string> = { slag: u.slag, rubrik: u.rubrik, text: u.text, ...ruta(u) };
   if (u.slag === "erbjudande") {
     if (u.partner) data.partner = u.partner;
     if (u.lank) data.lank = u.lank;

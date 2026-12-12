@@ -48,7 +48,7 @@ async function fcm(): Promise<{ nyckel: string; projekt: string } | null> {
 Deno.serve(async (req) => {
   if (req.method !== "POST") return svar(405, { fel: "bara POST" });
   try {
-    const oppna = await sql`SELECT id, slag, enhet, kommun, lan, rubrik, text, partner, lank FROM push_utskick WHERE klar IS NULL ORDER BY id LIMIT 5`;
+    const oppna = await sql`SELECT id, slag, enhet, kommun, lan, rubrik, text, partner, lank, varfor, sen FROM push_utskick WHERE klar IS NULL ORDER BY id LIMIT 5`;
     if (oppna.length === 0) return svar(200, { utskick: 0 });
     const token = await jwt();
     // Går Googles nyckel inte att hämta hoppas Android över i det här anropet, och svaret säger varför. iPhone får sitt utskick.
@@ -61,8 +61,9 @@ Deno.serve(async (req) => {
       // Ett utskick till en kommun går till telefonerna som senast var där och till dem som varit där minst två olika dagar
       // de senaste 90 dygnen (sql/153, DECISIONS #1031): där föraren brukar köra, inte där hen var en enda gång.
       // Aldrig till den som stängt reglaget Varningar inom kommunen (sql/154, DECISIONS #1032).
-      // En automatisk kommunvarning (sql/157, DECISIONS #1066) går bara till sina mottagare: högst en per telefon och svenskt dygn,
-      // utom när nivån höjs. Ett utskick som inte är en kommunvarning berörs inte.
+      // En automatisk kommunvarning (sql/157, DECISIONS #1066) går bara till sina mottagare, som sedan notisflödet (sql/183,
+      // DECISIONS #1116) är telefonerna som står i kommunen eller senast stod där, högst en notis per kommun och dygn.
+      // Ett utskick som inte är en kommunvarning berörs inte.
       const mal = await sql`SELECT id, app, pushtoken FROM app_enhet
         WHERE (app = 'ios' OR ${google !== null}::boolean) AND pushtoken IS NOT NULL
           AND (${u.enhet}::uuid IS NULL OR id = ${u.enhet}::uuid)
