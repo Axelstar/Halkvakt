@@ -2494,6 +2494,17 @@
       "facebook": "1312515671952967_122119542327516187",
       "instagram": "18199833172405573",
       "x": "2131703632647364655"
+    },
+    {
+      "pass": "kvall",
+      "namn": "2026-12-12-kvall",
+      "typ": "svep",
+      "nyckel": "svep:kvall",
+      "tid": "2026-12-12T15:50:23.206Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-12-kvall-01.jpg",
+      "facebook": "1312515671952967_122119586841516187",
+      "instagram": "17974562291960657",
+      "x": "2131779152248459402"
     }
   ]
 }
