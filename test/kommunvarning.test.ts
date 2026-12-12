@@ -61,18 +61,19 @@ test("kommunfara: punkten i rätt kommun, och en sträcka räknas i varje kommun
   assert.equal(kommunerMedFara([{ ...h[0], meta: { code: 1, info: [] } } as Hazard], KOMMUNER).size, 0);
 });
 
-test("kommunvarning: fönstren 05.30–08.00 och 14.30–17.00 svensk tid, vinter och sommar", () => {
+test("kommunvarning: dagens delar 05.30–14.30, 14.30–17.00 och 17.00–21.00 svensk tid, vinter och sommar", () => {
   assert.equal(fonster(new Date("2026-12-07T04:29:00Z")), null);          // 05.29
   assert.equal(fonster(new Date("2026-12-07T04:30:00Z")), "morgon");      // 05.30
   assert.equal(fonster(new Date("2026-12-07T06:59:00Z")), "morgon");      // 07.59
-  assert.equal(fonster(new Date("2026-12-07T07:00:00Z")), null);          // 08.00
+  assert.equal(fonster(new Date("2026-12-07T07:00:00Z")), "morgon");      // 08.00 (DECISIONS #1116: hela dagtiden)
+  assert.equal(fonster(new Date("2026-12-07T13:29:00Z")), "morgon");      // 14.29
   assert.equal(fonster(new Date("2026-12-07T13:30:00Z")), "eftermiddag"); // 14.30
   assert.equal(fonster(new Date("2026-12-07T15:59:00Z")), "eftermiddag"); // 16.59
   assert.equal(fonster(new Date("2026-12-07T16:00:00Z")), "kvall");       // 17.00 (DECISIONS #1105)
   assert.equal(fonster(new Date("2026-12-07T19:59:00Z")), "kvall");       // 20.59
   assert.equal(fonster(new Date("2026-12-07T20:00:00Z")), null);          // 21.00
-  assert.equal(fonster(new Date("2026-12-07T09:00:00Z")), null);          // 10.00, mellan fönstren
-  assert.equal(dagtid(new Date("2026-12-07T09:00:00Z")), true);           // 10.00 räknas ändå (notisen vid ny kommun)
+  assert.equal(fonster(new Date("2026-12-07T09:00:00Z")), "morgon");      // 10.00
+  assert.equal(dagtid(new Date("2026-12-07T09:00:00Z")), true);           // 10.00
   assert.equal(dagtid(new Date("2026-12-07T04:29:00Z")), false);          // 05.29
   assert.equal(dagtid(new Date("2026-12-07T20:00:00Z")), false);          // 21.00
   assert.equal(fonster(new Date("2026-04-07T03:30:00Z")), "morgon");      // 05.30 sommartid

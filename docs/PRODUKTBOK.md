@@ -1455,17 +1455,21 @@ kvar på skärmen. Med "Vid användning" visas Halkvakt en kort stund vid starte
 växlar tillbaka till kartan. Siri fungerar också: *"Starta Halkvakt"*. Appen lämnar
 aldrig ifrån sig din position av sig själv — det gäller precis lika vid autostart.
 
-## Kommunnotiserna: när de går (10–11/12, DECISIONS #1102, #1104, #1105)
+## Kommunnotiserna: notisflödet (12/12, DECISIONS #1116; ersätter #1102 och #1105)
 
-Brytaren står i skugga: reglerna räknas och skrivs, men inga notiser skickas förrän Axel slår om den.
-- **Tre fönster:** morgon 05.30–08.00, eftermiddag 14.30–17.00 och kväll 17.00–21.00. Aldrig på natten.
-- **Bara det som är nytt:** frysrisk som inte fanns i går, halka efter minst tre dagar utan där halka är vanlig (minst 10 av de
-  senaste 30 dagarna), och varje halkmorgon där den är ovanlig. Eftermiddagen och kvällen bara det som inte fanns i ett tidigare fönster.
-- **Vem:** telefonerna i kommunen och de som brukar vara där (minst två dagar det senaste året).
-- **Ny kommun:** kommer telefonen under dagen (06–21) till en kommun som redan fått sin notis, och faran gäller fortfarande, får den
-  notisen då, om den inte brukar vara där.
-- **Högst en notis per telefon och dag**, oavsett hur många kommuner den rör sig i, utom när SMHI höjer nivån.
-- **Texterna:** *Halka i Lund* / *Det kan frysa på i Luleå*, och raden säger vad som är nytt (*Första halkan på flera dagar …*).
+Brytaren står i skugga: reglerna räknas och skrivs, men inga notiser skickas förrän Axel slår om den. Flödet är Malins (11/12).
+- **Vem:** bara telefonerna som står i kommunen eller senast stod där. Kommuner där telefonen brukar vara räknas inte längre.
+- **När:** när som helst 06–21, direkt när halkan rapporteras. Det som rapporteras på natten går 06.00. Aldrig på natten.
+- **Högst en notis per kommun och dag**, utom när SMHI höjer nivån på en varning.
+- **Steg 1, enstaka halka** (halt färre än 10 av de senaste 30 dagarna): *Halka i Lund* varje halkdag, och *Det kan frysa på i Lund*
+  vid frysrisk som inte fanns i går.
+- **Steg 2, halkperiod** (den tionde halkdagen på 30 dagar): *Halkperioden har börjat i Lund*. Sedan en påminnelse varje måndag från
+  06.30, *Halka råder i Lund*, en notis vid frysrisk som inte fanns i går, och *Halkperioden är över i Lund* efter 7 dagar i rad utan
+  halka. Ingen notis varje dag: det blir brus där halka är vanlig.
+- **Steg 3, ny kommun:** har telefonen stått still minst 10 minuter i en kommun som fick dagens notis innan den kom dit, och faran
+  gäller fortfarande, får den notisen. I en kommun med halkperiod får den *Halkperiod i Lund*. En gång per kommun och dag.
+- **Rutan:** ett tryck på notisen öppnar en ruta med rubriken, texten, *Varför du fick den* och *Vad händer sen* (till exempel att
+  nästa påminnelse kommer måndag 21/12, och att ingen notis fram till dess betyder att halkan fortsätter som vanligt).
 
 ## Bannern över kartappen
 
