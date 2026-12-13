@@ -2549,6 +2549,17 @@
       "tid": "2026-12-13T10:50:25.158Z",
       "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-13-lunch-01.jpg",
       "facebook": "1312515671952967_122119733877516187"
+    },
+    {
+      "pass": "kvall",
+      "namn": "2026-12-13-kvall",
+      "typ": "forandring",
+      "nyckel": "forandring",
+      "tid": "2026-12-13T15:50:25.159Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-13-kvall.jpg",
+      "facebook": "1312515671952967_122119784835516187",
+      "instagram": "18662515237035241",
+      "x": "2132141148114169929"
     }
   ]
 }
