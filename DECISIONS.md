@@ -24361,3 +24361,55 @@ området, med åtta motprov på sql-funktionen, och elva motprov på reglerna f�
 småvägsröstens kedja som enda larm (inte valt: den säger dagen efter att dygnet var ofullständigt, men inte vilka olyckor som drabbades).
 
 **Stomdokument:** MAT 3 områdena och driftlarmets feltyp, SYS 2 driftlarmet bevakar småvägsrösten
+
+## #1119 (13/12 2026) Prognosens punkter flyttas till rätt sträcka efter Trafikverkets omdelning 3/12, och sträckvakten larmar nästa gång (kort #718, körlistan B27)
+
+**Beslut (Bengt 13/12: *"Ja bygg rättning och vakt. Jag tycker att du ska slå ihop o driftsätta om det inte dyker upp några komplikationer"*):**
+1. **Rättningen (`sql/186`).** Kandidatens punkter som ligger mer än 300 m från sin sträckas linje flyttas till den närmaste sträckan i
+   dag. Samma vägnummer går före inom 300 m, så att en korsande väg inte tar punkten. Stationsparen (`vat_stationspar`, sql/151) byggs om.
+   300 m är kartans gräns för att rita punktens bit, och kontraktsgrinden håller talen lika. Kopplingen vägrar när mer än 5 % av
+   punkterna avviker: då är väglaget trasigt, inte punkterna.
+2. **Sträckvakten (vakthunden).** Läser `vagpunkt_avvikelser()` varje timme. Eget ärende med etiketten `strackvakt`, en ny kommentar bara när
+   fynden ändras (#384), och ärendet stängs när varje punkt ligger rätt. Går avvikelserna inte att läsa är det ett driftfel. Åtgärden är
+   att köra om `sql/186` med DB-knappen. Prov: `strackprov`.
+3. **Kontrolläsning 20/12** (fristen `prognospunkterna-kontroll-2026-12-20`).
+
+**Felet.** Punkterna (`vagpunkt`, sql/055) bär sträckan de låg på när listan skrevs 7/10. Trafikverket delade om vägar 3/12, mellan kl.
+13.30 och 22.30, och id:t följde med den ena biten. 114 av 12 960 punkter, på tio sträckor, hade sedan dess ett id vars linje låg mer än
+300 m bort, som längst 99 km (DB-knappen 49100629604 och 49101318639). Regeln läser *Våt*, radarn och stationerna per sträcka. De
+punkterna fick alltså en annan vägs väta i tio dygn. Väg 370, 90, 241, 365, 45, 84, 142 och 148 berördes. Punktens yttemperatur räknas vid
+punktens eget läge och var rätt, och Trafikverkets egna varningar (A1) berörs inte.
+
+**Bokslutet (#1064 punkt 4: ett uppenbart fel får rättas direkt, med bokslutet efteråt).** Bakåträknat på kandidatens egen logg 3/12
+16 UTC till 13/12 (DB-knappen 49101469352), med fukten som regeln läser den (radarn 60 min, eller *Våt* med nederbörd inom sex timmar):
+
+| | Antal |
+|---|---|
+| Varnade punkttimmar på de 114 punkterna | 5 493 |
+| varav utan fukt på punktens egen sträcka | 4 404 (80 %) |
+| Sträcktimmar där fel sträcka var fuktig och rätt sträcka torr | 234 |
+| varav Trafikverket inte redan varnade på rätt sträcka | 14 |
+| Sträcktimmar där rätt sträcka var fuktig och fel sträcka torr (högst: frysvärdet och vetot är inte prövade) | 66 |
+| varav Trafikverket inte redan varnade på rätt sträcka | 17 |
+
+En sträcktimme är här en timme för ett par av gammal och ny sträcka. Väg 370 står för 4 033 av de 4 404. De fyra första timmarna där ligger före
+omdelningen av vägen (de nya sträckorna saknade klassning till 20.48 UTC, 49103697645): högst 8 av de 234 sträcktimmarna och 220 av
+punkttimmarna var alltså inget fel, och andelen är omkring 80 % också utan dem. Räkningen skiljer sig från loggen i en timme. Priset i
+fordonskilometer, olyckorna och förarens öra är inte räknade.
+
+**I drift 13/12.** PR #2241 ihopslagen (ec1778a5; 892 prov av 892 i ci). `sql/186` körd 11.19 UTC (DB-knappen 49103068010): 0 avvikelser,
+punkterna ligger på 823 sträckor mot 818, 4 387 stationspar mot 4 373. Kandidatens timme 11 UTC räknades 11.48 UTC på 821 sträckor, och fyra av de nya sträckorna har 74 punkter i loggen, bedömda på sin egen väta (DB-knappen 49105865487). `vakthund` driftsatt ur main 11.20 UTC (deploy-supabase
+49103141355). Sträckvaktens prov (49103233857) öppnade issue #2242 11.21 UTC, och timkörningen 12.07 UTC stängde det med raden *prognosens punkter ligger på sina sträckor* (49107736547).
+
+**Följder för läsningarna 22/12.** V8:s kontrolläsning (#1009, #1068) dömer på kandidatens logg och ändras inte, men loggen för de tio
+sträckorna bär felet 3–13/12. Sidoraden som räknar V8 i efterhand läser dagens stationspar och kan skilja sig från loggen där.
+`data/vagdata/segment.json` (trafiken per sträcka) är från 7/10: de sju nya sträckorna saknar trafik och räknas som noll fordonskilometer,
+omkring 210 av 23 500 km.
+
+**Alternativ.** Skriva om listan i `data/vagdata/vaglagspunkter.json` (inte valt: kuvösen använder samma punkt-id, och nästa omdelning hade
+krävt samma arbete). Läsa sträckan ur läget i varje timme (inte valt: en rumslig sökning för 12 960 punkter i varje bygge, för något som
+ändras några gånger om året). Låta vakten rätta själv (inte valt: en omdelning ska synas, och ett trasigt väglag får inte flytta punkter).
+
+**Tillbaka.** sql/055, sedan sql/151, sql/158, sql/080 och sql/081.
+
+**Stomdokument:** MAT 3 punkternas sträcka, SYS 2 sträckvakten i vakthunden
