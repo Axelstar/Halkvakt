@@ -1380,6 +1380,13 @@ export const KONTRAKT: Kontrakt[] = [
     filer: /engine\/src\/(?:engine|kommunfara|rutfilter)\.ts$|halkvakt\/engine\/(?:Engine|Types)\.kt$|HalkvaktEngine\/Engine\.swift$|scripts\/(?:fuktskuggan|broarnas)-takt\.ts$|publish\/snapshot-core\.ts$/,
     golv: 10,
   },
+  {
+    namn: "Prognospunktens sträcka i meter — kartans bit, rättningen och sträckvakten",
+    varfor: "Kartan ritar ingen bit för en punkt längre från sin sträcka än så, och vagpunkt_avvikelser() (sql/186, #1119) räknar den som felkopplad. Driver talet saknas punkter på kartan som sträckvakten kallar rätt.",
+    former: [/ST_DWithin\(linje, pt, (\d+)\)/, /ST_DWithin\(v\.geom::geography, r\.geom::geography, (\d+)\)/, /\(c\.m <= (\d+) AND c\.road_number/],
+    filer: /^publish\/map-core\.ts$|^sql\/186_/,
+    golv: 3,
+  },
 ];
 
 // ── SJÄLVTEST mot känd sanning, utan disk ──────────────────────────────────────────────
