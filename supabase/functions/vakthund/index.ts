@@ -51,10 +51,14 @@
 // Och STRÅKVAKTEN (DECISIONS #1036, kort #695): publiceringens not om pendlarstråkens delar som saknas i dagens väglag — Trafikverket
 // bytte namn och gräns på sträckorna kring Sveg 3/12, och raden Sveg–Ytterhogdal försvann tyst. Egen etikett och egen cykel, som
 // mätvakten, och aldrig driftvakthunden röd. Prov: ?strakprov=1 (öppnar ärendet; nästa varv stänger det).
+//
+// Och STRÄCKVAKTEN (DECISIONS #1119, kort #718): ligger kandidatens punkter kvar på sin sträcka när Trafikverket delat om vägen? Egen
+// etikett och egen cykel. Prov: ?strackprov=1 (öppnar ärendet; nästa varv stänger det).
 import postgres from "https://deno.land/x/postgresjs@v3.4.4/mod.js";
 import { skaTrycka, senasteTryck, FROSTTRYCK_MARK, GALLRING_DYGN, TRYCK_INTERVALL_D } from "./frosttryck.ts";
 import { I_RAD, INGEST_I_RAD, datavakter, ingestLarm, ingestRad, ingestSvar, noter, rad as datavaktRad } from "./datavakter.ts";
 import { STRAK_I_RAD, STRAK_KVITTO, STRAK_NOT, strakHel, strakLarm, strakNoter, strakOprovad, strakRad } from "./strakvakt.ts";
+import { fyndrader as strackFynd, strackKropp, strackRad, STRACKVAKT, type Avvikelse } from "./strackvakt.ts";
 import { medOmprov, shaOrd, OMPROV_S } from "./omprov.ts";
 import { byggeLarm, byggeRad, type ByggeLage } from "./bygge.ts";
 import { cronLage, kadensTimmar, type CronJobb } from "./cronjobb.ts";
@@ -669,6 +673,33 @@ Deno.serve(async (req) => {
         await gh(`/issues/${minS.number}`, "PATCH", { state: "closed" });
       }
     } catch (e) { rad.push(`stråkvakten: kunde inte köras (${String(e).slice(0, 80)})`); }
+    // STRÄCKVAKTEN (DECISIONS #1119, kort #718, ./strackvakt.ts): ligger kandidatens punkter kvar på sin sträcka? Trafikverkets
+    // omdelning 3/12 gav 114 punkter en annan vägs väta i tio dygn. vagpunkt_avvikelser() (sql/186) läses varje timme. Eget ärende,
+    // larm vid förändring (DECISIONS #384), stängs när varje punkt ligger rätt. Att vakten inte går att läsa är ett driftfel: då
+    // betyder tystnaden ingenting. Prov: ?strackprov=1 (öppnar ärendet; nästa varv stänger det).
+    let avvikelser: Avvikelse[] | null = null;
+    try {
+      avvikelser = [...await sql`SELECT fran, till, count(*)::int AS punkter, round(max(egen_m))::int AS langst_m
+        FROM vagpunkt_avvikelser() GROUP BY 1, 2 ORDER BY 3 DESC, 1, 2`] as unknown as Avvikelse[];
+    } catch (e) { problem.push(`**Sträckvakten gick inte att läsa**: ${String(e).slice(0, 120)}`); }
+    if (avvikelser) try {
+      const fynd: Avvikelse[] = new URL(req.url).searchParams.get("strackprov") === "1"
+        ? [...avvikelser, { fran: "strackprov", till: "strackprov", punkter: 1, langst_m: 1000 }] : avvikelser;
+      rad.push(strackRad(fynd));
+      const minK = await enOppen("strackvakt", STRACKVAKT, rad);
+      if (fynd.length) {
+        const kropp = strackKropp(fynd, new Date().toISOString());
+        if (minK) {
+          const tidigare = await gh(`/issues/${minK.number}/comments?per_page=100`);
+          const forra = tidigare.length ? tidigare[tidigare.length - 1].body : minK.body;
+          if (strackFynd(String(forra ?? "")) !== strackFynd(kropp)) await gh(`/issues/${minK.number}/comments`, "POST", { body: kropp });
+        }
+        else await gh(`/issues`, "POST", { title: "🧭 Sträckvakten: prognosens punkter ligger på fel sträcka", body: kropp, labels: ["strackvakt"], assignees: ["895845"] });
+      } else if (minK) {
+        await gh(`/issues/${minK.number}/comments`, "POST", { body: `${STRACKVAKT}` + "\n" + "Stänger — varje punkt ligger på sin sträcka." });
+        await gh(`/issues/${minK.number}`, "PATCH", { state: "closed" });
+      }
+    } catch (e) { rad.push(`sträckvakten: ärendet kunde inte skrivas (${String(e).slice(0, 80)})`); }
     // 6c. VÄGLAGSARKIVET (#124, 12/9): samma korskontroll som radarn. En operatörsklassning
     //     står tills den ändras, så ren ålder säger inget — men står arkivet stilla MEDAN
     //     en väsentlig andel stationer ligger under noll är antingen ingesten trasig eller

@@ -7259,3 +7259,61 @@ test("#1101 bro_egen_station: sql/181 och laddarens satser, idempotent, och CHEC
     await assert.rejects(pool.query("INSERT INTO bro_egen_station VALUES ('9', '215100', '216')"), /check/i);
   } finally { await pool.end(); }
 });
+
+// PROGNOSPUNKTERNAS STRÄCKA mot riktig PostGIS (sql/186, DECISIONS #1119). Väglaget vid 70° N i en transaktion som rullas tillbaka:
+// väg 900 delades om. GAMLA är den bit som behöll id:t (36,5–37,0° Ö), NYA tog resten (36,0–36,5), och väg 901 (KORS) korsar NYA.
+//   PS1 punkten på NYA med GAMLAS id flyttas, också vid korsningen där KORS ligger närmast; punkten på GAMLA står kvar
+//   PS2 punkten vars sträcka är borta går till den närmaste, också längre bort än 300 m
+//   PS3 stationsparen byggs om: stationen vid NYA hör till NYA och inte längre till GAMLA
+//   PS4 omkörningen flyttar inget
+//   PS5 avviker mer än 5 % av punkterna vägrar kopplingen, och inget ändras
+test("#1119 prognospunkternas sträcka: avvikelserna, kopplingen, stationsparen och taket", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const las = (f: string) => readFileSync(new URL(`../sql/${f}`, import.meta.url), "utf8");
+  const c = await pool.connect();
+  const q = (s: string, p: unknown[] = []) => c.query(s, p);
+  try {
+    for (const f of ["001_init.sql", "008_rain_sum.sql", "055_vagpunkter.sql"]) await q(las(f));
+    await q("BEGIN");
+    // Stationsparens tabell och byggare ur sql/151, utan regelfunktionerna, som behöver kandidatens tabeller.
+    const s151 = las("151_vat_med_stationer.sql");
+    await q(s151.slice(s151.indexOf("CREATE TABLE IF NOT EXISTS vat_stationspar"), s151.indexOf("SELECT vat_stationspar_bygg();")));
+    await q("DELETE FROM vagpunkt"); await q("DELETE FROM road_conditions"); await q("DELETE FROM weather_latest");
+    const linje = (id: string, vag: string, p: number[][], borta = false) => q(`INSERT INTO road_conditions (segment_id, condition_code, condition_text, road_number, geom, deleted)
+      VALUES ($1, 1, 'Normalt', $2, ST_GeomFromText($3, 4326), $4)`, [id, vag, `LINESTRING(${p.map((x) => x.join(" ")).join(",")})`, borta]);
+    await linje("GAMLA", "Väg 900", [[36.5, 70], [37, 70]]);
+    await linje("NYA", "Väg 900", [[36, 70], [36.5, 70]]);
+    await linje("KORS", "Väg 901", [[36.2, 69.95], [36.2, 70.05]]);
+    await linje("BORTA", "Väg 902", [[36.1, 70.1], [36.2, 70.1]], true);
+    // Hundra punkter på GAMLA, så att de tre som avviker är under taket. vP2 ligger på KORS och några meter norr om NYA.
+    await q(`INSERT INTO vagpunkt (punkt, segment_id, lon, lat) SELECT 'vPf' || g, 'GAMLA', 36.6 + g * 0.003, 70 FROM generate_series(1, 100) g`);
+    await q(`INSERT INTO vagpunkt (punkt, segment_id, lon, lat) VALUES ('vP1', 'GAMLA', 36.1, 70), ('vP2', 'GAMLA', 36.2, 70.0001), ('vP3', 'BORTA', 36.15, 70.1)`);
+    await q(`INSERT INTO weather_latest (station_id, name, geom, sample_time) VALUES ('PS1', 'x', ST_SetSRID(ST_MakePoint(36.1, 70.02), 4326), now())`);
+    await q("SELECT vat_stationspar_bygg()");
+    const par = async () => (await q("SELECT segment_id FROM vat_stationspar WHERE station_id = 'PS1' ORDER BY 1")).rows.map((r) => r.segment_id);
+    assert.deepEqual(await par(), ["BORTA", "GAMLA"], "före: paren följer punkternas gamla sträcka");
+
+    const s186 = las("186_prognospunkternas_stracka.sql");
+    await q(s186.slice(0, s186.lastIndexOf("SELECT vagpunkt_koppla();")));
+    const avv = (await q("SELECT punkt, fran, till, round(egen_m)::int AS egen, round(ny_m)::int AS ny FROM vagpunkt_avvikelser() ORDER BY punkt")).rows;
+    assert.deepEqual(avv.map((r) => [r.punkt, r.fran, r.till]), [["vP1", "GAMLA", "NYA"], ["vP2", "GAMLA", "NYA"], ["vP3", "BORTA", "KORS"]], "PS1, PS2");
+    assert.ok(avv[1].ny > 0 && avv[1].ny < 300, "PS1: väg 901 går genom punkten (0 m), men samma väg inom 300 m går före");
+    assert.ok(avv[0].egen > 15000 && avv[2].egen === null && avv[2].ny > 300, "PS2: sträckan är borta, och den närmaste ligger längre bort än 300 m");
+    assert.equal((await q("SELECT vagpunkt_koppla() AS n")).rows[0].n, 3, "PS1");
+    assert.deepEqual((await q("SELECT punkt, segment_id FROM vagpunkt WHERE punkt IN ('vP1', 'vP2', 'vP3', 'vPf1') ORDER BY 1")).rows.map((r) => r.segment_id),
+      ["NYA", "NYA", "KORS", "GAMLA"], "PS1, PS2");
+    assert.deepEqual(await par(), ["KORS", "NYA"], "PS3");
+    assert.equal((await q("SELECT vagpunkt_koppla() AS n")).rows[0].n, 0, "PS4");
+
+    await q("UPDATE road_conditions SET deleted = true WHERE segment_id = 'GAMLA'");
+    await q("SAVEPOINT tak");
+    await assert.rejects(q("SELECT vagpunkt_koppla()"), /100 av 103 punkter avviker/, "PS5");
+    await q("ROLLBACK TO SAVEPOINT tak");
+    assert.equal((await q("SELECT count(*)::int AS n FROM vagpunkt WHERE segment_id = 'GAMLA'")).rows[0].n, 100, "PS5: inget ändrat");
+  } finally {
+    await q("ROLLBACK").catch(() => {});
+    c.release();
+    await pool.end();
+  }
+});
