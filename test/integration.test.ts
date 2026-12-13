@@ -6037,6 +6037,50 @@ test("#907 #908 the moisture shadow in the cities: P0, K1, K2a, svartis and rimf
     assert.equal((await q("SELECT arkiv2_export_klar($1, $2::date, 1, 50, 'y', 'v') AS n", [TAB[1], d])).rows[0].n, 1);
     for (const t of TAB) assert.ok(!(await q("SELECT arkiv2_att_exportera($1, 100000)::text AS d", [t])).rows.some((r: any) => r.d === d),
       `FS8 ${t}: a booked day is not queued`);
+
+    // FS9 (sql/184, DECISIONS #1117): the same question with a box before the distances and one pass over the stretches. Every column of
+    // every site is the one sql/152 gives, also west of a point at 69° N, where a degree of longitude is shortest and the box is tightest.
+    for (const f of ["146_vat_med_regn.sql", "151_vat_med_stationer.sql", "152_fuktskuggan_v8.sql"]) await las(f);
+    const S152 = readFileSync(new URL("../sql/152_fuktskuggan_v8.sql", import.meta.url), "utf8");
+    const S184 = readFileSync(new URL("../sql/184_fuktskuggan_ruta.sql", import.meta.url), "utf8");
+    await q("INSERT INTO stadspunkt (punkt, grupp, lager, omrade, lon, lat) VALUES ('B90590', 'B-905-090', 'B', 'Stor-Stockholm', 42, 69)");
+    await q("INSERT INTO ny_kandidat_live (tid, punkt, pb, n_ank, spr, frys_min, ank_km) VALUES ($1, 'B90590', -1, 1, 1, 0, 4)", [tid]);
+    const vst = await flytta(42, 69, 14900, 270), vag = await flytta(42, 69, 1950, 270);
+    await q(`INSERT INTO weather_observations (station_id, name, geom, sample_time, surface_temp_c, air_temp_c, dewpoint_c, precipitation, rain_sum_mm)
+      VALUES ('9050901', 'prov', ST_SetSRID(ST_MakePoint($1, $2), 4326), $3, -1, -0.5, -3, 'rain', 0.3)`, [vst.lon, vst.lat, fore_T(10)]);
+    await q(`INSERT INTO road_conditions (segment_id, condition_code, condition_text, condition_info, geom)
+      VALUES ('9050902', 1, 'Normalt', '{Våt}', ST_SetSRID(ST_MakeLine(ST_MakePoint($1::float8, $2::float8), ST_MakePoint($1::float8 - 0.001, $2::float8)), 4326))`, [vag.lon, vag.lat]);
+    assert.ok(42 - vst.lon > 0.3 && 42 - vst.lon < 0.6, `FS9: the station lies west, inside the box (${42 - vst.lon}°)`);
+    assert.ok(42 - vag.lon > 0.04 && 42 - vag.lon < 0.06, `FS9: the stretch lies west, inside the flat distance (${42 - vag.lon}°)`);
+    const hela = async (text: string) => {
+      await q(text);
+      await q("DELETE FROM ny_kandidat_fuktskugga_stad WHERE observed_at = $1", [tid]);
+      assert.equal((await q("SELECT ny_kandidat_logga_fuktskugga() AS m")).rows[0].m, "klart");
+      return Object.fromEntries((await q("SELECT (to_jsonb(s) - 'raknad_at') AS j FROM ny_kandidat_fuktskugga_stad s WHERE s.observed_at = $1", [tid]))
+        .rows.map((r: any) => [r.j.grupp, r.j]));
+    };
+    const enligt152 = await hela(S152);
+    const vast = enligt152["B-905-090"];
+    assert.deepEqual([vast.p0_punkter, vast.k1_nb_punkter, vast.k1_utan_varde, vast.k2a_punkter, vast.k2a_utan_varde, vast.s6_punkter], [1, 1, 0, 1, 0, 1],
+      "FS9: the western site finds its station and its stretch with sql/152");
+    assert.ok(Object.keys(enligt152).length > PLATSER.filter((p) => p.vantat).length, "FS9: every site is compared");
+    await q(S184);
+    assert.deepEqual(await hela(S184), enligt152, "FS9: sql/184 gives sql/152's rows, column by column, and can run twice");
+    const skiljer = async (text: string) => { const r = await hela(text); return Object.keys(enligt152).filter((g) => JSON.stringify(r[g]) !== JSON.stringify(enligt152[g])); };
+    for (const [namn, fran, till] of [
+      ["the box at 0.1 degrees of latitude", "< 0.14", "< 0.1"],
+      ["the box at 0.3 degrees of longitude", "< 0.6 ", "< 0.3 "],
+      ["the flat distance at 0.04 degrees", "ST_DWithin(rc.geom, p.geom, 0.06)", "ST_DWithin(rc.geom, p.geom, 0.04)"],
+      ["K1 at 15.2 km", "15 * 1000)", "15.2 * 1000)"],
+      ["K2a at 2.2 km", "p.geom::geography, 2000)", "p.geom::geography, 2200)"],
+      ["a deleted Våt counts", "WHERE NOT rc.deleted AND ST_DWithin", "WHERE ST_DWithin"],
+      ["a point without a stretch has one", "      HAVING count(*) > 0\n", ""],
+    ]) {
+      assert.ok(S184.includes(fran), `FS9 ${namn}: the text is in the file`);
+      const fallde = await skiljer(S184.split(fran).join(till));
+      console.log(`counter-test sql/184, ${namn}: caught by ${fallde.join(", ") || "NONE"}`);
+      assert.ok(fallde.length > 0, `FS9 ${namn}: no site catches the mutation`);
+    }
   } finally {
     await stad();
     await pool.end();
@@ -6180,6 +6224,24 @@ test("#1011 V8 in the moisture shadow: K2a-V8 and S6 per site, no rule function 
     }
     await q(RIKTIG);
     assert.deepEqual(fel(await kor()), [], "FV3: the real file back, every site as expected");
+
+    // FV4 (sql/184, DECISIONS #1117): the faster question, site by site, with counter-tests on V8's line.
+    const S184 = readFileSync(new URL("../sql/184_fuktskuggan_ruta.sql", import.meta.url), "utf8");
+    await q(S184);
+    assert.deepEqual(fel(await kor()), [], "FV4: sql/184 gives every site as expected");
+    assert.deepEqual(await md5(), fore, "FV4: no rule function changes with sql/184");
+    for (const [namn, fran, till] of [
+      ["K2a-V8 without V8", " AND rc.segment_id IN (SELECT v8.segment_id FROM v8)) AS vat_v8", ") AS vat_v8"],
+      ["K2a-V8 without Våt", "bool_or('Våt' = ANY (rc.condition_info) AND rc.segment_id IN", "bool_or(rc.segment_id IN"],
+      ["S6's box at 0.05 degrees of latitude", "FROM s6 x WHERE abs(x.lat - ST_Y(p.geom)) < 0.14", "FROM s6 x WHERE abs(x.lat - ST_Y(p.geom)) < 0.05"],
+    ]) {
+      assert.ok(S184.includes(fran), `FV4 ${namn}: the text is in the file`);
+      await q(S184.split(fran).join(till));
+      const fallde = fel(await kor());
+      console.log(`counter-test sql/184, ${namn}: caught by ${fallde.join(", ") || "NONE"}`);
+      assert.ok(fallde.length > 0, `FV4 ${namn}: no site catches the mutation`);
+    }
+    await q(S184);
   } finally {
     await stad();
     await pool.end();
