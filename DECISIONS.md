@@ -24303,3 +24303,30 @@ Trösklarna (10 av 30, 7 dagar, måndag 06.30, 10 minuter) är Claudes förslag 
 notisen till efter resan, rutan, kommunens läge på startsidan och rösten vid start byggs i apparna.
 
 **Stomdokument:** SYS (kommunnotisernas flöde), APP (rutan och notisflödet), BED §4.2 (trösklarna)
+
+## #1117 (13/12 2026) Fuktskuggan i storstäderna räknar snabbare med samma svar: rutan före avståndet och en fråga mot väglaget (kort #672)
+
+**Beslut (Bengt 13/12, ja till Claudes förslag samma dag):** `ny_kandidat_logga_fuktskugga()` skapas om ur sql/152 ord för ord i
+sql/184, med tre ändringar som inte rör något villkor:
+1. Den närmaste giltiga stationen och S6 prövar först en ruta på 0,14 latitudgrader och 0,6 longitudgrader, och räknar avståndet på
+   ellipsoiden bara för stationerna i rutan. Det är vetots ruta (sql/158, DECISIONS #1057).
+2. De tre frågorna per punkt mot väglaget blir en, med ett plant avstånd genom indexet först.
+3. Delfrågorna dagg, regn och v8 blir MATERIALIZED, så att de räknas en gång vilken plan databasen än väljer.
+
+**Skälet.** Steget i `ny-kandidat-timme` har fallit på databasens tidsgräns sedan 3/12, i 55 av 120 körningar 7–12/12. Gränsen 270 s
+(PR #2233) räckte inte: steget föll 13/12 06.48 och 07.48 UTC. En timme som faller kan inte räknas i efterhand, och förregistreringen
+räknar skuggans fönster från dess första kompletta dygn. Planen läst i drift 13/12 (DB-knappen, bara läsning, 49080001755): 47 s, varav
+den närmaste stationen 27 s och väglagets tre frågor 13 s.
+
+**Prövat** mot PostGIS i integrationsproven #907 och #1011: sql/184 ger samma rad som sql/152 i varje kolumn på varje provfall, också
+vid rutans kant västerut vid 69° N, och tio motprov på de nya raderna fälls. På påhittade rader i driftens storlek gick frågan från
+126 till 41 s.
+
+**Öppet.** Varför samma fråga tog 47 s i läsläget men över 270 s i timflödet en kvart tidigare är inte bekräftat. Den nya frågan gör mindre
+arbete, men beviset är driften: steget utan varning och en räknad rad varje timme ett helt dygn. Vilket dygn som är skuggans första
+kompletta är Bengts och Axels ord.
+
+**Alternativ.** En längre gräns (inte valt: 270 s räckte inte, och databasen belastas 4,5 minuter i timmen utan resultat).
+Förberäknade par punkt–station (inte valt: rutan ger samma utfall utan en ny tabell, som i #1057).
+
+**Stomdokument:** MAT 5 fuktskuggan i storstäderna; SYS 3
