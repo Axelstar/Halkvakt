@@ -186,14 +186,18 @@ Området läses ur fångstens orsaker. Den första raden som stämmer gäller.
 
 | # | Område | Villkor |
 | :-- | :-- | :-- |
-| 1 | **Täckningen** | Otäckt, eller *K: ingen vägpunkt* |
-| 2 | **Spridningsspärren** | *K: spridningsspärren* |
-| 3 | **Vetot** | *K: veto* |
-| 4 | **Ytan i modellen** | *K: yta över 0* |
-| 5 | **Rimfrosten** | *K: fukt saknades*, och rimfrost vid stationen |
-| 6 | **Fukten syntes inte** | *K: fukt saknades* |
-| 7 | **Kandidatens drift** | *K: ingen timme* eller *K: inget värde* |
-| 8 | **Övrigt** | Allt annat. En människa läser fallet |
+| 1 | **Småvägsröstens drift** | Otäckt, eller *K: ingen vägpunkt*; och småvägsröstens lager (§11.4) sa *ingen timme* med brytaren på |
+| 2 | **Småvägsröstens regel** | Otäckt, eller *K: ingen vägpunkt*; och lagret sa *torr* eller *fryser inte* med brytaren på |
+| 3 | **Täckningen** | Otäckt, eller *K: ingen vägpunkt* |
+| 4 | **Spridningsspärren** | *K: spridningsspärren* |
+| 5 | **Vetot** | *K: veto* |
+| 6 | **Ytan i modellen** | *K: yta över 0* |
+| 7 | **Rimfrosten** | *K: fukt saknades*, och rimfrost vid stationen |
+| 8 | **Fukten syntes inte** | *K: fukt saknades* |
+| 9 | **Kandidatens drift** | *K: ingen timme* eller *K: inget värde* |
+| 10 | **Övrigt** | Allt annat. En människa läser fallet |
+
+Raderna 1 och 2 tillkom 13/12 (§18). Raderna 3–10 var förut 1–8 och är oförändrade.
 
 - K står i villkoren eftersom kandidaten är det lager Halkvakt själv bygger.
 - A1:s och A2:s orsaker följer med i raden, men de styr inte området.
@@ -356,9 +360,10 @@ inuti ett annat. Den första raden som stämmer gäller; orden står ordagrant i
 
 | Mönster | Villkor | Åtgärd |
 | :-- | :-- | :-- |
-| M1 småväg | tyst och otäckt, och en punkt i småvägsröstens punktfil inom 0,5 km (§11.4) | kort #647 |
+| M1 småväg | tyst och otäckt, och en punkt i småvägsröstens punktfil inom 0,5 km (§11.4); sedan 13/12 inte när M4 gäller (§18) | kort #647 |
 | M2 rimfrost | tyst och täckt, TROLIG på rimfrost utan fukt | kort #710 (ändrat 8/12, §16; förut kort #46, stängt 29/11) |
 | M3 fläckvis Våt | tyst och täckt, K:s sträcka hade *fläckvis Våt* i A1:s text, och K räknade sträckan torr | kort #645 |
+| M4 småvägsröstens drift | området är *Småvägsröstens drift* (§9.3 rad 1; tillagt 13/12, §18) | *driftlarmet*: orsaken läses i driftlarmets ärende |
 
 En förifylld rad räknas som åtgärdad och kan skrivas om. Det som inte passar ett mönster läses av en människa i veckans ärende.
 
@@ -638,3 +643,48 @@ gäller först när `sql/164` är migrerad och brytaren `smavag_stationsbrytare`
 | :-- | :-- | :-- |
 | Bengt | 8/12 2026 | *"bygg på men vi slår inte på förrän bakåttestet kommit"* |
 | Axel | 8/12 2026 | genom Bengt: *"Axel och jag säger ja"* |
+
+## 18. Tillägg 13/12 2026: missarna där småvägsrösten finns (DECISIONS #1118)
+
+**Status:** ✅ **FASTSTÄLLT 2026-12-13 av Bengt och Axel.** Det gäller när `sql/185` är migrerad och funktionerna `olycksfacit` och `admin` är
+driftsatta. Det är områden, åtgärdsrader och driftlarm, som §16: ingen klass, bedömning eller varning ändras.
+
+### 18.1 Varför
+
+- §9.3 skrevs 6/11, före småvägsrösten. Rösten slogs på 25/11 kl. 21.24, men regeln frågade inte efter den. En miss på en småväg hamnade
+  därför under *Täckningen* också där vägen hade en röst.
+- 12/12 saknades MET:s temperatur, och rösten stod still i flera timmar. Dygnets tre missar vid småvägspunkter fick området *Täckningen* och
+  kort #647, som om vägen var orsaken. Driftlarmet skrev ingenting, eftersom det inte bevakade rösten.
+
+### 18.2 Vad som ändras
+
+| Del | § | Förut | Nu |
+| :-- | :-- | :-- | :-- |
+| Områdena | 9.3 | *Täckningen* för varje otäckt miss | *Småvägsröstens drift* när rösten saknade en timme, *Småvägsröstens regel* när den hade en timme och teg |
+| M4 | 11.3 | – | området *Småvägsröstens drift* får åtgärden *driftlarmet* i stället för kort #647 |
+| Driftlarmet | 10 | kandidaten, A2 och appens lägesfil | också *Småvägsrösten ingen timme*: lagret sa *ingen timme* med brytaren på, och olyckan kan gälla halka. Den får göra ärenden, som kandidatens |
+| Väntan | 10 | en olycka prövas i driftlarmets första varv | den väntar på småvägsröstens rad, högst en timme från fångsten, och prövas sedan utan den |
+
+- **Brytaren** är den för punktens grupp, som lagret skrev den. Med brytaren av kunde rösten inte ha talat, så missen står kvar under
+  *Täckningen*. Det gäller alla missar före påslaget 25/11.
+- **Där kandidaten hade en vägpunkt** avgör kandidatens orsak området, som förut.
+- ***Gallrad*** står kvar under *Täckningen*, eftersom det inte går att säga vad rösten sa.
+
+### 18.3 Det sedda talet
+
+Räknat i dygnens publika ärenden 26/11–12/12, utan kollisioner: 12 missar under *Täckningen*. Tre hade *ingen timme*, alla 12/12. Nio
+hade en timme och teg, *torrt*. Ingen saknade småvägspunkt.
+
+### 18.4 Vad det inte är
+
+- **Ingen lättnad enligt regel L (§7).** Ingen olycka byter klass, och varje miss räknas fortfarande. Bara fördelningen på områden ändras.
+- Rösten blir inte tåligare. Samma avbrott hos MET tystar den igen, men då syns det.
+- Områdena räknas när ärendet skrivs eller sidan läses, så säsongens tal flyttas vid driftsättningen. Ärenden som redan är skrivna ändras inte.
+- En miss kan få åtgärden *driftlarmet* utan en rad i driftlarmet, till exempel när stationens yta var över +1 °C vid starten och sjönk efteråt.
+
+### 18.5 Signaturer
+
+| Vem | Datum | Hur |
+| :-- | :-- | :-- |
+| Bengt | 13/12 2026 | *"Jag o Axel säger ja"*, på utkastets tre frågor |
+| Axel | 13/12 2026 | genom Bengt, samma ord |
