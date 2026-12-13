@@ -197,6 +197,69 @@ test("A: de förifyllda åtgärderna M1–M3, och fällorna där mönstret inte 
   assert.ok(!/pb|ned|mmh|N3/.test(dag), "inga tal ur kuvösen eller kandidaten");
 });
 
+// §18 (DECISIONS #1118): missarna där småvägsrösten finns. Raderna från 12/12 2026 står som de stod i det publika ärendet för dygnet:
+// MET:s temperatur saknades, rösten hade ingen timme, och missarna hamnade under Täckningen med kort #647.
+const OTACKT = { utfall: "TYST_OTACKT" as const, orsaker: ["A1: ingen sträcka", "K: ingen vägpunkt", "A2: ingen station inom 5 km"] };
+const DEN_12 = [
+  o({ tid: "2026-12-12T12:42:00.000Z", vag: "Väg 27", lon: 13.884, lat: 57.166 }),
+  o({ ...OTACKT, tid: "2026-12-12T13:47:00.000Z", vag: "Väg 1195", lon: 18.397, lat: 60.276, smavag: "ingen timme", smavagPa: true }),
+  o({ ...OTACKT, tid: "2026-12-12T15:52:00.000Z", vag: "Väg 510", lon: 14.931, lat: 58.165, smavag: "ingen timme", smavagPa: true }),
+  o({ ...OTACKT, tid: "2026-12-12T15:52:00.000Z", vag: null, lon: 18.529, lat: 60.251, smavag: "ingen timme", smavagPa: true }),
+];
+
+test("§18 områdena: rösten stod still är drift, rösten teg är regeln, och utan påslagen röst är det täckningen", () => {
+  const s = (smavag: string | null, x: Partial<Olycka> = {}) => omrade(o({ ...OTACKT, smavag, smavagPa: true, ...x }));
+  assert.equal(s("ingen timme"), "Småvägsröstens drift");
+  assert.equal(s("torr"), "Småvägsröstens regel");
+  assert.equal(s("fryser inte"), "Småvägsröstens regel");
+  assert.equal(s("ingen småvägspunkt", { smavagPa: false }), "Täckningen", "ingen punkt: en verklig brist på täckning");
+  assert.equal(s(null, { smavagPa: undefined }), "Täckningen", "utan lagret");
+  assert.equal(s("gallrad"), "Täckningen", "vad rösten sa går inte att avgöra");
+  for (const u of ["ingen timme", "torr", "fryser inte"])
+    for (const pa of [false, undefined]) assert.equal(s(u, { smavagPa: pa }), "Täckningen", `${u}: brytaren av, som före 25/11`);
+  // K: ingen vägpunkt räcker, också när A1 hade en sträcka.
+  assert.equal(s("ingen timme", { utfall: "TYST_TACKT" }), "Småvägsröstens drift");
+  // Där kandidaten hade en vägpunkt avgör kandidatens orsak, som förut.
+  const k = (orsak: string, smavag: string) => omrade(o({ orsaker: ["A1: ingen sträcka", `K: ${orsak}`], smavag, smavagPa: true }));
+  assert.equal(k("ingen timme", "ingen timme"), "Kandidatens drift");
+  assert.equal(k("fukt saknades", "torr"), "Fukten syntes inte");
+  // Bara en miss har ett område.
+  assert.equal(s("ingen timme", { klass: "OKLAR" }), null);
+  assert.equal(s("ingen timme", { art: "flera fordon" }), null, "en kollision får inget område (D2)");
+  assert.equal(s("ingen timme", { utfall: "VARNADE" }), null);
+});
+
+test("§18 M4: driftlarmet i stället för kort #647 när rösten stod still, och M1 som förut annars", () => {
+  const f = (smavag: string, x: Partial<Olycka> = {}) => forifylld(o({ ...OTACKT, smavag, smavagPa: true, ...x })) ?? "";
+  assert.match(f("ingen timme"), /^driftlarmet — förifylld \(M4 småvägsröstens drift\): /);
+  assert.doesNotMatch(f("ingen timme"), /kort #/, "orsaken är driften, inte vägen");
+  assert.match(f("ingen timme", { utfall: "TYST_TACKT" }), /^driftlarmet — /, "M4 följer området, också när A1 hade en sträcka");
+  assert.match(f("torr"), /^kort #647 — förifylld \(M1 småväg\)/);
+  assert.match(f("fryser inte"), /^kort #647 — /);
+  assert.match(f("ingen timme", { smavagPa: false }), /^kort #647 — /, "brytaren av: rösten kunde inte ha talat, så M1 gäller");
+  assert.equal(f("ingen timme", { art: "flera fordon" }), "", "en kollision får ingen rad alls");
+});
+
+test("§18 med 12/12: de tre missarna blir småvägsröstens drift, i dygnets ärende, i veckans tabeller och under säsongen", () => {
+  assert.deepEqual(DEN_12.map(omrade), ["Fukten syntes inte", "Småvägsröstens drift", "Småvägsröstens drift", "Småvägsröstens drift"]);
+  const dag = arendeKropp("2026-12-12", DEN_12).split("\n");
+  const bokforda = dag.filter((r) => r.startsWith("- [x] "));
+  assert.deepEqual(bokforda.map((r) => r.slice(6, 11)), ["14:47", "16:52", "16:52"]);
+  for (const r of bokforda) {
+    assert.ok(r.includes(" — område: Småvägsröstens drift — småvägsrösten: ingen timme — **Åtgärd:** driftlarmet — förifylld (M4"), r);
+    assert.ok(!r.includes("#647"), r);
+  }
+  assert.equal(dag.filter((r) => r.startsWith("- [ ] ")).length, 1, "väg 27 läses i veckans ärende, som förut");
+  // Veckan: områdena summerar till missarna, och missarna räknas på driftlarmet i tabellen per åtgärd, före de andra utan kort.
+  const lasdagar = new Set(["2026-12-12"]);
+  const vecka = veckaKropp("2026-V50", "2026-12-07", "2026-12-13", DEN_12, DEN_12, lasdagar);
+  assert.ok(vecka.includes("| Område | Missar |\n| :-- | --: |\n| Småvägsröstens drift | 3 |\n| Fukten syntes inte | 1 |"));
+  assert.ok(!vecka.includes("| Täckningen |"));
+  const per = atgardsRader("2026-12-07", "2026-12-13", [...DEN_12, o({ ...OTACKT, tid: "2026-12-12T16:00:00.000Z", smavag: "torr", smavagPa: true })],
+    lasdagar, [{ dag: "2026-12-01", nycklar: ["ingen åtgärd"] }]).filter((r) => /^\| (?!Åtgärd|:--)/u.test(r));
+  assert.deepEqual(per, ["| kort #647 | 1 | 1 |", "| driftlarmet | 3 | 3 |", "| ingen åtgärd | 0 | 1 |", "| läses i det här ärendet | 1 | 1 |"]);
+});
+
 test("B: veckans ärende tar missarna utan förifylld åtgärd, bara från de dygn som lämnade dem dit", () => {
   const veckans = [
     o({ tid: "2026-11-16T05:00:00.000Z" }),                                                    // dygn med veckoläsning: läses här

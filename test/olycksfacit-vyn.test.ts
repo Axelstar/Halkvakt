@@ -21,6 +21,8 @@ test("atgard: kortet ur den förifyllda åtgärden, läsningen eller kollisionen
   assert.equal(atgard(o({ klass: "TROLIG", skal: "singelolycka, yta ≤ 0 °C och rimfrost" })), "kort #710");
   assert.equal(atgard(o({})), "läses i veckans ärende");
   assert.equal(atgard(o({ art: "flera fordon" })), "ingen åtgärd, kollision");
+  assert.equal(atgard(o({ utfall: "TYST_OTACKT", orsaker: ["K: ingen vägpunkt"], smavag: "ingen timme", smavagPa: true })), "driftlarmet",
+    "småvägsrösten stod still (TROSKLAR-OLYCKSFACIT §18)");
 });
 
 test("adminVy: säsongen, nämnaren, missarna, veckorna och lagren", () => {

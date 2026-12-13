@@ -8,13 +8,15 @@ import { DRIFT_FELTYPER, arArende, driftKommentar, driftKropp, driftMark, driftT
 const r = { feltyp: "appen stilla", halka: "yta", sedan: "2026-11-19T10:02:00.000Z", tid: "2026-11-19T10:31:00.000Z", vag: "E4",
   lon: 17.1234, lat: 60.6543 };
 
-test("feltyperna: bara Bengts val 24/11, våra egna fel", () => {
-  assert.deepEqual([...DRIFT_FELTYPER].sort(), ["K gallrad", "K ingen timme", "appen stilla"]);
-  for (const f of ["appen stilla", "K ingen timme", "K gallrad"]) assert.equal(arArende(f), true, f);
+test("feltyperna: bara våra egna fel, Bengts val 24/11 och småvägsrösten sedan 13/12 (DECISIONS #1118)", () => {
+  assert.deepEqual([...DRIFT_FELTYPER].sort(), ["K gallrad", "K ingen timme", "Småvägsrösten ingen timme", "appen stilla"]);
+  for (const f of ["appen stilla", "K ingen timme", "K gallrad", "Småvägsrösten ingen timme"]) assert.equal(arArende(f), true, f);
   for (const f of ["A2 tyst", "appen okänd", ""]) assert.equal(arArende(f), false, f);
-  // Listan måste vara samma värden som tabellens CHECK i sql/108, annars väljer funktionen en feltyp som aldrig skrivs.
-  const check = readFileSync(new URL("../sql/108_olycksfacit_driftlarm.sql", import.meta.url), "utf8").match(/feltyp IN \(([^)]*)\)/)![1];
-  for (const f of DRIFT_FELTYPER) assert.ok(check.includes(`'${f}'`), `${f} finns i sql/108`);
+  // Listan måste vara samma värden som tabellens CHECK i sql/185, annars väljer funktionen en feltyp som aldrig skrivs.
+  const check = (f: string) => readFileSync(new URL(`../sql/${f}`, import.meta.url), "utf8").match(/feltyp IN \(([^)]*)\)/)![1].split(", ");
+  const nu = check("185_driftlarm_smavag.sql");
+  for (const f of DRIFT_FELTYPER) assert.ok(nu.includes(`'${f}'`), `${f} finns i sql/185`);
+  assert.deepEqual(nu.filter((f) => f !== "'Småvägsrösten ingen timme'"), check("108_olycksfacit_driftlarm.sql"), "sql/108:s feltyper finns kvar");
 });
 
 test("driftKropp: feltypen, förklaringen, olyckan i svensk tid, stängningsregeln och märket", () => {
@@ -30,4 +32,11 @@ test("driftKropp: feltypen, förklaringen, olyckan i svensk tid, stängningsrege
 
 test("driftKommentar: samma rad, utan okänt klockslag som tal", () => {
   assert.match(driftKommentar({ ...r, sedan: null, vag: null }), /- 11:31 okänd väg \(17\.123, 60\.654\) — halka: yta — senaste lyckade publicering: okänt$/);
+});
+
+test("småvägsröstens driftlarm: förklaringen och den senaste timmen i svensk tid", () => {
+  const k = driftKropp("2026-12-12", { feltyp: "Småvägsrösten ingen timme", halka: "yta", sedan: "2026-12-12T11:00:00.000Z",
+    tid: "2026-12-12T15:52:00.000Z", vag: "Väg 510", lon: 14.931, lat: 58.165 });
+  assert.match(k, /Vägen har en punkt i småvägsrösten inom 0,5 km, men rösten hade ingen hel timme som var högst två timmar gammal/);
+  assert.match(k, /- 16:52 Väg 510 \(14\.931, 58\.165\) — halka: yta — småvägsröstens senaste timme: 2026-12-12 12:00/);
 });
