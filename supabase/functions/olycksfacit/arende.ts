@@ -27,6 +27,7 @@ export type Olycka = {
   talade: string[];       // lagren som varnade vid starten (A1, A2, K), ur olycksfacit_lager
   art: string | null;     // olycksarten (sql/110, D3); null före sql/110
   smavag: string | null;  // småvägsröstens lager vid starten (sql/110, C): varnar, torr, fryser inte, …; null utan lagret
+  smavagPa?: boolean;     // brytaren för punktens grupp, som lagret skrev den (detaljens brytaren); undefined utan punkt (§18)
   smavagGrund?: { punkter: number; talar: number } | null;   // grundnivån vid starten (sql/150, DECISIONS #1004); null utan rad
   flackvisVat: boolean;   // K:s sträcka hade fläckvis Våt i A1:s text (K-lagrets flackvis_vat)
   ytaMin?: number | null; // stationens lägsta yta (sql/110), för sidan Olyckor (DECISIONS #938); null utan station
@@ -63,10 +64,17 @@ export function smavagText(o: Olycka): string | null {
             "gallrad": "timmen gallrad" } as Record<string, string>)[o.smavag] ?? o.smavag;
 }
 
+/** Åtgärden i M4 (§18): felet läses en gång per avbrott i driftlarmets ärende (drift.ts), inte en gång per olycka. */
+export const DRIFTLARMET = "driftlarmet";
+
 /** A (§11): den förifyllda åtgärden när en miss passar ett känt mönster, annars null. Bengt kan alltid skriva om den. */
 export function forifylld(o: Olycka): string | null {
   if (!behoverAtgard(o)) return null;
   const sv = smavagText(o);
+  // M4 (§18, DECISIONS #1118) går före M1: rösten stod still, så felet läses i driftlarmets ärende och inte som en fråga om vägen.
+  if (omrade(o) === "Småvägsröstens drift")
+    return `${DRIFTLARMET} — förifylld (M4 småvägsröstens drift): småvägsrösten har en punkt inom 0,5 km men saknade en timme när ` +
+      "olyckan började. Orsaken läses i driftlarmets ärende.";
   if (o.utfall === "TYST_OTACKT" && sv !== null)
     return "kort #647 — förifylld (M1 småväg): ingen väglagssträcka eller vägpunkt inom reglernas avstånd, men en punkt i " +
       `småvägsröstens punktfil inom 0,5 km; småvägsrösten: ${sv}.`;
@@ -82,8 +90,8 @@ export function forifylld(o: Olycka): string | null {
 // ── Steg 4 (TROSKLAR-OLYCKSFACIT §9) ──
 export const BEDOMNINGAR = ["RÄTT VARNING", "VARNING, HALKA INTE BEKRÄFTAD", "MISS", "OKLAR TYSTNAD", "RÄTT TYSTNAD"] as const;
 export type Bedomning = (typeof BEDOMNINGAR)[number];
-export const OMRADEN = ["Täckningen", "Spridningsspärren", "Vetot", "Ytan i modellen", "Rimfrosten", "Fukten syntes inte",
-  "Kandidatens drift", "Övrigt"] as const;
+export const OMRADEN = ["Småvägsröstens drift", "Småvägsröstens regel", "Täckningen", "Spridningsspärren", "Vetot", "Ytan i modellen",
+  "Rimfrosten", "Fukten syntes inte", "Kandidatens drift", "Övrigt"] as const;
 export type Omrade = (typeof OMRADEN)[number];
 export const ATERKOMMANDE = 2;   // missar med samma område under säsongen, och minst en den här veckan (§9.5, val 6; ändrat 8/12, §16)
 const LAGER = ["A1", "K", "A2"] as const;
@@ -102,7 +110,12 @@ export function bedomning(o: Olycka): Bedomning | null {
 export function omrade(o: Olycka): Omrade | null {
   if (bedomning(o) !== "MISS" || kollision(o)) return null;   // en kollision får ingen åtgärd och inget område (D2)
   const k = o.orsaker.find((x) => x.startsWith("K: "))?.slice(3) ?? "";
-  if (o.utfall === "TYST_OTACKT" || k === "ingen vägpunkt") return "Täckningen";
+  if (o.utfall === "TYST_OTACKT" || k === "ingen vägpunkt") {
+    // Med brytaren på har vägen en röst (§18): då är det rösten som saknade en timme eller teg, inte täckningen som brister.
+    if (o.smavagPa && o.smavag === "ingen timme") return "Småvägsröstens drift";
+    if (o.smavagPa && (o.smavag === "torr" || o.smavag === "fryser inte")) return "Småvägsröstens regel";
+    return "Täckningen";
+  }
   if (k === "spridningsspärren") return "Spridningsspärren";
   if (k === "veto") return "Vetot";
   if (k === "yta över 0") return "Ytan i modellen";
@@ -224,11 +237,12 @@ export function veckansForslag(veckans: Olycka[], sasong: Olycka[]): [Omrade, nu
 }
 
 // ── Missarna per åtgärd (TROSKLAR-OLYCKSFACIT §16, DECISIONS #1072) ──
-// En förifylld miss räknas på sitt mönsters kort. De övriga fick sin åtgärd av en människa i ett ärende, så den läses ur raderna:
-// dygnens ärenden före veckoläsningen (sql/110) och veckornas ärenden. En rad som nämner två kort räknas vid båda.
+// En förifylld miss räknas på sitt mönsters kort, eller på driftlarmet (M4, §18). De övriga fick sin åtgärd av en människa i ett
+// ärende, så den läses ur raderna: dygnens ärenden före veckoläsningen (sql/110) och veckornas ärenden. En rad som nämner två kort
+// räknas vid båda.
 export const LASES_HAR = "läses i det här ärendet";
 export const INGEN_AN = "ingen åtgärd än";
-const OVRIGA_ATGARDER = ["ingen åtgärd", "fråga i §4.2", "annat", INGEN_AN, LASES_HAR];
+const OVRIGA_ATGARDER = [DRIFTLARMET, "ingen åtgärd", "fråga i §4.2", "annat", INGEN_AN, LASES_HAR];
 export type Atgardsrad = { dag: string; nycklar: string[] };
 
 /** Åtgärden i en rads text: korten före första " — ", annars *ingen åtgärd*, en fråga i §4.2 eller *annat*. */
@@ -276,8 +290,8 @@ export function atgardsRader(fran: string, till: string, sasong: Olycka[], lasda
   const rader = [...n].sort((a, b) => ordning(a[0]) - ordning(b[0])).map(([k, r]) => `| ${k} | ${r.v} | ${r.s} |`);
   return rader.length
     ? ["**Missarna per åtgärd** (TROSKLAR-OLYCKSFACIT §16): vart missarna har skickats. En förifylld miss räknas på sitt mönsters " +
-         "kort, de övriga läses ur raderna i de tidigare ärendena, och en rad som nämner två kort räknas vid båda. *Ingen åtgärd än* " +
-         "är en rad i ett tidigare ärende som saknar åtgärd.", "", "| Åtgärd | Veckan | Säsongen |", "| :-- | --: | --: |", ...rader, ""]
+         "kort eller på driftlarmet, de övriga läses ur raderna i de tidigare ärendena, och en rad som nämner två kort räknas vid båda. " +
+         "*Ingen åtgärd än* är en rad i ett tidigare ärende som saknar åtgärd.", "", "| Åtgärd | Veckan | Säsongen |", "| :-- | --: | --: |", ...rader, ""]
     : [];
 }
 

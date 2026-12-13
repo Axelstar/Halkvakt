@@ -1343,15 +1343,15 @@ export const KONTRAKT: Kontrakt[] = [
     golv: 3,
   },
   // FÅNGSTJOBBENS HORISONT (vakthundens cronjobb.ts): kandidatens tal gallras efter så många timmar (sql/052, sql/068), och olycksfacits
-  // driftprövning och småvägslager tar bara olyckor fångade inom lika många (sql/108, sql/110, sql/150). Vakthunden larmar på ett
+  // driftprövning och småvägslager tar bara olyckor fångade inom lika många (sql/108, sql/110, sql/150, sql/185). Vakthunden larmar på ett
   // stillastående fångstjobb efter halva horisonten.
   {
     namn: "Fångstjobbens horisont i timmar — gallringen av kandidatens tal och olycksfacits fönster mot vakthundens gräns",
     varfor: "Kortas horisonten utan vakthundens kopia kommer larmet om ett stillastående fångstjobb först när fallen redan är gallrade.",
     former: [/const FANGST_HORISONT_H = (\d+);/, /DELETE FROM (?:ny_)?kandidat_live WHERE tid < now\(\) - interval '(\d+) hours'/,
       /f\.fangad_at > now\(\) - interval '(\d+) hours'/],
-    filer: /supabase\/functions\/vakthund\/cronjobb\.ts$|sql\/052_|sql\/068_|sql\/108_|sql\/110_|sql\/150_|sql\/164_/,   // 164: sql/110:s och sql/150:s funktioner med stationsfukten (#1079)
-    golv: 8,
+    filer: /supabase\/functions\/vakthund\/cronjobb\.ts$|sql\/052_|sql\/068_|sql\/108_|sql\/110_|sql\/150_|sql\/164_|sql\/185_/,   // 164: sql/110:s och sql/150:s funktioner med stationsfukten (#1079); 185: sql/108:s driftlarm med småvägsrösten (#1118)
+    golv: 9,
   },
   {
     // Viltaggregatet (kort #687) lägger en olycka i den kommun appen skulle säga för samma plats (Kommunkarta, DECISIONS #917).

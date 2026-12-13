@@ -24303,3 +24303,34 @@ Trösklarna (10 av 30, 7 dagar, måndag 06.30, 10 minuter) är Claudes förslag 
 notisen till efter resan, rutan, kommunens läge på startsidan och rösten vid start byggs i apparna.
 
 **Stomdokument:** SYS (kommunnotisernas flöde), APP (rutan och notisflödet), BED §4.2 (trösklarna)
+
+## #1118 (13/12 2026) Olycksfacit skiljer småvägsröstens drift och regel från täckningen, och driftlarmet bevakar rösten (kort #717, körlistan C25)
+
+**Beslut (Bengt 13/12: *"Jag o Axel säger ja"*, på utkastets tre frågor):**
+1. **Nytt område, *Småvägsröstens drift*.** En miss som annars är *Täckningen* hamnar där när vägen har en småvägspunkt inom 0,5 km med
+   brytaren på och rösten saknade en timme vid starten. Raden får åtgärden *driftlarmet* (M4) i stället för kort #647.
+2. **Driftlarmet bevakar småvägsrösten.** Ny feltyp, *Småvägsrösten ingen timme*, med samma halkvillkor som för kandidaten. Den får göra
+   ärenden, högst ett per svenskt dygn, och följande olyckor blir kommentarer.
+3. **Nytt område, *Småvägsröstens regel*,** när rösten hade en timme och teg. Åtgärden är kort #647 som förut.
+
+Regeln står i docs/TROSKLAR-OLYCKSFACIT.md §18, med ändringarna i §9.3 och §11.3.
+
+**Skälet.** Områdesregeln skrevs före småvägsrösten och frågade inte efter den. 12/12 stod rösten still när MET:s temperatur saknades, och
+dygnets tre missar vid småvägspunkter bokfördes som brist på täckning. Driftlarmet skrev ingenting om dem. I dygnens ärenden 26/11–12/12 står
+12 missar under *Täckningen*: tre när rösten stod still, nio när den teg, och ingen utan småvägspunkt.
+
+**Bygget.** `arende.ts`, `hamta.ts` och `drift.ts` i funktionen olycksfacit, och sql/185, som skapar om `olycksfacit_driftlarm()` ur sql/108 ord
+för ord med feltypen till. Småvägsröstens rad skrivs av ett eget jobb tre minuter före driftlarmet, och en olycka prövas en enda gång. Därför
+väntar larmet på raden, högst en timme från fångsten, så att ett jobb som står still inte också tystar kandidatens larm.
+
+**Prövat.** De tre raderna från 12/12 som testfall blir *Småvägsröstens drift*. Integrationsprovet #1118 går från lagret till larmet och
+området, med åtta motprov på sql-funktionen, och elva motprov på reglerna fälls.
+
+**Inte en ändring av varningarna.** Ingen klass, bedömning eller varning rörs, så #1064:s bokslut gäller inte, och regel L gäller inte heller.
+
+**I drift:** inte än. Sammanslagningen, sql/185 med DB-knappen och driftsättningen av `olycksfacit` och `admin` kräver Bengts ord var för sig.
+
+**Alternativ.** Bara en text på raden i ärendet (inte valt: områdenas tabell och kortens tabell hade fortfarande räknat fel). Vakten på
+småvägsröstens kedja som enda larm (inte valt: den säger dagen efter att dygnet var ofullständigt, men inte vilka olyckor som drabbades).
+
+**Stomdokument:** MAT 3 områdena och driftlarmets feltyp, SYS 2 driftlarmet bevakar småvägsrösten

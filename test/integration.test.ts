@@ -4390,6 +4390,126 @@ test("#1079 småvägsröstens stationsfukt: paren, brytaren, regeln, underlaget 
   }
 });
 
+// DRIFTLARMET BEVAKAR SMÅVÄGSRÖSTEN (sql/185, DECISIONS #1118, TROSKLAR-OLYCKSFACIT §18). Fixturerna längs 69,5° N, en halv grad isär. Grupp N har
+// brytaren på och P1 av. Kedjans senaste hela timme är fem timmar gammal; timmen för tre timmar sedan skrevs först efter olyckorna, och en
+// timme i framtiden ska aldrig räknas. Småvägsröstens lager skrivs av olycksfacit_smavag() själv (sql/164):
+//   DS1  N, "halt", började för 10 min sedan           → larm, sedan = timmen för fem timmar sedan; området småvägsröstens drift
+//   DS2  P1, samma sak med brytaren av                 → inget larm; täckningen
+//   DS3  N, utan halkord och utan station              → inget larm (olyckan kan inte sägas gälla halka)
+//   DS4  N, började när timmen var färsk, torrt         → inget larm; småvägsröstens regel
+//   DS5  ingen småvägspunkt inom 0,5 km                → inget larm; täckningen
+//   DS6  nyfångad, lagrets rad saknas                  → väntar; med raden på plats i nästa varv → larm
+//   DS7  fångad för 90 min sedan, lagrets rad saknas    → väntar inte längre: kandidaten prövas ändå
+//   DS8  som DS1 men ett annat lager varnade           → larm: felet är driftens, som för kandidaten
+// Appens feltyp räknas inte här (pg_net finns inte i ci, så den är alltid okänd; #842 prövar den).
+test("#1118 driftlarmet bevakar småvägsrösten, väntar på lagrets rad, och området läses ur samma rad", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const { hamta } = await import("../supabase/functions/olycksfacit/hamta.ts");
+  const { omrade, forifylld, svenskDag } = await import("../supabase/functions/olycksfacit/arende.ts");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const q = (s: string, p: unknown[] = []) => pool.query(s, p);
+  const las = (f: string) => q(sql842(f));
+  const nu = Date.now(), ago = (min: number) => new Date(nu - min * 60_000).toISOString();
+  const ALLA = ["DS1", "DS2", "DS3", "DS4", "DS5", "DS6", "DS7", "DS8"], LON = (id: string) => 14 + Number(id.slice(2)) / 2;
+  const rensa = async () => {
+    await q("DELETE FROM olycksfacit WHERE deviation_id LIKE 'DS%'").catch(() => {});
+    for (const t of ["smavag_live", "smavag_korning", "radar_smavag", "smavagspunkt"]) await q(`DELETE FROM ${t}`).catch(() => {});
+    await q("UPDATE smavagsbrytare SET pa = false").catch(() => {});
+  };
+  try {
+    for (const f of ["003_situation_archive.sql", "084_olycksfacit.sql", "085_olycksfacit_klassning.sql", "103_smavagspunkter.sql",
+                     "104_radar_smavag.sql", "105_smavagsregeln.sql", "108_olycksfacit_driftlarm.sql", "110_olycksfacit_upplagg.sql",
+                     "138_fuktskuggan_a2.sql", "142_olycksfacit_driftarenden.sql", "150_olycksfacit_smavag_grund.sql",
+                     "163_smavag_stationsfukt.sql", "164_olycksfacit_smavag_stationsfukt.sql",
+                     "185_driftlarm_smavag.sql", "185_driftlarm_smavag.sql"]) await las(f);   // 185 två gånger (idempotent)
+    await rensa();
+    assert.deepEqual((await q("SELECT proconfig FROM pg_proc WHERE proname = 'olycksfacit_driftlarm'")).rows,
+      [{ proconfig: ["search_path=public, extensions"] }], "en funktion, med fast sökväg i definitionen (DECISIONS #784)");
+    await assert.rejects(q("INSERT INTO olycksfacit_driftlarm (deviation_id, feltyp, halka) VALUES ('DS0', 'något annat', 'yta')"),
+      /olycksfacit_driftlarm_feltyp_check/, "bara de kända feltyperna");
+
+    await q(`INSERT INTO smavagspunkt (punkt, grupp, vag, ordning, lon, lat) SELECT 'r9760' || i, CASE WHEN i = 2 THEN 'P1' ELSE 'N' END,
+               'v9760' || i, 0, 14 + i / 2.0, 69.5 FROM generate_series(1, 8) i WHERE i <> 5`);
+    await q("UPDATE smavagsbrytare SET pa = (grupp = 'N')");
+    await q("INSERT INTO smavag_korning (tid, punkter, skriven_at) VALUES ($1, 7, $2), ($3, 7, $4), ($5, 7, $1)",
+      [ago(300), ago(290), ago(180), ago(5), ago(-60)]);
+    await q("INSERT INTO smavag_live (tid, punkt, ned) VALUES ($1, 'r97604', false)", [ago(300)]);
+    const olycka = (id: string, x: { text?: string; start?: string; fangad?: string; utfall?: string } = {}) =>
+      q(`INSERT INTO olycksfacit (deviation_id, start_time, fangad_at, message, road_number, severity_code, geom, utfall, orsaker, klass, klass_skal, art)
+         VALUES ($1, $2, $3, $4, 'Väg 1', 4, ST_SetSRID(ST_MakePoint($5, 69.5), 4326), $6, $7, 'TROLIG', 'singelolycka, yta ≤ 0 °C och fukt', 'ett fordon')`,
+        [id, x.start ?? ago(10), x.fangad ?? ago(0), x.text ?? "Singelolycka, halt", LON(id), x.utfall ?? "TYST_OTACKT",
+         x.utfall ? [] : ["A1: ingen sträcka", "K: ingen vägpunkt", "A2: ingen station inom 5 km"]]);
+    const lager = (id: string, k = "ingen vägpunkt") => q(`INSERT INTO olycksfacit_lager (deviation_id, lager, talar, orsak, detalj) VALUES
+      ($1, 'K', false, $2, '{}'), ($1, 'A2', false, 'ingen station inom 5 km', '{"stationer": []}')`, [id, k]);
+    await olycka("DS1"); await olycka("DS2"); await olycka("DS3", { text: "Trafikolycka" }); await olycka("DS4", { start: ago(200) });
+    await olycka("DS5"); await olycka("DS8", { utfall: "VARNADE" });
+    await q("SELECT olycksfacit_smavag()");
+    await olycka("DS6"); await olycka("DS7", { fangad: ago(90) });
+    for (const id of ALLA) await lager(id, id === "DS7" ? "ingen timme" : undefined);
+
+    const rader = async () => {
+      const ut: Record<string, string[]> = Object.fromEntries(ALLA.map((id) => [id, []]));
+      for (const r of (await q("SELECT deviation_id FROM olycksfacit WHERE deviation_id LIKE 'DS%' AND driftlarm_at IS NULL")).rows) ut[r.deviation_id].push("väntar");
+      for (const r of (await q(`SELECT deviation_id, feltyp, halka, sedan FROM olycksfacit_driftlarm WHERE deviation_id LIKE 'DS%'
+                                AND feltyp NOT LIKE 'appen%' ORDER BY 1, 2`)).rows)
+        ut[r.deviation_id].push(`${r.feltyp} · ${r.halka} · ${r.sedan === null ? "okänt" : Math.round((nu - new Date(r.sedan).getTime()) / 60_000) + " min"}`);
+      return ut;
+    };
+    const kor = async (def: string) => {
+      await q(def);
+      await q("DELETE FROM olycksfacit_driftlarm WHERE deviation_id LIKE 'DS%'");
+      await q("UPDATE olycksfacit SET driftlarm_at = NULL WHERE deviation_id LIKE 'DS%'");
+      await q("SELECT olycksfacit_driftlarm()");
+      return rader();
+    };
+    const LARM = ["Småvägsrösten ingen timme · halkord · 300 min"];
+    const VANTAT: Record<string, string[]> = { DS1: LARM, DS2: [], DS3: [], DS4: [], DS5: [], DS6: ["väntar"],
+      DS7: ["K ingen timme · halkord · okänt"], DS8: LARM };
+    const RIKTIG = definition842(sql842("185_driftlarm_smavag.sql"), "olycksfacit_driftlarm");
+    assert.deepEqual(await kor(RIKTIG), VANTAT);
+    assert.deepEqual((await q("SELECT detalj FROM olycksfacit_driftlarm WHERE deviation_id = 'DS1' AND feltyp LIKE 'Små%'")).rows,
+      [{ detalj: { punkt: "r97601", km: 0 } }], "detaljen bär punkten och avståndet, inga tal ur kuvösen");
+
+    // Motproven: ett villkor i taget, som #842.
+    const VANTAN = /    CONTINUE WHEN s_orsak IS NULL AND [^\n]*VANTA_SMAVAG\n/;
+    const MUTANTER: [string, string | RegExp, string][] = [
+      ["brytaren", " AND coalesce((s_detalj->>'brytaren')::boolean, false) THEN", " THEN"],
+      ["orsaken", "IF s_orsak = 'ingen timme' AND", "IF s_orsak IS NOT NULL AND"],
+      ["halkan", "CONTINUE WHEN NOT (halkord OR ytan);", ""],
+      ["väntan på raden", VANTAN, ""],
+      ["väntans gräns", " AND o.fangad_at > now() - interval '1 hour'; ", "; "],
+      ["nollställningen mellan olyckorna", "s_fel := NULL; s_sedan := NULL;", ""],
+      ["sedan: skriven före starten", " AND k.skriven_at <= o.t;", ";"],
+      ["sedan: timmen före starten", "WHERE k.tid <= o.t AND k.skriven_at", "WHERE k.skriven_at"],
+    ];
+    for (const [namn, fran, till] of MUTANTER) {
+      const r = await kor(mutant842(RIKTIG, fran, till));
+      const fallde = ALLA.filter((id) => JSON.stringify(r[id]) !== JSON.stringify(VANTAT[id]));
+      console.log(`motprov driftlarmet för småvägsrösten, ${namn}: fälls av ${fallde.join(", ") || "INGEN"}`);
+      assert.ok(fallde.length > 0, `motprovet ${namn} fälls inte av någon fixtur`);
+    }
+
+    // Nästa varv: lagrets jobb har skrivit raden, och olyckan prövas då, en gång.
+    assert.deepEqual(await kor(RIKTIG), VANTAT, "den riktiga funktionen tillbaka");
+    await q("SELECT olycksfacit_smavag()");
+    await q("SELECT olycksfacit_driftlarm()");
+    assert.deepEqual((await rader()).DS6, LARM, "olyckan som väntade får sitt larm i nästa varv");
+    assert.equal((await q("SELECT olycksfacit_driftlarm() AS n")).rows[0].n, 0, "en olycka prövas en gång");
+
+    // Samma rader genom läsningen som ärendena och sidan Olyckor delar (hamta.ts): brytaren vid starten ger området och åtgärden.
+    const tagg = (d: TemplateStringsArray, ...v: unknown[]) => q(d.reduce((a, s, i) => a + `$${i}` + s), v).then((r) => r.rows);
+    const olyckor = (await hamta(tagg, svenskDag(ago(1440)), svenskDag(ago(0)))).filter((x) => x.lat === 69.5);
+    const vid = (id: string) => olyckor.find((x) => x.lon === LON(id))!;
+    assert.deepEqual(Object.fromEntries(["DS1", "DS2", "DS4", "DS5", "DS8"].map((id) => [id, `${omrade(vid(id))} · ${forifylld(vid(id))?.split(" — ")[0] ?? "ingen"}`])), {
+      DS1: "Småvägsröstens drift · driftlarmet", DS2: "Täckningen · kort #647", DS4: "Småvägsröstens regel · kort #647",
+      DS5: "Täckningen · ingen", DS8: "null · ingen" });
+  } finally {
+    await rensa().catch(() => {});
+    for (const f of ["105_smavagsregeln.sql", "110_olycksfacit_upplagg.sql", "150_olycksfacit_smavag_grund.sql"]) await las(f).catch(() => {});
+    await pool.end();
+  }
+});
+
 // STORSTÄDERNAS REGEL (sql/091, DECISIONS #804, kort #378; halkvakt-kuvos F33): stadspunkterna i kandidatens regel, mot riktig PostGIS.
 //   SR1  filen går att köra två gånger; den frystas och den nyas regel ger samma rader; vägpunkten varnar som förut
 //   SR2  brytaren: B på talar med gruppen som sträcka, C av ger ingen rad, C på talar
