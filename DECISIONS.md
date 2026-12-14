@@ -24745,3 +24745,85 @@ också kunna gå att stänga"* och *"Så fungerar det"* med källorna, exemplen 
   i åtta exempel, reglerna med rutans text och fem personer. Migrationen skriver över den bara om ingen ändrat den på sidan.
 
 **Stomdokument:** inga — adminpanelens innehåll; krockarna i apparna löses i egna beslut
+
+## #1130 (14/12 2026) Viltsträckan med trafikflödet: omläsningen förregistreras innan flödet knyts till olyckorna (kort #688)
+
+**Bengts ord 14/12.** Bengt loggade in på Lastkajen och valde ett eget uttag av NVDB:s dataprodukter *Trafik* och *Viltstängsel* för
+hela landet (*"Beställ Trafik + Viltstängsel"*). På listan över det som väntade, där omläsningen och PR #2032 stod: *"gör dessa"*.
+PR #2032 med mätskripten slogs ihop 14/12 (4f078528).
+
+**Filen.** Uttaget är gjort 14/12 2026 (Lastkajen, beställning 58040, betraktelsedatum 14/12, GeoPackage, SWEREF 99 TM, CC0). Det är
+157 MB uppackat och ligger utanför repot. Lagret `TRAFIK_DK_O_105_Trafik` har 67 047 rader och 106 529 km, och lagret
+`VIS_DK_O_16_Viltstangsel` har 13 170 rader.
+
+**Det som redan är läst, och avvikelsen.** Kort #688 säger att måtten förregistreras innan trafikflödet öppnas. Det hölls inte:
+filen öppnades 14/12 för en fältläsning innan måtten var skrivna. Det här är läst:
+- *Fälten.* `Adt_samtliga_fordon` saknas i 10 rader och är 1 i 3 407 rader, alla *Bedömt flöde utan stödmätning* (28 km): en
+  platshållare. Under 10 fordon per dygn ligger 3 499 rader (252 km). Mätåren är 2013–2026, vanligast 2022. Flödet finns också per
+  dygnsband (lätta, medeltunga och tunga fordon kl. 06–18, 18–22 och 22–06) på 43 650 rader, 95 % av längden, och banden summerar
+  till `Adt_samtliga_fordon`.
+- *Syskonraderna.* I 1 529 mätavsnitt som har både en vanlig rad och syskonrader (skilda körbanor) är syskonradens flöde hälften av
+  den vanliga radens: kvoten är 0,50 i p10, median och p90. En syskonrad bär alltså sin riktnings flöde. Det preciserar #1026, som
+  läste i specifikationen att uppgiften gäller båda riktningarna ihop.
+- *Geometrin, utan olyckor.* 93,6 % av länknätets längd i viltolyckskartan har en trafikrad inom 15 m. Av vägtypen *Huvudgata* har
+  28 % det och av *Övergripande länk* 72,5 %. Övriga vägtyper har 98,7–100 %.
+- *En landsbild per dygnsband.* Viltolycksrådets olyckor per timme för hela landet mot trafikarbetets andel per band: kl. 06–18 bär
+  44,8 % av olyckorna och 79,1 % av trafikarbetet, kl. 18–22 bär 25,8 % och 14,5 %, och kl. 22–06 bär 29,4 % och 6,4 %. Olyckorna
+  gäller alla vägar, trafiken bara statlig väg med band. Uppgifterna om olyckorna har hämtats från Nationella viltolycksrådet,
+  www.viltolycka.se.
+
+Inte läst: något samband mellan flöde och olyckor per länk, sträcka eller provår, och inget utfall för hotspotlagret.
+
+**Omläsningen, förregistrerad.** Nivån är **bakåträknat**: ingen skugga och ingen drift. Ingen grind och ingen dom: Beslut A är
+fattat (#1026), och trappsteget och tidsfönstret är Bengts reglage.
+1. *Underlaget* är det i #1024 punkt 1–3: samma olyckor 2015–2025, samma nät, knytningen inom 100 m och avstämningen. Skriptet ska
+   först ge samma lyft per provår som #1025 (4,00, 3,78, 3,76, 3,68, 3,67 och 3,57, inom 0,01). Annars stannar läsningen.
+2. *Flödet per länk.* Punkter läggs med högst 50 m mellan sig längs länken. Varje punkt tar den närmaste trafikraden inom 15 m.
+   Punktens flöde är radens `Adt_samtliga_fordon`, gånger två när raden är en syskonrad, så att flödet gäller vägens båda
+   riktningar. En rad med flöde under 10 fordon per dygn räknas som utan flöde. Länkens flöde är medelvärdet över punkterna med
+   flöde, och en länk *har flöde* när minst 80 % av punkterna har det. Dygnsbanden knyts på samma sätt. Flödet är mätt ett år per
+   avsnitt och används oförändrat för alla år. Redovisas: andelen av nätets längd och av olyckorna 2020–2024 som ligger på länkar
+   med flöde, och hur stor del av trafikarbetet som är mätt och bedömt.
+3. *Lyftet per fordonskilometer* (kortets Verify). Bland länkar med flöde, för varje provår 2020–2025 och trappsteg (över 0,5, 1, 2
+   och 3): de heta länkarna väljs som i #1024, på olyckor per km och år de fem åren före. Lyftet per fordonskilometer är de heta
+   länkarnas andel av provårets olyckor, delad med deras andel av trafikarbetet (flöde gånger längd). Lyftet per km på samma länkar
+   står bredvid. **Läsregel, skriven före läsningen:** är lyftet per fordonskilometer på Trafikverkets gräns minst 2 i minst fem av
+   sex provår, bär datan orden *förhöjd risk* för sträckorna. Är det under 2 i minst fem av sex provår, står *många viltolyckor*
+   kvar för sträckor valda på olyckor per km. Annars är det oavgjort och redovisas så.
+4. *Sträckor valda på risken.* Bland länkar med flöde som är längre än 250 m och har minst tre olyckor under de fem urvalsåren
+   rangordnas länkarna efter olyckor per miljon fordonskilometer under urvalsåren. För varje trappsteg och provår väljs så många
+   länkar uppifrån att de bär samma andel av trafikarbetet som urvalet per km gör, alltså lika mycket körning inom en sträcka.
+   Redovisas för båda urvalen: andelen av provårets olyckor, andelen av nätets längd, lyftet per fordonskilometer, risknivån vid
+   snittet (olyckor per miljon fordonskilometer) och hur stor del av urvalet per km som också är valt på risken. Räcker inte
+   länkarna med minst tre olyckor till andelen, redovisas det. **Läsregel:** urvalet på risk är det bättre för rösten om det på
+   Trafikverkets gräns bär en större andel av provårets olyckor än urvalet per km i minst fem av sex provår.
+5. *De två definitionerna av sträcka* (utredningens avsnitt 19.3.2). **T** är Trafikverkets hotspotlager för klövvilt 2020–2024
+   (`Hotspots_för_olyckor_med_klövvilt`, 9 594 rader): en länk hör till T när minst hälften av dess punkter ligger inom 15 m från
+   en hotspotlinje, oavsett länkens längd. **E** är de egna heta länkarna på olyckor per km, valda ur rådata på samma år 2020–2024
+   som i #1024, på stegen över 1 och över 2. Båda prövas på samma olyckor: provåret 2025 framåt och åren 2015–2019 bakåt. Redovisas: andelen av nätets längd, andelen av
+   olyckorna, lyftet per km och per fordonskilometer, sträckornas längd (T per hotspot; E som sammanslagna heta länkar längs
+   skuggrutterna, med lucka högst 500 m) och takten längs skuggrutterna. T har bara ett provår framåt, eftersom lagret är byggt
+   på 2020–2024.
+6. *Tidsfönstret.* Det förenklade fönstret i #1026 (en timme före soluppgången till en halvtimme efter, och solnedgången till fyra
+   timmar efter) mäts på 2020–2025 som i #1024 punkt 5: andelen av olyckorna, andelen av tiden och lyftet, per art, landsdel och
+   månad, och punkt 6, var och när ihop. Fönstrets lyft per fordonskilometer går inte att räkna, eftersom flödet bara finns i tre
+   fasta band som årsmedel. I stället redovisas olyckor per fordonskilometer per dygnsband (svensk tid) mot dygnets snitt, för
+   länkar med band: hela nätet och de heta länkarna per trappsteg.
+7. *Två nivåer* (Bengts fråga 14/12: en varning för sträckan och en förhöjd under de kritiska tiderna). För varje trappsteg:
+   andelen av provårets olyckor på nätet som ligger på en het länk inom fönstret och utanför det, i median över provåren. Tabellen
+   ger varje kombination av ett steg inom fönstret och ett annat utanför.
+8. *Takten* längs de 20 skuggrutterna som i #1024 punkt 7, för urvalet per km, för urvalet på risk (punkt 4, på Trafikverkets gräns
+   och över 2) och för T.
+
+**Det läsningen inte visar.** Att en varning förhindrar olyckor. Risken på kommunala gator, som saknar flöde i uttaget. Fönstrets
+lyft per fordonskilometer. Flödets ändring över åren: ett avsnitts flöde är mätt ett enda år.
+
+**Bokföringen.** Fristen `vilt-trafikflodet` 18/12 står kvar tills omläsningen är bokförd. Skriptet läggs i en egen PR och körs
+från sin commit, som i #1025.
+
+**Alternativ.** (1) Att läsa om utan förregistrering eftersom filen redan var öppnad: det som är läst rör fälten, geometrin och en
+landsbild, inte sambandet per länk, så måtten går fortfarande att binda. (2) Ett golv för flödet i stället för minst tre olyckor
+i urvalet på risk: en väg med litet flöde får hög risk av en enda olycka, och det är antalet olyckor som gör urvalet stabilt.
+(3) Att jämföra urvalen vid lika andel av väglängden: för rösten är det körningen inom en sträcka som kostar, inte väglängden.
+
+**Stomdokument:** BED §4.2
