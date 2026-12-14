@@ -328,7 +328,7 @@ function sjalvtest(): number {
   ok(Number.isNaN(f[1].adt), "en rad under 10 fordon per dygn ger inget flöde");
   ok(Number.isNaN(f[2].adt) && f[2].band === null, "en länk med flöde på hälften av punkterna har inget flöde");
   ok(Number.isNaN(f[3].adt), "en trafikrad längre bort än 15 m knyts inte");
-  ok(foljer([lk(0, 1000), lk(500, 1500), lk(900, 1900)], [lk(0, 1000)]).join() === "true,true,false", "en länk hör till T när minst hälften av den ligger på en hotspot");
+  ok(foljer([lk(0, 1000), lk(500, 1500), lk(700, 1700), lk(900, 1900)], [lk(0, 1000)]).join() === "true,true,false,false", "en länk hör till T när minst hälften av den ligger på en hotspot");
   const a = andelar([true, false, true], [true, true, false], [10, 30, 99], [6, 2, 99]);
   ok(nara(a.ol, 0.75) && nara(a.vikt, 0.25) && nara(a.lyft, 3), "andelarna och lyftet räknas bara bland länkarna som är med");
   // risken: olyckor per miljon fordonskilometer. b har högst risk men bara två olyckor, d är ingen kandidat.
@@ -336,10 +336,10 @@ function sjalvtest(): number {
   ok(r.urval.join() === "false,false,true,false,true" && r.racker && nara(r.snitt, 3 / (200 * 365 * 5) * 1e6), `urvalet på risk tar högst risk först bland länkar med minst tre olyckor, tills trafikarbetet räcker: ${r.urval.join()}`);
   ok(!riskurval([10, 2, 5], [1000, 10, 100], [true, true, true], 5000).racker, "urvalet säger till när länkarna inte räcker");
   const L = (id: string, x: number, langd: number): Lank => ({ id, vagnr: "E4", lan: "X", langd, trv: 0, mitt: [x + langd / 2, 0], delar: [[[x, 0], [x + langd, 0]]] });
-  const lankar = [L("a", 0, 1000), L("b", 1300, 1000), L("c", 5000, 200), L("d", 16000, 600)];
-  const linje: P[] = [[0, 0], [20000, 0]], frek = Float64Array.from([2, 3, 9, 4]);
+  const lankar = [L("a", 0, 1000), L("b", 1300, 1000), L("c", 5000, 200), L("d", 16000, 600), L("e", 8000, 600)];
+  const linje: P[] = [[0, 0], [20000, 0]], frek = Float64Array.from([2, 3, 9, 4, 4]);
   const gammal = takt(lankar, frek, linje, "4", 1), ny = taktUrval(lankar, lankar.map((l, i) => l.langd > MIN_LANGD_M && frek[i] > 1), linje, "4");
-  ok(gammal.rop === ny.rop && gammal.kopplade === ny.kopplade && ny.rop === 2 && ny.strackor.map(Math.round).join() === "2300,600", `takten för ett färdigt urval är backtestets takt: ${ny.rop} rop, sträckor ${ny.strackor.join()}`);
+  ok(gammal.rop === ny.rop && gammal.kopplade === ny.kopplade && ny.rop === 2 && ny.strackor.map(Math.round).join() === "2300,600,600", `takten för ett färdigt urval är backtestets takt, med taket mellan ropen: ${ny.rop} rop, sträckor ${ny.strackor.join()}`);
   console.log(fel ? `✗ ${fel} fel` : "✓ självtestet för viltbacktestet med trafikflödet: punkterna, banden, fönstret, flödet, T, andelarna, urvalet på risk och takten");
   return fel ? 1 : 0;
 }
