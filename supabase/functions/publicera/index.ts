@@ -1201,7 +1201,7 @@ export function vagvarningar(rader: SmhiRad[]): Vagvarning[] {
     .sort((a, b) => LS_NIVAER.indexOf(a.nivaKod) - LS_NIVAER.indexOf(b.nivaKod) || a.omrade.localeCompare(b.omrade, "sv"));
 }
 
-const lsEsc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const lsEsc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const lsGrad = (c: number) => `${c.toFixed(1).replace(".", ",").replace("-", "−")} °C`;
 const lsTid = (d: Date, datum = true) => new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit", ...(datum ? { day: "numeric", month: "short" } : {}),
@@ -1270,11 +1270,12 @@ const LS_SMHI_DATA = { "@type": "Dataset", name: "SMHI:s vädervarningar",
 
 // Strukturerad data (17/10, DECISIONS #629): vad sidan är, när den skrevs och vilken data den bygger på, så att sökmotorer och
 // AI-tjänster kan läsa tiden och källan utan att tolka texten.
-function lsJsonLd(o: { titel: string; beskrivning: string; adress: string; now?: Date; smhi?: boolean }): string {
+function lsJsonLd(o: { titel: string; beskrivning: string; adress: string; now?: Date; smhi?: boolean; grund?: unknown }): string {
   const d = { "@context": "https://schema.org", "@type": "WebPage", name: o.titel, description: o.beskrivning, url: o.adress, inLanguage: "sv-SE",
     ...(o.now ? { dateModified: o.now.toISOString() } : {}),
     // description och creator (29/10, Search Console): Google läser isBasedOn som en datamängd och kräver description, vill ha creator. Organization, inte GovernmentOrganization: Datasets godtar bara Person eller Organization (1/11).
-    isBasedOn: o.smhi ? [LS_TRV_DATA, LS_SMHI_DATA] : LS_TRV_DATA,
+    // grund (viltsidorna, kort #687): sidor som bygger på andra data än väglaget säger sina egna källor.
+    isBasedOn: o.grund ?? (o.smhi ? [LS_TRV_DATA, LS_SMHI_DATA] : LS_TRV_DATA),
     publisher: { "@type": "Organization", name: "Halkvakt", url: `${SIDBAS}/` } };
   return `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, "\\u003c")}</script>`;
 }
@@ -1284,8 +1285,8 @@ const LS_KALLOR = "Halkvakt är ett stöd, inte en garanti. Källa: Trafikverket
 /** Sidorna med karta (länet och orten) ritar prognosen, som räknas ur MET Nordic: CC BY 4.0 kräver källan och att bearbetningen anges
  *  (DECISIONS #898, kort #648). Länken till licensen står i sajtens sidfot. */
 const LS_KALLOR_KARTA = "Halkvakt är ett stöd, inte en garanti. Källa: Trafikverkets öppna data (CC0): väglag, vägväderstationer och olyckor. Prognosen på kartan räknas ur data från MET Norway (CC BY 4.0). Sidan skrivs om var 30:e minut. Fristående från myndigheterna.";
-function lsSkal(o: { titel: string; beskrivning: string; adress: string; rot: string; innehall: string; ct: string; aktiv?: "lanen"; now?: Date; extra?: string;
-  smhi?: boolean; kallor?: string; ladda?: { rubrik: string; text: string } }) {
+export function lsSkal(o: { titel: string; beskrivning: string; adress: string; rot: string; innehall: string; ct: string; aktiv?: "lanen"; now?: Date; extra?: string;
+  smhi?: boolean; grund?: unknown; kallor?: string; ladda?: { rubrik: string; text: string } }) {
   return `<!doctype html>
 <html lang="sv">
 <head>
