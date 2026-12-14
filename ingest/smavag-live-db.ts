@@ -9,6 +9,7 @@
 //       radar_smavag gallrats. Är timmen inte regelns (smavag_timme()) skrivs ingenting, kod 3. Filen går bara till den privata hinken.
 //       Sedan sql/163 (DECISIONS #1079) bär varje rad också `station`: 1 när punkten har stationsfukt, annars 0, och alltid 0 med
 //       brytaren av. Raden säger då vad som väckte rösten: prognosen (ned), radarn (radar_mmh) eller stationen.
+//       Regeln och stationsfukten läses var för sig och slås ihop här, i en ögonblicksbild (DECISIONS #1120).
 //   node --experimental-strip-types ingest/smavag-live-db.ts jamfor <tid>                    regeln utanför databasen (smavag-regel.ts,
 //       DECISIONS #843, kuvösen F57 §9 punkt 3) mot smavag_regel() för samma timme, i samma ögonblicksbild: lika (kod 0), olika (kod 1)
 //       eller timmen är inte regelns (kod 3). Bara utfallet skrivs, inga punkter eller tal.
@@ -42,13 +43,13 @@ export const SATS = {
     ON CONFLICT (tid) DO UPDATE SET punkter = EXCLUDED.punkter, skriven_at = EXCLUDED.skriven_at`,
   gallra: `DELETE FROM smavag_live WHERE tid < now() - interval '6 hours'`,
   timmen: `SELECT coalesce(smavag_timme() = $1::timestamptz, false) AS ok`,
-  underlag: `SELECT r.punkt, r.ned, r.radar_mmh, false AS station FROM smavag_regel() r WHERE r.utfall = 'varnar' AND r.tid = $1::timestamptz
+  underlag: `SELECT r.punkt, r.ned, r.radar_mmh FROM smavag_regel() r WHERE r.utfall = 'varnar' AND r.tid = $1::timestamptz
     ORDER BY r.punkt COLLATE "C"`,
-  // Stationsfukten (sql/163, DECISIONS #1079). Före migrationen finns funktionen inte, och då gäller satsen ovan: ingen station.
+  // Stationsfukten (sql/163, DECISIONS #1079). Före migrationen finns funktionen inte, och då har ingen punkt station. Den kopplas
+  // aldrig till regeln i samma sats (#1120): strax efter timmens skrivning känner databasens statistik inte timmen och räknar med en
+  // rad, och då lästes hela stationsfukten om för varje varnande punkt. 9/12–13/12 föll omkring var tredje timme på två minuter.
   finnsStation: `SELECT to_regprocedure('smavag_stationsfukt()') IS NOT NULL AS ja`,
-  underlagStation: `SELECT r.punkt, r.ned, r.radar_mmh, s.punkt IS NOT NULL AS station
-    FROM smavag_regel() r LEFT JOIN smavag_stationsfukt() s ON s.punkt = r.punkt
-    WHERE r.utfall = 'varnar' AND r.tid = $1::timestamptz ORDER BY r.punkt COLLATE "C"`,
+  station: `SELECT punkt FROM smavag_stationsfukt()`,
   // Jämförelsens råvaror, utan regelns gränser: timmens rader med punkternas väg och ordning, all radar som står kvar efter gallringen,
   // och transaktionens now(), som smavag_regel() räknar fönstret från. Brytarna läses inte (laddaren rör dem aldrig): sql/105 kräver
   // en brytare för punktens grupp, så en grupp utan brytare ger "olika", och det är ett fel värt att se.
@@ -86,12 +87,23 @@ export async function skrivTimme(c: Klient, tid: string, rader: Rad[], punkter: 
   await c.query(SATS.gallra);
 }
 
-/** Timmens underlag, eller null när timmen inte är regelns (för gammal, ofullständig eller en annan). */
+/** Regelns varnande punkter i timmen med stationsfukten bredvid. Anroparen håller transaktionen: samma now() och samma rader i båda. */
+async function underlaget(c: Klient, tid: string, finns: boolean): Promise<string> {
+  const varnar = ((await c.query(SATS.underlag, [tid])) as any).rows as any[];
+  const station = new Set<string>(finns ? ((await c.query(SATS.station)) as any).rows.map((r: any) => r.punkt) : []);
+  return underlagCsv(varnar.map((r) => ({ ...r, station: station.has(r.punkt) })));
+}
+
+/** Timmens underlag, eller null när timmen inte är regelns (för gammal, ofullständig eller en annan). I en ögonblicksbild
+ *  (REPEATABLE READ), så att regeln och stationsfukten räknar på samma now() och samma mätningar. */
 export async function underlag(c: Klient, tid: string): Promise<string | null> {
-  const ok = ((await c.query(SATS.timmen, [tid])) as any).rows[0].ok;
-  if (!ok) return null;
-  const finns = ((await c.query(SATS.finnsStation)) as any).rows[0].ja;
-  return underlagCsv(((await c.query(finns ? SATS.underlagStation : SATS.underlag, [tid])) as any).rows);
+  await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+  try {
+    if (!((await c.query(SATS.timmen, [tid])) as any).rows[0].ok) return null;
+    return await underlaget(c, tid, ((await c.query(SATS.finnsStation)) as any).rows[0].ja);
+  } finally {
+    await c.query("COMMIT").catch(() => {});
+  }
 }
 
 /** Regeln utanför databasen mot smavag_regel() för timmen, i en ögonblicksbild (REPEATABLE READ: samma now() och samma radar i båda).
@@ -102,7 +114,7 @@ export async function jamfor(c: Klient, tid: string): Promise<boolean | null> {
     const rows = async (s: string, p?: unknown[]) => ((await c.query(s, p)) as any).rows as any[];
     if (!(await rows(SATS.timmen, [tid]))[0].ok) return null;
     const finns = (await rows(SATS.finnsStation))[0].ja;
-    const db = underlagCsv(await rows(finns ? SATS.underlagStation : SATS.underlag, [tid]));
+    const db = await underlaget(c, tid, finns);
     const nu = new Date((await rows(SATS.nu))[0].nu);
     const rader = await rows(SATS.jamforRader, [tid]);
     const punkter = new Map<string, Punkt>(rader.map((r) => [r.punkt, { vag: r.vag, ordning: Number(r.ordning) }]));
@@ -149,8 +161,9 @@ function sjalvtest(): number {
       "punkt,ned,radar_mmh,station\nr00001,1,,0\nr00002,0,0.25,1\n") fel.push("underlagets rader");
   if (underlagCsv([]) !== "punkt,ned,radar_mmh,station\n") fel.push("ett underlag utan varnande punkter är bara rubriken");
   if (!/utfall = 'varnar'/.test(SATS.underlag) || /0[.,]1\b/.test(SATS.underlag)) fel.push("underlaget tar regelns utfall, utan egen radargräns");
-  if (!/utfall = 'varnar'/.test(SATS.underlagStation) || !/LEFT JOIN smavag_stationsfukt\(\) s ON s\.punkt = r\.punkt/.test(SATS.underlagStation)
-      || /0[.,]1\b|interval|hours/.test(SATS.underlagStation)) fel.push("underlaget med stationen tar regelns utfall och stationsfukten, utan egna gränser");
+  if (SATS.station !== "SELECT punkt FROM smavag_stationsfukt()") fel.push("stationsfukten läses som den är, utan egna gränser");
+  if (Object.values(SATS).some((x) => /smavag_regel\(\)/.test(x) && /smavag_stationsfukt\(\)/.test(x)))
+    fel.push("regeln och stationsfukten står i samma sats (#1120)");
   if (/interval|0[.,]1\b|>=/.test(SATS.jamforRader + SATS.jamforRadar)) fel.push("jämförelsens råvaror bär ingen egen gräns eller eget fönster");
   if (/interval|>=|hours/.test(SATS.jamforPar) || !/interval '24 hours'/.test(SATS.jamforNederbord) || /'6 hours'/.test(SATS.jamforNederbord))
     fel.push("stationsfuktens råvaror: paren utan gräns, och nederbörden över ett dygn, inte regelns sex timmar");
