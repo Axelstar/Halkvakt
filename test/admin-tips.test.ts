@@ -159,8 +159,16 @@ test("filmerna: samma lista i admin och i filmer.mjs, och varje skärmbild finns
   assert.deepEqual(Object.keys(F), FILMER);
   const sql = readFileSync(new URL("../sql/174_social_tips_film.sql", import.meta.url), "utf8");
   assert.ok(sql.includes(`CHECK (film IN (${FILMER.map((f) => `'${f}'`).join(", ")}))`), "kolumnens CHECK bär samma filmer");
+  const film = readFileSync(new URL("../marknadsforing/tipsfilm/film.html", import.meta.url), "utf8");
   for (const [k, f] of Object.entries(F) as [string, any][]) {
     for (const s of f.scener) {
+      // A canvas scene (DECISIONS #1127): its template is in film.html, and every picture it names is in the repo.
+      if (s.dc) {
+        assert.ok(film.includes(`"${s.dc}": {`), `${k}: mallen ${s.dc} finns i film.html`);
+        const mall = film.slice(film.indexOf(`"${s.dc}": {`)).split('"html": "')[1].split('",\n')[0];
+        for (const [, src] of mall.matchAll(/src=\\"(\.{1,2}\/[^"\\]+)\\"/g))
+          assert.ok(existsSync(new URL(`../marknadsforing/tipsfilm/${src}`, import.meta.url)), `${k}: ${src}`);
+      }
       if (s.bild) assert.ok(existsSync(new URL(s.bild.startsWith("./") ? `../marknadsforing/tipsfilm/${s.bild.slice(2)}` : `../docs/produktbok/${s.bild}`, import.meta.url)), `${k}: ${s.bild}`);
       if (s.ring) assert.ok(s.ring.every((v: number) => v >= 0 && v <= 1) && s.ring[0] + s.ring[2] <= 1, `${k}: ringen ryms`);
       assert.ok((s.text ?? s.rubrik).length <= 80, `${k}: texten ryms på två rader`);
