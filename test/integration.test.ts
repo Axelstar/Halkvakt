@@ -7129,7 +7129,8 @@ test("#1066 kommunvarningarna: nya och höjda varningar per kommun, tysta timmar
   try {
     for (const f of ["001_init.sql", "015_smhi_giltighet.sql", "024_smhi_senast_sedd.sql", "130_app_enhet.sql", "131_push_utskick.sql",
                      "132_push_erbjudande.sql", "133_push_lank.sql", "153_app_enhet_kommuner.sql", "154_app_enhet_kommunvarning.sql",
-                     "155_app_enhet_12_manader.sql", "156_kommun_yta.sql", "157_kommunvarningar.sql", "157_kommunvarningar.sql"])
+                     "155_app_enhet_12_manader.sql", "156_kommun_yta.sql", "157_kommunvarningar.sql", "157_kommunvarningar.sql",
+                     "192_kommunvarningar_brytaren.sql", "192_kommunvarningar_brytaren.sql"])
       await q(readFileSync(new URL(`../sql/${f}`, import.meta.url), "utf8"));
     await stad();
     assert.equal((await q("SELECT count(*)::int AS n FROM kommun_yta")).rows[0].n, 290, "sql/156: alla 290 kommuner");
@@ -7238,11 +7239,29 @@ test("#1066 kommunvarningarna: nya och höjda varningar per kommun, tysta timmar
     assert.deepEqual((await rader("torr")).map((r) => [r.w, r.kommun, r.status, r.telefoner]), [[99009, "1480", "skugga", 2]], "KV7: raden");
     assert.equal((await rader()).length, skugga, "KV7: skuggan orörd");
 
+    // KV8: brytaren från adminsidan (sql/192). Den som får anropa funktionen behöver inga egna rättigheter till tabellerna eller pg_cron:
+    // service_role fick "permission denied" när Skarp valdes 14/12. Provet byter läge med en roll som bara har EXECUTE, åt alla tre hållen.
+    await q(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'kv_prov') THEN CREATE ROLE kv_prov; END IF; END $$`);
+    await q("GRANT USAGE ON SCHEMA public TO kv_prov");
+    const bytEj = async () => { try { await q("SELECT kommunvarningar_lage('skugga')"); return "gick"; } catch (e) { return String(e); } };
+    await q("SET ROLE kv_prov");
+    assert.match(await bytEj(), /permission denied/, "KV8: utan EXECUTE går det inte");
+    await q("RESET ROLE");
+    await q("GRANT EXECUTE ON FUNCTION kommunvarningar_lage(text) TO kv_prov");
+    for (const lage of ["skarp", "av", "skugga"]) {
+      await q("SET ROLE kv_prov");
+      assert.equal((await q("SELECT kommunvarningar_lage($1) AS svar", [lage])).rows[0].svar, `kommunvarningar: ${lage}`, `KV8: ${lage}`);
+      await q("RESET ROLE");
+      assert.equal((await q("SELECT lage FROM kommunvarning_brytare")).rows[0].lage, lage, `KV8: läget är ${lage}`);
+    }
+
     // Sökvägen (CLAUDE.md, #784) i varje plpgsql-funktion.
     const utan = (await q(`SELECT proname FROM pg_proc WHERE proname LIKE 'kommunvarning%' AND prolang = (SELECT oid FROM pg_language WHERE lanname = 'plpgsql')
       AND NOT coalesce(array_to_string(proconfig, ','), '') LIKE '%search_path%'`)).rows;
     assert.deepEqual(utan, [], "varje plpgsql-funktion har sin fasta sökväg");
   } finally {
+    await q("RESET ROLE").catch(() => {});
+    await q("DROP OWNED BY kv_prov").then(() => q("DROP ROLE kv_prov")).catch(() => {});
     await stad();
     await q("DELETE FROM smhi_synk WHERE synkad_at BETWEEN '2026-12-10 08:00Z' AND '2026-12-10 14:00Z'").catch(() => {});
     await pool.end();
