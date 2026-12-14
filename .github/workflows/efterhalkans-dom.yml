@@ -1,0 +1,48 @@
+# Efterhalkans dom, KB-B (kort #722, DECISIONS #1122–#1124). Läsande knapp, spärrad som standard: utan dom skrivs bara räkningar, och
+# domens räkning provkörs på facit flyttat till andra stationer. dom = ja läser utfallet och låser räkneregeln (D6) — tidigast 1/1 2027,
+# bara på Bengts ord, och bara när underlaget räcker (KB-C). Skriptet vägrar annars.
+name: efterhalkans-dom
+on:
+  workflow_dispatch:
+    inputs:
+      dom:
+        description: "nej = spärrad (bara räkningar). ja = DOMLÄGE, läser utfallet — bara på Bengts ord, tidigast 1/1 2027."
+        type: choice
+        default: nej
+        options: [nej, ja]
+# Domlarmet (DECISIONS #649) skriver ärenden; inget annat behöver token.
+permissions:
+  contents: read
+  issues: write
+jobs:
+  efterhalkans-dom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node --experimental-strip-types scripts/efterhalkans-dom.ts --sjalvtest
+      # Hela vintern sedan S3 lades in i bygget 11/10 (DECISIONS #526), med ett dygns marginal. Karantänens dygn lägger inläsningen till själv.
+      - id: dagar
+        run: echo "n=$(( ($(date -u +%s) - $(date -u -d 2026-10-11 +%s)) / 86400 + 1 ))" >> "$GITHUB_OUTPUT"
+      # Trenden sparas fjorton dygn i databasen (DECISIONS #740): äldre dygn läses ur hinken (DECISIONS #1124).
+      - uses: ./.github/actions/tillfalliga-arkivet
+        with:
+          dagar: "${{ steps.dagar.outputs.n }}"
+          drift-url: "${{ secrets.DATABASE_URL }}"
+          tabeller: "road_condition_history,road_conditions,weather_latest"
+          dygnstabeller: "trend_kandidater"
+      # shell: bash ger pipefail — annars äter tee exit-koden (läxan i DECISIONS #26).
+      - shell: bash
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          node --experimental-strip-types scripts/efterhalkans-dom.ts ${{ inputs.dom == 'ja' && '--dom' || '' }} | tee -a "$GITHUB_STEP_SUMMARY" "$RUNNER_TEMP/utskrift.txt"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+        env: { DATABASE_URL: "${{ env.TILLFALLIG_URL }}" }
+      # Domlarmet (DECISIONS #649): domraden i utskriften blir ett ärende med etiketten dom när utfallet ändras.
+      - name: Domlarmet (#649)
+        if: ${{ !cancelled() }}
+        run: node --experimental-strip-types scripts/domlarm.ts "$RUNNER_TEMP/utskrift.txt"
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }

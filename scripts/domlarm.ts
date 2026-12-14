@@ -19,6 +19,8 @@ export const BOKFORDA: Record<string, string> = {
   "Grind A:KLARAR": "DECISIONS #321", "Vägpunktsgrinden:FALLER": "DECISIONS #399", "V-A:FALLER": "DECISIONS #69, #104",
   "V-B:FALLER": "DECISIONS #648", "K-A:KLARAR": "DECISIONS #491", "R-A:LÄS": "DECISIONS #491", "T-A:LÄS": "DECISIONS #491, #492",
   "W-A B2:FALLER": "DECISIONS #491",
+  // Efterhalkans dom väntar på fristen januari-domar (docs/fristerna.json): en provkörning före den ska inte göra ett ärende.
+  "KB-B:SPÄRRAD": "DECISIONS #1124",
 };
 export const nyckel = (d: Dom) => `${d.grind}:${d.utfall}`;
 export const MARK = (d: Dom) => `<!-- dom:${nyckel(d)} -->`;

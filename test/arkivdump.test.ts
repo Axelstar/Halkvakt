@@ -61,7 +61,9 @@ test("dygnsfilerna för radarn och stationsloggen, och en okänd tabell avvisas"
   // 5/12: kandidatens domlogg, som raderas ur databasen efter 15 dygn (DECISIONS #1061). Den frysta kandidatens skugga, stadsloggen
   // och körningsloggen lämnas fortfarande inte ut.
   assert.equal(dygnnamn("2026-11-18", "ny_kandidat_skugga"), "ny_kandidat_skugga/2026-11-18.ndjson.gz");
-  for (const fel of ["dump", "kuvos", "../weather_observations", "kandidat_skugga", "ny_kandidat_skugga_stad", "ny_kandidat_skugga_korning",
+  // 14/12: trendens kandidater för efterhalkans dom (DECISIONS #1124). Den stigande halvan läses inte av någon och lämnas inte ut.
+  assert.equal(dygnnamn("2026-11-18", "trend_kandidater"), "trend_kandidater/2026-11-18.ndjson.gz");
+  for (const fel of ["trend_stigande", "dump", "kuvos", "../weather_observations", "kandidat_skugga", "ny_kandidat_skugga_stad", "ny_kandidat_skugga_korning",
     "ny_kandidat_skugga/..", "radar_precip/..", ""])
     assert.throws(() => dygnnamn("2026-11-06", fel), fel);
 });

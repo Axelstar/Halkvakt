@@ -5,13 +5,16 @@ name: tillfalliga-arkivet
 description: Grindens fönster ur hinken och driften till en tillfällig PostGIS
 inputs:
   dagar:
-    description: "Fönstret i dygn (1–70), som grindens eget"
+    description: "Fönstret i dygn (1–200), som grindens eget"
     required: true
   drift-url:
     description: "Driftens DATABASE_URL (hemligheten)"
     required: true
   tabeller:
     description: "Tabeller grinden läser vid sidan av väderarkivet, kommaseparerade (givarfel_dygn och arkiv_export följer alltid med)"
+    default: ""
+  dygnstabeller:
+    description: "Tabeller som driften bara sparar i fjorton dygn (trend_kandidater, radar_precip): äldre dygn ur hinken, nyare ur driften (DECISIONS #1124)"
     default: ""
   jamfor:
     description: "ja = jämför varje dygn som finns kvar i driften med den tillfälliga databasen (beviset)"
@@ -54,7 +57,7 @@ runs:
       run: |
         set -euo pipefail
         # Loggen får maskeringsraden för hinkens nyckel; sammanfattningen får allt utom den.
-        node --experimental-strip-types scripts/tillfalliga-arkivet.ts "${{ inputs.dagar }}" "--tabeller=${{ inputs.tabeller }}" \
+        node --experimental-strip-types scripts/tillfalliga-arkivet.ts "${{ inputs.dagar }}" "--tabeller=${{ inputs.tabeller }}" "--dygnstabeller=${{ inputs.dygnstabeller }}" \
           ${{ inputs.jamfor == 'ja' && '--jamfor' || '' }} 2>&1 | grep -v ExperimentalWarning | tee arkivet.log
         { echo '```'; grep -v '^::' arkivet.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
         rm arkivet.log

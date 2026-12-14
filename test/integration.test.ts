@@ -362,6 +362,22 @@ test("#347 arkivexporten för trendtabellerna och radarn: vitlistan, filen, bokf
       assert.equal(v[hdr.indexOf("surface_temp_c")], db[i].y, `rad ${i}: ytan`);
       assert.equal(v[hdr.indexOf("utfall_rader")], db[i].utfall_rader);
     });
+    // Tillbaka in i grindarnas tillfälliga databas (kort #722, DECISIONS #1124): samma rader, decimalerna och tiderna på tecknet.
+    const { aterlasDygn } = await import("../scripts/arkivets-dygn.ts");
+    const las = async (s: string, p: unknown[]) => (await pool.query(s, p)).rows;
+    for (const t of ["trend_kandidater", "radar_precip"]) {
+      const summa = async () => (await las(`SELECT count(*)::int AS n, md5(string_agg(x::text, '|' ORDER BY x::text)) AS h FROM ${t} x WHERE (observed_at AT TIME ZONE 'UTC')::date = $1::date`, [dag]))[0];
+      const fil: string = (await las("SELECT arkiv2_dygn($1, $2::date) AS t", [t, dag]))[0].t;
+      await pool.query("BEGIN");
+      try {
+        const fore = await summa();
+        await pool.query(`DELETE FROM ${t} WHERE (observed_at AT TIME ZONE 'UTC')::date = $1::date`, [dag]);
+        assert.equal(await aterlasDygn(las, t, fil), fore.n, `${t}: alla rader in igen`);
+        assert.deepEqual(await summa(), fore, `${t}: samma innehåll`);
+        assert.equal(await aterlasDygn(las, t, fil), 0, `${t}: en omkörning lägger inte till något`);
+      } finally { await pool.query("ROLLBACK"); }
+    }
+    await assert.rejects(aterlasDygn(las, "trend_stigande", text), /ogiltig dygnstabell/);
     // Bokföringen: fel radantal bokförs inte; rätt radantal bokförs och dygnet lämnar kön.
     await assert.rejects(pool.query(`SELECT arkiv2_export_klar('trend_kandidater', $1::date, 2, 100, 'x', 'v')`, [dag]), /har 3 rader i databasen men filen bär 2/);
     assert.equal((await pool.query(`SELECT arkiv2_export_klar('trend_kandidater', $1::date, 3, 100, 'x', 'v') AS n`, [dag])).rows[0].n, 3);
@@ -638,7 +654,7 @@ test("uppspelningen: varje variant ändrar en sak, utfallet är blindat, värden
   try {
     for (const f of ["001_init.sql", "003_situation_archive.sql", "008_rain_sum.sql", "009_radar_precip.sql", "017_trend_kandidater.sql", "029_brott_index.sql", "030_langsam_vakt.sql", "028_uppspelning_varianter.sql"])
       await pool.query(readFileSync(new URL("../sql/" + f, import.meta.url), "utf8"));
-    for (const t of ["trend_kandidater", "weather_observations", "weather_latest"]) await pool.query(`DELETE FROM ${t} WHERE station_id LIKE 'UPPSP_%'`);
+    for (const t of ["trend_kandidater", "weather_observations", "weather_latest", "givarfel_dygn"]) await pool.query(`DELETE FROM ${t} WHERE station_id LIKE 'UPPSP_%'`);
     for (const t of ["radar_precip", "road_condition_history", "road_conditions"]) await pool.query(`DELETE FROM ${t} WHERE segment_id LIKE 'UPPSP_SEG%'`);
     await pool.query("DELETE FROM situation_archive WHERE deviation_id LIKE 'UPPSP_%'");
     const T = "((date_trunc('day', now() AT TIME ZONE 'UTC') - interval '3 days' + interval '12 hours') AT TIME ZONE 'UTC')";
@@ -751,9 +767,85 @@ test("uppspelningen: varje variant ändrar en sak, utfallet är blindat, värden
     for (const fel of ["p_fall := 0.7", "p_n := interval '5 hours'", "p_hog := 5", "p_regn_min := 0.3", "p_radar_r := 1", "p_radar_km := 10",
                        "p_trendfonster := 45", "p_band := 0.4", "p_utfall := interval '45 minutes'", "p_facit_km := 10"])
       await assert.rejects(pool.query(`SELECT * FROM uppspelning_efterhalka(${fel})`), /utanför svepet|utanför T-A|kopplingen station|räckvidden för facit/, fel);
+    // VARIANTEN MED SNÖ (DECISIONS #1123): egen dag. K, snö på en yta över noll ⇒ ögonblick bara med p_sno. L, snö på fryst yta, M, snö
+    // där strålningsvakten fäller ytan, P, snö ett dygn med givarfel, och O, snö 2 h 10 min före ⇒ aldrig. N, regn ⇒ båda.
+    const T3 = `(${T} - interval '96 hours')`;
+    const dagS = (await pool.query(`SELECT (${T3} AT TIME ZONE 'UTC')::date::text AS d`)).rows[0].d;
+    const foreS = [(await rad("", dagS)).ep, (await rad("p_sno := true", dagS)).ep];
+    await pool.query(`INSERT INTO trend_kandidater (station_id, observed_at, surface_temp_c, lutning30_c, min_yta_90min_c, utfall_rader)
+      SELECT 'UPPSP_' || s, ${T3}, 2.0, 1.0, 0.5, 4 FROM unnest(array['K', 'L', 'M', 'N', 'O', 'P']) s`);
+    await pool.query(`INSERT INTO weather_observations (station_id, name, geom, sample_time, surface_temp_c, air_temp_c, rain_sum_mm, snow_wateq_mm, precipitation) VALUES
+      ('UPPSP_K', 'K', ${g}, ${T3} - interval '30 min', 1.5, 0.5, 0, 0.4, 'no'), ('UPPSP_L', 'L', ${g}, ${T3} - interval '30 min', 0, 0.5, 0, 0.4, 'snow'),
+      ('UPPSP_M', 'M', ${g}, ${T3} - interval '30 min', 1.5, 10.5, 0, 0.4, 'sleet'), ('UPPSP_N', 'N', ${g}, ${T3} - interval '30 min', NULL, NULL, 0.3, NULL, NULL),
+      ('UPPSP_O', 'O', ${g}, ${T3} - interval '130 min', 1.5, 0.5, 0, 0.4, 'snow'), ('UPPSP_P', 'P', ${g}, ${T3} - interval '30 min', 1.5, 0.5, 0, 0.4, 'snow')`);
+    await pool.query(`INSERT INTO givarfel_dygn (station_id, dag, forst, senast) VALUES ('UPPSP_P', (${T3} AT TIME ZONE 'UTC')::date, ${T3}, ${T3}) ON CONFLICT DO NOTHING`);
+    assert.deepEqual([(await rad("", dagS)).ep - foreS[0], (await rad("p_sno := true", dagS)).ep - foreS[1]], [1, 2], "utan snö: bara N; med snö: K och N");
     // Exakt EN signatur får finnas: en överlagring hade gjort anropet utan argument tvetydigt (se huvudet i sql/028).
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM pg_proc WHERE proname = 'uppspelning_efterhalka'")).rows[0].n, 1, "en signatur");
   } finally { await pool.end(); }
+});
+
+// EFTERHALKANS DOM (scripts/efterhalkans-dom.ts, kort #722, DECISIONS #1124): hela vägen från arkivets rader till domens tabell, på
+// natten 2/12 2024 med påhittade stationer och känt svar. Perioden är testets egen, så andra provs rader ligger utanför.
+test("efterhalkans dom: fyrningarna, räckvidden, dagens regel och varianten med snö på en påhittad natt", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const { lasIn, skrivDomen, skrivRakningar, nytta, pris, episoder, tider, brister } = await import("../scripts/efterhalkans-dom.ts");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const q = async (s: string, p: unknown[] = []) => (await pool.query(s, p)).rows as any[];
+  const stad = async () => {
+    for (const t of ["trend_kandidater", "weather_observations", "weather_latest", "givarfel_dygn"]) await q(`DELETE FROM ${t} WHERE station_id LIKE 'DOM_%'`);
+    for (const t of ["road_condition_history", "road_conditions"]) await q(`DELETE FROM ${t} WHERE segment_id LIKE 'DOM_%'`);
+    await q("DROP SCHEMA IF EXISTS efterhalkans_dom CASCADE");
+  };
+  try {
+    for (const f of ["001_init.sql", "003_situation_archive.sql", "008_rain_sum.sql", "009_radar_precip.sql", "017_trend_kandidater.sql", "029_brott_index.sql", "030_langsam_vakt.sql", "028_uppspelning_varianter.sql"])
+      await pool.query(readFileSync(new URL("../sql/" + f, import.meta.url), "utf8"));
+    await stad();
+    // T = omklassningen till halka, kl 03 svensk tid. Varje station har en egen sträcka; stationerna ligger en halv grad isär.
+    //   A regn, dagens regel tyst (en trasig givares rad räknas inte) ⇒ nettonytt; ytan föll ut      B dagens regel 40 min senare ⇒ tidsvinst
+    //   C regnet 3 h 40 min före ⇒ utanför räckvidd      D regn men ingen omklassning, ytan stannade på +2 ⇒ uteblev
+    //   E snö på en yta över noll ⇒ bara varianten med snö      F "fläckvis Våt"   G raderad omklassning   J snö på fryst yta   K snö, givarfel
+    const T = "'2024-12-03T02:00:00Z'::timestamptz", ST = ["A", "B", "C", "D", "E", "F", "G", "J", "K"];
+    for (const [i, s] of ST.entries()) {
+      await q(`INSERT INTO weather_latest (station_id, name, geom, sample_time) VALUES ($1, $1, ST_SetSRID(ST_MakePoint($2, 64.5), 4326), ${T})`, [`DOM_${s}`, 14 + i / 2]);
+      await q(`INSERT INTO road_conditions (segment_id, condition_code, condition_text, county_nos, geom) VALUES ($1, 1, 'Normalt', $2,
+        ST_SetSRID(ST_MakeLine(ST_MakePoint($3, 64.5), ST_MakePoint($3 + 0.02, 64.51)), 4326))`, [`DOM_${s}`, [i + 1], 14.01 + i / 2]);
+    }
+    const vader = (s: string, min: number, yta: number, luft: number, regn: number | null, sno: number | null, ord: string | null) =>
+      q(`INSERT INTO weather_observations (station_id, name, geom, sample_time, surface_temp_c, air_temp_c, rain_sum_mm, snow_wateq_mm, precipitation)
+         VALUES ($1, $1, ST_SetSRID(ST_MakePoint(14, 64.5), 4326), ${T} + $2 * interval '1 minute', $3, $4, $5, $6, $7)`, [`DOM_${s}`, min, yta, luft, regn, sno, ord]);
+    for (const s of ["A", "D", "F", "G"]) await vader(s, -90, 3, 4, 0.3, null, "rain");
+    await vader("B", -120, 3, 4, 0.3, null, "rain"); await vader("C", -220, 3, 4, 0.3, null, "rain");
+    await vader("E", -90, 1.5, 1, null, 0.4, "snow"); await vader("J", -90, -0.5, 0, null, 0.4, "snow"); await vader("K", -90, 1.5, 1, null, 0.4, "snow");
+    await q(`INSERT INTO givarfel_dygn (station_id, dag, forst, senast) VALUES ('DOM_K', '2024-12-03', now(), now())`);
+    await vader("A", -10, -15, 0, 0.1, null, "rain");                                                     // givarvakten: räknas inte
+    await vader("A", 100, 0.8, 1, 0.1, null, "rain"); await vader("B", -20, 0.9, 1, 0.1, null, "rain");   // dagens regel
+    for (const [s, min] of [["A", 0.8], ["B", 0.5], ["D", 2], ["E", 0.9]] as [string, number][])
+      await q(`INSERT INTO trend_kandidater (station_id, observed_at, surface_temp_c, lutning30_c, min_yta_90min_c, utfall_rader) VALUES ($1, ${T} - interval '60 minutes', 2, 1, $2, 4)`, [`DOM_${s}`, min]);
+    const omk = (s: string, min: number, ord: string, deleted = false) => q(`INSERT INTO road_condition_history (segment_id, condition_code, condition_text, condition_info, modified_time, deleted)
+      VALUES ($1, 3, 'Is/snö', $2, ${T} + $3 * interval '1 minute', $4)`, [`DOM_${s}`, [ord], min, deleted]);
+    for (const s of ["A", "B", "C", "E", "J", "K"]) await omk(s, 0, "Isbelagd");
+    await omk("A", -600, "Våt"); await omk("B", -600, "Halka"); await omk("B", 10, "Halka");              // A nyss ohalkad, B var redan hal
+    await omk("F", 0, "fläckvis Våt"); await omk("G", 0, "Isbelagd", true);
+
+    const namn = (xs: { s: string }[]) => [...new Set(xs.map((x) => x.s.slice(4)))].sort().join("");
+    const blind = await lasIn(q, "2024-12-02", "2024-12-04", false);
+    assert.deepEqual([namn(blind.efterhalkan), namn(blind.medSno), namn(blind.domen), namn(blind.vida), blind.baraSno], ["ABD", "ABDE", "AB", "ABE", 1], "fyrningarna och räckvidden");
+    assert.ok([...blind.efterhalkan, ...blind.medSno].every((x) => x.y === null && x.rader === null), "utan --dom hämtas aldrig ytan efter fyrningen");
+    assert.deepEqual(blind.domen.map((x) => [x.s, new Date(x.t * 1000).toISOString().slice(11, 16), x.ny]).sort(), [["DOM_A", "02:00", true], ["DOM_B", "02:00", false]], "en rad per halvtimme, och B var redan hal");
+    assert.deepEqual([blind.underlag.natter, blind.underlag.stationer, blind.underlag.tillfallen, blind.underlag.lan, blind.underlag.storst], [1, 2, 2, 2, 0.5], "KB-C1 och KB-C2");
+    assert.deepEqual(blind.underlag.luckor.filter((x) => x.startsWith("trend")), ["trend_kandidater 2024-12-02", "trend_kandidater 2024-12-04"], "dygnen utan trend");
+    assert.ok(brister(blind.underlag).length >= 4, "underlaget räcker inte, och domen fälls inte");
+    assert.ok(!/nettonytt|uteblev/.test(skrivRakningar(blind).join("\n")));
+
+    const d = await lasIn(q, "2024-12-02", "2024-12-04", true);
+    const n = nytta(d.domen, tider(d.efterhalkan), d.dagens), p = pris(episoder(d.efterhalkan), d.dagens);
+    assert.deepEqual([n.tillfallen, n.fangade, n.nettonytt, n.tidsvinst], [2, 2, 1, 1], "A är nettonytt, B tidsvinst");
+    assert.deepEqual([p.episoder, p.tillkomna, p.follUt, p.nara, p.uteblev], [3, 2, 1, 0, 1], "A och D är tillkomna: A föll ut, D uteblev");
+    const s = nytta(d.vida, tider(d.medSno), d.dagens), u = nytta(d.vida, tider(d.efterhalkan), d.dagens);
+    assert.deepEqual([u.tillfallen, u.nettonytt, s.tillfallen, s.nettonytt], [3, 1, 3, 2], "varianten med snö räddar E också");
+    assert.match(skrivDomen(d).rader.join("\n"), /LÄST, INGEN DOM/);
+  } finally { await stad().catch(() => {}); await pool.end(); }
 });
 
 // #85 grannländernas batchade skrivare: samma kolumner och ON CONFLICT som de gamla enradiga
