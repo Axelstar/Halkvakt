@@ -24579,3 +24579,59 @@ vinter).
 **Tillbaka.** Ett nytt beslut av Bengt och Axel före första läsningen i januari; därefter gäller D6.
 
 **Stomdokument:** MAT 7 efterhalkans räkneregler och domen, BED §4.2
+
+## #1124 (14/12 2026) Verktyget för efterhalkans dom i januari är byggt, och räknesätten är skrivna före läsningen (kort #722, körlistan C26)
+
+**Beslut** (Bengt 14/12: *"ja slå ihop och bygg verktyget i alla dess delar"*). Reglerna står i #1122, #1123 och TROSKLAR-KOMBINATIONEN §4. För att räkna dem krävdes
+några räknesätt som dokumenten lämnar öppna. Claude valde dem här, innan något utfall från vintern 2026/27 är läst. Bengt och Axel kan ändra
+dem fram till den första läsningen (D6).
+
+**Det som är byggt.**
+1. **Trenden för hela vintern.** `arkivdump` lämnar ut dygnsfilerna för `trend_kandidater`, och grindarnas tillfälliga databas läser in dem med
+   `--dygnstabeller` (`scripts/arkivets-dygn.ts`). Varje fil prövas mot bokföringens kontrollsumma och radantal. Hinken har en fil för varje
+   dygn 8/9–6/12 utom 16/9, som ligger före perioden.
+2. **Domen.** `scripts/efterhalkans-dom.ts`, med flödet `efterhalkans-dom`. Ögonblicken härleds ur `sql/028` när skriptet körs, så domen räknar på
+   samma regel som uppspelningen, och skriptet stannar om funktionen har ändrats.
+3. **Varianten med snö.** `p_sno` i `sql/028`, falsk som standard. Definitionen i #1123 står i uppspelningen och i domen och vaktas av kontraktsgrinden.
+
+**Räknesätten.**
+- **Perioden:** nätterna från 12/10 2026, natten efter att S3 lades in i bygget (#526), till den senaste hela natten.
+- **Ett halttillfälle** är en station och en halvtimme med en omklassning till halka inom 5 km, som i underlaget (#1123). Tiden T är halvtimmens första
+  omklassning inom räckvidd.
+- **KB-B1.** Efterhalkan räddade tillfället om den talade inom 90 minuter före T och dagens regel teg från 90 minuter före till 90 minuter efter.
+  Nämnaren är alla tillfällen inom räckvidd. Talade dagens regel mer än 30 minuter efter efterhalkan är det tidsvinst, som redovisas bredvid.
+  Dagens regel är `icing_point` ur stationens egen rad, med givarvakterna.
+- **KB-B2.** En episod är tillkommen när dagens regel teg från 90 minuter före till 90 minuter efter fyrningen. Den är ett falsklarm när ytan aldrig
+  kom inom 0,5 °C från +1 °C på 90 minuter. Andelen räknas av de tillkomna episoder som har ett utfall.
+- **KB-C3.** De fångade tillfällena ska ligga oftare mellan midnatt och klockan 12 än mellan 12 och midnatt, svensk tid, med marginalvakten. Håller det
+  inte skrivs LÄS: §8 säger att kombinationen då är rätt av fel skäl, och §4 att ingen dom fälls. Det avgör en människa. Hela timfördelningen skrivs ut.
+- **Domslutet.** Ett mått som fäller räcker för FALLER. KLARAR kräver båda. Annars OAVGJORT.
+- **Luckorna.** Ett dygn utan trendrader stoppar domen bara när väderarkivet visar fallet som efterhalkan kräver vid minst tre stationer. En köldknäpp
+  ger också noll rader: 13/12 låg medianytan på −4,8 °C och en enda station över +1 °C.
+- **Bredvid, utan dom:** bara nyss ohalkad sträcka, fönster på 60 och 120 minuter, bandet 0,3 och 1,0 °C, tillkommen räknad mot hela natten, och utan
+  dygn med givarfel. Varianten med snö står i en egen tabell märkt *LÄST, INGEN DOM*.
+
+**Spärren.** Utan domläget hämtas ytan efter en fyrning aldrig ur databasen, och ingen rad säger hur en fyrning och ett tillfälle hör ihop. Domläget
+vägras före 1/1 2027, och när underlaget inte räcker skrivs OAVGJORT utan utfall. Domens räkning provkörs i stället på facit som flyttats till andra
+stationer, så att hela vägen är körd i full skala utan att något tal skrivs ut.
+
+**Beviset.** Ett databasprov går hela vägen på en påhittad natt med nio stationer och känt svar, och tretton motprov fäller proven när en regel i taget
+förstörs. Provkörningen på driftens data (49246249076, spärrad) gav 49 nätter, 529 stationer och 821 halttillfällen i 19 län. Förmiddagens räkning med
+ett annat skript (49237094511) gav 49, 529, 825 och 19, med en påbörjad natt till i fönstret. Med snö som väta är halttillfällena 1 344: 523 ligger utanför
+domens räckvidd därför att nederbörden var snö.
+
+**Hittat i provkörningen.** Efterhalkan talar sällan. Databasens fjorton dygn bär 73 episoder vid 68 stationer, på åtta nätter. KB-B2 kan därför vila på få
+fall, och marginalvakten kan då göra måttet oavgjort.
+
+**Förbehåll.** Inläsningen ur hinken är provad i databasprovet men inte mot de riktiga trendfilerna: `arkivdump` måste först driftsättas, och det går
+bara från main (#1104). Väderarkivet gallras till en rad per halvtimme, så dagens regel kan räknas aningen för tyst, vilket gynnar efterhalkan i KB-B1. Trenden
+räknades i drift på ogallrade rader. Förarsvaren (KB-D) läses inte; frågan står i bedömningen §4.2. Skuggloggens överensstämmelse med arkivet (#226
+punkt 5) läses för sig med `scripts/matningar/uppspelning-efterhalka.sql`, sats 3.
+
+**Alternativ.** Räkna domen i halvtimmeshinkar som K-B och R-B (inte valt: fönstret på 90 minuter blir då mellan 60 och 120). Läsa trenden ur
+driften med en längre sparad tid (inte valt: databasen ska rymmas på gratisnivån, #740). Räkna om trenden ur väderarkivet (inte valt: det är gallrat
+till halvtimmar, och fallet mäts på 30 minuter).
+
+**Tillbaka.** Ett nytt beslut av Bengt och Axel före första läsningen i januari; därefter gäller D6. Utan `--dygnstabeller` och `p_sno` är allt som förut.
+
+**Stomdokument:** MAT 7 efterhalkans dom (verktyget och räknesätten)

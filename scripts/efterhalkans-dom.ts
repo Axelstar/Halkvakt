@@ -252,7 +252,7 @@ export function skrivRakningar(d: Indata): string[] {
     `KB-C4 täckningen: ${t.timmar} stationstimmar med ytan i startbandet. Alla delar mätte i ${pct(t.timmar ? t.alla / t.timmar : 0)}; regnmängden saknades i ${pct(t.timmar ? t.utanRegn / t.timmar : 0)}, där efterhalkan faller tillbaka på dagens regel.`,
     `KB-C1: ${u.natter} nätter med regn följt av frost (krav ${C1_NATTER}), ${u.stationer} stationer (${C1_STATIONER}), ${u.forsta} och ${u.andra} nätter i halvorna`,
     `KB-C2: ${u.tillfallen} halttillfällen inom räckvidd (krav ${C2_TILLFALLEN}), ${u.frostnatter} frostnätter (${C2_FROSTNATTER}), ${u.lan} län (${C2_LAN}), största stationen ${pct(u.storst)} (högst ${pct(C2_STORST)})`,
-    `dygn utan ett enda fall i startbandet, varken i trenden eller i vädret: ${u.kalla.length}${u.kalla.length ? ` (${spann(u.kalla)})` : ""}`,
+    `dygn utan trendrader där vädret inte heller visar fallet (ingen lucka): ${u.kalla.length}${u.kalla.length ? ` (${spann(u.kalla)})` : ""}`,
     `efterhalkans fyrningar: ${antal(d.efterhalkan)}`,
     `med snö: ${antal(d.medSno)}`,
     `halttillfällen i varianten med snö: ${d.vida.length}, varav ${d.baraSno} utanför domens räckvidd därför att nederbörden var snö`,
