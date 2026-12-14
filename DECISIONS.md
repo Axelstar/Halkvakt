@@ -24745,3 +24745,35 @@ också kunna gå att stänga"* och *"Så fungerar det"* med källorna, exemplen 
   i åtta exempel, reglerna med rutans text och fem personer. Migrationen skriver över den bara om ingen ändrat den på sidan.
 
 **Stomdokument:** inga — adminpanelens innehåll; krockarna i apparna löses i egna beslut
+## #1130 (14/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): ett tips med film kan postas som karusell, en del per bild
+
+**Beställt** av Malin 14/12 15.03: filmen i tips 24 (*Fokusera på vägen*, filmen *rosten*) går för snabbt som reel. Hon vill ha ett
+nytt format, ett vanligt inlägg med flera bilder eller filmer som användaren bläddrar mellan, och att filmens sex delar blir var sin
+bild eller film i den ordningen. Tips 24 är det första.
+
+**Byggt.**
+1. **Delarna** (`tipsfilm.mjs` `filmaDelar`, `film.html` `delar`): varje scen från att den har kommit in helt tills nästa börjar,
+   och slutbilden. En del där ingenting rör sig blir en bild, en del som rör sig blir en film som stannar 1,5 sekunder på sista
+   bilden så att texten hinner läsas, och som är minst de 3 sekunder Instagram kräver. Instagrams API tar inte högre bilder än 4:5 i en
+   karusell, så varje del i 1080 × 1920 förminskas till 1080 × 1350 på filmens egen bakgrund; ingenting beskärs. *rosten* blir
+   omslaget och slutet som bilder och de fyra scenerna som filmer på 3,5–6,5 sekunder.
+2. **Kolumnen** `social_tips.karusell` (sql/191, falsk som standard; tips 24 får sann). Den gäller bara ett tips med film.
+3. **Postningen** (`posta.mjs`): tipsjobbet spelar in delarna i stället för reelen, lägger varje dels bild bredvid tipsets som
+   `<namn>-01.jpg …` och skriver `antal` och `delar` i inläggets json, som svepinläggen (#777). Instagram får karusellen: en bild där
+   delen står still och delens film där den rör sig, uppladdad till behållaren som reelen (`reels.mjs` `skickaFil`). Facebook får
+   delarna som foton i ett inlägg och X de fyra första: Metas API för sidor fäster bara foton vid ett inlägg med flera, och X tar
+   högst fyra bilder eller en film. Filmerna committas inte, som reelen; `ikapp` tar igen Instagram med bilderna.
+4. **Admin:** valet *Hur filmen postas* (reel eller karusell) under filmen på sidan Tips, och förhandsvisningen spelar en del i
+   taget med pilar, *Del 2 av 6*. Raden i listan säger *▶ Karusell*. Admin-funktionen tar fältet `karusell`.
+
+**Provat** lokalt: tipsjobbet mot en databas med sql/168–177 och 191 körda ritade sex delar på 30 sekunder, och `skicka` mot ett
+låtsat Graph-API gjorde sex foton och ett inlägg på Facebook, och fem behållare, en karusell och en publicering på Instagram.
+Instagrams svar på en film som karusellbarn med `upload_type=resumable` är inte prövat mot det riktiga API:et.
+
+**Alternativ.** Facebook med reelen som förut: Malin får välja; frågan är ställd. Beskära delarna till 4:5: texten under telefonen
+skulle falla bort. 3:4: Instagrams app tar det, men API:et stannar vid 4:5.
+
+**I drift när** PR:en är ihopslagen, sql/191 är körd med DB-knappen (migrera) före deployen av `admin` (funktionen läser kolumnen),
+och halkvakt-admin-PR:en är ihopslagen.
+
+**Stomdokument:** inga — ett sätt att posta tipsens filmer; tipsfilmerna står i SYS genom #1087
