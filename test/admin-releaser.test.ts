@@ -1,4 +1,4 @@
-// Releaser på admin.halkvakt.se (DECISIONS #1126): förslag och släpp per plattform, under Teamet med menyvalet prioriteringar.
+// Releaser på admin.halkvakt.se (DECISIONS #1126, #1129): förslag och släpp per plattform, under Teamet med menyvalet prioriteringar.
 // Funktionen körs här med Deno och fetch utbytta, och provet läser vad den skulle ha frågat databasen.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -101,7 +101,7 @@ test("en ny release får PRD-mallen ifylld, och en egen beskrivning skrivs över
 test("en release läses med sina kommentarer, och ett okänt id avvisas", async () => {
   const r = await forsok(["prioriteringar"], () => hamta(`del=releaser&id=${ID}`));
   assert.equal(r.status, 404);   // the stub has no row; the two reads are what matters
-  assert.ok(rel(r.anrop).some((a) => a.url.includes(`admin_releaser_kommentar?select=id,text,av,skapad&release=eq.${ID}`)));
+  assert.ok(rel(r.anrop).some((a) => a.url.includes(`admin_releaser_kommentar?select=id,text,av,skapad,citat,forekomst,stangd,stangd_av&release=eq.${ID}`)));
   assert.equal((await forsok(["prioriteringar"], () => hamta("del=releaser&id=x"))).status, 400);
 });
 
@@ -120,4 +120,22 @@ test("kommentarer går bara på ett förslag, loggas, och bara ens egen tas bort
   const bort = await forsok(["prioriteringar"], () => skicka({ del: "releaser", gor: "tabortkommentar", kommentar: ID }));
   assert.equal(bort.status, 200);
   assert.match(rel(bort.anrop)[0].url, /av=eq\.prov@halkvakt\.se/);
+});
+
+test("en kommentar i texten bär citatet och förekomsten, och kan stängas och öppnas igen av vem som helst", async () => {
+  status = "forslag";
+  const r = await forsok(["prioriteringar"], () => skicka({ del: "releaser", gor: "kommentera", id: ID, text: "Stämmer det?", citat: " högst en notis per kommun ", forekomst: 1 }));
+  assert.equal(r.status, 200);
+  const k = rel(r.anrop).find((a) => a.url.includes("admin_releaser_kommentar") && a.metod === "POST")!;
+  assert.deepEqual(JSON.parse(k.kropp!), { release: ID, text: "Stämmer det?", av: "prov@halkvakt.se", citat: "högst en notis per kommun", forekomst: 1 });
+  const utan = await forsok(["prioriteringar"], () => skicka({ del: "releaser", gor: "kommentera", id: ID, text: "Allmänt", forekomst: 3 }));
+  assert.equal("citat" in JSON.parse(rel(utan.anrop).find((a) => a.metod === "POST")!.kropp!), false, "utan citat ingen förekomst");
+  const st = await forsok(["prioriteringar"], () => skicka({ del: "releaser", gor: "stang", kommentar: ID }));
+  assert.equal(st.status, 200);
+  const patch = JSON.parse(rel(st.anrop).find((a) => a.metod === "PATCH")!.kropp!);
+  assert.equal(patch.stangd_av, "prov@halkvakt.se");
+  assert.ok(patch.stangd);
+  const op = await forsok(["prioriteringar"], () => skicka({ del: "releaser", gor: "oppna", kommentar: ID }));
+  assert.deepEqual(JSON.parse(rel(op.anrop).find((a) => a.metod === "PATCH")!.kropp!), { stangd: null, stangd_av: null });
+  assert.equal((await forsok(["prioriteringar"], () => skicka({ del: "releaser", gor: "stang", kommentar: "x" }))).status, 400);
 });

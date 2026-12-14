@@ -24724,3 +24724,24 @@ inte gick att göra om, är inte med; reselistan och Till Åre är det.
 **Alternativ:** versioner bredvid de gamla filmerna (Malins första önskan 10/12), ersatt av hennes ord 14/12.
 
 **Stomdokument:** SYS — tipsfilmerna (#1087) byggs nu ur designytans scener
+
+## #1129 (14/12 2026) Releaser: kommentarer i texten som kan stängas, skärmarna för varje villkor och krockarna flaggade (kommunnotiserna först)
+
+**Beslut** (Malin 14/12: *"i releaserna ska vi länka artifakter som visar användarresor med screens som förklarar vad användarna ser
+beroende på olika vilkor … om det är konflikter i informationen måste detta flaggas"*, *"kommentarer ska kunna göras i texten … denna ska
+också kunna gå att stänga"* och *"Så fungerar det"* med källorna, exemplen och personerna). Bygger på #1126.
+- **Skärmarna.** Varje större release länkar en designyta i Claude Design med en användarresa: varje villkor som en skärm, med notisen
+  som den ser ut på låsskärmen och när föraren öppnar den, med texterna ur koden och inte ur beskrivningen. Kommunnotiserna har den
+  första: *Kommunnotiserna 0.4.4 – användarresor* (https://claude.ai/artifact/Wf7XuRyBV2Qg1PSdjWCoNP), med frågan, reglaget, nio
+  notiser, tystnaden, *Så fungerar det* och fem personer genom en vecka.
+- **Krockarna flaggas** både på designytan och i beskrivningen, under egen rubrik, med vem som löser dem. Sex hittades 14/12 för
+  kommunnotiserna: *där du bor* i apparna mot #1116, *större varningar* mot daglig halka, Androids text om vad som sparas, beskrivningens
+  egen *där hen bor* (rättad), *Halka är ovanligt* upp till 9 dagar, och att den som kommer tillbaka till en kommun samma dag får dess
+  notis igen (kommunvarning_ny_kommun minns inte morgonens notis), mot kravet högst en per kommun och dag.
+- **Kommentarer i texten** (sql/188): den som markerar ett ord eller en rad i beskrivningen kan kommentera just den. Kommentaren bär
+  citatet och vilken förekomst i texten den gäller, och sidan stryker under det. Alla med menyvalet kan stänga en kommentar och öppna
+  den igen; vem som stängde och när sparas. Kommentarer utan markering gäller hela beskrivningen.
+- **Beskrivningen** för kommunnotiserna får *Så fungerar det*: varifrån informationen kommer, hur Trafikverkets rapport blir en notis
+  i åtta exempel, reglerna med rutans text och fem personer. Migrationen skriver över den bara om ingen ändrat den på sidan.
+
+**Stomdokument:** inga — adminpanelens innehåll; krockarna i apparna löses i egna beslut

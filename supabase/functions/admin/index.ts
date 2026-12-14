@@ -19,11 +19,13 @@
 // POST {del:"mallar", gor:"tabort", slug}
 // GET  ?del=releaser                   (menyval prioriteringar) → [{id, status, plattform, version, datum, rubrik, overblick, artifakt,
 //                                       beskrivning, prd, andrad, andrad_av}], nyast först (sql/187, DECISIONS #1128)
-// GET  ?del=releaser&id=…               → {release, kommentarer: [{id, text, av, skapad}]}
+// GET  ?del=releaser&id=…               → {release, kommentarer: [{id, text, av, skapad, citat, forekomst, stangd, stangd_av}]}
 // POST {del:"releaser", gor:"spara", id?, status, plattform, version, datum, rubrik, overblick, artifakt, beskrivning, prd?}
 //                                       → ny eller ändrad; en ny utan prd får PRD-mallen ifylld
 // POST {del:"releaser", gor:"tabort", id}
-// POST {del:"releaser", gor:"kommentera", id, text}     → bara så länge releasen är ett förslag
+// POST {del:"releaser", gor:"kommentera", id, text, citat?, forekomst?} → bara så länge releasen är ett förslag; citat är det
+//                                       markerade ordet eller raden i beskrivningen och forekomst vilken av dem (sql/188, DECISIONS #1129)
+// POST {del:"releaser", gor:"stang" | "oppna", kommentar} → stänger eller öppnar en kommentar igen, vem som helst med menyvalet
 // POST {del:"releaser", gor:"tabortkommentar", kommentar} → bara ens egen
 // GET  ?del=utbyggnad                   (menyval utbyggnad) → som mallar, för dokumenten under Förslag utbyggnad (DECISIONS #1029)
 // GET  ?del=utbyggnad&slug=utb-…        → dokumentet med sin text, där bilderna står som data:image/…;base64
@@ -555,7 +557,7 @@ async function lasReleaser(id: string) {
   if (!UUID.test(id)) return fel("fel uppgifter", 400);
   const [r, k] = await Promise.all([
     fetch(`${SB}/rest/v1/admin_releaser?select=${RELEASEFALT}&id=eq.${id}`, { headers: H }),
-    fetch(`${SB}/rest/v1/admin_releaser_kommentar?select=id,text,av,skapad&release=eq.${id}&order=skapad.asc`, { headers: H }),
+    fetch(`${SB}/rest/v1/admin_releaser_kommentar?select=id,text,av,skapad,citat,forekomst,stangd,stangd_av&release=eq.${id}&order=skapad.asc`, { headers: H }),
   ]);
   if (!r.ok || !k.ok) return fel("kunde inte läsa releasen", 500);
   const [release] = await r.json();
@@ -598,12 +600,25 @@ async function andraReleaser(jag: Jag, d: Record<string, unknown>) {
     const [rel] = r.ok ? await r.json() : [];
     if (!rel) return fel("releasen finns inte", 404);
     if (rel.status !== "forslag") return fel("releasen är släppt, och kommentarerna är stängda", 409);
+    const citat = typeof d.citat === "string" && d.citat.trim() ? d.citat.trim().slice(0, 1000) : null;
+    const forekomst = citat && Number.isInteger(d.forekomst) && (d.forekomst as number) >= 0 ? d.forekomst : null;
     const k = await fetch(`${SB}/rest/v1/admin_releaser_kommentar`, { method: "POST", headers: { ...H, Prefer: "return=representation" },
-      body: JSON.stringify({ release: id, text, av: jag.epost }) });
+      body: JSON.stringify({ release: id, text, av: jag.epost, ...(citat ? { citat, forekomst } : {}) }) });
     if (!k.ok) return fel("kunde inte spara kommentaren", 500);
     const [ny] = await k.json();
     await data.logg(jag.epost, "admin", "kommentera_release", { id, kommentar: ny.id });
     return svar({ klart: true, id: ny.id });
+  }
+  if (d.gor === "stang" || d.gor === "oppna") {
+    const kid = typeof d.kommentar === "string" && UUID.test(d.kommentar) ? d.kommentar : "";
+    if (!kid) return fel("fel uppgifter", 400);
+    const stang = d.gor === "stang";
+    const r = await fetch(`${SB}/rest/v1/admin_releaser_kommentar?id=eq.${kid}`, { method: "PATCH", headers: { ...H, Prefer: "return=representation" },
+      body: JSON.stringify(stang ? { stangd: new Date().toISOString(), stangd_av: jag.epost } : { stangd: null, stangd_av: null }) });
+    if (!r.ok) return fel("kunde inte spara", 500);
+    if (!(await r.json()).length) return fel("kommentaren finns inte", 404);
+    await data.logg(jag.epost, "admin", stang ? "stang_kommentar" : "oppna_kommentar", { kommentar: kid });
+    return svar({ klart: true });
   }
   if (d.gor === "tabortkommentar") {
     const kid = typeof d.kommentar === "string" && UUID.test(d.kommentar) ? d.kommentar : "";
