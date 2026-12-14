@@ -24635,3 +24635,29 @@ till halvtimmar, och fallet mäts på 30 minuter).
 **Tillbaka.** Ett nytt beslut av Bengt och Axel före första läsningen i januari; därefter gäller D6. Utan `--dygnstabeller` och `p_sno` är allt som förut.
 
 **Stomdokument:** MAT 7 efterhalkans dom (verktyget och räknesätten)
+
+## #1125 (14/12 2026) Mätvakten skriver när ett fel kommer eller går, inte varje timme (kort #723)
+
+**Beslut** (Bengt 14/12, på mejlet ur ärende #1794: *"Ja"* till att rätta de tre vakterna, slå ihop på gröna tester och driftsätta `vakthund`).
+
+**Felet.** #384 säger att en vakt larmar när något ändras, inte så länge det står kvar. Vakten läste ärendets kommentarer med `per_page=100` och
+jämförde med den sista. GitHub lämnar de äldsta först, så från kommentar 101 jämförde den med kommentar 100 från 1/12, och skrev i varje varv. Koden sade att
+taket var ofarligt, eftersom ett ärende aldrig skulle nå hundra. Ärende #1794 nådde dit på tio dygn, för `meta-annonser` har fallit sedan 24/11 och
+ärendet stängs först när allt är grönt. Raden *senaste körningen failure* bar dessutom körningens klockslag, så en omkörning som föll igen räknades som ny.
+
+**Ändringen.** `supabase/functions/vakthund/fyndrader.ts` läser kommentarernas sista sida och jämför med det vakten själv skrev senast. Mätvaktens rader
+jämförs utan tal, med flödets namn helt. Stråkvakten och sträckvakten hade samma läsning och går samma väg, men med talen kvar: där är antalet punkter
+själva fyndet. Vad vakterna kontrollerar och vad raderna säger är oförändrat.
+
+**Beviset.** Ärende #1794 uppspelat genom den nya jämförelsen: av de 313 kommentarerna efter den hundrade hade 155 skrivits, och tre av elva den 14/12.
+Nio motprov fäller provet när en regel i taget förstörs. Många av de 155 kom från två flöden som sedan rättats (#1117, #1120).
+
+**Förbehåll.** Ett flöde som är rött, hinner bli grönt och faller igen mellan två varv ger ingen ny kommentar. Det står kvar som rött i ärendet. Vakthundens
+eget ärende (*kedjan är bruten*) skriver fortfarande varje timme så länge felet består; det är inte ändrat här.
+
+**Alternativ.** Stänga #1794 (inte valt: nästa ärende når också hundra). Ta bort `meta-annonser` ur vakten (inte valt: felet är verkligt och väntar på Axel).
+Ett mejl per dygn (inte valt: ett nytt fel skulle vänta).
+
+**Tillbaka.** Återställ PR:en och driftsätt `vakthund`.
+
+**Stomdokument:** SYS 2 mätvaktens kommentarer

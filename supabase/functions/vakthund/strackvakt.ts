@@ -25,6 +25,3 @@ export function strackKropp(r: Avvikelse[], nu: string): string {
     "`sql/186_prognospunkternas_stracka.sql` med DB-knappen (atgard=migrera). Den flyttar punkterna och bygger om stationsparen, och " +
     "vägrar om mer än 5 % av punkterna avviker."].join("\n");
 }
-
-/** Fyndraderna i en text, för jämförelsen med den förra. */
-export const fyndrader = (kropp: string) => kropp.split("\n").filter((l) => l.startsWith("- ")).join("\n");

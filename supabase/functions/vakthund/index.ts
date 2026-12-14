@@ -58,7 +58,8 @@ import postgres from "https://deno.land/x/postgresjs@v3.4.4/mod.js";
 import { skaTrycka, senasteTryck, FROSTTRYCK_MARK, GALLRING_DYGN, TRYCK_INTERVALL_D } from "./frosttryck.ts";
 import { I_RAD, INGEST_I_RAD, datavakter, ingestLarm, ingestRad, ingestSvar, noter, rad as datavaktRad } from "./datavakter.ts";
 import { STRAK_I_RAD, STRAK_KVITTO, STRAK_NOT, strakHel, strakLarm, strakNoter, strakOprovad, strakRad } from "./strakvakt.ts";
-import { fyndrader as strackFynd, strackKropp, strackRad, STRACKVAKT, type Avvikelse } from "./strackvakt.ts";
+import { strackKropp, strackRad, STRACKVAKT, type Avvikelse } from "./strackvakt.ts";
+import { fyndUtanTal, nyttFynd } from "./fyndrader.ts";
 import { medOmprov, shaOrd, OMPROV_S } from "./omprov.ts";
 import { byggeLarm, byggeRad, type ByggeLage } from "./bygge.ts";
 import { cronLage, kadensTimmar, type CronJobb } from "./cronjobb.ts";
@@ -660,13 +661,8 @@ Deno.serve(async (req) => {
         "kartan (Sveg 3/12: gränsen flyttade och en bit hamnade på en annan väg, halkvakt-karta PR #53 och PR #2064). Rutans fem egna " +
         "stråk (Älvängen, Åre, Lidköping, Lysekil, Skillingaryd) finns inte i Halkvakts kopia och prövas inte här.";
       const minS = await enOppen("strakvakt", STRAKVAKT, rad);
-      const fyndrader = (kropp: string) => kropp.split("\n").filter((l) => l.startsWith("- ")).join("\n");
       if (larm.length) {
-        if (minS) {
-          const tidigare = await gh(`/issues/${minS.number}/comments?per_page=100`);
-          const forra = tidigare.length ? tidigare[tidigare.length - 1].body : minS.body;
-          if (fyndrader(String(forra ?? "")) !== fyndrader(sKropp)) await gh(`/issues/${minS.number}/comments`, "POST", { body: sKropp });
-        }
+        if (minS) { if (await nyttFynd(gh, minS, STRAKVAKT, sKropp)) await gh(`/issues/${minS.number}/comments`, "POST", { body: sKropp }); }
         else await gh(`/issues`, "POST", { title: "🛣️ Stråkvakten: en stråkdel saknas i dagens väglag", body: sKropp, labels: ["strakvakt"], assignees: ["895845"] });
       } else if (minS && rundor.length && strakHel(rundor[0])) {
         await gh(`/issues/${minS.number}/comments`, "POST", { body: `${STRAKVAKT}` + "\n" + "Stänger — den senaste kartrundan hittade varje stråkdel." });
@@ -689,11 +685,7 @@ Deno.serve(async (req) => {
       const minK = await enOppen("strackvakt", STRACKVAKT, rad);
       if (fynd.length) {
         const kropp = strackKropp(fynd, new Date().toISOString());
-        if (minK) {
-          const tidigare = await gh(`/issues/${minK.number}/comments?per_page=100`);
-          const forra = tidigare.length ? tidigare[tidigare.length - 1].body : minK.body;
-          if (strackFynd(String(forra ?? "")) !== strackFynd(kropp)) await gh(`/issues/${minK.number}/comments`, "POST", { body: kropp });
-        }
+        if (minK) { if (await nyttFynd(gh, minK, STRACKVAKT, kropp)) await gh(`/issues/${minK.number}/comments`, "POST", { body: kropp }); }
         else await gh(`/issues`, "POST", { title: "🧭 Sträckvakten: prognosens punkter ligger på fel sträcka", body: kropp, labels: ["strackvakt"], assignees: ["895845"] });
       } else if (minK) {
         await gh(`/issues/${minK.number}/comments`, "POST", { body: `${STRACKVAKT}` + "\n" + "Stänger — varje punkt ligger på sin sträcka." });
@@ -764,17 +756,9 @@ Deno.serve(async (req) => {
     // kommentarer på issue #640 på nio timmar, och hade blivit ~168 innan nästa måndagskörning kunde
     // rensa flaggan. En vakt som ropar 168 gånger för en händelse lär sin läsare att skumma, och då
     // går det första äkta larmet förbi — samma mekanism som gravstenarna.
-    // Jämförelsen görs på FYNDRADERNA, inte på hela kroppen: tidsstämpeln ändras varje varv.
-    const fyndrader = (kropp: string) => kropp.split("\n").filter((l) => l.startsWith("- ")).join("\n");
+    // Jämförelsen (./fyndrader.ts) görs på fyndraderna utan tal, mot det vakten skrev senast (DECISIONS #1125).
     if (allt.length) {
-      if (minM) {
-        // per_page=100 räcker och taket är ofarligt: efter den här ändringen växer kommentarerna
-        // bara vid förändring, så en mätvaktsissue når aldrig hundra av sig själv.
-        const tidigare = await gh(`/issues/${minM.number}/comments?per_page=100`);
-        const forra = tidigare.length ? tidigare[tidigare.length - 1].body : minM.body;
-        if (fyndrader(String(forra ?? "")) !== fyndrader(mKropp))
-          await gh(`/issues/${minM.number}/comments`, "POST", { body: mKropp });
-      }
+      if (minM) { if (await nyttFynd(gh, minM, MATVAKT, mKropp, fyndUtanTal)) await gh(`/issues/${minM.number}/comments`, "POST", { body: mKropp }); }
       else await gh(`/issues`, "POST", { title: "🔕 Mätvakten: en mätning går inte eller en källa har slutat växa", body: mKropp, labels: ["matvakt"], assignees: ["895845"] });
     } else if (minM) {
       await gh(`/issues/${minM.number}/comments`, "POST", { body: mKropp + "\n" + "\n" + "Stänger — mätningarna går och källorna växer igen." });

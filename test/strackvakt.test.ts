@@ -4,7 +4,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fyndrader, strackKropp, strackRad, STRACKVAKT, type Avvikelse } from "../supabase/functions/vakthund/strackvakt.ts";
+import { strackKropp, strackRad, STRACKVAKT, type Avvikelse } from "../supabase/functions/vakthund/strackvakt.ts";
+import { fyndrader } from "../supabase/functions/vakthund/fyndrader.ts";
 
 const v370: Avvikelse[] = [{ fran: "370000", till: "370010", punkter: 32, langst_m: 99151 }, { fran: "370000", till: "370005", punkter: 23, langst_m: 44312 }];
 
