@@ -32,6 +32,7 @@ const B1_GOLV = 0.05, B2_TAK = 0.25;                      // KB-B1 och KB-B2 (Ö
 const C1_NATTER = 30, C1_STATIONER = 20;                  // KB-C1
 const C2_TILLFALLEN = 40, C2_FROSTNATTER = 15, C2_LAN = 3, C2_STORST = 0.25;   // KB-C2
 const C3_EFTER_MIDNATT = 0.5;                             // KB-C3, räknesättet i #1124
+const LUCKA_STATIONER = 3;                                 // ett dygn utan trendrader är en lucka bara när så många stationer visar fallet i väderarkivet
 const FRAN = "2026-10-12";                                // natten efter att S3 lades in i bygget (#526)
 const DOMEN_OPPNAR = "2027-01-01T00:00:00Z";
 const FUNKTION = "efterhalkans_dom.ogonblick";
@@ -96,11 +97,20 @@ export const b2 = (p: Pris): Matt => matt(p.uteblev, p.medUtfall, (v, se) => utf
 /** KB-C3, timfördelningen: de fångade tillfällena ska ligga oftare efter midnatt (00–12) än före. */
 export const c3 = (n: Nytta): Matt => matt(n.timmar.slice(0, 12).reduce((a, b) => a + b, 0), n.fangade, (v, se) => utfallGolv(v, C3_EFTER_MIDNATT, se));
 
-export type Underlag = { natter: number; stationer: number; forsta: number; andra: number; tillfallen: number; frostnatter: number; lan: number; storst: number; luckor: string[] };
+export type Underlag = { natter: number; stationer: number; forsta: number; andra: number; tillfallen: number; frostnatter: number; lan: number; storst: number; luckor: Record<string, string[]>; kalla: string[] };
+/** Dygnen i följd som spann: "2026-10-12–2026-10-15, 2026-12-13". */
+export function spann(dagar: string[]): string {
+  const ut: string[][] = [];
+  for (const d of [...dagar].sort()) {
+    const s = ut.at(-1);
+    if (s && Date.parse(d) - Date.parse(s.at(-1)!) === 864e5) s.push(d); else ut.push([d]);
+  }
+  return ut.map((s) => (s.length > 1 ? `${s[0]}–${s.at(-1)}` : s[0])).join(", ");
+}
 /** KB-C1, KB-C2 och luckorna: det som ska hålla innan något utfall läses. Tom lista = underlaget räcker. */
 export function brister(u: Underlag): string[] {
   const ut: string[] = [];
-  if (u.luckor.length) ut.push(`dygn utan rader: ${u.luckor.join(", ")}`);
+  for (const [tabell, dagar] of Object.entries(u.luckor)) if (dagar.length) ut.push(`${tabell} saknar ${dagar.length} dygn (${spann(dagar)})`);
   if (u.natter < C1_NATTER) ut.push(`KB-C1 ${u.natter} nätter (krav ${C1_NATTER})`);
   if (u.stationer < C1_STATIONER) ut.push(`KB-C1 ${u.stationer} stationer (krav ${C1_STATIONER})`);
   if (!u.forsta || !u.andra) ut.push("KB-C1 inte i båda halvorna");
@@ -192,10 +202,16 @@ export async function lasIn(q: Q, fran: string, till: string, utfall: boolean): 
                   AND r.t >= w.sample_time - ${RACKVIDD_MIN} * interval '1 minute') AND ${vakt}`, p);
   const [c] = await q(`SELECT count(DISTINCT natt)::int AS natter, count(DISTINCT station_id)::int AS st, count(DISTINCT natt) FILTER (WHERE natt < m)::int AS forsta,
     count(DISTINCT natt) FILTER (WHERE natt >= m)::int AS andra FROM frostnatt, (SELECT $1::date + ($2::date - $1::date) / 2 AS m) x`, p);
-  const luckor: string[] = [];
-  for (const [tabell, tid] of [["weather_observations", "sample_time"], ["trend_kandidater", "observed_at"]])
-    for (const r of await q(`SELECT d::date::text AS d FROM generate_series($1::date, $2::date, interval '1 day') d
-      WHERE NOT EXISTS (SELECT 1 FROM ${tabell} WHERE ${tid} >= d AND ${tid} < d + interval '1 day')`, p)) luckor.push(`${tabell} ${r.d}`);
+  // Luckorna. Trenden skriver bara fallande ytor mellan +1 och +6 °C, så ett dygn då hela landet är kallare har inga rader och är ingen
+  // lucka (13/12 2026: medianytan −4,8 °C, en station över +1). Väderarkivet avgör: finns fallet efterhalkan kräver där, ska det stå i trenden.
+  const utan = async (tabell: string, tid: string) => (await q(`SELECT d::date::text AS d FROM generate_series($1::date, $2::date, interval '1 day') d
+    WHERE NOT EXISTS (SELECT 1 FROM ${tabell} WHERE ${tid} >= d AND ${tid} < d + interval '1 day')`, p)).map((r) => r.d as string);
+  const tomma = await utan("trend_kandidater", "observed_at");
+  const medFall = new Set((await q(`SELECT w.sample_time::date::text AS d FROM weather_observations w JOIN unnest($1::date[]) x(dag) ON w.sample_time >= x.dag AND w.sample_time < x.dag + 1
+    WHERE w.surface_temp_c BETWEEN ${DEFAULT_CONFIG.efterhalkaYtaMinC} AND ${DEFAULT_CONFIG.efterhalkaYtaMaxC} AND EXISTS (SELECT 1 FROM weather_observations k WHERE k.station_id = w.station_id
+      AND k.sample_time BETWEEN w.sample_time - interval '35 minutes' AND w.sample_time - interval '25 minutes' AND k.surface_temp_c - w.surface_temp_c >= ${DEFAULT_CONFIG.efterhalkaFall30C}) AND ${vakt}
+    GROUP BY 1 HAVING count(DISTINCT w.station_id) >= ${LUCKA_STATIONER}`, [tomma])).map((r) => r.d as string));
+  const luckor = { weather_observations: await utan("weather_observations", "sample_time"), trend_kandidater: tomma.filter((d) => medFall.has(d)) };
   const per = new Map<string, number>();
   for (const x of domen) per.set(x.s, (per.get(x.s) ?? 0) + 1);
 
@@ -220,7 +236,7 @@ export async function lasIn(q: Q, fran: string, till: string, utfall: boolean): 
   return {
     efterhalkan, medSno, dagens, domen, vida, baraSno: vida.length - domen.length, givarfel,
     underlag: { natter: c.natter, stationer: c.st, forsta: c.forsta, andra: c.andra, tillfallen: domen.length, frostnatter: c.natter,
-      lan: new Set(domen.map((x) => x.lan).filter((x) => x !== null)).size, storst: domen.length ? Math.max(...per.values()) / domen.length : 0, luckor },
+      lan: new Set(domen.map((x) => x.lan).filter((x) => x !== null)).size, storst: domen.length ? Math.max(...per.values()) / domen.length : 0, luckor, kalla: tomma.filter((d) => !medFall.has(d)) },
     tackning: { timmar: k.timmar, alla: k.alla, utanRegn: k.utan },
   };
 }
@@ -236,6 +252,7 @@ export function skrivRakningar(d: Indata): string[] {
     `KB-C4 täckningen: ${t.timmar} stationstimmar med ytan i startbandet. Alla delar mätte i ${pct(t.timmar ? t.alla / t.timmar : 0)}; regnmängden saknades i ${pct(t.timmar ? t.utanRegn / t.timmar : 0)}, där efterhalkan faller tillbaka på dagens regel.`,
     `KB-C1: ${u.natter} nätter med regn följt av frost (krav ${C1_NATTER}), ${u.stationer} stationer (${C1_STATIONER}), ${u.forsta} och ${u.andra} nätter i halvorna`,
     `KB-C2: ${u.tillfallen} halttillfällen inom räckvidd (krav ${C2_TILLFALLEN}), ${u.frostnatter} frostnätter (${C2_FROSTNATTER}), ${u.lan} län (${C2_LAN}), största stationen ${pct(u.storst)} (högst ${pct(C2_STORST)})`,
+    `dygn utan ett enda fall i startbandet, varken i trenden eller i vädret: ${u.kalla.length}${u.kalla.length ? ` (${spann(u.kalla)})` : ""}`,
     `efterhalkans fyrningar: ${antal(d.efterhalkan)}`,
     `med snö: ${antal(d.medSno)}`,
     `halttillfällen i varianten med snö: ${d.vida.length}, varav ${d.baraSno} utanför domens räckvidd därför att nederbörden var snö`,
@@ -319,10 +336,11 @@ if (korsSjalv && process.argv.includes("--sjalvtest")) {
   lika("inga tillkomna episoder med utfall ⇒ oavgjort", dom(N(100, 800), P(0, 0)), "OAVGJORT");
   lika("träffarna före midnatt ⇒ en människa läser", domslut(b1(N(100, 800)), b2(P(10, 100)), c3({ ...n, fangade: 100, timmar: Array.from({ length: 24 }, (_, h) => (h === 22 ? 90 : h === 3 ? 10 : 0)) })), "LÄS");
   lika("jämnt över dygnet ⇒ oavgjort", domslut(b1(N(10, 800)), b2(P(10, 100)), c3({ ...n, fangade: 100, timmar: Array.from({ length: 24 }, (_, h) => (h === 22 || h === 3 ? 50 : 0)) })), "OAVGJORT");
-  const bra: Underlag = { natter: 30, stationer: 20, forsta: 1, andra: 1, tillfallen: 40, frostnatter: 15, lan: 3, storst: 0.25, luckor: [] };
+  const bra: Underlag = { natter: 30, stationer: 20, forsta: 1, andra: 1, tillfallen: 40, frostnatter: 15, lan: 3, storst: 0.25, luckor: { weather_observations: [] }, kalla: [] };
   lika("underlaget på gränsen räcker", brister(bra), []);
-  lika("varje krav fäller för sig", [{ natter: 29 }, { stationer: 19 }, { forsta: 0 }, { andra: 0 }, { tillfallen: 39 }, { frostnatter: 14 }, { lan: 2 }, { storst: 0.26 }, { luckor: ["x"] }]
+  lika("varje krav fäller för sig", [{ natter: 29 }, { stationer: 19 }, { forsta: 0 }, { andra: 0 }, { tillfallen: 39 }, { frostnatter: 14 }, { lan: 2 }, { storst: 0.26 }, { luckor: { trend_kandidater: ["2026-12-13"] } }]
     .map((x) => brister({ ...bra, ...x }).length), Array(9).fill(1));
+  lika("dygnen som spann", spann(["2026-12-13", "2026-10-31", "2026-11-01", "2026-11-02"]), "2026-10-31–2026-11-02, 2026-12-13");
   lika("domen öppnar 1/1 2027", [Date.UTC(2026, 11, 31, 23, 59), Date.UTC(2027, 0, 1)].map(domenOppen), [false, true]);
   // Härledningen ur sql/028, och räkningarna utan domen.
   const sql028 = readFileSync(new URL("../sql/028_uppspelning_varianter.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");

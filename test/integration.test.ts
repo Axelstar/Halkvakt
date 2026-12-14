@@ -822,6 +822,10 @@ test("efterhalkans dom: fyrningarna, räckvidden, dagens regel och varianten med
     await vader("A", 100, 0.8, 1, 0.1, null, "rain"); await vader("B", -20, 0.9, 1, 0.1, null, "rain");   // dagens regel
     for (const [s, min] of [["A", 0.8], ["B", 0.5], ["D", 2], ["E", 0.9]] as [string, number][])
       await q(`INSERT INTO trend_kandidater (station_id, observed_at, surface_temp_c, lutning30_c, min_yta_90min_c, utfall_rader) VALUES ($1, ${T} - interval '60 minutes', 2, 1, $2, 4)`, [`DOM_${s}`, min]);
+    // Dygnen utan trendrader: 2/12 visar vädret fallet vid tre stationer (en lucka), 4/12 vid två (för litet för att vara en lucka).
+    for (const [tim, st] of [[-20, ["A", "D", "F"]], [29, ["A", "D"]]] as [number, string[]][]) for (const s of st) {
+      await vader(s, tim * 60, 2.9, 4, null, null, null); await vader(s, tim * 60 + 30, 2, 4, null, null, null);
+    }
     const omk = (s: string, min: number, ord: string, deleted = false) => q(`INSERT INTO road_condition_history (segment_id, condition_code, condition_text, condition_info, modified_time, deleted)
       VALUES ($1, 3, 'Is/snö', $2, ${T} + $3 * interval '1 minute', $4)`, [`DOM_${s}`, [ord], min, deleted]);
     for (const s of ["A", "B", "C", "E", "J", "K"]) await omk(s, 0, "Isbelagd");
@@ -834,7 +838,8 @@ test("efterhalkans dom: fyrningarna, räckvidden, dagens regel och varianten med
     assert.ok([...blind.efterhalkan, ...blind.medSno].every((x) => x.y === null && x.rader === null), "utan --dom hämtas aldrig ytan efter fyrningen");
     assert.deepEqual(blind.domen.map((x) => [x.s, new Date(x.t * 1000).toISOString().slice(11, 16), x.ny]).sort(), [["DOM_A", "02:00", true], ["DOM_B", "02:00", false]], "en rad per halvtimme, och B var redan hal");
     assert.deepEqual([blind.underlag.natter, blind.underlag.stationer, blind.underlag.tillfallen, blind.underlag.lan, blind.underlag.storst], [1, 2, 2, 2, 0.5], "KB-C1 och KB-C2");
-    assert.deepEqual(blind.underlag.luckor.filter((x) => x.startsWith("trend")), ["trend_kandidater 2024-12-02", "trend_kandidater 2024-12-04"], "dygnen utan trend");
+    assert.deepEqual([blind.underlag.luckor.trend_kandidater, blind.underlag.kalla], [["2024-12-02"], ["2024-12-04"]], "ett dygn utan trend är en lucka bara när vädret visar fallet");
+    assert.match(brister(blind.underlag).join(), /trend_kandidater saknar 1 dygn \(2024-12-02\)/);
     assert.ok(brister(blind.underlag).length >= 4, "underlaget räcker inte, och domen fälls inte");
     assert.ok(!/nettonytt|uteblev/.test(skrivRakningar(blind).join("\n")));
 
