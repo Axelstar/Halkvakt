@@ -298,8 +298,9 @@ async function sjalvtest(): Promise<number> {
     k(g1.bort.length === 2 && g1.vantar.join() === "2026-12-11.csv.gz", `ett dygn väntar på arkivet: ${g1.vantar}`);
     lagg(ar, ["2026-12-11", "2026-12-12"]);
     k(gallra(lv, ar, "2026-10-29", 4).vantar.length === 0 && dygnen(lv) === "2026-12-12,2026-12-13,2026-12-14,2026-12-15", `arkivet tillbaka, de fyra senaste: ${dygnen(lv)}`);
-    gallra(lv, ar, "2026-10-29", 0);
-    k(dygnen(lv) === "2026-12-13,2026-12-14,2026-12-15", `utan minsta antal går också 12/12, som arkivet har: ${dygnen(lv)}`);
+    // Storstädernas kedja behåller tre, dygnen som arkivet aldrig har än: en vanlig körning varnar inte.
+    const g3 = gallra(lv, ar, "2026-10-29", 3);
+    k(dygnen(lv) === "2026-12-13,2026-12-14,2026-12-15" && g3.vantar.length === 0, `tre behålls utan varning: ${dygnen(lv)}, ${g3.vantar}`);
 
     // korningar: två dygn med tre körningar delas i tre filer med rubriken först och raderna i ordning; olika många rader och en tid
     // som inte är en körning vägras.
