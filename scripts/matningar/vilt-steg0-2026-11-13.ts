@@ -25,6 +25,12 @@
 //       node --experimental-strip-types scripts/matningar/vilt-steg0-2026-11-13.ts rakna <fil.gpkg> <lager> [fält=kolumn ...] [langdenhet=km]
 // Fälten och deras förval (2019:179): frekvens=VIOL_kmyr antal=VIOL_iLINK langd=LANGD vagnr=VAGNR lan=LAN alg=ALG radjur=RAD
 // vildsvin=VSN dovhjort=DVH kronhjort=KRH. Ett fält som saknas stoppar körningen med lagrets kolumner utskrivna.
+// ÄNDRAT 2/12 2026, efter `falt` mot den riktiga filen och före `rakna` (DECISIONS #1021): serien 2020–2024 bär arterna i egna
+// filer, och en länk som korsar en länsgräns står en gång per län (448 länkar, 897 rader). Två val, inga ändrade trösklar och
+// ingen ändrad läsning: ett artfält får bindas till "-" (fältet står inte i lagret, och raden om vanligaste art säger det), och
+// id=<kolumn> gör att en länk läses en gång (raderna som hoppas över räknas i utskriften). Bindningen för klövviltsfilen:
+// frekvens=Olyckor_km_ar antal=Olyckor_inom_vaglank langd=Langd vagnr=Vagnummer lan=Lansnamn id=Vaglank_ID alg=- radjur=-
+// vildsvin=- dovhjort=- kronhjort=-
 // Källa: Trafikverket, Viltolyckskartor (CC0).
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
@@ -40,7 +46,8 @@ export const ZON_M = 500;                                            // heta lä
 export const TAK_M = 80 / 3.6 * 600;                                 // kandidatens tak: ett rop per 10 minuter i 80 km/h
 const ARTER = ["alg", "radjur", "vildsvin", "dovhjort", "kronhjort"];
 const FORVAL: Record<string, string> = { frekvens: "VIOL_kmyr", antal: "VIOL_iLINK", langd: "LANGD", vagnr: "VAGNR", lan: "LAN",
-  alg: "ALG", radjur: "RAD", vildsvin: "VSN", dovhjort: "DVH", kronhjort: "KRH" };
+  alg: "ALG", radjur: "RAD", vildsvin: "VSN", dovhjort: "DVH", kronhjort: "KRH", id: "-" };
+const FRIA = ["id", ...ARTER];                                       // får bindas till "-": fältet står inte i lagret
 
 const rad = (s: string) => console.log(`mätt: ${s}`);
 const cit = (s: string) => `"${s.replace(/"/g, '""')}"`;
@@ -194,27 +201,34 @@ export function falt(db: DatabaseSync): void {
   }
 }
 
-export function lasLankar(db: DatabaseSync, lager: string, f: Record<string, string>, langdM: number): { lankar: Lank[]; utanGeo: number } {
+export function lasLankar(db: DatabaseSync, lager: string, f: Record<string, string>, langdM: number):
+  { lankar: Lank[]; utanGeo: number; dubbla: number } {
   const geo = db.prepare("select column_name from gpkg_geometry_columns where table_name = ?").get(lager) as any;
   if (!geo) throw new Error(`lagret ${lager} har ingen geometri i gpkg_geometry_columns`);
   const finns = (db.prepare(`pragma table_info(${cit(lager)})`).all() as any[]).map((k) => String(k.name));
-  const saknas = Object.entries(f).filter(([, kol]) => !finns.includes(kol));
+  const bundna = Object.entries(f).filter(([n, kol]) => !(kol === "-" && FRIA.includes(n)));
+  const saknas = bundna.filter(([, kol]) => !finns.includes(kol));
   if (saknas.length) throw new Error(`fält saknas i ${lager}: ${saknas.map(([n, kol]) => `${n}=${kol}`).join(", ")} · kolumnerna är ${finns.join(", ")}`);
-  const lankar: Lank[] = []; let utanGeo = 0;
-  const kol = Object.entries(f).map(([n, c]) => `${cit(c)} as ${cit(n)}`).join(", ");
+  const lankar: Lank[] = []; let utanGeo = 0, dubbla = 0;
+  const sedda = new Set<unknown>();
+  const kol = bundna.map(([n, c]) => `${cit(c)} as ${cit(n)}`).join(", ");
   for (const r of db.prepare(`select ${kol}, ${cit(geo.column_name)} as geom from ${cit(lager)}`).iterate() as Iterable<any>) {
+    if ("id" in r) { if (sedda.has(r.id)) { dubbla++; continue; } sedda.add(r.id); }
     const g = r.geom instanceof Uint8Array ? mittOchLangd(delar(r.geom)) : { mitt: null, langd: 0 };
     if (!g.mitt) utanGeo++;
     lankar.push({ vagnr: String(r.vagnr ?? ""), lan: String(r.lan ?? ""), langd: Number(r.langd ?? 0) * langdM, frekvens: Number(r.frekvens ?? 0),
-      antal: Number(r.antal ?? 0), mitt: g.mitt, geoLangd: g.langd, arter: Object.fromEntries(ARTER.map((a) => [a, Number(r[a] ?? 0)])) });
+      antal: Number(r.antal ?? 0), mitt: g.mitt, geoLangd: g.langd,
+      arter: Object.fromEntries(ARTER.filter((a) => a in r).map((a) => [a, Number(r[a] ?? 0)])) });
   }
-  return { lankar, utanGeo };
+  return { lankar, utanGeo, dubbla };
 }
 
 /** rakna: de fyra förregistrerade delarna. */
-export function rakna(lankar: Lank[], utanGeo: number, R: Record<string, [number, number][]>): void {
+export function rakna(lankar: Lank[], utanGeo: number, R: Record<string, [number, number][]>, dubbla = 0): void {
   const km = lankar.reduce((a, l) => a + l.langd, 0) / 1000, ol = lankar.reduce((a, l) => a + l.antal, 0);
-  rad(`(1) nätet: ${lankar.length} länkar, ${Math.round(km)} km, ${ol} olyckor i fältet antal; ${utanGeo} länkar utan läsbar geometri`);
+  const medArter = lankar.some((l) => Object.keys(l.arter).length > 0);
+  rad(`(1) nätet: ${lankar.length} länkar, ${Math.round(km)} km, ${ol} olyckor i fältet antal; ${utanGeo} länkar utan läsbar geometri${
+    dubbla ? `; ${dubbla} rader med ett id som redan var läst är inte räknade` : ""}`);
   const kv = lankar.filter((l) => l.frekvens > 0 && l.langd > 0).map((l) => l.frekvens / (l.antal / (l.langd / 1000) / 5));
   rad(`    frekvens / (antal per km och 5 år): median ${kvantil(kv, 0.5).toFixed(2)} (p10 ${kvantil(kv, 0.1).toFixed(2)}, p90 ${kvantil(kv, 0.9).toFixed(2)}) — nära 1 om fälten betyder det 2019:179 säger`);
   const lg = lankar.filter((l) => l.geoLangd > 0 && l.langd > 0).map((l) => l.langd / l.geoLangd);
@@ -227,7 +241,8 @@ export function rakna(lankar: Lank[], utanGeo: number, R: Record<string, [number
     rad(`    över ${s}: ${h.length} länkar, ${Math.round(hkm)} km (${pct(hkm, km)} av nätet), ${pct(hol, ol)} av olyckorna · längd p10 ${Math.round(kvantil(h.map((l) => l.langd), 0.1))} m, median ${Math.round(kvantil(h.map((l) => l.langd), 0.5))} m, p90 ${Math.round(kvantil(h.map((l) => l.langd), 0.9))} m · färre än tre olyckor: ${h.filter((l) => l.antal < 3).length}`);
     const art = new Map<string, number>();
     for (const l of h) { const [a] = Object.entries(l.arter).sort((x, y) => y[1] - x[1])[0] ?? ["?"]; art.set(a, (art.get(a) ?? 0) + 1); }
-    rad(`      vanligaste art per länk: ${[...art].sort((a, b) => b[1] - a[1]).map(([a, n]) => `${a} ${n}`).join(" · ") || "–"}`);
+    rad(`      vanligaste art per länk: ${!medArter ? "arterna står inte i lagret"
+      : [...art].sort((a, b) => b[1] - a[1]).map(([a, n]) => `${a} ${n}`).join(" · ") || "–"}`);
     const lan = new Map<string, number>();
     for (const l of h) lan.set(l.lan, (lan.get(l.lan) ?? 0) + l.langd / 1000);
     rad(`      län med mest het väg: ${[...lan].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([a, n]) => `${a} ${Math.round(n)} km`).join(" · ") || "–"}`);
@@ -332,6 +347,22 @@ function sjalvtest(): number {
   k(/över 1: 6 länkar/.test(allt) && /över 2: 3 länkar/.test(allt) && /över 1: 3 sträckor/.test(allt) && /över 1: .* 2 rop på ett varv/.test(allt),
     "rakna: trappan och takten i utskriften");
   k(/vanligaste art per länk: radjur 5 · alg 1/.test(allt), "rakna: arterna");
+  // De två valen från 2/12: en länk som står på flera rader läses en gång, och artfält som inte står i lagret läses inte.
+  const en = lasLankar(db, "lankar", { ...FORVAL, id: "LAN" }, 1);          // fällan: alla åtta rader bär samma värde i LAN
+  k(en.lankar.length === 1 && en.dubbla === 7, `id: en länk läses en gång (${en.lankar.length} länkar, ${en.dubbla} dubbla)`);
+  const utanArt = lasLankar(db, "lankar", { ...FORVAL, alg: "-", radjur: "-", vildsvin: "-", dovhjort: "-", kronhjort: "-" }, 1);
+  k(utanArt.lankar.length === 8 && utanArt.dubbla === 0 && utanArt.lankar.every((l) => Object.keys(l.arter).length === 0),
+    "artfält bundna till - läses inte");
+  stopp = "";
+  try { lasLankar(db, "lankar", { ...FORVAL, frekvens: "-" }, 1); } catch (e) { stopp = String((e as Error).message); }
+  k(stopp.includes("frekvens=-"), "bara id och arterna får bindas till -");
+  const ut2: string[] = [];
+  console.log = (s: string) => { ut2.push(s); };
+  try { rakna(utanArt.lankar, utanArt.utanGeo, R, 7); } finally { console.log = logg; }
+  const allt2 = ut2.join("\n");
+  k(/vanligaste art per länk: arterna står inte i lagret/.test(allt2) && !/vanligaste art per länk: \?/.test(allt2)
+    && /7 rader med ett id som redan var läst är inte räknade/.test(allt2) && /över 1: 6 länkar/.test(allt2), "rakna: utan arter och med dubbla rader");
+  k(!/redan var läst/.test(allt), "rakna: raden om dubbla rader står bara när det finns några");
   if (fel) { console.error(`${fel} fel`); return 1; }
   console.log("vilt-steg0: självtestet grönt");
   return 0;
@@ -353,8 +384,8 @@ function main(): number {
     else if (n in f && v) f[n] = v;
     else { console.error(`okänt val: ${p}`); return 2; }
   }
-  const { lankar, utanGeo } = lasLankar(db, a[2], f, langdM);
-  rakna(lankar, utanGeo, rutter());
+  const { lankar, utanGeo, dubbla } = lasLankar(db, a[2], f, langdM);
+  rakna(lankar, utanGeo, rutter(), dubbla);
   return 0;
 }
 process.exit(main());
