@@ -24827,3 +24827,158 @@ i urvalet på risk: en väg med litet flöde får hög risk av en enda olycka, o
 (3) Att jämföra urvalen vid lika andel av väglängden: för rösten är det körningen inom en sträcka som kostar, inte väglängden.
 
 **Stomdokument:** BED §4.2
+
+## #1131 (14/12 2026) Viltsträckan med trafikflödet: omläsningen läst mot #1130 — *många viltolyckor* står kvar för sträckor valda per km, och urvalet på risk bär fler olyckor (kort #688)
+
+**Läsningen.** Omläsningen kördes 14/12 17.53 UTC med `scripts/matningar/vilt-backtest-trafik-2026-12-14.ts` (commit 98c220f6,
+PR #2277, väntar på Bengts ord) mot samma rådata och länklager som #1025 och NVDB:s dataprodukt *Trafik* (Lastkajen 14/12, CC0).
+Måtten låg på main 17.46 UTC (61f709f4, DECISIONS #1130), innan flödet knöts till olyckorna. Nivån är **bakåträknat**: ingen skugga
+och ingen drift. Uppgifterna om olyckorna har hämtats från Nationella viltolycksrådet, www.viltolycka.se. Trappsteget,
+tidsfönstret och urvalet är Bengts reglage.
+
+**Utskriften.**
+1. *Underlaget:* samma 60 622 länkar, 104 612 km och 658 675 olyckor 2015–2025 som i #1025. Lyftet per km per provår blev 4,00,
+   3,78, 3,76, 3,68, 3,67 och 3,57, som i #1025. Läsningen gick vidare.
+2. *Flödet:* 39 919 av 60 622 länkar har flöde. De bär 93,1 % av nätets längd och 92,8 % av olyckorna på nätet 2020–2024.
+   Trafikarbetet på dem är 174,3 miljoner fordonskilometer per dygn, varav 82,0 % är mätt och resten bedömt. Flödet per länk är
+   i median 507 fordon per dygn (p10 56, p90 7 214). Dygnsband har 90,8 % av nätets längd, 89,1 % av olyckorna och 77,9 % av
+   trafikarbetet.
+3. *Lyftet per fordonskilometer,* bland länkar med flöde. De heta länkarna är valda på olyckor per km och år de fem åren före
+   provåret, och talen är lägst–högst över provåren 2020–2025.
+
+| Gräns, olyckor per km och år | Andel av trafikarbetet | Andel av längden | Andel av provårets olyckor | Lyft per fordonskilometer | Lyft per km |
+|---|---|---|---|---|---|
+| över 0,5 | 53,8–62,6 % | 26,0–30,1 % | 75,7–79,5 % | 1,27–1,41 | 2,64–2,91 |
+| över 1 (Trafikverkets gräns) | 31,7–41,2 % | 13,6–16,9 % | 55,0–61,1 % | 1,48–1,73 | 3,62–4,06 |
+| över 2 | 11,6–17,2 % | 4,2–5,9 % | 26,6–33,0 % | 1,92–2,29 | 5,58–6,36 |
+| över 3 | 4,5–6,9 % | 1,4–2,2 % | 12,8–16,4 % | 2,40–2,85 | 7,56–8,88 |
+
+   Lyftet per fordonskilometer på Trafikverkets gräns per provår 2020–2025: 1,73, 1,63, 1,59, 1,55, 1,54 och 1,48. De heta
+   länkarna har 1,22–1,39 olyckor per miljon fordonskilometer, mot 0,73–0,91 på alla länkar med flöde.
+   **Läsregeln i #1130 punkt 3:** lyftet är under 2 i sex av sex provår. *Många viltolyckor* står kvar för sträckor valda på
+   olyckor per km. Bredvid, utan läsregel: över 2 är lyftet 2,29, 2,09, 2,09, 2,04, 1,97 och 1,92, och över 3 är det minst 2,40
+   i varje provår.
+4. *Sträckor valda på risken* (olyckor per miljon fordonskilometer, minst tre olyckor under urvalsåren), tagna uppifrån tills de
+   bär samma trafikarbete som urvalet per km. Talen är lägst–högst över provåren, först urvalet per km och sedan urvalet på risk.
+
+| Trafikarbete som urvalet per km | Andel av provårets olyckor | Andel av längden | Lyft per fordonskilometer | Risk vid snittet | Medelflöde, fordon per dygn | Av urvalet per km också valt på risk |
+|---|---|---|---|---|---|---|
+| över 0,5 | 75,7–79,5 % / 89,4–91,2 % | 26,0–30,1 % / 57,9–61,1 % | 1,27–1,41 / 1,46–1,66 | 0,09–0,11 | 3 665–3 726 / 1 665–1 834 | 96,2–96,9 % |
+| över 1 (Trafikverkets gräns) | 55,0–61,1 % / 79,0–84,9 % | 13,6–16,9 % / 48,7–55,3 % | 1,48–1,73 / 2,06–2,49 | 0,38–0,57 | 4 189–4 368 / 1 167–1 335 | 89,7–93,7 % |
+| över 2 | 26,6–33,0 % / 47,2–58,2 % | 4,2–5,9 % / 28,3–36,2 % | 1,92–2,29 / 3,38–4,06 | 1,52–1,71 | 4 924–5 213 / 736–853 | 61,3–69,8 % |
+| över 3 | 12,8–16,4 % / 25,2–32,5 % | 1,4–2,2 % / 15,6–20,9 % | 2,40–2,85 / 4,74–5,58 | 2,76–2,86 | 5 512–5 643 / 517–587 | 44,1–46,5 % |
+
+   Länkarna med minst tre olyckor räckte till andelen i varje trappsteg och provår.
+   **Läsregeln i #1130 punkt 4:** på Trafikverkets gräns bär urvalet på risk en större andel av provårets olyckor än urvalet per
+   km i sex av sex provår. Enligt regeln är urvalet på risk det bättre för rösten. Det tar 48,7–55,3 % av nätets längd för
+   att bära samma trafikarbete, mot 13,6–16,9 %.
+5. *Två definitioner av sträcka,* båda byggda på 2020–2024. T är Trafikverkets hotspotlager: 7 715 hotspots i 9 594 rader,
+   18 221 km, och en hotspot är i median 1,2 km lång (p10 0,6, p90 4,8). E är de egna heta länkarna.
+
+| | Andel av nätets längd | Andel av trafikarbetet | Provåret 2025: andel av olyckorna | Lyft per km / per fordonskilometer | Bakåt 2015–2019: andel av olyckorna | Lyft per km / per fordonskilometer | Rop per 40 km, median | Sträckor på skuggrutterna |
+|---|---|---|---|---|---|---|---|---|
+| T | 16,8 % | 43,2 % | 60,3 % | 3,58 / 1,40 | 59,7 % | 3,54 / 1,38 | 1,32 | 139, i medel 5,1 km (median 3,1) |
+| E över 1 | 16,9 % | 41,2 % | 60,4 % | 3,57 / 1,48 | 60,3 % | 3,57 / 1,48 | 1,16 | 133, i medel 5,1 km (median 2,8) |
+| E över 2 | 5,9 % | 17,2 % | 32,6 % | 5,51 / 1,92 | 32,0 % | 5,41 / 1,88 | 0,64 | 78, i medel 3,1 km (median 1,8) |
+
+   88,5 % av T:s längd ligger också i E över 1, och 88,3 % av E över 1 ligger i T. Av E över 2 ligger 99,7 % i T. T och E
+   över 1 är i praktiken samma urval, och de bär lika stor andel av olyckorna både framåt och bakåt.
+6. *Tidsfönstret.* Det förenklade fönstret, prövat på 2020–2025 (385 492 olyckor): 48,0 % av olyckorna ligger inom fönstret, som
+   är öppet 22,0 % av årets tid (5,3 timmar per dygn i medel): lyft 2,18. Fönstret i #1025 gav 49,5 % på 23,1 % av tiden (lyft
+   2,14). Per art: älg 53,5 %, dovhjort 53,4 %, kronhjort 49,6 %, rådjur 47,0 % och vildsvin 46,3 %. Per landsdel: Götaland
+   49,3 %, Svealand 47,7 % och Norrland 42,2 %. Per månad är andelen lägst i juni (36,4 %) och högst i september (57,5 %).
+   *Var och när ihop:* lyftet för en het länk inom fönstret är i median 8,3 på Trafikverkets gräns (6,0 över 0,5, 12,9 över 2
+   och 17,7 över 3).
+   *Per dygnsband* (svensk tid, 2020–2025, länkar med band): olyckor per fordonskilometer, som gånger hela nätets dygnssnitt
+   (1,01 olyckor per miljon fordonskilometer).
+
+| | kl. 06–18 | kl. 18–22 | kl. 22–06 | Hela dygnet |
+|---|---|---|---|---|
+| Hela nätet: andel av trafikarbetet | 79,1 % | 14,6 % | 6,3 % | |
+| Hela nätet: andel av olyckorna | 44,6 % | 26,1 % | 29,3 % | |
+| Hela nätet | 0,56 | 1,80 | 4,62 | 1,00 |
+| Heta över 0,5 | 0,72 | 2,40 | 6,33 | 1,30 |
+| Heta över 1 (Trafikverkets gräns) | 0,83 | 2,82 | 7,41 | 1,50 |
+| Heta över 2 | 1,00 | 3,54 | 8,87 | 1,82 |
+| Heta över 3 | 1,21 | 4,30 | 10,32 | 2,17 |
+
+7. *Två nivåer.* Andelen av provårets olyckor på nätet som ligger på en het länk, i median över provåren. Inom parentes står
+   andelen av alla provårets olyckor, också de som ligger längre än 100 m från nätet.
+
+| Gräns | Het länk inom fönstret | Het länk utanför fönstret | Het länk, hela dygnet |
+|---|---|---|---|
+| över 0,5 | 37,7 % (32,6 %) | 39,1 % (33,8 %) | 76,8 % (66,4 %) |
+| över 1 (Trafikverkets gräns) | 28,6 % (24,7 %) | 28,9 % (25,0 %) | 57,5 % (49,8 %) |
+| över 2 | 14,6 % (12,6 %) | 14,3 % (12,4 %) | 28,9 % (25,0 %) |
+| över 3 | 7,4 % (6,4 %) | 7,2 % (6,2 %) | 14,6 % (12,6 %) |
+
+   Ungefär hälften av olyckorna på en het länk sker inom fönstret, som är öppet 22,0 % av tiden. Två nivåer med ett steg inom
+   fönstret och ett annat utanför läses ur var sin kolumn; medianerna är tagna var för sig.
+8. *Takten* längs de 20 skuggrutterna före tidsfönstret, med sträckorna valda på 2021–2025.
+
+| Urval | Rop per 40 km, median | Rutter över ett rop per 40 km | Sträckor på rutterna | Längd i medel (median) |
+|---|---|---|---|---|
+| per km, över 0,5 | 1,56 | 17 | 160 | 8,0 km (4,7) |
+| per km, över 1 | 1,28 | 15 | 138 | 5,5 km (3,4) |
+| på risk, samma trafikarbete som över 1 | 0,57 | 6 | 70 | 6,8 km (3,5) |
+| per km, över 2 | 0,70 | 6 | 83 | 3,5 km (1,9) |
+| på risk, samma trafikarbete som över 2 | 0,00 | 2 | 25 | 3,6 km (2,4) |
+| per km, över 3 | 0,32 | 3 | 43 | 2,9 km (1,8) |
+| T (byggt på 2020–2024) | 1,32 | 15 | 139 | 5,1 km (3,1) |
+
+   Medianerna för urvalet per km är de i #1025.
+
+**Mot läsreglerna i #1130.** Punkt 3: *många viltolyckor* står kvar för sträckor valda på olyckor per km. Punkt 4: urvalet på
+risk är det bättre för rösten. Ingen grind och ingen dom.
+
+**Vad talen säger** (Claudes läsning, inget beslut).
+- Sträckorna valda på olyckor per km är till stor del vägar med mycket trafik. På Trafikverkets gräns bär de 13,6–16,9 % av
+  längden men 31,7–41,2 % av trafikarbetet. Räknat per fordonskilometer är olyckorna där 1,5–1,7 gånger så många som på hela
+  nätet, inte 3,6–4,1 gånger.
+- Urvalet på risk flyttar sträckorna till vägar med lite trafik: medelflödet är 1 167–1 335 fordon per dygn, mot 4 189–4 368.
+  Längs skuggrutterna, som är stora vägar, ger det färre rop (0,57 per 40 km mot 1,28). På de små vägarna, där urvalet tar
+  ungefär halva nätets längd, är takten inte mätt.
+- Tiden på dygnet väger tyngre än platsen. Per fordonskilometer har natten kl. 22–06 på hela nätet 4,62 gånger dygnssnittet,
+  och dagen kl. 06–18 på en het länk över Trafikverkets gräns 0,83 gånger.
+- T och E över 1 är samma urval i praktiken. T är öppna data (CC0) och kräver inget svar från Viltolycksrådet.
+- Det förenklade fönstret bär lika mycket som fönstret i #1025.
+
+**Avvikelser från förregistreringen.**
+- Filen öppnades för en fältläsning innan måtten var skrivna. Det står i #1130.
+- Punkt 6 säger *mot dygnets snitt*. Varje rad i tabellen per dygnsband är räknad mot hela nätets dygnssnitt, också de heta
+  länkarnas, så att raderna går att jämföra. De heta länkarnas eget dygnssnitt står i kolumnen *Hela dygnet*.
+- Andelen av olyckorna och lyftet per km för T och E (punkt 5) är räknade på alla länkar i nätet, och lyftet per
+  fordonskilometer bland länkar med flöde.
+- Det gamla backtestskriptet ändrades så att omläsningen läser underlaget med samma funktion. Det kördes om efter ändringen: de
+  47 raderna är desamma som i utskriften 2/12.
+
+**Reservationer.**
+- Flödet är mätt ett år per avsnitt (2013–2026, vanligast 2022) och används för alla år. 18,0 % av trafikarbetet är bedömt och
+  inte mätt. Hur mycket av urvalet på risk som vilar på bedömt flöde är inte räknat.
+- 6,9 % av nätets längd och 7,2 % av olyckorna på nätet står utan flöde, mest kommunala gator.
+- Risken på en väg med litet flöde vilar på få olyckor: kravet är minst tre på fem år. Urvalet höll framåt i varje provår.
+- Takten är mätt på skuggrutterna, som är stora vägar. Takten för urvalet på risk på små vägar är inte mätt.
+- Dygnsbanden är klockslag och årsmedel, inte solens fönster. Bandet kl. 06–18 bär vintertid både gryningen och skymningen.
+  Fönstrets lyft per fordonskilometer är inte räknat.
+- Länkarna med dygnsband bär 77,9 % av trafikarbetet: en del av de största vägarna saknar band.
+- Antalet olyckor växer, så en fast gräns gör fler länkar heta år för år: de hetas andel av trafikarbetet på Trafikverkets gräns
+  går från 31,7 % för provåret 2020 till 41,2 % för 2025.
+- 13,6 % av olyckorna ligger längre än 100 m från nätet och är inte med i lyftet, som i #1025.
+- T har ett enda provår framåt, eftersom lagret är byggt på 2020–2024.
+- Viltstängslen i samma uttag är inte lästa.
+- Läsningen visar inte att en varning förhindrar olyckor.
+- Skriptet är inte sammanslaget (PR #2277). Självtesten är gröna, och 20 av 20 motprov fälldes sedan självtestet skärpts för de
+  två som först överlevde.
+
+**Det som väntar på Bengts ord** (andra halvan av kortets Verify): trappsteget, tidsfönstret, om sträckorna väljs på olyckor per
+km eller på risk, T eller E, och en eller två nivåer. Valen skrivs sedan in i tröskeldokumentet på kort #689 (frist
+`vilt-trosklar` 31/1 2027).
+
+**Bokföringen.** Fristen `vilt-trafikflodet` 18/12 är uppfylld och tas bort. Kort #688 står öppet tills Bengt har valt.
+
+**Alternativ.** (1) Att skriva om läsregeln i punkt 4 efter läsningen, eftersom urvalet på risk tar halva nätets längd: regeln
+står som den skrevs, och kostnaden i väglängd redovisas bredvid. (2) Att mäta takten för urvalet på risk på små vägar i samma
+varv: det var inte förregistrerat och kräver rutter som skuggan inte har. (3) Att låta kortet vänta på viltstängslen: de
+ändrar inte urvalen här och läses när sträckornas text skrivs.
+
+**Stomdokument:** BED §4.2
