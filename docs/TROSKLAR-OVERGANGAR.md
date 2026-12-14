@@ -201,6 +201,8 @@ det ligger inom 5 km från stationen och stationen mätte regn (`rain_sum_mm > 0
 N och utfallsfönstret är de som regeln döms med. För efterhalkan är de 2 h och 90 min, alltså regn inom 3 h 30 min. Skälet: regeln kan
 fyra upp till N timmar efter regnet, och halkan får komma inom utfallsfönstret efter fyrningen. Ett snävare mått låter regeln räkna
 räddade tillfällen som inte står i nämnaren, och ett vidare räknar tillfällen som den aldrig kan nå.
+Snö som faller på en yta över 0 °C är också väta, men räknas inte här. Varianten *med snö* läses bredvid i januari och prövas i mars
+(TROSKLAR-KOMBINATIONEN §4 KB-A, DECISIONS #1123).
 
 Två kurvor mot N; där marginalen korsar sitter N. Talen är golv mot brus i trendens mening — de är
 gissade som golv, inte som trösklar, och fastställs av Bengt.

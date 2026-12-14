@@ -24527,3 +24527,55 @@ har burit sedan september). Släppa efterhalkan till alla före domen (inte valt
 **Tillbaka.** Ett nytt beslut av Bengt och Axel före första läsningen i januari; därefter gäller D6.
 
 **Stomdokument:** MAT 7 efterhalkans räkneregler och domen, APP efterhalkan av till januaridomen, BED §4.2
+
+## #1123 (14/12 2026) Efterhalkan med snö: varianten läses bredvid i januari och prövas i mars, och domen i januari står kvar på regn (kort #722, körlistan C26)
+
+**Beslut** (Bengt 14/12, för sig och Axel: *"Ja, vi säger ja"*, på frågan om varianten med snö och snöblandat regn ska läsas bredvid i
+januari och prövas i mars; efter Bengts fråga *"är det rätt definition då för efterhalkan att det krävs regn och inte bara nederbörd i någon form"*):
+1. **Domen i januari (KB-B) ändras inte.** Den gäller efterhalkan som den släpptes, med regn som väta och räckvidden i #1122.
+2. **Varianten *med snö* läses bredvid i januari, utan dom.** Allt är som i efterhalkan utom vätan.
+3. **I mars prövas varianten i KB-A,** i samma tabell och med samma mått som de andra varianterna.
+
+**Definitionen, skriven före läsningen.** Vätan är uppfylld när stationen inom N timmar före ögonblicket (N = 2 h) har minst en av två rader:
+- regn, som i dag: `rain_sum_mm > 0`;
+- snö eller snöblandat regn som föll på en yta över noll: `surface_temp_c > 0` i samma rad, och `snow_wateq_mm > 0` eller nederbördsordet
+  `snow` eller `sleet`.
+
+En rad med snö där ytans temperatur saknas räknas inte. Givarvakten och karantänen gäller ytan, som i hela mätningen. I räckvidden räknas samma väta
+inom N timmar plus utfallsfönstret, alltså 3 h 30 min. I läsningen räknas både efterhalkan och varianten mot den vidare räckvidden, så att de
+jämförs på samma tillfällen. Bredvid står hur många halttillfällen som ligger utanför domens räckvidd därför att nederbörden var snö.
+
+**Varför.** Efterhalkan är en väg som är blöt när den fryser, och snö på en plusgradig yta smälter till vatten eller slask. Efterhalkan startar vid
++1 till +3 °C. Dagens frysrisk, småvägsröstens väta (`sql/151`) och måttet för tysta missar (TROSKLAR-TYSTNADSFEL, *Regn nyss*) räknar regn eller
+snö, och förstudien 12/9 gjorde det också (`scripts/overgangar-steg0.ts`). Efterhalkans `regn_h` läser bara regnmängden. Inget beslut och inget
+dokument anger ett skäl till skillnaden. Villkoret *yta över noll* håller torr snö på en kall väg utanför: den är en annan sorts halka.
+
+**Regel L (#564), de fyra uppgifterna.** *Det sedda talet:* inget utfall för varianten är räknat, på någon vinter. Sett är nederbördens andelar av
+stationernas rader på 30 dygn (regn 11,5 %, snö 8,6 %, snöblandat regn 0,6 %, #893) och underlagets antal nedan. För efterhalkan själv gäller det
+som står i #1122. *Skälet:* ovan. *Data som det gäller:* vintern 2026/27, där efterhalkans utfall är blindat och ingen har läst det. *Hade
+ändringen föreslagits om talet redan hade klarat sig?* Ja: frågan gällde vad som gör vägen blöt, och inget tal för varianten fanns. Inget golv och
+inget tak ändras, och varianten gör inte efterhalkan klarad i januari.
+
+**Definitionen står fast efter läsningen i januari.** Ändras den därefter är det en ny fråga med egen text och eget domfönster (D7). Är varianten
+bättre i mars ändras ingen regel av sig själv: det kräver ett eget beslut.
+
+**Underlaget för domen är räknat 14/12** (körning 49237094511, bara antal, inget utfall läst; det var ett förbehåll i #1122). Sedan 5/10 finns 54 nätter med
+regn följt av frost (KB-C1 kräver 30) på 531 stationer (20), i båda halvorna. Halttillfällena inom räckvidd är 829 (KB-C2 kräver 40) i 19 län (3), och
+största stationens andel är 2,5 % (högst 25). Ett halttillfälle är en station och en halvtimme med en omklassning till halka inom 5 km. Med frost räknad
+vid 0 °C är nätterna 37. Talen gäller regn. Med snö är de inte räknade. Marginalvakten (KB-C5) kan fortfarande göra domen OAVGJORD, om talet ligger
+nära 5 %.
+
+**Uppspelningen räcker inte till domen i dag.** `uppspelning_efterhalka` (`sql/028`) läser temperaturfallen ur `trend_kandidater`, som databasen
+bara sparar i fjorton dygn (#740). De äldre dygnen ligger i hinken, och inget skript läser in dem i den tillfälliga databasen. Jämförelsen med dagens
+regel, som KB-B1 kräver, finns inte heller. Båda behövs för KB-B, också utan varianten. Arbetet står på kort #722 och i körlistan C26.
+
+**Det varianten inte fångar.** Smältvatten som rinner ut på vägen en mild dag och fryser på kvällen kräver ingen nederbörd. Ingen regel läggs till
+för det här.
+
+**Alternativ.** Ändra efterhalkan före domen i januari (inte valt: då döms en annan regel än den som släpptes). All nederbörd utan krav på ytan (inte
+valt: torr snö på en kall väg blir ingen blöt väg). Låta det vara till efter mars (inte valt: då har utfallet hunnit läsas, och L2 hade krävt en ny
+vinter).
+
+**Tillbaka.** Ett nytt beslut av Bengt och Axel före första läsningen i januari; därefter gäller D6.
+
+**Stomdokument:** MAT 7 efterhalkans räkneregler och domen, BED §4.2
