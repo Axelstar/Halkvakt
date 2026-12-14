@@ -4196,6 +4196,9 @@ test("#828 småvägsröstens timrader: skrivningen, omskrivningen och gallringen
 //   SS7  full skala (CLAUDE.md, #783): 90 000 punkter och 2 400 stationer med en rad var trettionde minut i åtta timmar, nederbörd vid
 //        var tredje station; paren byggs, och regeln och beskeden räknas med brytaren av och på, före och efter ANALYZE, allt under
 //        10 s; regeln utanför databasen ger samma underlag; med brytaren av läses paren inte (planen)
+//   SS8  som i drift (#1120): 900 stationer med tre dygns rader, sex timmar i tabellen med färsk statistik och en ny timme skriven efter
+//        den. Underlaget och jämförelsen under 10 s med samma punkter som regeln och stationsfukten. Motprov: satsen som kopplade dem
+//        får en slinga som läser om stationsfukten för varje varnande punkt
 test("#1079 småvägsröstens stationsfukt: paren, brytaren, regeln, underlaget och påslaget, i full skala", { skip: !url }, async () => {
   const { default: pg } = await import("pg");
   const { skrivTimme, underlag, jamfor } = await import("../ingest/smavag-live-db.ts");
@@ -4382,7 +4385,39 @@ test("#1079 småvägsröstens stationsfukt: paren, brytaren, regeln, underlaget 
                 `${fore.tRegel}/${efter.tRegel} ms med den på, beskeden ${av.tTalar}/${avEfter.tTalar} och ${fore.tTalar}/${efter.tTalar} ms (före/efter ANALYZE); ` +
                 `${av.varnar} varnar utan stationerna och ${efter.varnar} med; jämförelsen ${tJamfor} ms; med brytaren av ` +
                 `${laser ? "läses paren inte (planen)" : "är regeln en funktionsskanning"}`);
+
+    // SS8: timmen som statistiken inte känner. Den automatiska ANALYZE hålls borta, annars prövas ett annat läge.
+    await station(true);
+    for (const tab of ["smavag_stationspar", "weather_latest", "weather_observations"])
+      await q(`DELETE FROM ${tab} WHERE station_id LIKE 'SFS%' AND substr(station_id, 4)::int >= 900`);
+    await q(`INSERT INTO weather_observations (station_id, name, geom, sample_time, rain_sum_mm, snow_wateq_mm)
+             SELECT w.station_id, w.name, w.geom, date_trunc('minute', now()) - k * interval '30 minutes', 0, 0
+             FROM weather_latest w, generate_series(16, 143) AS k WHERE w.station_id LIKE 'SFS%'`);
+    for (const tab of ["smavag_stationspar", "weather_observations"]) await q(`ANALYZE ${tab}`);
+    await q("ALTER TABLE smavag_live SET (autovacuum_enabled = false)");
+    await q("DELETE FROM smavag_live");
+    await q(`INSERT INTO smavag_live (tid, punkt, ned) SELECT $1::timestamptz - h * interval '1 hour', punkt, substr(punkt, 2)::int % 2 = 0
+             FROM smavagspunkt, generate_series(1, 6) AS h`, [tidS]);
+    await q("ANALYZE smavag_live");
+    await q(`INSERT INTO smavag_live (tid, punkt, ned) SELECT $1::timestamptz, punkt, substr(punkt, 2)::int % 2 = 0 FROM smavagspunkt`, [tidS]);
+    const kopplad = (await q(`EXPLAIN SELECT r.punkt, s.punkt IS NOT NULL AS station FROM smavag_regel() r LEFT JOIN smavag_stationsfukt() s ON s.punkt = r.punkt
+                              WHERE r.utfall = 'varnar' AND r.tid = '${tidS}'::timestamptz`)).rows.map((r: any) => r["QUERY PLAN"]).join("\n");
+    assert.match(kopplad, /Nested Loop Left Join/, "SS8 motprov: den kopplade satsen får slingan i det här läget");
+    t = Date.now();
+    const fil = (await underlag(c, tidS))!.trim().split("\n").slice(1).map((r) => r.split(","));
+    const tUnderlag = Date.now() - t;
+    t = Date.now();
+    assert.equal(await jamfor(c, tidS), true, "SS8: kopian ger samma underlag");
+    const tJamfor8 = Date.now() - t;
+    assert.ok(tUnderlag < 10000 && tJamfor8 < 10000, `SS8: underlaget ${tUnderlag} ms, jämförelsen ${tJamfor8} ms`);
+    const fukt = new Set((await q("SELECT punkt FROM smavag_stationsfukt()")).rows.map((r: any) => r.punkt));
+    const varnar8 = Number((await q("SELECT count(*) AS n FROM smavag_regel() WHERE utfall = 'varnar'")).rows[0].n);
+    assert.ok(fil.length === varnar8 && varnar8 > av.varnar, `SS8: ${fil.length} av ${varnar8} varnande punkter i underlaget`);
+    assert.ok(fil.every(([punkt, , , s]) => (s === "1") === fukt.has(punkt)), "SS8: station är stationsfukten, punkt för punkt");
+    assert.ok(fil.some((r) => r[3] === "1") && fil.some((r) => r[3] === "0"), "SS8: både med och utan stationsfukt");
+    console.log(`SS8: underlaget ${tUnderlag} ms och jämförelsen ${tJamfor8} ms strax efter skrivningen`);
   } finally {
+    await q("ALTER TABLE smavag_live RESET (autovacuum_enabled)").catch(() => {});
     await rensa().catch(() => {});
     for (const f of ["105_smavagsregeln.sql", "110_olycksfacit_upplagg.sql", "150_olycksfacit_smavag_grund.sql"]) await las(f).catch(() => {});
     c.release();
