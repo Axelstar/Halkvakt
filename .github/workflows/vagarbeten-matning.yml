@@ -11,7 +11,7 @@ on:
 jobs:
   matning:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 45
     # Telias rot, som i ingest.yml sedan 11/11 (körlistan B14, DECISIONS #890): Trafikverkets kedja slutar i Telia RSA TLS Root CA v3,
     # som Nodes inbyggda lista saknar. NODE_EXTRA_CA_CERTS lägger den till listan, ersätter den inte.
     env:
@@ -24,7 +24,11 @@ jobs:
             | grep -qx 'sha256 Fingerprint=D1:3D:B1:29:4C:45:EB:C6:FC:86:C6:BB:F6:9F:A2:9B:DF:E6:92:DF:F7:C7:13:C2:43:C7:A9:56:C6:A2:28:4C' \
             || { echo "::error::Telias rot i ingest/ca har ett annat fingeravtryck"; exit 1; }
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      # Bara på den här grenen (14/12): arkivets 70 dygn till en tillfällig databas, som grind K-B.
+      - uses: ./.github/actions/tillfalliga-arkivet
+        with: { dagar: "70", drift-url: "${{ secrets.DATABASE_URL }}", tabeller: "road_condition_history,road_conditions,situation_archive,weather_latest" }
       # shell: bash ger pipefail (tee-läxan, DECISIONS #26).
       - shell: bash
         run: |
@@ -32,4 +36,4 @@ jobs:
           [[ "$SKRIPT" =~ ^scripts/matningar/[A-Za-z0-9._-]+\.ts$ && -f "$SKRIPT" ]] || { echo "okänt skript: $SKRIPT"; exit 1; }
           node --experimental-strip-types "$SKRIPT" | tee -a "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-        env: { TRAFIKVERKET_API_KEY: "${{ secrets.TRAFIKVERKET_API_KEY }}", SKRIPT: "${{ inputs.skript || 'scripts/matningar/vagarbeten-2026-09-26.ts' }}" }
+        env: { DATABASE_URL: "${{ env.TILLFALLIG_URL }}", TRAFIKVERKET_API_KEY: "${{ secrets.TRAFIKVERKET_API_KEY }}", SKRIPT: "${{ inputs.skript || 'scripts/matningar/vagarbeten-2026-09-26.ts' }}" }
