@@ -299,6 +299,10 @@ export const KARTAN: Beroende[] = [
   { vard: "www.vibilagare.se", roll: "bygg",
     matar: "källänken till Folksams forskning om fyrhjulsdrift i Sant eller falskt",
     brister: "länken leder till en död sida; storyn postas ändå", bevakad: "", signal: "OKÄND" },
+  // Viltsidorna (publish/viltsidor.ts, kort #687): källraden länkar till rådets sajt, ingen hämtar därifrån.
+  { vard: "www.viltolycka.se", roll: "bygg",
+    matar: "källraden på viltsidorna: uppgifterna om olyckorna har hämtats från Nationella viltolycksrådet",
+    brister: "länken leder till en död sida; sidorna visas ändå", bevakad: "", signal: "OKÄND" },
 ];
 
 // Värdar som är vår EGEN infrastruktur eller allmän verktygsinfrastruktur — inte beroenden
