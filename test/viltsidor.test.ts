@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { byggViltsidor, kartsteg, takt, toppen, viltAdresser, FA, KORT_M, RUTNAT_MIN, TOPP } from "../publish/viltsidor.ts";
+import { lsSkal } from "../publish/lanssidor.ts";
 import { ARTER, type Aggregat, type Kommun, type Tal } from "../publish/vilt-aggregat.ts";
 import type { Hotspot, Lank, P, Strackfil } from "../publish/vilt-strackor.ts";
 
@@ -93,7 +94,7 @@ test("viltsidorna: kartans steg är Trafikverkets trappa, och en kort länk fär
 
 test("viltsidorna: en kommun med många olyckor får svaret, kartan, de tio sträckorna, rutnätet, djuren och åren", () => {
   const { sidor, utan } = bygg();
-  assert.deepEqual(Object.keys(sidor).sort(), ["vilt/dovhjortso/index.html", "vilt/kronvik/index.html", "vilt/radjursnas/index.html", "vilt/sodertalje/index.html"]);
+  assert.deepEqual(Object.keys(sidor).sort(), ["vilt/dovhjortso/index.html", "vilt/index.html", "vilt/kronvik/index.html", "vilt/olycka/index.html", "vilt/radjursnas/index.html", "vilt/sodertalje/index.html"]);
   assert.deepEqual(utan, ["0195"], "kommunen utan olyckor i fönstret får ingen sida");
   const s = sidor["vilt/sodertalje/index.html"];
   assert.ok(s.includes('<link rel="canonical" href="https://halkvakt.se/vilt/sodertalje/">'));
@@ -228,4 +229,94 @@ test("viltsidorna: tal som inte går ihop, eller en kommun som saknas i kommunfi
 test("viltsidorna: sträckorna väljs på ett ställe, flest olyckor först", () => {
   const t = toppen(HOTSPOTS.filter((h) => h.k === "0191"));
   assert.deepEqual(t.map((h) => h.n), [120, 110, 100, 90, 80, 70, 60, 50, 40, 30]);
+});
+
+const ldAv = (s: string) => JSON.parse(s.split('<script type="application/ld+json">')[1].split("</script>")[0]);
+const textAv = (s: string) => s.slice(s.indexOf("<h1>"), s.includes('<div id="tip"') ? s.indexOf('<div id="tip"') : s.indexOf("</main>"));
+
+test("viltsidorna: sidan för hela landet bär svaret, månadens timmar, vägen till varje kommun och råden", () => {
+  // The fixture's country is the first municipality's counts: 1 000 accidents, 208 of them in November.
+  const s = bygg().sidor["vilt/index.html"];
+  assert.ok(s.includes('<link rel="canonical" href="https://halkvakt.se/vilt/">') && s.includes("<h1>Viltolyckor i Sverige</h1>"));
+  assert.ok(s.includes(`Åren 2021–2025 anmäldes 1${NB}000 viltolyckor på väg i Sverige. Det är ungefär fyra i veckan.`));
+  assert.ok(s.includes(`76${NB}% gällde rådjur. Olyckorna sker hela året: 50 % under april–oktober och 50 % under november–mars.`));
+
+  // This month: twelve sentences, all hidden until the visitor's own calendar picks one. No sentence says a week or a day.
+  assert.ok(s.includes('<section id="nu" hidden><h2>Den här månaden</h2>'));
+  assert.equal(antal(s, '<p data-m="'), 12);
+  assert.equal(antal(s, '" hidden>I '), 12);
+  assert.ok(s.includes(`<p data-m="10" hidden>I november sker flest viltolyckor kl.${NB}16–17 och kl.${NB}0–1. November har 21 % av årets olyckor.</p>`));
+  assert.ok(s.includes("new Date().getMonth()"));
+
+  // The grid of the whole country, the animals and the years.
+  assert.equal(antal(s, 'class="rutnat"'), 1);
+  assert.ok(s.includes(`I landet sker flest i november, och då är det vanligast kl.${NB}16–17.`));
+  assert.ok(s.includes("<b>760</b><em>76 %</em>") && s.includes("Anmälda viltolyckor på väg per år i Sverige. Uppgifterna börjar 2019."));
+
+  // Every municipality with a page, under its county and in the order of the alphabet, and none without accidents.
+  assert.ok(s.includes('<li><b>Stockholms län</b> · <a href="dovhjortso/">Dovhjortsö</a> · <a href="kronvik/">Kronvik</a> · <a href="radjursnas/">Rådjursnäs</a> · <a href="sodertalje/">Södertälje</a></li>'));
+  const lista = s.slice(s.indexOf('<ul class="hv-lankar" id="vkommuner">')).split("</ul>")[0];
+  assert.ok(!s.includes("Tomtuna") && !lista.includes("Uppsala län") && antal(lista, "<li>") === 1, "ingen kommun utan sida och inget län utan kommun");
+  assert.ok(s.includes('id="vsok"') && s.includes('id="vtraff" hidden'));
+  const tabell = s.slice(s.indexOf("<h2>Kommunerna med flest olyckor 2021–2025</h2>")).split("</table>")[0];
+  assert.ok(tabell.includes(`<tbody><tr><td><a href="sodertalje/">Södertälje</a></td><td>Stockholms län</td><td>1${NB}000</td></tr><tr><td><a href="radjursnas/">Rådjursnäs</a></td>`));
+  assert.ok(s.includes("Flest olyckor betyder inte störst risk."));
+
+  // The advice in short, the source, the app's box and the page's own data.
+  assert.ok(s.includes('<a href="olycka/">Så gör du vid en viltolycka</a>') && s.includes("Varna andra trafikanter, ring 112 och märk ut platsen."));
+  assert.ok(s.includes('Uppgifterna om olyckorna har hämtats från Nationella viltolycksrådet, <a href="https://www.viltolycka.se">www.viltolycka.se</a>.'));
+  assert.ok(s.includes("Uppgifterna är hämtade till och med 1 december 2026.</li>") && s.includes("Det säger inte hur stor risken är för den som kör"));
+  assert.ok(s.includes("Djur på vägen i appen") && s.includes('?ct=vilt"'));
+  assert.deepEqual(ldAv(s).isBasedOn.map((d: { name: string }) => d.name), ["Nationella viltolycksrådets uppgifter om viltolyckor"]);
+  assert.ok(!s.includes("vägväderstationer") && !s.includes("viltolyckskartor") && !s.includes('class="karta"'), "ingen karta och inget om väglaget");
+  assert.ok(!/—|!</.test(textAv(s)), "inga långa tankstreck och inga utropstecken");
+});
+
+test("viltsidorna: landets tal ska också gå ihop", () => {
+  const fel = STOR();
+  fel.per_manad[3] += 1;
+  assert.throws(() => byggViltsidor({ aggregat: { ...aggregat([STOR()]), riket: fel }, strackor: strackor(), kommuner: KOMMUNER }), /hela landet: talen i aggregatet går inte ihop/);
+});
+
+test("viltsidorna: rådsidan säger vad föraren ska göra, vilka djur som måste anmälas och var det står", () => {
+  const s = bygg().sidor["vilt/olycka/index.html"];
+  assert.ok(s.includes('<link rel="canonical" href="https://halkvakt.se/vilt/olycka/">') && s.includes("<h1>Har du kört på ett vilt djur?</h1>"));
+  assert.ok(s.includes('<p class="svar">Varna andra trafikanter, ring 112 och märk ut platsen.'));
+  assert.equal(antal(s.slice(s.indexOf('<ol class="steg">')).split("</ol>")[0], "<li>"), 6);
+  assert.ok(s.includes("<b>Varna andra.</b> Ställ ut varningstriangeln") && s.includes("<b>Ring 112 och anmäl olyckan.</b>") && s.includes("<b>Märk ut platsen.</b>"));
+  // The twelve animals of the hunting ordinance, as the council's page lists them.
+  const lag = s.slice(s.indexOf("Enligt 40 § jaktförordningen")).split("</p>")[0];
+  for (const djur of ["björn", "varg", "järv", "lodjur", "älg", "kronhjort", "dovhjort", "rådjur", "utter", "vildsvin", "mufflonfår", "örn"]) assert.ok(lag.includes(djur), djur);
+  assert.ok(lag.includes("Det gäller också när djuret inte ser skadat ut.") && lag.includes("böter"));
+  assert.ok(s.includes("ungefär 100 meter från olycksplatsen") && s.includes("Remsan är gratis"));
+  // The source, the day it was read and that the text is ours.
+  assert.ok(s.includes('Källa: Nationella viltolycksrådet, <a href="https://www.viltolycka.se/information/krock/">Så här gör du om du kolliderar med vilt</a>, läst 14 december 2026.'));
+  assert.ok(s.includes("Texten här är Halkvakts sammanfattning. Vid en olycka gäller det polisen säger."));
+  assert.ok(s.includes('<a href="../">Viltolyckor</a> · om det händer'));
+  assert.equal(ldAv(s).isBasedOn[0].url, "https://www.viltolycka.se/information/krock/");
+  assert.ok(!s.includes("anmäldes") && !s.includes("vägväderstationer") && !s.includes('id="tip"'), "inga tal, inget väglag och inget skript för figurer");
+  assert.ok(!/—|!</.test(textAv(s)), "inga långa tankstreck och inga utropstecken");
+});
+
+test("viltsidorna: raden Vilt står i menyn på viltsidorna och ingen annanstans, och kommunsidan länkar uppåt och till råden", () => {
+  const { sidor } = bygg();
+  assert.ok(sidor["vilt/index.html"].includes('<a href="../vilt/" aria-current="page">Vilt</a>'));
+  for (const vag of ["vilt/olycka/index.html", "vilt/sodertalje/index.html"]) assert.ok(sidor[vag].includes('<a href="../../vilt/" aria-current="page">Vilt</a>'), vag);
+  // Until the wildlife pages are published no other page links to them.
+  const annan = (aktiv?: "lanen") => lsSkal({ titel: "t", beskrivning: "b", adress: "https://halkvakt.se/x/", rot: "../", innehall: "<h1>x</h1>", ct: "lan", aktiv });
+  assert.ok(!annan().includes("vilt/") && !annan("lanen").includes("vilt/"));
+
+  const s = sidor["vilt/sodertalje/index.html"];
+  assert.ok(s.includes('<p class="etikett"><a href="../">Viltolyckor</a> · kommun i Stockholms län</p>'));
+  assert.ok(s.includes('<a href="../olycka/">Så gör du vid en viltolycka</a>'));
+  assert.ok(s.includes("så sträckornas olyckor går inte att jämföra med kommunens antal ovan"));
+});
+
+test("viltsidorna: en andel sägs aldrig som 100 % om den inte är alla", () => {
+  const ar = { 2021: 180, 2022: 190, 2023: 200, 2024: 210, 2025: 220 };
+  const nastan = bygg([talAv("0191", "Södertälje", 3, 136, { "rådjur": 999, "älg": 1 }, ar)]).sidor["vilt/sodertalje/index.html"];
+  assert.ok(nastan.includes(`Nästan alla gällde rådjur, och 35${NB}% skedde i oktober–december.`) && !nastan.includes(`100${NB}% gällde`));
+  assert.ok(nastan.includes("<b>999</b><em>över 99 %</em>") && nastan.includes("<b>1</b><em>under 1 %</em>"));
+  const alla = bygg([talAv("0191", "Södertälje", 3, 136, { "rådjur": 1_000 }, ar)]).sidor["vilt/sodertalje/index.html"];
+  assert.ok(alla.includes("Alla gällde rådjur, och") && alla.includes("<b>1 000</b><em>100 %</em>".replace(" 000", `${NB}000`)));
 });

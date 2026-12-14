@@ -1,6 +1,6 @@
 // The wildlife pages for the whole country (kort #687; DECISIONS #1093, #1094): reads the counts per municipality and the file
-// of road links and hotspots, both from OUTSIDE this repository, and writes one page per municipality to a folder outside it
-// too. The pages are publish/viltsidor.ts. Nothing is fetched and nothing is sent. The printout carries totals only, never a
+// of road links and hotspots, both from OUTSIDE this repository, and writes the country's page, the advice page and one page
+// per municipality to a folder outside it too. The pages are publish/viltsidor.ts. Nothing is fetched and nothing is sent. The printout carries totals only, never a
 // municipality's.
 //
 //   node --experimental-strip-types scripts/vilt-sidor.ts <aggregat.json> <strackfil.json> <kommuner.json> <ut-mapp>
@@ -42,7 +42,7 @@ const med = aggregat.kommuner.filter((k) => k.antal > 0);
 const medLankar = new Set(strackor.lankar.map((l) => l.k)), perKommun = new Map<string, number>();
 for (const h of strackor.hotspots) perKommun.set(h.k, (perKommun.get(h.k) ?? 0) + 1);
 console.log(`olyckorna: fönstret ${aggregat.fonster[0]}–${aggregat.fonster[1]}, till och med ${aggregat.sista_datum}; sträckorna: ${strackor.period[0]}–${strackor.period[1]}`);
-console.log(`sidor: ${n(Object.keys(sidor).length)} av ${n(aggregat.kommuner.length)} kommuner; utan olyckor i fönstret och utan sida: ${n(utan.length)}`);
+console.log(`sidor: ${n(Object.keys(sidor).length)}: hela landet, rådsidan och ${n(med.length)} av ${n(aggregat.kommuner.length)} kommuner; utan olyckor i fönstret och utan sida: ${n(utan.length)}`);
 console.log(`  med rutnätet för månad och timme (minst ${n(RUTNAT_MIN)} olyckor): ${n(med.filter((k) => k.antal >= RUTNAT_MIN).length)}`);
 console.log(`  med månader och timmar var för sig (${n(FA)}–${n(RUTNAT_MIN - 1)}): ${n(med.filter((k) => k.antal >= FA && k.antal < RUTNAT_MIN).length)}`);
 console.log(`  utan månader och timmar (under ${n(FA)}): ${n(med.filter((k) => k.antal < FA).length)}`);

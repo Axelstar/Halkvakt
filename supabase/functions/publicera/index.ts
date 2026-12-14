@@ -1285,7 +1285,7 @@ const LS_KALLOR = "Halkvakt är ett stöd, inte en garanti. Källa: Trafikverket
 /** Sidorna med karta (länet och orten) ritar prognosen, som räknas ur MET Nordic: CC BY 4.0 kräver källan och att bearbetningen anges
  *  (DECISIONS #898, kort #648). Länken till licensen står i sajtens sidfot. */
 const LS_KALLOR_KARTA = "Halkvakt är ett stöd, inte en garanti. Källa: Trafikverkets öppna data (CC0): väglag, vägväderstationer och olyckor. Prognosen på kartan räknas ur data från MET Norway (CC BY 4.0). Sidan skrivs om var 30:e minut. Fristående från myndigheterna.";
-export function lsSkal(o: { titel: string; beskrivning: string; adress: string; rot: string; innehall: string; ct: string; aktiv?: "lanen"; now?: Date; extra?: string;
+export function lsSkal(o: { titel: string; beskrivning: string; adress: string; rot: string; innehall: string; ct: string; aktiv?: "lanen" | "vilt"; now?: Date; extra?: string;
   smhi?: boolean; grund?: unknown; kallor?: string; ladda?: { rubrik: string; text: string } }) {
   return `<!doctype html>
 <html lang="sv">
@@ -1317,7 +1317,7 @@ ${lsJsonLd(o)}${o.extra ?? ""}
       <a href="${o.rot}karta.html">Livekartan</a>
       <a href="${o.rot}#storstader">Storstäderna</a>
       <a href="${o.rot}lan/"${o.aktiv === "lanen" ? ' aria-current="page"' : ""}>Länen</a>
-      <a href="${o.rot}#vagar">Vägar</a>
+      <a href="${o.rot}#vagar">Vägar</a>${o.aktiv === "vilt" ? `\n      <a href="${o.rot}vilt/" aria-current="page">Vilt</a>` : ""}
       <a href="${o.rot}#appen">Appen</a>
       <a href="${o.rot}om-halkvakt.html">Om Halkvakt</a>
     </nav>
