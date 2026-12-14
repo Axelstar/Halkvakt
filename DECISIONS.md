@@ -24490,3 +24490,40 @@ vid ett längre avbrott, och dygn som arkivet redan har sparas i onödan).
 **Tillbaka.** Återställ PR #2254 och #2253.
 
 **Stomdokument:** SYS 2 kedjornas reserv mot MET:s arkiv, MAT 5 kedjans dygn
+
+## #1122 (14/12 2026) Efterhalkans dom i januari: vad som räknas, 90 minuter, ett smalare spann läst bredvid i mars, och av för alla till domen (kort #296, #721)
+
+**Beslut** (Bengt 14/12, för sig och Axel: *"jag och axel svarar ja på alla fyra frågorna"*, på underlaget samma dag; kort #296):
+1. **Inom räckvidd (Ö-B1 och KB-B1):** ett halttillfälle räknas när det ligger inom 5 km från stationen och stationen mätte regn inom N timmar
+   plus utfallsfönstret före tillfället. För efterhalkan är det 2 h och 90 min, alltså regn inom 3 h 30 min.
+2. **Smalare startband (+1…+2 °C):** läses bredvid i mars, utan dom, och bara om KB-B i januari inte föll. En egen dom kräver egen text skriven före
+   vintern 2027/28. Uppspelningen (`sql/028`) avvisar bandet i dag, så läsningen kräver en liten ändring, som görs efter januari (kort #721).
+3. **Utfallsfönstret är 90 min och nära-miss-bandet 0,5 °C,** i januari och i mars, också för varianterna som KB-A jämför med.
+4. **Efterhalkan (S3) är av för alla till domen i januari.** Den har varit det sedan betatestet togs bort 4/12 (#1041, #1044). Inget bygge behövs.
+
+**Varför.** (1) Regeln kan fyra upp till N timmar efter regnet, och halkan får komma inom utfallsfönstret. Det är precis vad den kan nå. Med bara
+N timmar räknas räddade tillfällen som inte står i nämnaren, och med fyra timmar räknas tillfällen som den aldrig når. (2) De flesta falska
+varningarna i kuvösens läsning kom i bandets övre del. (3) T-A satte inte värdena, dokumenten angav två olika svep, och domen i januari kan inte
+räknas utan dem. (4) Facitläsningen mot Trafikverkets väglag (#602, projektkartans del *Efterhalkan som märkt beta*) talar emot regeln. Den är en
+diagnos, och domen räknas ur arkivet utan att någon förare hör varningen.
+
+**Regel L (#564), de fyra uppgifterna.** *Det sedda talet:* läsningen 6/10 på vintern 2024/25 (bedömningen §4.2 och §7; halkvakt-kuvos, #469).
+Fyra sätt att räkna räckvidden prövades. Ett gav ett tal över golvet, och det valdes inte; det valda ligger under. *Skälet:* ovan. *Data som det
+gäller:* vintern 2026/27, där efterhalkans utfall är blindat och ingen har läst det. *Hade ändringen föreslagits om talet redan hade klarat
+sig?* För 1 och 3 ja: ordet och värdena saknades, och domen går inte att räkna utan dem. För 2 nej, och därför läses det smalare bandet utan
+dom. Lättnadsvägen (L2, L4) är fortsatt oanvänd (#678).
+
+**Det som inte ändras.** Golvet 5 %, taket 25 %, N, lutningen, startbandet och uppspelningen. Priset räknas per episod, stationens första ögonblick
+per natt, som KB-B säger sedan 20/9. Frågan om Ö-B2:s mått och daggpunkten (kort #297, halkvakt-kuvos) är inte ställd här, och tills den
+besvaras gäller KB-B:s räkneregel.
+
+**Förbehåll.** Domen i januari kan bli OAVGJORD: KB-C kräver minst 30 nätter med regn följt av frost och 40 halttillfällen inom räckvidd. Hur många
+som finns hittills är inte räknat. Förarsvaren (KB-D) finns inte längre sedan 4/12, och frågan om dem står kvar i bedömningen §4.2.
+
+**Alternativ.** Regn inom N timmar utan fönstret (inte valt: räddade tillfällen hamnar utanför nämnaren). Regn inom fyra timmar (inte valt: längre än
+regeln når). Döma det smalare bandet i mars (inte valt: en lättnad efter sett utfall). 120 minuter (inte valt: ändrar ett värde som måttet
+har burit sedan september). Släppa efterhalkan till alla före domen (inte valt: facitläsningen talar emot den).
+
+**Tillbaka.** Ett nytt beslut av Bengt och Axel före första läsningen i januari; därefter gäller D6.
+
+**Stomdokument:** MAT 7 efterhalkans räkneregler och domen, APP efterhalkan av till januaridomen, BED §4.2

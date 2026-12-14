@@ -196,6 +196,12 @@ TROSKLAR-TYSTNADSFEL §5): för varje kandidat-N och varje proxy, två tal.
 | Ö-B1 | **Nettonytt:** facit-halttillfällen som utvidgningen räddar och dagens regel missade | **≥ 5 %** av facit inom räckvidd |
 | Ö-B2 | **Priset:** tillkomna falsklarm på tillfällen som inte blev hala | **≤ 25 %** av tillkomna fyrningar |
 
+**Inom räckvidd (Ö-B1 och KB-B1), fastställt 14/12 2026 av Bengt och Axel (DECISIONS #1122, kort #296):** ett facit-halttillfälle räknas när
+det ligger inom 5 km från stationen och stationen mätte regn (`rain_sum_mm > 0`) inom N timmar plus utfallsfönstret före tillfället.
+N och utfallsfönstret är de som regeln döms med. För efterhalkan är de 2 h och 90 min, alltså regn inom 3 h 30 min. Skälet: regeln kan
+fyra upp till N timmar efter regnet, och halkan får komma inom utfallsfönstret efter fyrningen. Ett snävare mått låter regeln räkna
+räddade tillfällen som inte står i nämnaren, och ett vidare räknar tillfällen som den aldrig kan nå.
+
 Två kurvor mot N; där marginalen korsar sitter N. Talen är golv mot brus i trendens mening — de är
 gissade som golv, inte som trösklar, och fastställs av Bengt.
 
@@ -390,6 +396,9 @@ egen text och eget domfönster.
 Fram till första skuggkörningen får §2:s svep och §4:s krav justeras av vem som helst av oss med en
 rad i DECISIONS. **Från första skuggkörningen ändras ingen tröskel alls** — varje motivering som inte lutar sig mot utfallet — att flytta målstolparna när siffrorna kommit är precis
 vad regeln finns för att hindra.
+
+**14/12 2026 (DECISIONS #1122, Bengt och Axel):** *inom räckvidd* i Ö-B1 är definierat i §4. Ordet stod där sedan 12/9 utan tid. Golvet 5 %,
+taket 25 % och svepen i §2 är oförändrade.
 
 Fem ändringar är redan gjorda och ska inte göras om: RH-guarden struken (§2.1), ord-per-resa struket
 som fällande kriterium (§4, DECISIONS #103), **(b) oljefilmen struken (§5, Bengt 12/9)**,

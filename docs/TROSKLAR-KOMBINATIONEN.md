@@ -24,6 +24,9 @@ Axels kontrasignatur · D-raden i tio tröskeldokument · uppspelningen ur arkiv
 första utfallsläsningen; §10 tillåter justering med en rad i DECISIONS fram till betans första natt. **Samma dag (#246):**
 episoden definierad — stationens första ögonblick per natt, middag till middag UTC.
 
+**Ändrat 14/12** (DECISIONS #1122, Bengt och Axel): §3 efterhalkans utvärderingsvärden · §4 KB-A ett smalare startband läst bredvid i mars ·
+§4 KB-B vad *inom räckvidd* betyder i tid. Före första utfallsläsningen på vintern 2026/27. Inget golv och inget tak ändras.
+
 **Varför ett eget dokument.** Integrationskartan är fryst (DECISIONS #186) och säger själv att *"C och D är dokument
 och kan skrivas före frosten"*. Tröskelregeln var låst bakom N1: den saknade vittne (kartan §13.2). N1 är klar sedan
 15/9 — kamerafacit har objekt (DECISIONS #189, #196). Alla tre kan alltså skrivas nu, och de måste stå klara
@@ -130,6 +133,11 @@ annan och farligare metod, och den behöver egna regler.
 *Utvärderingsparametrarna — nära-miss-band och utfallsfönster (TROSKLAR-TRENDEN §2) — är inte kombinationens
 parametrar. De väljs i T-A och ärvs.*
 
+**Efterhalkans utvärderingsvärden, fastställda 14/12 2026 av Bengt och Axel (DECISIONS #1122, kort #296):** utfallsfönster **90 min** och
+nära-miss-band **0,5 °C**, i januari och i mars, också för varianterna som KB-A jämför med. T-A satte dem inte (TROSKLAR-TRENDEN §2).
+Talen är de som T-B:s definition har burit sedan 11/9 och som uppspelningen har som standardvärden (`sql/028`). De andra värdena i svepet
+redovisas bredvid, utan dom. Svepet 60 · 120 · 180 min i TROSKLAR-OVERGANGAR §2 gäller bara om den regeln döms ensam.
+
 **Vad som går att spela upp i dag — och vad som inte går.** Kombinationen och dess varianter (KB-A) ska räknas ur S1:s
 råa logg (`efterhalka`, DECISIONS #198), inte ur nya skuggkolumner. **Ändrat 17/9 (DECISIONS #226): uppspelningen räknas ur arkiven** — väderarkivet,
 radararkivet och trend-tabellen — **med S1:s logg som kontroll** av att arkivet räknar som telefonen såg. Loggen bär `yta`, `fukt`, `regn_h`,
@@ -178,6 +186,7 @@ efterhalkan är varianterna:
 | **med regnmängd** (≥ 0,2 · ≥ 0,5 mm) | kombinationen där *blöt* kräver mer än enstaka droppar | Ö-B (TROSKLAR-OVERGANGAR) — tillagd 17/9 (#225) |
 | **med bredare startband** (+1…+4 · +1…+6 °C) | kombinationen som får starta på varmare ytor | T-B (TROSKLAR-TRENDEN) — tillagd 17/9 (#225) |
 | **med SMHI-förlängningen** (N_varning 2 · 4 · 6 h, där längre än N) | kombinationen där *blöt* varar längre under en aktiv vintervarning | Ö-B §2.3 — tillagd 17/9 (#225), bara om vintervarningar finns |
+| **med smalare startband** (+1…+2 °C) | kombinationen som bara får starta nära frysrisken | ingen egen grind: läses bredvid i mars, **utan dom**, och bara om KB-B i januari inte föll. Bandet ligger utanför svepet i §3 (D1), och valet är gjort efter sett utfall (L3). En dom kräver egen text skriven före vintern 2027/28 — tillagd 14/12 (#1122, kort #721) |
 
 Ingen av dem kräver en egen skuggkolumn. **Alla räknas ur arkiven** (DECISIONS #226).
 **Varianterna för de strukna inställningarna räknas ur arkiven** — radarn (#223), regnmängden, startbandet och
@@ -221,6 +230,8 @@ dokument **före** mätningen.
   ett svep (15 · 20 · 50 km), inget tal — därför står talet här. **Priset, utskrivet:** en snäv radie ger färre
   facittillfällen mot KB-C2:s golv på 40; räcker de inte blir domen OAVGJORD, inte mjukare. Gäller kombinationens domar
   (januari, mars) och uppspelningen — inte tystnadsfelsmåttet i övrigt.
+  **I tid** (Bengt och Axel 14/12, DECISIONS #1122): stationen mätte regn inom N timmar plus utfallsfönstret före tillfället, för
+  efterhalkan 2 h och 90 min, alltså inom 3 h 30 min. Definitionen och skälet står i TROSKLAR-OVERGANGAR §4 under Ö-B1.
 - **Episoden.** Utfall räknas per episod, aldrig per rad (kartan §10.2). **En episod är stationens första ögonblick per
   natt, och en natt går från middag till middag UTC** — tiden skiftas 12 h, samma räknesätt som T-A
   (`scripts/grind-t-a.ts`), så att en natt inte delas av midnatt (Bengt 20/9, DECISIONS #246). Skälet är mätt: räknat per
