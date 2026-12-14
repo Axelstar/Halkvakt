@@ -24982,3 +24982,42 @@ varv: det var inte förregistrerat och kräver rutter som skuggan inte har. (3) 
 ändrar inte urvalen här och läses när sträckornas text skrivs.
 
 **Stomdokument:** BED §4.2
+
+## #1132 (14/12 2026) Kommunvarningarna är på för förarna
+
+**Beslut (Bengt 14/12 kväll):** *"Uppdatera integritets sidan och sedan har Axel sagt att jag ska slå på de riktiga notiserna"*,
+*"Och ja jag förstår att det bara är de som har accepterat"* och, natten till 15/12, *"ja, slå ihop PR 2285 och ställ på Skarp"*.
+Axels ord om skarpt, som #1066 kräver, är alltså lämnat genom Bengt. Brytaren står på Skarp, och kommunvarningarna går av sig
+själva till de förare som har sagt ja till dem och tillåtit notiser.
+
+**Ordningen, i UTC.**
+- 20.58: integritet.html säger när notiserna går (06.00 till 21.00, SMHI:s blixthalka till 22.00, oftast högst en per dag och
+  undantagen). halkvakt-karta PR 63, 3fe3baa5, läst på halkvakt.se efter publiceringen.
+- 21.00 och 21.10: två försök från adminsidan föll med *kunde inte byta läge*. Läget stod kvar på skugga.
+- 21.26.44: läget blev skarp. Det gjordes inte av sessionen och inte från adminsidan: adminloggen har ingen rad om det. Vem som
+  gjorde det är inte bokfört.
+- 23.43: PR #2285 sammanslagen (d4293895) och `sql/193` körd med DB-knappen (49422167112).
+- 23.45.47: adminsidan ställde Skarp på Skarp som prov och fick *klart*. Kön stod orörd.
+
+**Två fel i brytaren, båda rättade.** (1) Adminsidan anropar databasen som `service_role`, som inte får röra schemat `cron`, och
+brytaren slår på utskicksjobbet där. `sql/192` (PR #2284, ac36317e, DB-knappen 49393492496) låter funktionen köras med ägarens
+rätt, och bara `service_role` får anropa den. (2) Funktionen uppdaterade brytartabellen utan WHERE, och Supabase nekar det för
+varje anrop genom API:et (`safeupdate` på rollen `authenticator`, läst i databasen). `sql/193` skriver ut villkoret. Samma väg
+bär Av och Skugga, så stoppknappen på adminsidan hade inte heller fungerat före rättningen. Inget av felen syntes i testerna
+eller från DB-knappen, som båda går förbi API:et. Proven KV8 och KV9 i `test/integration.test.ts` fäller nu båda.
+
+**Läget efter omslaget, läst 23.46.** Båda jobben är aktiva, inget utskick har gått, och SMHI:s varning för blixthalka ligger i kö
+för 153 kommuner. De prövas igen 06.00 svensk tid och går bara om varningen gäller då.
+
+**Det som följer med.**
+- Skarpt läge börjar utan egna halkperioder. Kommuner som redan haft halka länge får därför *Halkperioden har börjat* första gången
+  röstens regel säger halka där, och sedan påminnelsen varje måndag.
+- Trösklarna i #1116 går i drift som de är byggda.
+- Kort #697 står kvar: på iPhone visar iOS notisen själv när vakten går med appen i bakgrunden.
+- Tystnar kandidaten eller småvägsrösten för att MET inte svarar kan röstens regel ge färre notiser. Den kan inte säga att en
+  halkperiod är över av ett avbrott på några timmar: det kräver sju dagar utan halka.
+
+**Alternativ.** (1) Att vänta på kort #697: avvalt, eftersom ingen av de tre vägarna är vald och varningen gäller innan föraren
+kör. (2) Att slå om direkt i databasen utan att rätta knappen: då hade notiserna inte gått att stoppa från adminsidan.
+
+**Stomdokument:** APP 7, SYS
