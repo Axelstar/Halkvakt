@@ -1457,7 +1457,7 @@ aldrig ifrån sig din position av sig själv — det gäller precis lika vid aut
 
 ## Kommunnotiserna: notisflödet (12/12, DECISIONS #1116; ersätter #1102 och #1105)
 
-Brytaren står i skugga: reglerna räknas och skrivs, men inga notiser skickas förrän Axel slår om den. Flödet är Malins (11/12).
+Brytaren står på skarp sedan 14/12 (DECISIONS #1132): notiserna går till förare som har sagt ja till dem. Flödet är Malins (11/12).
 - **Vem:** bara telefonerna som står i kommunen eller senast stod där. Kommuner där telefonen brukar vara räknas inte längre.
 - **När:** när som helst 06–21, direkt när halkan rapporteras. Det som rapporteras på natten går 06.00. Aldrig på natten.
 - **Högst en notis per kommun och dag**, utom när SMHI höjer nivån på en varning.
