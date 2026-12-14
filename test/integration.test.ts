@@ -7130,7 +7130,8 @@ test("#1066 kommunvarningarna: nya och höjda varningar per kommun, tysta timmar
     for (const f of ["001_init.sql", "015_smhi_giltighet.sql", "024_smhi_senast_sedd.sql", "130_app_enhet.sql", "131_push_utskick.sql",
                      "132_push_erbjudande.sql", "133_push_lank.sql", "153_app_enhet_kommuner.sql", "154_app_enhet_kommunvarning.sql",
                      "155_app_enhet_12_manader.sql", "156_kommun_yta.sql", "157_kommunvarningar.sql", "157_kommunvarningar.sql",
-                     "192_kommunvarningar_brytaren.sql", "192_kommunvarningar_brytaren.sql"])
+                     "192_kommunvarningar_brytaren.sql", "192_kommunvarningar_brytaren.sql",
+                     "193_kommunvarningar_brytaren_where.sql", "193_kommunvarningar_brytaren_where.sql"])
       await q(readFileSync(new URL(`../sql/${f}`, import.meta.url), "utf8"));
     await stad();
     assert.equal((await q("SELECT count(*)::int AS n FROM kommun_yta")).rows[0].n, 290, "sql/156: alla 290 kommuner");
@@ -7253,6 +7254,15 @@ test("#1066 kommunvarningarna: nya och höjda varningar per kommun, tysta timmar
       assert.equal((await q("SELECT kommunvarningar_lage($1) AS svar", [lage])).rows[0].svar, `kommunvarningar: ${lage}`, `KV8: ${lage}`);
       await q("RESET ROLE");
       assert.equal((await q("SELECT lage FROM kommunvarning_brytare")).rows[0].lage, lage, `KV8: läget är ${lage}`);
+    }
+
+    // KV9: adminsidan går genom Supabases API, där safeupdate nekar UPDATE och DELETE utan WHERE (sql/193). Tillägget finns inte i
+    // testdatabasen, så provet läser satserna i de två funktioner som bytet kör.
+    for (const f of ["kommunvarningar_lage(text)", "kommunvarningar_stoppa(text)"]) {
+      const def = (await q("SELECT pg_get_functiondef($1::regprocedure) AS d", [f])).rows[0].d as string;
+      const satser = def.replace(/--.*$/gm, "").split(";").map((x) => x.trim()).filter((x) => /\b(UPDATE|DELETE FROM)\s+[a-z_]/.test(x));
+      assert.ok(satser.length > 0, `KV9: ${f} har satser att pröva`);
+      assert.deepEqual(satser.filter((x) => !/\bWHERE\b/.test(x)), [], `KV9: ${f} utan WHERE`);
     }
 
     // Sökvägen (CLAUDE.md, #784) i varje plpgsql-funktion.
