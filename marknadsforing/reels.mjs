@@ -185,7 +185,7 @@ async function api(path, params = {}, method = "POST") {
   return svar;
 }
 
-async function skickaFil(uploadUrl, token, buf) {
+export async function skickaFil(uploadUrl, token, buf) {
   const r = await fetch(uploadUrl, { method: "POST", body: buf,
     headers: { Authorization: `OAuth ${token}`, offset: "0", file_size: String(buf.length) } });
   const svar = await r.json().catch(() => ({}));

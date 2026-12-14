@@ -22,7 +22,7 @@
 // DAGSLÄGET: stor förändring > höstens kallaste > veckosummering > svepinlägget, morgon, lunch och kväll (DECISIONS #777).
 // Svepinlägget tar varje pass utan händelse; är vägarna fria blir det inget inlägg. Högst tre per dygn, minst fyra timmar
 // isär. Samma sorts inlägg för samma län (eller samma varning) högst en gång per 20 timmar, larm som dagsläge.
-import { readFileSync, writeFileSync, appendFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, appendFileSync, mkdirSync, existsSync, copyFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -30,7 +30,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { annons } from "./annonsstyrning.mjs";
 import { html, tipsHtml, bildtexter, BILDTEXT, MAX_LAN, LARMTYPER, minus, veckodag } from "./bildmall.mjs";
 import { TEXT, textmallar, fyll } from "./textmallar.mjs";
-import { instagram as reelInstagram, facebook as reelFacebook } from "./reels.mjs";
+import { instagram as reelInstagram, facebook as reelFacebook, skickaFil } from "./reels.mjs";
 import { FILMER } from "./filmer.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -430,7 +430,7 @@ async function tips(bara_koll) {
   if (!process.env.DATABASE_URL) { utdata("har", "nej"); return console.log("Tips: ingen DATABASE_URL, inget att läsa."); }
   const { inst, rad } = await databas(async db => ({
     inst: (await db.query("SELECT varde FROM social_installning WHERE nyckel = 'tips'")).rows[0]?.varde ?? null,
-    rad: (await db.query("SELECT id, kategori, rubrik, underrad, text, text_ig, bakgrund, bakgrund_av, visa_bild, stat, stat_text, kalla, kalla_url, film, tema FROM social_tips WHERE status = 'godkand' ORDER BY ordning NULLS LAST, godkand, id LIMIT 1")).rows[0] ?? null,
+    rad: (await db.query("SELECT id, kategori, rubrik, underrad, text, text_ig, bakgrund, bakgrund_av, visa_bild, stat, stat_text, kalla, kalla_url, film, karusell, tema FROM social_tips WHERE status = 'godkand' ORDER BY ordning NULLS LAST, godkand, id LIMIT 1")).rows[0] ?? null,
   }));
   const stopp = tipsDags(nu, inst, postat) ?? (rad ? null : "inget godkänt tips väntar");
   utdata("har", stopp ? "nej" : "ja");
@@ -458,8 +458,15 @@ async function tips(bara_koll) {
   await browser.close();
   // A tip with a film (DECISIONS #1087) posts the film as a reel on Instagram and Facebook; X and the receipt keep the picture.
   // The film is not committed: it is made in this job and posted by the next step on the same machine.
-  if (rad.film) await (await import("./tipsfilm.mjs")).filma(rad.film, filmFil(namn));
-  writeFileSync(join(dir, `${namn}.json`), JSON.stringify({ typ: "tips", film: rad.film ?? null, nyckel: `tips:${rad.id}`, pass: "tips", tips: Number(rad.id),
+  // A carousel (sql/191, DECISIONS #1130) is the film's parts instead: their pictures go next to the tip's as <namn>-01.jpg …, which
+  // Facebook and X post and Instagram uses where a part does not move; the parts' films stay on the machine like the reel.
+  let karusell = {};
+  if (rad.film && rad.karusell) {
+    const delar = await (await import("./tipsfilm.mjs")).filmaDelar(rad.film, filmBas(namn));
+    delar.forEach((d, i) => copyFileSync(d.stilla, join(dir, `${svepNamn(namn, i)}.jpg`)));
+    karusell = { antal: delar.length, delar: delar.map(d => d.typ) };
+  } else if (rad.film) await (await import("./tipsfilm.mjs")).filma(rad.film, filmFil(namn));
+  writeFileSync(join(dir, `${namn}.json`), JSON.stringify({ typ: "tips", film: rad.film ?? null, ...karusell, nyckel: `tips:${rad.id}`, pass: "tips", tips: Number(rad.id),
     kategori: rad.kategori, rubrik: rad.rubrik, underrad: rad.underrad, bakgrund: rad.bakgrund, bakgrund_av: rad.bakgrund_av, visa_bild: rad.visa_bild,
     stat: rad.stat, stat_text: rad.stat_text, kalla: rad.kalla, kalla_url: rad.kalla_url, text: rad.text, textIg: rad.text_ig, datum: dag(nu) }, null, 2) + "\n");
   utdata("namn", namn);
@@ -469,7 +476,13 @@ async function tips(bara_koll) {
 // ---------- Stegen ----------
 
 const dir = join(HERE, "inlagg");
-const filmFil = namn => join(process.env.RUNNER_TEMP || tmpdir(), `${namn}.mp4`);
+const filmBas = namn => join(process.env.RUNNER_TEMP || tmpdir(), namn);
+const filmFil = namn => `${filmBas(namn)}.mp4`;
+// A carousel's films, one per part that moves (null for a picture), as tipsfilm.mjs filmaDelar wrote them in this job.
+const delFilmer = (namn, inlagg) => (inlagg.delar ?? []).map((typ, i) => {
+  const fil = `${filmBas(svepNamn(namn, i))}.mp4`;
+  return typ === "film" && existsSync(fil) ? fil : null;
+});
 const postatPath = join(HERE, "postat.json");
 const historikPath = join(HERE, "live-historik.json");
 const lasJson = (p, annars) => existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : annars;
@@ -562,14 +575,14 @@ async function graph(path, params) {
 
 // Instagram bearbetar bilden efter att behållaren skapats; publiceras den för tidigt svarar Meta 9007 "media not ready"
 // (larmet 17/10 19:37). Vänta tills behållaren är FINISHED, högst en minut.
-async function vantaPaIg(id, token) {
-  for (let i = 0; i < 20; i++) {
+async function vantaPaIg(id, token, varv = 20) {
+  for (let i = 0; i < varv; i++) {
     const r = await fetch(`${GRAPH}/${id}?fields=status_code&access_token=${token}`).then(r => r.json());
     if (r.status_code === "FINISHED") return;
     if (r.status_code === "ERROR" || r.status_code === "EXPIRED") throw new Error(`Instagram-behållaren ${id}: ${r.status_code}`);
     await new Promise(ok => setTimeout(ok, 3000));
   }
-  throw new Error(`Instagram-behållaren ${id} blev inte klar på en minut`);
+  throw new Error(`Instagram-behållaren ${id} blev inte klar på ${varv * 3} sekunder`);
 }
 
 // ---------- X (DECISIONS #645) ----------
@@ -666,12 +679,15 @@ async function postaIg(ig, url, caption, token) {
   return ut.id;
 }
 
-// Svepinlägget på Instagram: en behållare per bild, sedan karusellen med dem som barn (DECISIONS #777).
-async function postaIgSvep(ig, urls, caption, token) {
+// Svepinlägget på Instagram: en behållare per bild, sedan karusellen med dem som barn (DECISIONS #777). A tip's carousel
+// (DECISIONS #1130) has films among them: a film is uploaded to its container like a reel, and Instagram may take minutes over it.
+async function postaIgSvep(ig, urls, caption, token, filmer = []) {
   const barn = [];
-  for (const url of urls) {
-    const m = await graph(`${ig}/media`, { image_url: url, is_carousel_item: "true", access_token: token });
-    await vantaPaIg(m.id, token);
+  for (const [i, url] of urls.entries()) {
+    const m = await graph(`${ig}/media`, filmer[i] ? { media_type: "VIDEO", upload_type: "resumable", is_carousel_item: "true", access_token: token }
+      : { image_url: url, is_carousel_item: "true", access_token: token });
+    if (filmer[i]) await skickaFil(m.uri, token, readFileSync(filmer[i]));
+    await vantaPaIg(m.id, token, filmer[i] ? 100 : 20);
     barn.push(m.id);
   }
   const k = await graph(`${ig}/media`, { media_type: "CAROUSEL", children: barn.join(","), caption, access_token: token });
@@ -758,7 +774,7 @@ async function skicka() {
   if (!page || !token) return console.log(`TORRKÖRNING (META_PAGE_ID/META_PAGE_TOKEN saknas). Skulle posta ${urls.join(", ")}:\n\n${inlagg.text}`);
 
   const kvitto = { pass: inlagg.pass, namn, typ: inlagg.typ, nyckel: inlagg.nyckel, tid: new Date().toISOString(), bild: url };
-  const film = ettTips && inlagg.film && existsSync(filmFil(namn)) ? readFileSync(filmFil(namn)) : null;
+  const film = ettTips && inlagg.film && !inlagg.delar && existsSync(filmFil(namn)) ? readFileSync(filmFil(namn)) : null;
   const omslag = film && existsSync(filmFil(namn).replace(/\.mp4$/, "-omslag.jpg")) ? readFileSync(filmFil(namn).replace(/\.mp4$/, "-omslag.jpg")) : null;
   if (film) { kvitto.film = inlagg.film; kvitto.facebook = await reelFacebook(page, token, film, inlagg.text, omslag); }
   else if (inlagg.antal) kvitto.facebook = await postaFbSvep(page, urls, inlagg.text, token);
@@ -774,7 +790,7 @@ async function skicka() {
   const x = ["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET"].every(n => process.env[n]);
   try {
     if (ig) kvitto.instagram = film ? await reelInstagram(ig, token, film, inlagg.textIg ?? inlagg.text, Math.round((FILMER[inlagg.film]?.omslagTid ?? 0) * 1000))
-      : inlagg.antal ? await postaIgSvep(ig, urls, inlagg.textIg ?? inlagg.text, token)
+      : inlagg.antal ? await postaIgSvep(ig, urls, inlagg.textIg ?? inlagg.text, token, delFilmer(namn, inlagg))
       : await postaIg(ig, url, inlagg.textIg ?? inlagg.text, token);
     const tx = ettTips ? textXTips(inlagg.textIg ?? inlagg.text) : textX(inlagg.textIg ?? inlagg.text);
     if (x) kvitto.x = await postaX(namnen.map(n => join(dir, `${n}.jpg`)), tx, process.env);

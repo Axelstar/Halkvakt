@@ -104,9 +104,9 @@ export type Tips = {
   id: number; kategori: Kategori; rubrik: string; underrad: string; text: string; text_ig: string; status: TipsStatus;
   foreslagen_av: string; skapad: string; andrad: string | null; andrad_av: string | null; godkand: string | null;
   godkand_av: string | null; postad: string | null; namn: string | null; inspiration: string | null;
-  bakgrund: string | null; bakgrund_av: string | null; visa_bild: boolean; film: string | null; tema: Tema | null; ordning: number | null; stat: string | null; stat_text: string | null; kalla: string | null; kalla_url: string | null;
+  bakgrund: string | null; bakgrund_av: string | null; visa_bild: boolean; film: string | null; karusell: boolean; tema: Tema | null; ordning: number | null; stat: string | null; stat_text: string | null; kalla: string | null; kalla_url: string | null;
 };
-export type TipsIn = Partial<Pick<Tips, "kategori" | "rubrik" | "underrad" | "text" | "text_ig" | "inspiration" | "bakgrund" | "bakgrund_av" | "visa_bild" | "film" | "tema" | "stat" | "stat_text" | "kalla" | "kalla_url">>;
+export type TipsIn = Partial<Pick<Tips, "kategori" | "rubrik" | "underrad" | "text" | "text_ig" | "inspiration" | "bakgrund" | "bakgrund_av" | "visa_bild" | "film" | "karusell" | "tema" | "stat" | "stat_text" | "kalla" | "kalla_url">>;
 
 // ---------- Trendar (sql/169, DECISIONS #1083) ----------
 // Instagramkonton om trafik och säkerhet, deras inlägg som går bättre än vanligt, och Halkvakts tips som tog inspiration av dem.
@@ -117,7 +117,7 @@ export type Trend = { id: string; konto: string; tid: string; typ: string | null
 export type Trender = { konton: Konto[]; trender: Trend[]; tips: Pick<Tips, "id" | "rubrik" | "status" | "inspiration">[] };
 export const ANVANDARNAMN = /^[a-z0-9._]{1,30}$/;
 const TIPSFALT = "id,kategori,rubrik,underrad,text,text_ig,status,foreslagen_av,skapad,andrad,andrad_av,godkand,godkand_av,postad,namn,inspiration," +
-  "bakgrund,bakgrund_av,visa_bild,film,tema,ordning,stat,stat_text,kalla,kalla_url";
+  "bakgrund,bakgrund_av,visa_bild,film,karusell,tema,ordning,stat,stat_text,kalla,kalla_url";
 // A photo comes from Unsplash or Pexels, whose licences allow commercial use (sql/170, DECISIONS #1084).
 // ---------- Bildbanken och Sant eller falskt (sql/175, DECISIONS #1088) ----------
 // Tio foton per tema som turas om: posta.mjs tar det aktiva fotot som användes för längst sedan. Sant eller falskt ritas i admin
@@ -191,6 +191,11 @@ export function rensaTips(d: Record<string, unknown>, ny: boolean): { fel: strin
   if (d.film !== undefined) {
     if (d.film !== null && d.film !== "" && !(typeof d.film === "string" && FILMER.includes(d.film))) return { fel: `filmen ska vara en av ${FILMER.join(", ")}` };
     t.film = d.film || null;
+  }
+  // A tip with a film is posted as a reel, or as a carousel of the film's parts (sql/191, DECISIONS #1130).
+  if (d.karusell !== undefined) {
+    if (typeof d.karusell !== "boolean") return { fel: "karusell ska vara sant eller falskt" };
+    t.karusell = d.karusell;
   }
   // A theme gives the tip the photo bank's photos in turn (sql/175); none keeps the tip's own photo.
   if (d.tema !== undefined) {

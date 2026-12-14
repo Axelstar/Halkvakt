@@ -183,6 +183,26 @@ test("filmerna: samma lista i admin och i filmer.mjs, och varje skärmbild finns
   assert.equal(patch().kropp!.film, "rosten");
   assert.equal((await post({ del: "tips", gor: "spara", id: 3, film: "" })).status, 200);
   assert.equal(patch().kropp!.film, null);
+  // A carousel of the film's parts instead of a reel (sql/191, DECISIONS #1130).
+  assert.equal((await post({ del: "tips", gor: "spara", id: 3, karusell: "ja" })).status, 400);
+  assert.equal((await post({ del: "tips", gor: "spara", id: 3, film: "rosten", karusell: true })).status, 200);
+  assert.equal(patch().kropp!.karusell, true);
+});
+
+test("karusellen: filmens delar blir en bild eller en film var, i 4:5 (DECISIONS #1130)", async () => {
+  if (!process.env.HV_CHROMIUM) return;   // needs a browser and ffmpeg, as tipsfilm.mjs does in the job
+  // @ts-ignore — .mjs utan typer
+  const { filmaDelar } = await import("../marknadsforing/tipsfilm.mjs");
+  const { execFileSync } = await import("node:child_process");
+  const { mkdtempSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const delar = await filmaDelar("rosten", mkdtempSync(tmpdir() + "/karusell-") + "/rosten");
+  assert.deepEqual(delar.map((d: any) => d.typ), ["bild", "film", "film", "film", "film", "bild"], "omslaget, fyra scener och slutet");
+  for (const d of delar) {
+    const [b, h, s] = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "csv=p=0:s=,", d.fil], { encoding: "utf8" }).trim().split(/[,\n]+/);
+    assert.equal(`${b}x${h}`, "1080x1350", d.fil);
+    if (d.typ === "film") assert.ok(Number(s) >= 3 && Number(s) <= 60, `${d.fil}: ${s} s`);
+  }
 });
 
 test("bildbanken och Sant eller falskt: kräver social, prövas, och en postad story räknar fotot som använt (DECISIONS #1088)", async () => {

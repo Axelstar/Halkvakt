@@ -345,9 +345,16 @@ function seekDc(t) {
   $("slut").style.opacity = ease(prog(t, slutStart, slutStart + 0.5));
 }
 
+// The film's parts for a carousel post (DECISIONS #1130): each scene from when it is fully in until the next one starts, and the
+// end card once it is fully in. [from, to] in seconds.
+window.delar = function () {
+  const d = DCSTART.map((s, i) => [i ? s + BYTE : 0, i + 1 < DCSTART.length ? DCSTART[i + 1] : LANGD - SLUT]);
+  return [...d, [LANGD - SLUT + 0.5, LANGD]];
+};
+
 // Real-time playback for the preview, looping.
 // The preview in admin plays it on a loop and is steered from the page around it (Malin 9/12): {typ: "paus" | "spela"} and
-// {typ: "till", t}; it says where it is with {typ: "tid", t, langd, paus}.
+// {typ: "till", t}; it says where it is with {typ: "tid", t, langd, paus, delar} (delar: the carousel's parts, DECISIONS #1130).
 window.spela = function () {
   let t = 0, paus = false, forra = performance.now(), sagt = 0;
   window.addEventListener("message", e => {
@@ -359,7 +366,7 @@ window.spela = function () {
   const steg = nu => {
     if (!paus) { t = (t + (nu - forra) / 1000) % LANGD; window.seek(t); }
     forra = nu;
-    if (nu - sagt > 80) { sagt = nu; parent.postMessage({ typ: "tid", t, langd: LANGD, paus }, "*"); }
+    if (nu - sagt > 80) { sagt = nu; parent.postMessage({ typ: "tid", t, langd: LANGD, paus, delar: DCFILM ? window.delar() : null }, "*"); }
     requestAnimationFrame(steg);
   };
   window.seek(0); requestAnimationFrame(steg);
