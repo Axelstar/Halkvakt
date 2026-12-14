@@ -26,6 +26,7 @@ episoden definierad — stationens första ögonblick per natt, middag till midd
 
 **Ändrat 14/12** (DECISIONS #1122, Bengt och Axel): §3 efterhalkans utvärderingsvärden · §4 KB-A ett smalare startband läst bredvid i mars ·
 §4 KB-B vad *inom räckvidd* betyder i tid. Före första utfallsläsningen på vintern 2026/27. Inget golv och inget tak ändras.
+**Samma dag** (DECISIONS #1123, Bengt och Axel): §4 KB-A varianten *med snö*, läst bredvid i januari och prövad i mars. Domen i januari är oförändrad.
 
 **Varför ett eget dokument.** Integrationskartan är fryst (DECISIONS #186) och säger själv att *"C och D är dokument
 och kan skrivas före frosten"*. Tröskelregeln var låst bakom N1: den saknade vittne (kartan §13.2). N1 är klar sedan
@@ -148,7 +149,7 @@ radararkivet och trend-tabellen — **med S1:s logg som kontroll** av att arkive
 | N · fönster · lutningströskel | **ja** | `regn_h` är timmar sedan regn (48 h bakåt), lutningen finns per fönster |
 | Minsta regn | **ur loggen bara > 0 — ur arkivet alla tre** | `regn_h` räknar varje mätning med `rain_sum_mm > 0`; mängden loggas inte, men arkivet sparar den. Omräkning 17/9 (#223): loggens `regn_h` återskapades i 4 av 5 station-ögonblick, 5 av 5 inom en halvtimme efter simulerad gallring. **Prövas i mars som variant** (Bengt 17/9, #225) |
 | r (radarproxyn) | **i efterhand, ur arkivet** | inte ur loggen — radarn finns i `rain_segments`, inte i loggens stationsrader. Men radararkivet (`radar_precip`) gallras aldrig och kan kopplas till loggens stationer; kopplingen kördes 17/9 på loggens 5 station-ögonblick (#223). *Rättat 17/9 — stod "nej"* |
-| Startband | **ur loggen bara upp till +3 °C — ur trend-tabellen alla tre** | `weather[]` bär bara stationer med yta ≤ 3 °C. Men `trend_kandidater` (sql/017, gallras inte) sparar fallande ytor i hela bandet +1…+6 °C med fallen färdigräknade — prov 17/9 (#224): 3 062 ögonblick vid 3–4 °C och 3 354 vid 4–6 °C sedan 8/9. **Prövas i mars som variant** (Bengt 17/9, #225) |
+| Startband | **ur loggen bara upp till +3 °C — ur trend-tabellen alla tre** | `weather[]` bär bara stationer med yta ≤ 3 °C. Men `trend_kandidater` (sql/017; *rättat 14/12: databasen sparar fjorton dygn, äldre dygn ligger i hinken, DECISIONS #740*) sparar fallande ytor i hela bandet +1…+6 °C med fallen färdigräknade — prov 17/9 (#224): 3 062 ögonblick vid 3–4 °C och 3 354 vid 4–6 °C sedan 8/9. **Prövas i mars som variant** (Bengt 17/9, #225) |
 | N_varning | **först när vintervarningar finns** | arkivet bär giltighetstid för varningar efter 12/9 (gula 13 av 13) och kopplingen station × aktiv varning går att köra, men arkivet har ännu inga vintervarningar, och en varning som dras tillbaka i förtid syns inte (#224). Står på av i betan (#222); prövas i mars som variant när vintervarningar finns (Bengt 17/9, #225) |
 
 **Av rutnätets 1 296 punkter kan 48 spelas upp ur S1:s logg** (N 4 × fönster 3 × lutning 4, med minsta regn > 0 och startband
@@ -187,6 +188,7 @@ efterhalkan är varianterna:
 | **med bredare startband** (+1…+4 · +1…+6 °C) | kombinationen som får starta på varmare ytor | T-B (TROSKLAR-TRENDEN) — tillagd 17/9 (#225) |
 | **med SMHI-förlängningen** (N_varning 2 · 4 · 6 h, där längre än N) | kombinationen där *blöt* varar längre under en aktiv vintervarning | Ö-B §2.3 — tillagd 17/9 (#225), bara om vintervarningar finns |
 | **med smalare startband** (+1…+2 °C) | kombinationen som bara får starta nära frysrisken | ingen egen grind: läses bredvid i mars, **utan dom**, och bara om KB-B i januari inte föll. Bandet ligger utanför svepet i §3 (D1), och valet är gjort efter sett utfall (L3). En dom kräver egen text skriven före vintern 2027/28 — tillagd 14/12 (#1122, kort #721) |
+| **med snö** (snö eller snöblandat regn på en yta över 0 °C räknas som väta, bredvid regnet) | kombinationen där *blöt* också får komma från snö som smält | ingen egen grind: läses bredvid i januari **utan dom**, och prövas här i mars. Den exakta definitionen står i DECISIONS #1123 och ändras inte efter läsningen i januari — tillagd 14/12 (#1123, kort #722) |
 
 Ingen av dem kräver en egen skuggkolumn. **Alla räknas ur arkiven** (DECISIONS #226).
 **Varianterna för de strukna inställningarna räknas ur arkiven** — radarn (#223), regnmängden, startbandet och
@@ -232,6 +234,7 @@ dokument **före** mätningen.
   (januari, mars) och uppspelningen — inte tystnadsfelsmåttet i övrigt.
   **I tid** (Bengt och Axel 14/12, DECISIONS #1122): stationen mätte regn inom N timmar plus utfallsfönstret före tillfället, för
   efterhalkan 2 h och 90 min, alltså inom 3 h 30 min. Definitionen och skälet står i TROSKLAR-OVERGANGAR §4 under Ö-B1.
+  I läsningen av varianten *med snö* räknas båda reglerna mot en vidare räckvidd, där snön också är väta (DECISIONS #1123). Domens räckvidd är oförändrad.
 - **Episoden.** Utfall räknas per episod, aldrig per rad (kartan §10.2). **En episod är stationens första ögonblick per
   natt, och en natt går från middag till middag UTC** — tiden skiftas 12 h, samma räknesätt som T-A
   (`scripts/grind-t-a.ts`), så att en natt inte delas av midnatt (Bengt 20/9, DECISIONS #246). Skälet är mätt: räknat per
