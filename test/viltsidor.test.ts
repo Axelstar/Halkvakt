@@ -210,9 +210,17 @@ test("viltsidorna: tal som inte går ihop, eller en kommun som saknas i kommunfi
   const ar = STOR();
   ar.per_ar[2023] += 1;
   assert.throws(() => bygg([ar]), /går inte ihop/);
+  // A half accident moved between two squares: every sum still fits, and only the check of whole numbers sees it.
   const ruta = STOR();
-  ruta.rutnat[0][0] = 2.5;
+  ruta.rutnat[0][0] += 0.5;
+  ruta.rutnat[0][1] -= 0.5;
   assert.throws(() => bygg([ruta]), /går inte ihop/);
+  // One accident more in the total, the species and the years, but in no month: only the months disagree.
+  const manad = STOR();
+  manad.antal += 1;
+  manad.per_art["rådjur"] += 1;
+  manad.per_ar[2025] += 1;
+  assert.throws(() => bygg([manad]), /går inte ihop/);
   assert.throws(() => bygg([{ ...STOR(), k: "0999" }]), /kommunen 0999, som inte finns i kommunfilen/);
   assert.throws(() => byggViltsidor({ aggregat: { ...aggregat([STOR()]), schema: 2 as 1 }, strackor: strackor(), kommuner: KOMMUNER }), /okänt schema/);
 });
