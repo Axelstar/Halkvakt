@@ -24661,3 +24661,22 @@ Ett mejl per dygn (inte valt: ett nytt fel skulle vänta).
 **Tillbaka.** Återställ PR:en och driftsätt `vakthund`.
 
 **Stomdokument:** SYS 2 mätvaktens kommentarer
+
+## #1126 (14/12 2026) Releaser under Teamet i admin.halkvakt.se, med förslag och släpp per plattform
+
+**Beslut** (Malin 11/12, och 14/12: *"kan vi få ut detta nu"*. Malin 11/12: *"under teamet … en ny undersida som heter releaser"*). En ny sida i adminpanelen, Teamet → Releaser
+(`releaser.html` i Axelstar/halkvakt-admin), samlar förslag på releaser och det som har släppts, med datum.
+- Varje rad är en release för en plattform (iPhone, Android eller webben): status *förslag* eller *släppt*, version, datum (ett släpp
+  kräver ett), rubrik, en kort överblick och två länkar: artefakten och Claudes beskrivningssida.
+- Tabellen `admin_releaser` (sql/187) är låst dubbelt och nås bara av admin-funktionen, delen `releaser`. Delen ligger under menyvalet
+  `prioriteringar`, som Projektkartan, så att den som ser teamets tavla också ser releaserna utan ett nytt menyval. Varje ändring
+  loggas i `admin_logg` med vem.
+- Migrationen lägger in de fem släpp som STATUS.md bokför: iPhone 0.4.0 (14/11), Android 0.4.0 (49) (14/11), iPhone 0.4.1 (73)
+  (25/11), iPhone 0.4.2 (76) (27/11) och Android 0.4.2 (79) (28/11). Inga webbversioner finns bokförda. Resten läggs in på sidan.
+
+**Alternativ.** Ett eget menyval *releaser*, som skulle kräva att varje användare får det på sidan Användare. Releaserna som dokument
+under Förslag utbyggnad: utan plattform, version och datum som fält går de inte att sortera eller filtrera.
+
+**I drift när** PR:en är ihopslagen, sql/187 är körd med DB-knappen (migrera) och `admin` är deployad med deploy-knappen.
+
+**Stomdokument:** inga — adminpanelens innehåll, ingen del av appen, motorn eller mätningarna
