@@ -22,22 +22,22 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { domrad } from "../domrad.ts";
 
-type P = [number, number];                                           // [E, N] i SWEREF99 TM, meter
+export type P = [number, number];                                           // [E, N] i SWEREF99 TM, meter
 export const STEG = [0.5, 1, 2, 3];                                  // olyckor per km och år (trappan)
 export const MIN_LANGD_M = 250, KNYT_M = 100, SOK_M = 250;           // Trafikverkets minsta längd; knytningen; känslighetens yttersta
 export const KORRIDOR_M = 5000, ZON_M = 500, TAK_M = 80 / 3.6 * 600; // som i steg 0
 export const LYFT_MIN = 2, AR_MIN = 5;                               // (b): lyft minst 2 i minst fem av sex provår
 export const PROVAR = [2020, 2021, 2022, 2023, 2024, 2025], FORSTA = 2015, VALAR = [2015, 2019];
-const ARTER = ["Älg", "Rådjur", "Vildsvin", "Dovhjort", "Kronhjort"];
-const NORRLAND = ["Gävleborgs län", "Västernorrlands län", "Jämtlands län", "Västerbottens län", "Norrbottens län"];
-const SVEALAND = ["Stockholms län", "Uppsala län", "Södermanlands län", "Västmanlands län", "Örebro län", "Värmlands län", "Dalarnas län"];
+export const ARTER = ["Älg", "Rådjur", "Vildsvin", "Dovhjort", "Kronhjort"];
+export const NORRLAND = ["Gävleborgs län", "Västernorrlands län", "Jämtlands län", "Västerbottens län", "Norrbottens län"];
+export const SVEALAND = ["Stockholms län", "Uppsala län", "Södermanlands län", "Västmanlands län", "Örebro län", "Värmlands län", "Dalarnas län"];
 
 const rad = (s: string) => console.log(`mätt: ${s}`);
 const cit = (s: string) => `"${s.replace(/"/g, '""')}"`;
 const pct = (a: number, b: number) => b > 0 ? `${(100 * a / b).toFixed(1)} %` : "–";
 const avst = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const siffror = (s: string) => /\d+/.exec(s)?.[0] ?? "";
-const median = (v: number[]) => { const s = [...v].sort((a, b) => a - b); return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : NaN; };
+export const siffror = (s: string) => /\d+/.exec(s)?.[0] ?? "";
+export const median = (v: number[]) => { const s = [...v].sort((a, b) => a - b); return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : NaN; };
 
 export function sweref99tm(lon: number, lat: number): P {
   const a = 6378137, f = 1 / 298.257222101, k0 = 0.9996, lon0 = 15, FE = 500000;
@@ -89,7 +89,7 @@ function mitten(d: P[][]): P | null {
   return d[0][0];
 }
 
-function langsLinjen(p: P, linje: P[]): { d: number; s: number } {
+export function langsLinjen(p: P, linje: P[]): { d: number; s: number } {
   let bast = { d: Infinity, s: 0 }, fore = 0;
   for (let i = 1; i < linje.length; i++) {
     const a = linje[i - 1], b = linje[i], L = avst(a, b);
@@ -123,7 +123,7 @@ export function takt(lankar: Lank[], frekvens: Float64Array, linje: P[], vagnr: 
   return { kopplade, rop, ruttM };
 }
 
-function rutter(): Record<string, [number, number][]> {
+export function rutter(): Record<string, [number, number][]> {
   const src = readFileSync("supabase/functions/skuggmotor/main.ts", "utf8");
   const start = src.indexOf("const ROUTES: Record<string, [number, number][]> = {");
   const slut = src.indexOf("\n};", start);
@@ -218,15 +218,15 @@ export function lasNatet(db: DatabaseSync, lager: string): { lankar: Lank[]; dub
 }
 
 /** Rutnät över länkarnas segment; narmast ger länkens index och avståndet, eller [-1, ∞] utanför sökavståndet. */
-export function rutnat(lankar: Lank[], cell = 500): (p: P) => [number, number] {
+export function rutnat(lankar: { delar: P[][] }[], cell = 500, sok = SOK_M): (p: P) => [number, number] {
   const x1: number[] = [], y1: number[] = [], x2: number[] = [], y2: number[] = [], lk: number[] = [];
   const celler = new Map<number, number[]>();
   const nyckel = (cx: number, cy: number) => cx * 100000 + cy;
   lankar.forEach((l, li) => { for (const del of l.delar) for (let i = 1; i < del.length; i++) {
     const a = del[i - 1], b = del[i], si = lk.length;
     x1.push(a[0]); y1.push(a[1]); x2.push(b[0]); y2.push(b[1]); lk.push(li);
-    for (let cx = Math.floor((Math.min(a[0], b[0]) - SOK_M) / cell); cx <= Math.floor((Math.max(a[0], b[0]) + SOK_M) / cell); cx++)
-      for (let cy = Math.floor((Math.min(a[1], b[1]) - SOK_M) / cell); cy <= Math.floor((Math.max(a[1], b[1]) + SOK_M) / cell); cy++) {
+    for (let cx = Math.floor((Math.min(a[0], b[0]) - sok) / cell); cx <= Math.floor((Math.max(a[0], b[0]) + sok) / cell); cx++)
+      for (let cy = Math.floor((Math.min(a[1], b[1]) - sok) / cell); cy <= Math.floor((Math.max(a[1], b[1]) + sok) / cell); cy++) {
         const k = nyckel(cx, cy); const v = celler.get(k); if (v) v.push(si); else celler.set(k, [si]);
       }
   } });
@@ -239,7 +239,7 @@ export function rutnat(lankar: Lank[], cell = 500): (p: P) => [number, number] {
       const d = Math.hypot(p[0] - x1[si] - t * dx, p[1] - y1[si] - t * dy);
       if (d < bast) { bast = d; bl = lk[si]; }
     }
-    return bast <= SOK_M ? [bl, bast] : [-1, Infinity];
+    return bast <= sok ? [bl, bast] : [-1, Infinity];
   };
 }
 
@@ -253,11 +253,10 @@ export function lyft(heta: boolean[], langd: number[], provar: Int32Array): { an
   return { andelOl, andelKm, lyft: andelKm > 0 ? andelOl / andelKm : 0 };
 }
 
-function kor(gpkg: string, lager: string, mapp: string): number {
+/** Underlaget (punkt 1 och 2): nätet och olyckorna knutna till närmaste länk. Delas med omläsningen med trafikflödet (DECISIONS #1130). */
+export function lasUnderlaget(gpkg: string, lager: string, mapp: string) {
   const db = new DatabaseSync(gpkg, { readOnly: true });
   const { lankar, dubbla } = lasNatet(db, lager);
-  const km = lankar.reduce((a, l) => a + l.langd, 0) / 1000;
-  rad(`(2) nätet: ${lankar.length} länkar, ${Math.round(km)} km; ${dubbla} rader med ett id som redan var läst är inte räknade`);
   const narmast = rutnat(lankar);
 
   // (1) underlaget
@@ -290,6 +289,13 @@ function kor(gpkg: string, lager: string, mapp: string): number {
       const s = lanSum.get(f[iL]) ?? { lat: 0, lon: 0, n: 0 }; s.lat += lat; s.lon += lon; s.n++; lanSum.set(f[iL], s);
     }
   }
+  return { lankar, dubbla, ol, n, klock, lanSum };
+}
+
+function kor(gpkg: string, lager: string, mapp: string): number {
+  const { lankar, dubbla, ol, n, klock, lanSum } = lasUnderlaget(gpkg, lager, mapp);
+  const km = lankar.reduce((a, l) => a + l.langd, 0) / 1000;
+  rad(`(2) nätet: ${lankar.length} länkar, ${Math.round(km)} km; ${dubbla} rader med ett id som redan var läst är inte räknade`);
   rad(`(1) underlaget ${FORSTA}–${PROVAR[PROVAR.length - 1]}: ${n.rader} rader, ${n.vag} på väg, ${n.art} med de fem arterna; ${n.flerDjur} rader är fler djur i en redan räknad olycka eller samma rad i två årsfiler (${n.annatAr} rader bär ett annat år än filens); ${n.utanKoord} olyckor saknar koordinater i Sverige; kvar ${ol.length} olyckor`);
   rad(`    per år: ${Array.from({ length: PROVAR[PROVAR.length - 1] - FORSTA + 1 }, (_, i) => `${FORSTA + i} ${ol.filter((o) => o.ar === FORSTA + i).length}`).join(" · ")}`);
   const inom = (m: number) => ol.filter((o) => o.d <= m).length;
@@ -404,6 +410,8 @@ function sjalvtest(): number {
   return fel ? 1 : 0;
 }
 
-const a = process.argv.slice(2);
-process.exit(a[0] === "sjalvtest" ? sjalvtest() : a[0] === "kor" && a.length === 4 ? kor(a[1], a[2], a[3])
-  : (console.error("använd: sjalvtest | kor <fil.gpkg> <lager> <mapp med nvr_radata_<år>.csv>"), 2));
+if (/vilt-backtest-2026-12-02\.ts$/.test(process.argv[1] ?? "")) {  // bara när filen körs själv: omläsningen (#1130) importerar funktionerna
+  const a = process.argv.slice(2);
+  process.exit(a[0] === "sjalvtest" ? sjalvtest() : a[0] === "kor" && a.length === 4 ? kor(a[1], a[2], a[3])
+    : (console.error("använd: sjalvtest | kor <fil.gpkg> <lager> <mapp med nvr_radata_<år>.csv>"), 2));
+}
