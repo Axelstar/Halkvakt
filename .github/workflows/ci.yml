@@ -136,6 +136,7 @@ jobs:
           node --experimental-strip-types scripts/uppspelning-facit.ts --sjalvtest
           node --experimental-strip-types scripts/grind-k-b.ts --sjalvtest
           node --experimental-strip-types scripts/grind-r-b.ts --sjalvtest
+          node --experimental-strip-types scripts/efterhalkans-dom.ts --sjalvtest   # januaridomen (DECISIONS #1124, kort #722)
           node --experimental-strip-types scripts/kodgrinden.ts --sjalvtest
           node --experimental-strip-types scripts/tillfalliga-arkivet.ts --sjalvtest
           node --experimental-strip-types scripts/matningar/kuvos-fysik-2026-10-08.ts --sjalvtest

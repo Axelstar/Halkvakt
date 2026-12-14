@@ -904,6 +904,14 @@ export const KONTRAKT: Kontrakt[] = [
     namn: "Nära-miss-bandet — grader över K1 där en episod räknas som nära, inte uteblev",
     varfor: "Driver de isär räknar ovanpå och uppspelningen olika episoder som falsklarm, och priset i tabellen är ett annat än T-B:s.",
     former: [/p_band numeric DEFAULT ([\d.]+)/, /NARA_BAND_C = ([\d.]+)/],
+    // Efterhalkans dom räknar KB-B2 med samma band (DECISIONS #1122, #1124).
+    golv: 3,
+  },
+  {
+    // Varianten med snö (DECISIONS #1123): uppspelningen avgör vilka ögonblick som får fyra, domen vilka halttillfällen som är inom räckvidd.
+    namn: "Efterhalkans variant med snö — vad som räknas som väta (uppspelningen och domen)",
+    varfor: "Driver de isär räknas varianten mot halttillfällen den aldrig kunde ha sett, eller missar dem den såg.",
+    former: [/(w\.surface_temp_c > 0 AND \(w\.snow_wateq_mm > 0 OR w\.precipitation IN \('snow', 'sleet'\)\))/],
     golv: 2,
   },
   {

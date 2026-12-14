@@ -24,7 +24,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - uses: ./.github/actions/tillfalliga-arkivet
-        with: { dagar: "${{ env.DAGAR }}", drift-url: "${{ secrets.DATABASE_URL }}", jamfor: "ja" }
+        with: { dagar: "${{ env.DAGAR }}", drift-url: "${{ secrets.DATABASE_URL }}", dygnstabeller: "trend_kandidater", jamfor: "ja" }
       - name: Grind A och V-A mot driften och mot den tillfälliga databasen, samtidigt
         shell: bash
         env: { DRIFT_URL: "${{ secrets.DATABASE_URL }}" }

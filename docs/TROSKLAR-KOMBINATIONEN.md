@@ -27,6 +27,7 @@ episoden definierad — stationens första ögonblick per natt, middag till midd
 **Ändrat 14/12** (DECISIONS #1122, Bengt och Axel): §3 efterhalkans utvärderingsvärden · §4 KB-A ett smalare startband läst bredvid i mars ·
 §4 KB-B vad *inom räckvidd* betyder i tid. Före första utfallsläsningen på vintern 2026/27. Inget golv och inget tak ändras.
 **Samma dag** (DECISIONS #1123, Bengt och Axel): §4 KB-A varianten *med snö*, läst bredvid i januari och prövad i mars. Domen i januari är oförändrad.
+**Samma dag** (DECISIONS #1124): räknesätten som §4 lämnar öppna är skrivna och verktyget är byggt (`scripts/efterhalkans-dom.ts`), före första läsningen.
 
 **Varför ett eget dokument.** Integrationskartan är fryst (DECISIONS #186) och säger själv att *"C och D är dokument
 och kan skrivas före frosten"*. Tröskelregeln var låst bakom N1: den saknade vittne (kartan §13.2). N1 är klar sedan
@@ -236,7 +237,7 @@ dokument **före** mätningen.
   efterhalkan 2 h och 90 min, alltså inom 3 h 30 min. Definitionen och skälet står i TROSKLAR-OVERGANGAR §4 under Ö-B1.
   I läsningen av varianten *med snö* räknas båda reglerna mot en vidare räckvidd, där snön också är väta (DECISIONS #1123). Domens räckvidd är oförändrad.
 - **Episoden.** Utfall räknas per episod, aldrig per rad (kartan §10.2). **En episod är stationens första ögonblick per
-  natt, och en natt går från middag till middag UTC** — tiden skiftas 12 h, samma räknesätt som T-A
+  natt, och en natt går från middag till middag i svensk tid** *(UTC till 25/9, DECISIONS #366)* — tiden skiftas 12 h, samma räknesätt som T-A
   (`scripts/grind-t-a.ts`), så att en natt inte delas av midnatt (Bengt 20/9, DECISIONS #246). Skälet är mätt: räknat per
   UTC-dygn delades 159 av 454 stationsnätter i två, eftersom 66 % av fallen ligger 21–03 UTC (#245) — och varje delad
   natt hade gett två utfall och blåst upp antalen mot golven i KB-C2 och KB-D4. Tolvtimmarsgränsen vaktas av

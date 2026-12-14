@@ -305,8 +305,8 @@ export const ORD: Record<string, { ord: string[]; not: string }> = {
   // Snödrev kom 20/11 (värdevakten 44692577425, läst ur driften 44695667709; Bengt 20/11: "De okända orden bör läggas till i ordlistan").
   trv_varning: { ord: ["risk för halka", "hal vägbana", "snörök", "snödrev"], not: "Trafikverkets varning på sträckan (Warning). Visas ordagrant, avgör inget" },
   // Snöfall och smältvatten kom redan den första timmen i drift (17/11 kl. 15 UTC): listan från morgonen var inte hela ordförrådet.
-  // Underkylt regn kom 20/11, samma läsning som Snödrev.
-  trv_orsak: { ord: ["regn", "fallande temperatur", "frost", "snöfall", "smältvatten", "underkylt regn"], not: "Trafikverkets orsak till väglaget (Cause). Visas ordagrant, avgör inget" },
+  // Underkylt regn kom 20/11, samma läsning som Snödrev. Snödrev och dimma kom som orsak i december (värdevakten 49240088133, 14/12).
+  trv_orsak: { ord: ["regn", "fallande temperatur", "frost", "snöfall", "smältvatten", "underkylt regn", "snödrev", "dimma"], not: "Trafikverkets orsak till väglaget (Cause). Visas ordagrant, avgör inget" },
   // The road state's word list, where the rule and K2a in the moisture shadow read Våt (sql/091, sql/127; halkvakt-kuvos F74 §5). Only the
   // words the repo has seen in the archive are here (docs/TILL-AXEL-HALKORDEN.md, 21/2–25/8 2026), and since 20/11 the winter's words: the
   // value guard 44692577425 named them as OKÄNT ORD, and every distinct word in road_conditions and 60 days of road_condition_history was
@@ -555,7 +555,7 @@ if (korsSjalv && process.argv.includes("--sjalvtest")) {
   k("Trafikverkets varningar från 17/11 passerar", domaOrd(o("trv_varning", [["Risk för halka", 154], ["Hal vägbana", 2], ["Snörök", 1]])).utfall, "OK");
   k("en varning som inte har setts förut fälls", domaOrd(o("trv_varning", [["Risk för halka", 154], ["Översvämning", 4]])).utfall, "OKÄNT ORD");
   k("vinterns varning och orsak 20/11 passerar", domaOrd(o("trv_varning", [["Risk för halka", 154], ["Snödrev", 9]])).utfall === "OK"
-    && domaOrd(o("trv_orsak", [["Snöfall", 142], ["Underkylt regn", 16]])).utfall === "OK", true);
+    && domaOrd(o("trv_orsak", [["Snöfall", 142], ["Underkylt regn", 16], ["Snödrev", 22], ["Dimma", 14]])).utfall === "OK", true);
   k("vinterns väglagsord 20/11 passerar", domaOrd(o("condition_info", [["Våt", 431], ["fläckvis Is med bart i hjulspår", 55], ["Lössnö", 145],
     ["fläckvis Moddsträngar", 64], ["Packad snö", 20]])).utfall, "OK");
   k("ett väglagsord utanför listan fälls", domaOrd(o("condition_info", [["Våt", 431], ["Spårslitage", 12]])).utfall, "OKÄNT ORD");

@@ -55,11 +55,18 @@
 -- en ANDRA överlagring bredvid den gamla — `uppspelning_efterhalka()` utan argument blir tvetydig och faller. DROP:en
 -- nedan är därför inte städning utan en förutsättning; migrationen bevisar efteråt att exakt EN signatur finns.
 --
+-- VARIANTEN MED SNÖ (p_sno, DECISIONS #1123 och #1124, kort #722): vätan är också snö eller snöblandat regn som föll på en yta över
+-- noll inom N timmar. Falsk som standard, så anropet utan argument är fortfarande efterhalkan som den släpptes.
+--
+-- JÄMFÖRELSEN MED DAGENS icing_point (KB-B) bor i scripts/efterhalkans-dom.ts, som tar ögonblicken ur den här funktionen. Trend-
+-- kandidaterna ligger bara fjorton dygn i databasen (#740), så domen räknas i grindarnas tillfälliga databas, aldrig här.
+--
 -- INTE MED ÄN, med skäl: SMHI-förlängningen (N_varning) — arkivet har inga vintervarningar och senast_sedd är inte
--- deklarerad i värdevakten · dagens icing_point som jämförelse (KB-B) — hör till utfallsläsningen.
+-- deklarerad i värdevakten.
 --
 -- Bara läsande. Idempotent. Låst som gallra_arkiv: ingen EXECUTE för PUBLIC, anon eller authenticated.
 DROP FUNCTION IF EXISTS uppspelning_efterhalka(interval, interval, numeric, int, numeric, numeric, numeric, numeric, numeric, boolean, boolean, numeric, boolean);
+DROP FUNCTION IF EXISTS uppspelning_efterhalka(interval, interval, numeric, int, numeric, numeric, numeric, numeric, numeric, boolean, boolean, numeric, interval, numeric, boolean);
 CREATE OR REPLACE FUNCTION uppspelning_efterhalka(
   p_fonster interval DEFAULT '14 days',
   p_n interval DEFAULT '2 hours',
@@ -75,11 +82,12 @@ CREATE OR REPLACE FUNCTION uppspelning_efterhalka(
   p_band numeric DEFAULT 0.5,
   p_utfall interval DEFAULT '90 minutes',
   p_facit_km numeric DEFAULT 5,
-  p_blind boolean DEFAULT true
+  p_blind boolean DEFAULT true,
+  p_sno boolean DEFAULT false
 ) RETURNS TABLE (dag date, stationer int, ogonblick int, episoder int,
                  episoder_med_utfall int, foll_ut int, nara int, uteblev int,
                  med_omklassning int, med_olycka int)
-LANGUAGE plpgsql STABLE AS $$
+LANGUAGE plpgsql STABLE SET search_path = public, extensions AS $$
 BEGIN
   -- D1: bara värden ur de fastställda svepen.
   IF p_n NOT IN (interval '1 hour', interval '2 hours', interval '3 hours', interval '4 hours') THEN
@@ -132,7 +140,17 @@ BEGIN
           AND w.sample_time <= b.t AND w.sample_time > b.t - p_n)
        OR (p_radar_r IS NOT NULL AND EXISTS (SELECT 1 FROM seg_nara sn JOIN radar_precip rp ON rp.segment_id = sn.segment_id
           WHERE sn.sid = b.sid AND rp.rate_mean_mmh > p_radar_r
-          AND rp.observed_at <= b.t AND rp.observed_at > b.t - p_n))) AS blot
+          AND rp.observed_at <= b.t AND rp.observed_at > b.t - p_n))
+       -- Varianten med snö (DECISIONS #1123): snö eller snöblandat regn på en yta över noll, ytan genom givarvakterna.
+       OR (p_sno AND EXISTS (SELECT 1 FROM weather_observations w WHERE w.station_id = b.sid
+          AND w.sample_time <= b.t AND w.sample_time > b.t - p_n
+          AND w.surface_temp_c > 0 AND (w.snow_wateq_mm > 0 OR w.precipitation IN ('snow', 'sleet'))
+          AND w.air_temp_c IS NOT NULL AND w.surface_temp_c >= w.air_temp_c - 12
+          AND (w.air_temp_c < 10 OR w.air_temp_c - w.surface_temp_c < 8)
+          AND (SELECT count(*) FROM weather_observations k WHERE k.station_id = w.station_id
+                 AND k.sample_time <= w.sample_time AND k.sample_time > w.sample_time - interval '7 days'
+                 AND k.air_temp_c IS NOT NULL AND k.surface_temp_c < k.air_temp_c - 12) < 3
+          AND NOT EXISTS (SELECT 1 FROM givarfel_dygn g WHERE g.station_id = w.station_id AND g.dag = (w.sample_time AT TIME ZONE 'UTC')::date)))) AS blot
     FROM bas b
   ),
   f AS (SELECT m.sid, m.t, (m.t AT TIME ZONE 'UTC')::date AS d, ((m.t AT TIME ZONE 'Europe/Stockholm') - interval '12 hours')::date AS natt,
@@ -173,13 +191,13 @@ BEGIN
   FROM a LEFT JOIN u ON u.d = a.d LEFT JOIN fa ON fa.d = a.d ORDER BY a.d;
 END $$;
 
-REVOKE EXECUTE ON FUNCTION uppspelning_efterhalka(interval, interval, numeric, int, numeric, numeric, numeric, numeric, numeric, boolean, boolean, numeric, interval, numeric, boolean) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION uppspelning_efterhalka(interval, interval, numeric, int, numeric, numeric, numeric, numeric, numeric, boolean, boolean, numeric, interval, numeric, boolean, boolean) FROM PUBLIC;
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
-    REVOKE EXECUTE ON FUNCTION uppspelning_efterhalka(interval, interval, numeric, int, numeric, numeric, numeric, numeric, numeric, boolean, boolean, numeric, interval, numeric, boolean) FROM anon;
+    REVOKE EXECUTE ON FUNCTION uppspelning_efterhalka(interval, interval, numeric, int, numeric, numeric, numeric, numeric, numeric, boolean, boolean, numeric, interval, numeric, boolean, boolean) FROM anon;
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
-    REVOKE EXECUTE ON FUNCTION uppspelning_efterhalka(interval, interval, numeric, int, numeric, numeric, numeric, numeric, numeric, boolean, boolean, numeric, interval, numeric, boolean) FROM authenticated;
+    REVOKE EXECUTE ON FUNCTION uppspelning_efterhalka(interval, interval, numeric, int, numeric, numeric, numeric, numeric, numeric, boolean, boolean, numeric, interval, numeric, boolean, boolean) FROM authenticated;
   END IF;
 END $$;
