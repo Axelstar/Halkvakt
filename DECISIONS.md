@@ -24413,3 +24413,80 @@ krävt samma arbete). Läsa sträckan ur läget i varje timme (inte valt: en rum
 **Tillbaka.** sql/055, sedan sql/151, sql/158, sql/080 och sql/081.
 
 **Stomdokument:** MAT 3 punkternas sträcka, SYS 2 sträckvakten i vakthunden
+
+## #1120 (14/12 2026) Småvägsröstens underlag läser regeln och stationsfukten var för sig (kort #719, körlistan B28)
+
+**Beslut (Bengt 14/12: *"Gjorde du inte detta igår, om inte bygg"*, på frågan om rättningen ska byggas och slås ihop när proven är gröna):**
+timflödets underlag och jämförelsen läser `smavag_regel()` och `smavag_stationsfukt()` i två satser i samma ögonblicksbild och slår ihop dem i
+`ingest/smavag-live-db.ts`. Regeln, rösten, databasens funktioner och filens form ändras inte. Ingen migration och ingen driftsättning behövs.
+
+**Felet.** Sedan stationsfukten slogs på 9/12 (#1080) har 34 körningar av `kuvos-smavag-timme` fallit på databasens två minuter till och med
+13/12: 33 i steget som sparar underlaget och en i jämförelsen. De fyra dygnen före påslaget var alla timmar gröna. Rösten drabbades inte, eftersom timmens rader skrivs före underlaget. Men de timmarna saknar underlag och resor i hinken, och avbrottskontrollen
+(#868, #869), som kräver 120 av 168 timmar, gav 14/12 ingen dom i någon region: *för få timmar på sju dygn* (49208898807). I det fönstret hade
+MET:s avbrott 12–13/12 tagit 18 av timmarna.
+
+**Orsaken, återskapad i en lokal databas i full skala:** strax efter att timmens rader skrivits känner databasens statistik inte timmen och räknar
+med en enda rad. Satsen som kopplade regeln till stationsfukten fick då en slinga som läste om hela stationsfukten för varje varnande punkt.
+Samma läge och samma punkter:
+
+| Sats | Strax efter skrivningen | Med färsk statistik |
+|---|---|---|
+| Den kopplade | 229 s | 0,4 s |
+| Regeln ensam | 0,6 s | 0,3 s |
+| Stationsfukten ensam | 0,06 s | 0,05 s |
+
+I driften hänger utfallet alltså på om databasens egen genomgång av statistiken hunnit före läsningen. Det förklarar varför bara var tredje
+timme föll, men det är inte läst i produktionen. Integrationsprovet i #1079 mätte underlaget bara med färsk statistik och såg därför inte felet.
+
+**Prövat.** Integrationsprovet SS8 skriver en timme som statistiken inte känner och kräver underlaget och jämförelsen under tio sekunder med samma
+punkter som regeln och stationsfukten; i ci 0,6 och 1,6 s. Den kopplade satsens slinga är dess motprov. Två motprov till: utan stationsfukten faller SS5,
+och kopplas satserna igen faller självtestet.
+
+**I drift 14/12.** PR #2252 ihopslagen (7ac02a9c; 892 prov av 892 i ci). Första timkörningen på den nya koden, 06.48 UTC, är grön med underlaget i
+hinken, steget klart på 20 s, och jämförelsen lika (49229963988). En grön körning är inget bevis i sig: två av tre timmar gick före rättningen också. Ett helt dygn kan läsas tidigast 16/12, och avbrottskontrollens första möjliga dom gäller dygnet
+16/12 och kommer 17/12.
+
+**De tappade timmarna fylls inte i.** `smavag_live` gallras efter sex timmar, och stationernas och radarns fönster räknas från nu, så driftens egen
+rad för en gammal timme går inte att läsa igen. Bokslutet på kort #715 får räkna på de timmar som finns, eller med kuvösens kopia av regeln på
+arkivet, vilket inte är prövat för de här timmarna.
+
+**Inte en ändring av varningarna.** Ingen regel och ingen varning rörs, så #1064:s bokslut gäller inte.
+
+**Alternativ.** Uppdatera statistiken (`ANALYZE`) efter varje skrivning (inte valt: ett prov mot symptomet, och nästa kopplade sats hade fått samma fel).
+Höja tidsgränsen (inte valt: satsen behöver nästan fyra minuter i det läget, i en databas som också bär driften). En egen databasfunktion som läser
+paren en gång, som i regeln (inte valt: kräver en migration för något som två satser löser).
+
+**Tillbaka.** Återställ PR #2252.
+
+**Stomdokument:** MAT 5 underlagets orsak och rättning, SYS 2 timflödets underlag, BED §4.2
+
+## #1121 (14/12 2026) Ett levande dygn gallras först när MET:s arkiv har det (kort #720, körlistan B29)
+
+**Beslut (Bengt 14/12: *"Ja, slå ihop 2253"*):** småvägsröstens och storstädernas kedjor behåller ett dygn som är hämtat ur MET:s senaste 72 timmar
+tills samma dygn finns helt ur MET:s arkiv, eller tills det är äldre än fönstret. Ingen regel, ingen varning och ingen gräns ändras.
+
+**Läget hos MET.** Meteorologisk institutt förlorade sitt huvudlager 13/12 omkring 09.30 UTC och kör sedan 11.15 UTC på reserv
+([driftmeddelandet](https://status.met.no), läst 14/12). Arkivet `metpparchive` svarade 404 för alla prövade dygn 14/12, även ur november och förra
+vintern. De senaste 72 timmarna (`metpplatest`) är hela från 11/12 06 UTC. Driftens egen fysik läser bara dem och går.
+
+**Följden.** Kedjorna läser dygnen från tre dagar bakåt ur arkivet. `kuvos-stad` föll 14/12 00.38 UTC (49186383707): dygnet 11/12 saknades, och
+1,3 procent av punkttimmarna var ifyllda mot gränsen en procent. Det är mätningar, ingen varning. Småvägsröstens kedja klarade samma natt, eftersom
+den sparar sina levande dygn, men den behöll bara de fyra senaste. Körningen 15/12 00.51 UTC hade gallrat 11/12. Ett dygn av 45 är 2,2 procent, så
+kedjan hade slutat räkna, och rösten hade stått utan nya prognoser tills arkivet kom tillbaka.
+
+**Ändringen** (PR #2253, 44bf0395): `smavagskedjan.ts gallra` ersätter gallringen på antal i `kuvos-smavag`, och `kuvos-stad` får samma reserv.
+Väntar ett dygn på arkivet skriver steget en varning; PR #2254 (42863a66, Bengt: *"Ja, slå ihop 2254"*) tog bort en miss i den första, där
+`kuvos-stad` varnade i varje körning. Självtestet spelar natten till 15/12, med två motprov: gallringen som förut, och ett fönster
+som glöms. **I drift:** kedjans körning 06.51 UTC är grön med den nya gallringen (49230315290). Beviset för skyddet är körningen 15/12 00.51 UTC, eller
+arkivet tillbaka dessförinnan.
+
+**Det som inte löses.** Storstädernas reserv börjar byggas 14/12, så deras dygn 11/12 finns bara i MET:s arkiv. `kuvos-stad` är röd tills det är
+tillbaka, och hinner storstädernas körningar inte efterräknas medan MET har dem går de förlorade.
+
+**Alternativ.** Höja gränsen en procent (inte valt: den är satt före mätningarna och skyddar fysikens snötäcke mot påhittade timmar). Vänta på MET
+(inte valt: de räknade med reservdrift till måndag men lovade ingen tid). Behålla ett fast antal dygn till, till exempel tio (inte valt: samma fel
+vid ett längre avbrott, och dygn som arkivet redan har sparas i onödan).
+
+**Tillbaka.** Återställ PR #2254 och #2253.
+
+**Stomdokument:** SYS 2 kedjornas reserv mot MET:s arkiv, MAT 5 kedjans dygn
