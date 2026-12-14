@@ -199,13 +199,14 @@ jobs:
         id: m
         if: ${{ steps.h.outputs.klar == 'ja' }}
         shell: bash
-        env: { KORNING: "${{ steps.f.outputs.stamp }}" }
+        env: { KORNING: "${{ steps.f.outputs.stamp }}", FRAN: "${{ steps.f.outputs.fran }}" }
         run: |
           tyst() { "$@" > tyst.log 2>&1 || { echo "::error::föll: ${*:1:3}: $(tail -1 tyst.log | cut -c1-200)"; exit 1; }; }
           for dag in $(date -u -d '2 days ago' +%F) $(date -u -d yesterday +%F) $(date -u +%F); do
             tyst node --experimental-strip-types ingest/metnordic-live.ts --dygn "$dag" --punkter mnsv/pilot_punkter.csv --ut mnsv-live
           done
-          ls mnsv-live/dagar | sort | head -n -4 | sed 's|^|mnsv-live/dagar/|' | xargs -r rm -f
+          # Ett levande dygn gallras först när arkivets dygn finns helt (smavagskedjan.ts gallra, DECISIONS #1121).
+          node --experimental-strip-types ingest/smavagskedjan.ts gallra mnsv-live mnsv "$FRAN" 4 2>&1 | grep -v ExperimentalWarning
           for i in $(seq 1 7); do
             set +e
             node --experimental-strip-types ingest/metnordic-live.ts --korning --stamp "$KORNING" --punkter mnsv/pilot_punkter.csv --ut sv-korning > korning.log 2>&1

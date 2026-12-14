@@ -216,9 +216,16 @@ jobs:
           gh release download "$REL" --dir mn/dagar --pattern 'metnordic_dygn_*.csv.gz' || true
           for f in mn/dagar/metnordic_dygn_*.csv.gz; do [ -e "$f" ] && mv "$f" "mn/dagar/$(basename "$f" | sed 's/metnordic_dygn_//')"; done
           echo "delar: $(ls mn/metnordic_analys_*.csv.gz | wc -l), levande dygn: $(ls mn/dagar | wc -l)"
+      # De levande dygnen sparas mellan körningarna, som i kuvos-smavag, tills arkivet har dem (DECISIONS #1121): 13/12 var MET:s arkiv borta.
+      - name: De levande dygnen ur cachen
+        if: ${{ steps.h.outputs.klar == 'ja' }}
+        uses: actions/cache/restore@v4
+        with: { path: mnp-live, key: "kuvos-stad-live-${{ github.run_id }}-${{ github.run_attempt }}", restore-keys: kuvos-stad-live- }
       - name: Hämtningarna ur MET, med tider
+        id: m
         if: ${{ steps.h.outputs.klar == 'ja' }}
         shell: bash
+        env: { FRAN: "${{ steps.f.outputs.fran }}" }
         run: |
           set -o pipefail
           sek() { echo $(( $(date +%s) - $1 )); }
@@ -230,6 +237,8 @@ jobs:
           for dag in $(date -u -d '2 days ago' +%F) $(date -u -d yesterday +%F) $(date -u +%F); do
             node --experimental-strip-types ingest/metnordic-live.ts --dygn "$dag" --punkter mnp/pilot_punkter.csv --ut mnp-live 2>&1 | grep -v ExperimentalWarning
           done
+          # Del A läser arkivets och de levande dygnen, så ett dygn som arkivet har tas bort här (0 behålls utöver det).
+          node --experimental-strip-types ingest/smavagskedjan.ts gallra mnp-live mnp "$FRAN" 0 2>&1 | grep -v ExperimentalWarning
           S_DYGN_STAD=$(sek $T)
           { cat mn/metnordic_punkter.csv; tail -n +2 mnp/pilot_punkter.csv; } > alla_punkter.csv
           TID=$(date -u +%Y-%m-%dT%H:00:00Z); T=$(date +%s)
@@ -241,6 +250,10 @@ jobs:
             "$(($(wc -l < alla_punkter.csv) - 1))" "$(($(wc -l < mnp/pilot_punkter.csv) - 1))" "$S_DYGN_BEF" "$S_DYGN_STAD" "$S_KORNING" \
             "$(tail -1 korning.txt | sed 's/"//g')" "${{ github.event_name }}" > matning_hamta.json
           cat matning_hamta.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: De levande dygnen till cachen
+        if: ${{ always() && steps.m.outcome == 'success' }}
+        uses: actions/cache/save@v4
+        with: { path: mnp-live, key: "kuvos-stad-live-${{ github.run_id }}-${{ github.run_attempt }}" }
       - name: Indatan för alla punkter, med stadspunkterna
         if: ${{ steps.h.outputs.klar == 'ja' }}
         shell: bash

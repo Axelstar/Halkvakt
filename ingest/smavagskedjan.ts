@@ -7,6 +7,9 @@
 //   hela       dygnsfilerna i <mnsv>/dagar som inte bär 24 timmar för varje punkt i <mnsv>/pilot_punkter.csv tas bort, så att nästa
 //              hämtning tar om dem. MET:s arkiv svarade 404 under en störning 11/11, historiken räknade timmarna som saknade i arkivet och
 //              sparade dygnen med luckor, och nästa körning hämtar aldrig ett sparat dygn. Kod 3 när något togs bort.
+//   gallra     de levande dygnen i <live>/dagar (hämtade ur MET:s senaste 72 timmar) tas bort först när arkivets dygn finns helt i
+//              <arkiv>/dagar, eller när dygnet är äldre än <från>; de <behåll> senaste står alltid kvar. 13/12 förlorade MET sitt huvudlager
+//              och hela arkivet svarade 404, och gallringen till fyra dygn hade tagit 11/12 innan arkivet var tillbaka (DECISIONS #1121).
 //   korningar  backtestens prognosdygn (kuvos/metnordic-prognos.ts, dagar/<dygn>.csv.gz med alla dygnets körningar) delade per körning i
 //              driftens form och namn: <ut>/metnordic_korning_<ÅÅÅÅMMDDTHHZ>.csv.gz med prognosfilens rubrik först, som
 //              metnordic-live.ts --korning skriver i drift, så att kedjans bakåtläge läser dem som driften läser sin körning (F57, F58).
@@ -25,6 +28,7 @@
 //              (smavag_timme()) skrivs ingenting: kod 3, som smavag-live-db.ts underlag.
 //   node --experimental-strip-types ingest/smavagskedjan.ts historik <lista.txt> <indata-prefix> <n> <ut-prefix>
 //   node --experimental-strip-types ingest/smavagskedjan.ts hela <mnsv>
+//   node --experimental-strip-types ingest/smavagskedjan.ts gallra <live> <arkiv> <från> <behåll>     (efter hela <arkiv>)
 //   node --experimental-strip-types ingest/smavagskedjan.ts korningar <dagar> <ut>     (rubriken ur kuvösens metnordic-prognos.ts)
 //   node --experimental-strip-types ingest/smavagskedjan.ts bitar <från> <till>      MET-hämtningens veckor (JSON), steget met
 //   node --experimental-strip-types ingest/smavagskedjan.ts kedjan <från> <till>     kedjans jobb (st=, veckor=, dagar=), steget kedjan
@@ -83,6 +87,17 @@ export function hela(mnsv: string): string[] {
     if (rader !== 24 * n) { rmSync(join(d, f)); bort.push(f); }
   }
   return bort;
+}
+
+/** De levande dygnen som arkivet har helt (kör hela() på arkivet först) eller som är äldre än fran tas bort, men aldrig de behall senaste.
+ *  → de borttagna, och de utöver behall som väntar på arkivet. */
+export function gallra(live: string, arkiv: string, fran: string, behall: number): { bort: string[]; vantar: string[] } {
+  const d = join(live, "dagar"), bort: string[] = [], vantar: string[] = [];
+  const filer = readdirSync(d).filter((x) => /^\d{4}-\d\d-\d\d\.csv\.gz$/u.test(x)).sort();
+  for (const f of filer.slice(0, Math.max(0, filer.length - behall))) {
+    if (f.slice(0, 10) < fran || existsSync(join(arkiv, "dagar", f))) { rmSync(join(d, f)); bort.push(f); } else vantar.push(f);
+  }
+  return { bort, vantar };
 }
 
 /** Prognosdygnen i <dagar> delade per körning (andra kolumnen, körningens tid) till <ut>/metnordic_korning_<stämpel>.csv.gz med <rubrik>
@@ -273,6 +288,19 @@ async function sjalvtest(): Promise<number> {
     k(readdirSync(join(mn, "dagar")).join() === "2026-11-01.csv.gz", "det hela dygnet står kvar");
     k(hela(mn).length === 0, "en andra kontroll tar inget");
 
+    // gallra: som natten till 15/12 2026, arkivet utan 11/12. Fönstrets äldsta och dygnet som arkivet har går, 11/12 väntar, de fyra senaste står.
+    const lv = join(rot, "lv"), ar = join(rot, "ar");
+    const dygnen = (m: string) => readdirSync(join(m, "dagar")).map((f) => f.slice(0, 10)).join();
+    const lagg = (m: string, dd: string[]) => { mkdirSync(join(m, "dagar"), { recursive: true }); for (const x of dd) writeFileSync(join(m, "dagar", `${x}.csv.gz`), "x"); };
+    lagg(lv, ["2026-10-20", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15"]); lagg(ar, ["2026-12-09", "2026-12-10"]);
+    const g1 = gallra(lv, ar, "2026-10-29", 4);
+    k(dygnen(lv) === "2026-12-11,2026-12-12,2026-12-13,2026-12-14,2026-12-15", `gallringen utan arkivets 11/12: ${dygnen(lv)}`);
+    k(g1.bort.length === 2 && g1.vantar.join() === "2026-12-11.csv.gz", `ett dygn väntar på arkivet: ${g1.vantar}`);
+    lagg(ar, ["2026-12-11", "2026-12-12"]);
+    k(gallra(lv, ar, "2026-10-29", 4).vantar.length === 0 && dygnen(lv) === "2026-12-12,2026-12-13,2026-12-14,2026-12-15", `arkivet tillbaka, de fyra senaste: ${dygnen(lv)}`);
+    gallra(lv, ar, "2026-10-29", 0);
+    k(dygnen(lv) === "2026-12-13,2026-12-14,2026-12-15", `utan minsta antal går också 12/12, som arkivet har: ${dygnen(lv)}`);
+
     // korningar: två dygn med tre körningar delas i tre filer med rubriken först och raderna i ordning; olika många rader och en tid
     // som inte är en körning vägras.
     const pd = join(rot, "pd");
@@ -363,6 +391,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
       const b = hela(a[0]);
       console.log(b.length ? `dygnen: ${b.length} ofullständiga borttagna, hämtas om` : "dygnen: klart");
       if (b.length) process.exit(3);
+    } else if (kmd === "gallra" && a.length === 4 && /^\d{4}-\d\d-\d\d$/u.test(a[2]) && /^\d+$/u.test(a[3])) {
+      const { vantar } = gallra(a[0], a[1], a[2], Number(a[3]));
+      console.log(vantar.length ? `::warning::${vantar.length} levande dygn väntar på MET:s arkiv, det äldsta ${vantar[0].slice(0, 10)}` : "de levande dygnen: klart");
     } else if (kmd === "bitar" && a.length === 2) {
       console.log(JSON.stringify(bitar(a[0], a[1])));
     } else if (kmd === "kedjan" && a.length === 2) {
@@ -388,7 +419,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
       writeFileSync(a[5], u);
       console.log("underlaget: klart");
     } else {
-      console.error("hela <mnsv> | historik <lista> <indata> <n> <ut> | korningar <dagar> <ut> | ph <del-a> <tid> <ut> | ankare <fil> <från> <till> <ut> | " +
+      console.error("hela <mnsv> | gallra <live> <arkiv> <från> <behåll> | historik <lista> <indata> <n> <ut> | korningar <dagar> <ut> | ph <del-a> <tid> <ut> | ankare <fil> <från> <till> <ut> | " +
         "lagen <punkter.json> <ut> | underlag <rader> <antal> <punkter.json> <radar> <tid> <ut> | --sjalvtest");
       process.exit(2);
     }
