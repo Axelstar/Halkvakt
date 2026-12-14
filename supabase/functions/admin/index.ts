@@ -17,6 +17,14 @@
 // GET  ?del=mallar&slug=…               → dokumentet med sin text
 // POST {del:"mallar", gor:"spara", slug, grupp, rubrik, text}
 // POST {del:"mallar", gor:"tabort", slug}
+// GET  ?del=releaser                   (menyval prioriteringar) → [{id, status, plattform, version, datum, rubrik, overblick, artifakt,
+//                                       beskrivning, prd, andrad, andrad_av}], nyast först (sql/187, DECISIONS #1126)
+// GET  ?del=releaser&id=…               → {release, kommentarer: [{id, text, av, skapad}]}
+// POST {del:"releaser", gor:"spara", id?, status, plattform, version, datum, rubrik, overblick, artifakt, beskrivning, prd?}
+//                                       → ny eller ändrad; en ny utan prd får PRD-mallen ifylld
+// POST {del:"releaser", gor:"tabort", id}
+// POST {del:"releaser", gor:"kommentera", id, text}     → bara så länge releasen är ett förslag
+// POST {del:"releaser", gor:"tabortkommentar", kommentar} → bara ens egen
 // GET  ?del=utbyggnad                   (menyval utbyggnad) → som mallar, för dokumenten under Förslag utbyggnad (DECISIONS #1029)
 // GET  ?del=utbyggnad&slug=utb-…        → dokumentet med sin text, där bilderna står som data:image/…;base64
 // POST {del:"utbyggnad", gor:"spara" | "tabort", …} → som mallar; slug börjar med utb-, texten högst MAX_UTB tecken
@@ -49,7 +57,7 @@
 // GET  ?del=kort                        (menyval prioriteringar) → teamets tavla under Projektkartan (sql/159, DECISIONS #1060)
 // POST {del:"kort", gor:"skapa", rubrik, text?, kolumn?, omrade?, agare?}
 // POST {del:"kort", gor:"andra", id, …fälten som ändras} | {del:"kort", gor:"tabort", id}
-// GET  ?del=kommuner                   (menyval statistik) → exakta tal per kommun och par ur admin_kommuner() (sql/182, DECISIONS #1111)
+// GET  ?del=kommuner                   (menyval statistik) → exakta tal per kommun och par ur admin_kommuner() (sql/187, DECISIONS #1126)
 // GET  ?del=kommunvarning              (menyval statistik) → {lage, andrad, rader}: brytaren och jobbets beslut i sju dygn (DECISIONS #1067)
 // POST {del:"kommunvarning", lage}      (menyval statistik och anvandare) → byter läge: av, skugga eller skarp
 // POST {del:"start", kod, epost, losen} → det första kontot, en gång, mot engångskoden i admin_start. Kräver ingen inloggning.
@@ -531,6 +539,111 @@ async function andraTrender(jag: Jag, d: Record<string, unknown>) {
   return fel("okänd åtgärd", 400);
 }
 
+// Releases: proposals and what has shipped, per platform (sql/187, DECISIONS #1126).
+const RELEASEFALT = "id,status,plattform,version,datum,rubrik,overblick,artifakt,beskrivning,prd,andrad,andrad_av";
+const PLATTFORM: Record<string, string> = { iphone: "iPhone", android: "Android", bada: "iPhone och Android", webb: "Webben" };
+
+async function lasReleaser(id: string) {
+  if (!id) {
+    const r = await fetch(`${SB}/rest/v1/admin_releaser?select=${RELEASEFALT}&order=datum.desc.nullsfirst,andrad.desc`, { headers: H });
+    return r.ok ? svar(await r.json()) : fel("kunde inte läsa releaserna", 500);
+  }
+  if (!UUID.test(id)) return fel("fel uppgifter", 400);
+  const [r, k] = await Promise.all([
+    fetch(`${SB}/rest/v1/admin_releaser?select=${RELEASEFALT}&id=eq.${id}`, { headers: H }),
+    fetch(`${SB}/rest/v1/admin_releaser_kommentar?select=id,text,av,skapad&release=eq.${id}&order=skapad.asc`, { headers: H }),
+  ]);
+  if (!r.ok || !k.ok) return fel("kunde inte läsa releasen", 500);
+  const [release] = await r.json();
+  return release ? svar({ release, kommentarer: await k.json() }) : fel("releasen finns inte", 404);
+}
+
+// The description every new release starts from: a PRD's sections (Malin 14/12), with what the release already says filled in.
+function prdMall(r: { plattform: string; version: string; rubrik: string; overblick: string; status: string; datum: string | null }) {
+  const rad = [`**Release:** ${PLATTFORM[r.plattform] ?? r.plattform}${r.version ? " " + r.version : ""}`,
+    `**Status:** ${r.status === "slappt" ? `släppt ${r.datum ?? ""}`.trim() : "förslag, inte släppt"}`, "**Ansvarig:** ", "**Underlag:** "].join(" · ");
+  const avsnitt: [string, string][] = [
+    ["Problemet", "Vilket problem löser releasen, för vem, och vad händer om vi låter bli? Två eller tre meningar."],
+    ["Mål", "Tre till fem mål, som utfall och inte som saker vi bygger. Hur vet vi att releasen lyckades?"],
+    ["Utanför releasen", "Det som releasen inte gör, med skälet. Det håller releasen liten."],
+    ["Användarberättelser", "Som [förare, admin …] vill jag [förmåga], så att [nytta]. Grupperade per användare, viktigast först."],
+    ["Krav", "### Måste finnas (P0)\n\n| Krav | Klart när |\n| --- | --- |\n|  |  |\n\n### Bra att ha (P1)\n\n- \n\n### Senare (P2)\n\n- "],
+    ["Hur vi vet att det fungerar", "| Mått | Var det läses | Mål |\n| --- | --- | --- |\n|  |  |  |"],
+    ["Öppna frågor", "- Frågan, och vem som svarar. Det som blockerar släppet står först."],
+    ["Tidplan och beroenden", "1. "],
+  ];
+  return [`# ${r.rubrik}`, "", rad, "", ...(r.overblick ? [`> ${r.overblick}`, ""] : []),
+    ...avsnitt.flatMap(([h, t]) => [`## ${h}`, "", t, ""])].join("\n").trim();
+}
+
+async function andraReleaser(jag: Jag, d: Record<string, unknown>) {
+  const id = typeof d.id === "string" && UUID.test(d.id) ? d.id : "";
+  if (d.gor === "tabort") {
+    if (!id) return fel("fel uppgifter", 400);
+    const r = await fetch(`${SB}/rest/v1/admin_releaser?id=eq.${id}`, { method: "DELETE", headers: { ...H, Prefer: "return=representation" } });
+    if (!r.ok) return fel("kunde inte ta bort", 500);
+    if (!(await r.json()).length) return fel("releasen finns inte", 404);
+    await data.logg(jag.epost, "admin", "ta_bort_release", { id });
+    return svar({ klart: true });
+  }
+  if (d.gor === "kommentera") {
+    const text = typeof d.text === "string" ? d.text.trim() : "";
+    if (!id || !text) return fel("fel uppgifter", 400);
+    if (text.length > 4000) return fel("högst 4000 tecken", 400);
+    const r = await fetch(`${SB}/rest/v1/admin_releaser?select=status&id=eq.${id}`, { headers: H });
+    const [rel] = r.ok ? await r.json() : [];
+    if (!rel) return fel("releasen finns inte", 404);
+    if (rel.status !== "forslag") return fel("releasen är släppt, och kommentarerna är stängda", 409);
+    const k = await fetch(`${SB}/rest/v1/admin_releaser_kommentar`, { method: "POST", headers: { ...H, Prefer: "return=representation" },
+      body: JSON.stringify({ release: id, text, av: jag.epost }) });
+    if (!k.ok) return fel("kunde inte spara kommentaren", 500);
+    const [ny] = await k.json();
+    await data.logg(jag.epost, "admin", "kommentera_release", { id, kommentar: ny.id });
+    return svar({ klart: true, id: ny.id });
+  }
+  if (d.gor === "tabortkommentar") {
+    const kid = typeof d.kommentar === "string" && UUID.test(d.kommentar) ? d.kommentar : "";
+    if (!kid) return fel("fel uppgifter", 400);
+    const r = await fetch(`${SB}/rest/v1/admin_releaser_kommentar?id=eq.${kid}&av=eq.${encodeURIComponent(jag.epost)}`,
+      { method: "DELETE", headers: { ...H, Prefer: "return=representation" } });
+    if (!r.ok) return fel("kunde inte ta bort", 500);
+    if (!(await r.json()).length) return fel("bara din egen kommentar kan tas bort", 403);
+    return svar({ klart: true });
+  }
+  if (d.gor !== "spara") return fel("okänd åtgärd", 400);
+  const str = (v: unknown, max: number) => typeof v === "string" ? v.trim().slice(0, max) : "";
+  const lank = (v: unknown) => { const x = str(v, 500); return x && /^https:\/\//.test(x) ? x : null; };
+  const rad = {
+    status: d.status === "slappt" ? "slappt" : "forslag",
+    plattform: Object.hasOwn(PLATTFORM, String(d.plattform)) ? String(d.plattform) : "",
+    version: str(d.version, 40),
+    datum: typeof d.datum === "string" && DATUM.test(d.datum) ? d.datum : null,
+    rubrik: str(d.rubrik, 120),
+    overblick: str(d.overblick, 4000),
+    artifakt: lank(d.artifakt),
+    beskrivning: lank(d.beskrivning),
+    andrad: new Date().toISOString(),
+    andrad_av: jag.epost,
+  } as Record<string, unknown> & { plattform: string; status: string; version: string; rubrik: string; overblick: string; datum: string | null };
+  if (typeof d.prd === "string") {
+    if (d.prd.length > 50000) return fel("beskrivningen är för lång", 400);
+    rad.prd = d.prd.trim();
+  }
+  if (!rad.plattform) return fel("välj plattform", 400);
+  if (!id && !rad.prd) rad.prd = prdMall(rad);
+  if (!rad.rubrik) return fel("rubriken saknas", 400);
+  if (rad.status === "slappt" && !rad.datum) return fel("ett släpp behöver ett datum", 400);
+  if ((str(d.artifakt, 500) && !rad.artifakt) || (str(d.beskrivning, 500) && !rad.beskrivning)) return fel("länkarna ska börja med https://", 400);
+  const r = id
+    ? await fetch(`${SB}/rest/v1/admin_releaser?id=eq.${id}`, { method: "PATCH", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify(rad) })
+    : await fetch(`${SB}/rest/v1/admin_releaser`, { method: "POST", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify(rad) });
+  if (!r.ok) return fel("kunde inte spara", 500);
+  const [ny] = await r.json();
+  if (!ny) return fel("releasen finns inte", 404);
+  await data.logg(jag.epost, "admin", id ? "andra_release" : "ny_release", { id: ny.id, status: rad.status, plattform: rad.plattform, version: rad.version });
+  return svar({ klart: true, id: ny.id });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   try {
@@ -547,7 +660,7 @@ Deno.serve(async (req) => {
     const del = req.method === "POST" ? String(d.del ?? "") : (u.searchParams.get("del") ?? "");
     if (del === "jag" && req.method === "GET") return svar({ epost: jag.epost, menyval: jag.menyval });
     const meny = del === "oversikt" || del === "detaljer" || del === "kommunvarning" || del === "app" || del === "kommuner" ? "statistik"   // sql/159, DECISIONS #1060, #1067, #1081, #1111
-      : del === "kort" ? "prioriteringar" : del === "tips" || del === "bildtexter" || del === "trender" || del === "textmallar" || del === "bilder" || del === "santfalskt" ? "social" : del;   // sql/168–175, #1082–#1088
+      : del === "kort" || del === "releaser" ? "prioriteringar" : del === "tips" || del === "bildtexter" || del === "trender" || del === "textmallar" || del === "bilder" || del === "santfalskt" ? "social" : del;   // sql/168–175, #1082–#1088
     if (!MENYVAL.includes(meny)) return fel("okänd del", 400);
     if (!jag.menyval.includes(meny)) return fel("saknar behörighet", 403);
     if (del === "oversikt" && req.method === "GET") {
@@ -562,7 +675,7 @@ Deno.serve(async (req) => {
     if (del === "kommunvarning") return req.method === "GET" ? await lasKommunvarning() : await andraKommunvarning(jag, d);
     if (del === "statistik" && req.method === "GET") return await statistik(u);
     if (del === "app" && req.method === "GET") return await appen(u);
-    if (del === "kommuner" && req.method === "GET") {   // bara internt, exakt (sql/182, DECISIONS #1111)
+    if (del === "kommuner" && req.method === "GET") {   // bara internt, exakt (sql/187, DECISIONS #1126)
       const r = await fetch(`${SB}/rest/v1/rpc/admin_kommuner`, { method: "POST", headers: H, body: "{}" });
       if (!r.ok) return fel("kommunerna kunde inte läsas", 502);
       return svar(kommunerMedNamn(await r.json()));
@@ -579,6 +692,7 @@ Deno.serve(async (req) => {
     if (del === "bildtexter") return req.method === "GET" ? await lasBildtexter() : await andraBildtexter(jag, d);
     if (del === "textmallar") return req.method === "GET" ? await lasBildtexter("textmallar") : await andraBildtexter(jag, d, "textmallar");
     if (del === "mallar") return req.method === "GET" ? await lasMallar(u) : await andraMallar(jag, d);
+    if (del === "releaser") return req.method === "GET" ? await lasReleaser(u.searchParams.get("id") ?? "") : await andraReleaser(jag, d);
     if (del === "utbyggnad") return req.method === "GET" ? await lasMallar(u, true) : await andraMallar(jag, d, true);
     return fel("delen är inte byggd än", 404);
   } catch (_e) {
