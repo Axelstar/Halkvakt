@@ -454,9 +454,11 @@ ${nu}${narDel(t, ar, "I landet")}${kommuner}${djurDel(t, ar)}${arDel(t, fa, ft, 
   });
 }
 
-// What to do after hitting an animal. The facts are the council's own page, read on the day below and written in our own words:
-// who must be told, what must be marked and what the police ask. Nothing here is Halkvakt's own advice.
+// What to do after hitting an animal. The facts are the council's own two pages, read on the day below and written in our own
+// words: who must be told, what must be marked, what the police ask and where the strip is handed out. Nothing here is Halkvakt's
+// own advice.
 const RAD_KALLA = "https://www.viltolycka.se/information/krock/";
+const REMSA_KALLA = "https://www.viltolycka.se/information/hamta-markeringsremsor/";
 const RAD_LAST = "14 december 2026";
 
 /** The page that says what to do after hitting an animal. */
@@ -499,7 +501,8 @@ Den som låter bli kan få böter.</p>
 <p>Remsan är gratis och finns på polisstationer, bilprovningsstationer och Trafikverkets regionkontor och förarprovskontor.
 Ha en i bilen.</p>
 
-<p>Källa: Nationella viltolycksrådet, <a href="${RAD_KALLA}">Så här gör du om du kolliderar med vilt</a>, läst ${RAD_LAST}.
+<p>Källa: Nationella viltolycksrådet, <a href="${RAD_KALLA}">Så här gör du om du kolliderar med vilt</a> och
+<a href="${REMSA_KALLA}">Skaffa viltolycksremsor</a>, lästa ${RAD_LAST}.
 Texten här är Halkvakts sammanfattning. Vid en olycka gäller det polisen säger.</p>
 `;
   return lsSkal({

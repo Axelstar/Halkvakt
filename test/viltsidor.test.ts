@@ -290,7 +290,7 @@ test("viltsidorna: rådsidan säger vad föraren ska göra, vilka djur som måst
   assert.ok(lag.includes("Det gäller också när djuret inte ser skadat ut.") && lag.includes("böter"));
   assert.ok(s.includes("ungefär 100 meter från olycksplatsen") && s.includes("Remsan är gratis"));
   // The source, the day it was read and that the text is ours.
-  assert.ok(s.includes('Källa: Nationella viltolycksrådet, <a href="https://www.viltolycka.se/information/krock/">Så här gör du om du kolliderar med vilt</a>, läst 14 december 2026.'));
+  assert.ok(s.includes('Källa: Nationella viltolycksrådet, <a href="https://www.viltolycka.se/information/krock/">Så här gör du om du kolliderar med vilt</a> och\n<a href="https://www.viltolycka.se/information/hamta-markeringsremsor/">Skaffa viltolycksremsor</a>, lästa 14 december 2026.'));
   assert.ok(s.includes("Texten här är Halkvakts sammanfattning. Vid en olycka gäller det polisen säger."));
   assert.ok(s.includes('<a href="../">Viltolyckor</a> · om det händer'));
   assert.equal(ldAv(s).isBasedOn[0].url, "https://www.viltolycka.se/information/krock/");
