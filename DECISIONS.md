@@ -24704,3 +24704,23 @@ Sidorna i Axelstar/halkvakt-admin (`social-tips.html`, och kön på `social-inla
 **Alternativ:** en egen kolumn för köns ordning. Onödigt: ett tips är antingen förslag eller godkänt, och godkännandet nollställer.
 
 **Stomdokument:** inga — en ordning i admin och i tipsjobbet; tipsens kö står i SYS genom #1082 och #1090
+## #1127 (14/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): tipsfilmerna är filmerna på designytan
+
+**Beslut.** De fyra tipsfilmerna i admin (*Rösten och notisen*, *Du väljer varningarna*, *Planera resa* och *Varningar inom
+kommunen*) ersätts av filmerna som Malin har arbetat fram på designytan *Videos about Halkvakt*. Malins ord 14/12 12.25: *"kan du se
+till att de filmer som vi har på denna artifakt är de som syns på adminsidan, du kan ersätta de gamla med de nya"*. Varje scen är en
+hel bild från ytan: självstarten med bilen och appen, den aktiva körningen där bilen kör mot fartkameran och halkan, notisen över
+en kartapp, kommunens notis och delningen av kommunen.
+
+**Så.** `tipsfilm/konvertera.py` gör om ytans filer (`project/Film-<namn>.dc.html`) till mallar i `tipsfilm/film.html`, och en
+scen i `filmer.mjs` pekar på sin mall med `dc`. Spelaren fyller mallens hål och villkor, ritar om en scen med egen klocka varje
+bildruta och ställer CSS-animationerna på scenens tid, så att `tipsfilm.mjs` fortfarande kan spela in bild för bild. Filmerna håller
+sig inom 20 sekunder, och självstarten och körningen går därför fortare än på ytan.
+
+**Göteborg i stället för Malmö.** Ytans bilder av startsidan och resan till Åre visade Malins egen position (Malmö, med tid). Repot
+är publikt, så startsidan är Göteborgs och resan går från Göteborg (Malin 10/12: *"Byt till Göteborg"*). Kartbilden av resan, som
+inte gick att göra om, är inte med; reselistan och Till Åre är det.
+
+**Alternativ:** versioner bredvid de gamla filmerna (Malins första önskan 10/12), ersatt av hennes ord 14/12.
+
+**Stomdokument:** SYS — tipsfilmerna (#1087) byggs nu ur designytans scener
