@@ -2652,6 +2652,17 @@
       "facebook": "1312515671952967_122120052249516187",
       "instagram": "17988095942900163",
       "x": "2132700027961192767"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-15-live-1108",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Östra Götaland och sydvästra Svealand:YELLOW",
+      "tid": "2026-12-15T10:08:35.312Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-15-live-1108.jpg",
+      "facebook": "1312515671952967_122120094963516187",
+      "instagram": "18118833452119506",
+      "x": "2132779904005742659"
     }
   ]
 }
