@@ -25252,3 +25252,24 @@ kostar fler tappade timmar, och rättningen är riktig oavsett; faller den igen 
 **Tillbaka.** Återställ PR:en.
 
 **Stomdokument:** MAT 5 underlagets orsak och rättning, SYS 2 timflödets underlag, BED §4.2
+
+## #1138 (15/12 2026) Olika telefoner per vecka och månad utan id: räknarordet aktiv_period, och översiktens jämförelselinje rättas
+
+**Beslut (Axel 15/12: *"You decide"*, på frågan om antalet olika telefoner ska räknas; av två vägar valdes den som inte skickar något id):**
+appen skickar räknarordet `aktiv_period` med värdet `vecka` första gången vakten startar under en ny kalendervecka (ISO, måndag först,
+svensk tid) och `manad` första gången under en ny kalendermånad. Telefonen minns bara veckans och månadens nyckel ("2026-W51", "2026-12");
+till servern går ordet, som alla räknarord. Summan över veckan eller månaden är antalet olika telefoner som hade vakten igång.
+Inget id, ingen tid finare än dygnet. `app-raknare` känner ordet, `sql/196` ger `admin_oversikt()` fältet `unika` {vecka, manad,
+manad_namn}, och kortet *Vakten igång* i adminpanelen visar det vid 7 D och 30 D (halkvakt-admin). Tills apparna skickar ordet visar kortet
+de som delar kommunen och hört av sig i fönstret (`enheter.nya`) som en undre gräns.
+
+**Varför.** Kortet visade snittet per dygn vid alla tre perioder, så 30 D (1 038) och I DAG (1 188) såg lika ut, och en summa av dygnen
+(31 144) räknar samma telefon en gång per dag. Ett slumpat id på varje räknarord (det andra alternativet) hade brutit räknarens löfte och
+krävt ny integritetstext; vägen här ändrar bara vilka ord som skickas. Kalenderperioder i stället för rullande 30 dagar är priset.
+
+**Också:** översiktens kurva ritar 60 dygn men läste bara 2 × d + 30 dygn, så linjen *30 dagarna innan* var nästan tom vid I DAG (834
+mot 2 527). `sql/196` läser minst 60 dygn.
+
+**Kvar:** apparna (Raknare.swift, Raknare.kt) följer med nästa bygge, inget eget bygge. Integritetssidan: halkvakt-karta PR #64, slås ihop
+när versionen går ut. Ordningen: `app-raknare` deployas och `sql/196` körs före bygget.
+**Stomdokument:** APP, SYS

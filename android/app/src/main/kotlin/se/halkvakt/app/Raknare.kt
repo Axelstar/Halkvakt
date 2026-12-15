@@ -7,7 +7,8 @@
 // Sex områden, som iOS (värdelistan bor i supabase/functions/app-raknare/index.ts; Android har introduktionen sedan kort #652 men inget intent):
 //   1 vägen in       behorighet (alltid | nar | nekad), notiser (pa | nekad), forsta_starten, forsta_varningen,
 //                    intro_steg introversion:steg och intro_val introversion:val (DECISIONS #1081)
-//   2 aktiva förare  aktiv_dag: en gång per dygn som vakten gick (0 | 1-7 | 8-30 | over30 dagar sedan räknandet började)
+//   2 aktiva förare  aktiv_dag: en gång per dygn som vakten gick (0 | 1-7 | 8-30 | over30 dagar sedan räknandet började);
+//                    aktiv_period (vecka | manad): en gång per kalendervecka och -månad som vakten gick (DECISIONS #1138)
 //   3 vaktpasset     vakt_startad (hand | sjalv) och resa_slut start:längd:slut — sjalv|knapp, fyra längdhinkar (okand när
 //                    processen dog mitt i), parkerad (kvarten) | sjalv (autostarten stängde) | hand | avbruten. Aldrig sträcka.
 //   4 varningarna    varning fara:avstånd i hinkar, varning_ersatt, banner (visad | tyst)
@@ -55,6 +56,10 @@ object Raknare {
         raknaEnGang(ctx, "forsta_starten")
         val dag = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("Europe/Stockholm") }.format(System.currentTimeMillis())
         if (Prefs.raknareAktivDag(ctx, dag)) lagg(ctx, "aktiv_dag", dagarHink(System.currentTimeMillis() - Prefs.raknareKohort(ctx).first))
+        // #1138: en gång per kalendervecka och -månad, så att summan på servern är antalet olika telefoner. Bara ordet lämnar telefonen.
+        val (vecka, manad) = perioder(System.currentTimeMillis())
+        if (Prefs.raknareAktivPeriod(ctx, "vecka", vecka)) lagg(ctx, "aktiv_period", "vecka")
+        if (Prefs.raknareAktivPeriod(ctx, "manad", manad)) lagg(ctx, "aktiv_period", "manad")
     }
 
     /** Passet slutade (#787): orsak = parkerad | sjalv | hand. Bara längden i hinkar. */
@@ -88,6 +93,12 @@ object Raknare {
      *  räknas en gång per försök; självstarten försöker högst var femte minut. */
     suspend fun startNekad(ctx: Context) = lagg(ctx, "fel", "start_nekad")
 
+    /** Kalenderveckan (ISO, måndag först) och månaden i svensk tid, som nycklar i telefonen: ("2026-W51", "2026-12"). */
+    fun perioder(ms: Long): Pair<String, String> {
+        val z = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.of("Europe/Stockholm"))
+        val v = String.format(Locale.ROOT, "%04d-W%02d", z.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR), z.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR))
+        return v to String.format(Locale.ROOT, "%04d-%02d", z.year, z.monthValue)
+    }
     fun dagarHink(ms: Long): String { val d = ms / 86_400_000L; return when { d <= 0 -> "0"; d <= 7 -> "1-7"; d <= 30 -> "8-30"; else -> "over30" } }
     fun langdHink(ms: Long): String = when { ms < 180_000 -> "under3"; ms < 900_000 -> "3-15"; ms < 2_700_000 -> "15-45"; else -> "over45" }
     fun avstandHink(m: Int): String = when { m < 400 -> "under400"; m < 800 -> "400-800"; m < 1200 -> "800-1200"; m < 3000 -> "1200-3000"; else -> "over3000" }

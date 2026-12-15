@@ -141,6 +141,9 @@ final class Prefs {
     /// #787: det pågående vaktpasset ("metod|start"), så att ett pass som appen dog mitt i räknas som avbrutet; och senaste aktiva dygnet.
     var raknarePass: String? { didSet { d.set(raknarePass, forKey: "k.raknarePass") } }
     var raknareAktivDag: String? { didSet { d.set(raknareAktivDag, forKey: "k.raknareAktivDag") } }
+    /// DECISIONS #1138: senaste kalenderveckan ("2026-W51") och -månaden ("2026-12") som räknades som aktiv.
+    var raknareAktivVecka: String? { didSet { d.set(raknareAktivVecka, forKey: "k.raknareAktivVecka") } }
+    var raknareAktivManad: String? { didSet { d.set(raknareAktivManad, forKey: "k.raknareAktivManad") } }
     /// Senaste gången vakten startades av intentet (automation eller Siri) — guidens kvitto.
     var lastIntentStartAt: Date? { didSet { d.set(lastIntentStartAt, forKey: "k.lastIntentStartAt") } }
     /// Vakna själv vid körning (kräver Alltid). Standard på. DECISIONS #40.
@@ -194,6 +197,8 @@ final class Prefs {
         }
         raknarePass = d.string(forKey: "k.raknarePass")
         raknareAktivDag = d.string(forKey: "k.raknareAktivDag")
+        raknareAktivVecka = d.string(forKey: "k.raknareAktivVecka")
+        raknareAktivManad = d.string(forKey: "k.raknareAktivManad")
         lastIntentStartAt = d.object(forKey: "k.lastIntentStartAt") as? Date
         autoWake = d.object(forKey: "k.autoWake") as? Bool ?? true
         lastAutoWakeAt = d.object(forKey: "k.lastAutoWakeAt") as? Date

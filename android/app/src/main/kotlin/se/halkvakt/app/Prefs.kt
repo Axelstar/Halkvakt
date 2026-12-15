@@ -155,6 +155,14 @@ object Prefs {
         return ny
     }
 
+    /** DECISIONS #1138: true om kalenderveckan eller -månaden (slag = vecka | manad) inte var räknad förut — och nu är det. */
+    suspend fun raknareAktivPeriod(ctx: Context, slag: String, nyckel: String): Boolean {
+        val k = stringPreferencesKey("raknare_aktiv_$slag")
+        var ny = false
+        ctx.dataStore.edit { p -> if (p[k] != nyckel) { ny = true; p[k] = nyckel } }
+        return ny
+    }
+
     // ── Platsdelningen (Platsdelning.kt): the answer, the random id, the kommuner and the toggle Varningar inom kommunen ──
     private val KEY_PLATS_SVAR = booleanPreferencesKey("plats_svar")
     private val KEY_PLATS_ID = stringPreferencesKey("plats_id")
