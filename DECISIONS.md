@@ -25205,4 +25205,4 @@ telefon, #924), så ett omutskick skulle nå också dem som redan fått notisen.
 **Alternativ.** (a) Spara nyckeln i funktionens minne (inte valt: en ny instans eller två samtidiga instanser signerar var sin, och
 felet kommer tillbaka när trycket är som störst). (b) Glesa ut pulsjobbet (inte valt: felet kommer av nyckeln, inte av takten).
 
-**Stomdokument:** SYS kommunvarningarnas punkt, Apple-nyckeln i apns_nyckel
+**Stomdokument:** SYS kommunvarningarnas punkt
