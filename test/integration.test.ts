@@ -4295,10 +4295,11 @@ test("#828 småvägsröstens timrader: skrivningen, omskrivningen och gallringen
 //        10 s; regeln utanför databasen ger samma underlag; med brytaren av läses paren inte (planen)
 //   SS8  som i drift (#1120): 900 stationer med tre dygns rader, sex timmar i tabellen med färsk statistik och en ny timme skriven efter
 //        den. Underlaget och jämförelsen under 10 s med samma punkter som regeln och stationsfukten. Motprov: satsen som kopplade dem
-//        får en slinga som läser om stationsfukten för varje varnande punkt
+//        får en slinga som läser om stationsfukten för varje varnande punkt. Underlagets sats väntar sig hela timmen i tabellen
+//        (#1137), som röstens; motprov: med timmen som ett fast villkor väntar databasen en enda rad
 test("#1079 småvägsröstens stationsfukt: paren, brytaren, regeln, underlaget och påslaget, i full skala", { skip: !url }, async () => {
   const { default: pg } = await import("pg");
-  const { skrivTimme, underlag, jamfor } = await import("../ingest/smavag-live-db.ts");
+  const { SATS: LIVE, skrivTimme, underlag, jamfor } = await import("../ingest/smavag-live-db.ts");
   const { SATS: LADDAREN } = await import("../ingest/smavagspunkter-db.ts");
   const pool = new pg.Pool({ connectionString: url, max: 1 });
   const c = await pool.connect();
@@ -4500,6 +4501,14 @@ test("#1079 småvägsröstens stationsfukt: paren, brytaren, regeln, underlaget 
     const kopplad = (await q(`EXPLAIN SELECT r.punkt, s.punkt IS NOT NULL AS station FROM smavag_regel() r LEFT JOIN smavag_stationsfukt() s ON s.punkt = r.punkt
                               WHERE r.utfall = 'varnar' AND r.tid = '${tidS}'::timestamptz`)).rows.map((r: any) => r["QUERY PLAN"]).join("\n");
     assert.match(kopplad, /Nested Loop Left Join/, "SS8 motprov: den kopplade satsen får slingan i det här läget");
+    // Hur många rader av timmen databasen räknar med (#1137). Med en enda rad är slingan som läser om stationsfukten för varje punkt
+    // nästan lika billig på papperet som den riktiga vägen, och då avgör slumpen vilken det blir.
+    const vantar = async (sats: string) => Number((await q(`EXPLAIN ${sats}`)).rows.map((r: any) => r["QUERY PLAN"] as string)
+      .find((r: string) => r.includes("on smavag_live"))!.match(/rows=(\d+)/)![1]);
+    assert.ok(await vantar(LIVE.underlag) > N / 10, "SS8: underlagets sats väntar sig hela timmen");
+    assert.ok(await vantar("SELECT punkt FROM smavag_talar()") > N / 10, "SS8: röstens sats gör det också");
+    assert.equal(await vantar(`SELECT r.punkt FROM smavag_regel() r WHERE r.utfall = 'varnar' AND r.tid = '${tidS}'::timestamptz`), 1,
+      "SS8 motprov: med timmen som ett fast villkor väntar databasen en rad");
     t = Date.now();
     const fil = (await underlag(c, tidS))!.trim().split("\n").slice(1).map((r) => r.split(","));
     const tUnderlag = Date.now() - t;

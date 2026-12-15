@@ -43,8 +43,10 @@ export const SATS = {
     ON CONFLICT (tid) DO UPDATE SET punkter = EXCLUDED.punkter, skriven_at = EXCLUDED.skriven_at`,
   gallra: `DELETE FROM smavag_live WHERE tid < now() - interval '6 hours'`,
   timmen: `SELECT coalesce(smavag_timme() = $1::timestamptz, false) AS ok`,
-  underlag: `SELECT r.punkt, r.ned, r.radar_mmh FROM smavag_regel() r WHERE r.utfall = 'varnar' AND r.tid = $1::timestamptz
-    ORDER BY r.punkt COLLATE "C"`,
+  // Utan timmen som villkor (#1137): regeln läser bara smavag_timme(), och satsen timmen ovan har prövat att den är $1 i samma
+  // ögonblicksbild. Med $1 i satsen räknade databasen strax efter skrivningen med en rad i stället för hela timmen, eftersom statistiken
+  // inte kände den, och kunde välja en slinga som läser om stationsfukten för varje punkt. Rösten (smavag_talar) läser regeln som här.
+  underlag: `SELECT r.punkt, r.ned, r.radar_mmh FROM smavag_regel() r WHERE r.utfall = 'varnar' ORDER BY r.punkt COLLATE "C"`,
   // Stationsfukten (sql/163, DECISIONS #1079). Före migrationen finns funktionen inte, och då har ingen punkt station. Den kopplas
   // aldrig till regeln i samma sats (#1120): strax efter timmens skrivning känner databasens statistik inte timmen och räknar med en
   // rad, och då lästes hela stationsfukten om för varje varnande punkt. 9/12–13/12 föll omkring var tredje timme på två minuter.
@@ -87,10 +89,12 @@ export async function skrivTimme(c: Klient, tid: string, rader: Rad[], punkter: 
   await c.query(SATS.gallra);
 }
 
-/** Regelns varnande punkter i timmen med stationsfukten bredvid. Anroparen håller transaktionen: samma now() och samma rader i båda. */
-async function underlaget(c: Klient, tid: string, finns: boolean): Promise<string> {
-  const varnar = ((await c.query(SATS.underlag, [tid])) as any).rows as any[];
-  const station = new Set<string>(finns ? ((await c.query(SATS.station)) as any).rows.map((r: any) => r.punkt) : []);
+/** Regelns varnande punkter med stationsfukten bredvid. Anroparen håller transaktionen (samma now() och samma rader i båda) och har
+ *  prövat att timmen är regelns. Faller en sats säger felet vilken. */
+async function underlaget(c: Klient, finns: boolean): Promise<string> {
+  const rows = (namn: string, s: string) => c.query(s).then((r: any) => r.rows as any[], (e) => { throw new Error(`${namn}: ${e?.message ?? e}`); });
+  const varnar = await rows("regeln", SATS.underlag);
+  const station = new Set<string>(finns ? (await rows("stationsfukten", SATS.station)).map((r) => r.punkt) : []);
   return underlagCsv(varnar.map((r) => ({ ...r, station: station.has(r.punkt) })));
 }
 
@@ -100,7 +104,7 @@ export async function underlag(c: Klient, tid: string): Promise<string | null> {
   await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
   try {
     if (!((await c.query(SATS.timmen, [tid])) as any).rows[0].ok) return null;
-    return await underlaget(c, tid, ((await c.query(SATS.finnsStation)) as any).rows[0].ja);
+    return await underlaget(c, ((await c.query(SATS.finnsStation)) as any).rows[0].ja);
   } finally {
     await c.query("COMMIT").catch(() => {});
   }
@@ -114,7 +118,7 @@ export async function jamfor(c: Klient, tid: string): Promise<boolean | null> {
     const rows = async (s: string, p?: unknown[]) => ((await c.query(s, p)) as any).rows as any[];
     if (!(await rows(SATS.timmen, [tid]))[0].ok) return null;
     const finns = (await rows(SATS.finnsStation))[0].ja;
-    const db = await underlaget(c, tid, finns);
+    const db = await underlaget(c, finns);
     const nu = new Date((await rows(SATS.nu))[0].nu);
     const rader = await rows(SATS.jamforRader, [tid]);
     const punkter = new Map<string, Punkt>(rader.map((r) => [r.punkt, { vag: r.vag, ordning: Number(r.ordning) }]));
@@ -161,6 +165,7 @@ function sjalvtest(): number {
       "punkt,ned,radar_mmh,station\nr00001,1,,0\nr00002,0,0.25,1\n") fel.push("underlagets rader");
   if (underlagCsv([]) !== "punkt,ned,radar_mmh,station\n") fel.push("ett underlag utan varnande punkter är bara rubriken");
   if (!/utfall = 'varnar'/.test(SATS.underlag) || /0[.,]1\b/.test(SATS.underlag)) fel.push("underlaget tar regelns utfall, utan egen radargräns");
+  if (/\$1|\btid\b/.test(SATS.underlag)) fel.push("underlagets sats bär timmen som villkor (#1137)");
   if (SATS.station !== "SELECT punkt FROM smavag_stationsfukt()") fel.push("stationsfukten läses som den är, utan egna gränser");
   if (Object.values(SATS).some((x) => /smavag_regel\(\)/.test(x) && /smavag_stationsfukt\(\)/.test(x)))
     fel.push("regeln och stationsfukten står i samma sats (#1120)");
