@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { apnsKropp, b64urlText, dodAdress, dodFcmAdress, fcmAnsprak, fcmKropp, kraverKommunval, pemTillDer } from "../supabase/functions/app-push/regler.ts";
+import { apnsKropp, b64urlText, dodAdress, dodFcmAdress, fcmAnsprak, fcmKropp, kraverKommunval, NYCKEL_SEK, nyckelDuger, pemTillDer } from "../supabase/functions/app-push/regler.ts";
 
 // DECISIONS #924: Apple får rubriken och texten, ingenting om föraren.
 test("app-push: kroppen bär rubrik, text, tråd och slag, och bara erbjudandet bär partner och länk", () => {
@@ -83,4 +83,23 @@ test("app-push: en varning bär rutans två rader till båda apparna, ett erbjud
   assert.deepEqual(g.message.data, { slag: "varning", rubrik: "Halka i Lund", text: "T", varfor: "Varför", sen: "Sen" });
   assert.equal(JSON.parse(apnsKropp({ slag: "prov", rubrik: "R", text: "T", varfor: "V" })).varfor, undefined);
   assert.equal(JSON.parse(apnsKropp({ slag: "varning", rubrik: "R", text: "T", varfor: null })).varfor, undefined);
+});
+
+// DECISIONS #1136: Apple refuses a token replaced more often than every 20 minutes and accepts one for 60. 15/12 app-push signed a new
+// one each minute, and 234 notices were refused with 429 TooManyProviderTokenUpdates.
+test("app-push: Apple-nyckeln återanvänds i 40 minuter, aldrig längre och aldrig en från framtiden", () => {
+  const iat = 1_800_000_000;
+  assert.ok(NYCKEL_SEK >= 20 * 60 && NYCKEL_SEK <= 59 * 60);
+  assert.equal(nyckelDuger(iat, iat), true);
+  assert.equal(nyckelDuger(iat, iat + 60), true);
+  assert.equal(nyckelDuger(iat, iat + NYCKEL_SEK - 1), true);
+  assert.equal(nyckelDuger(iat, iat + NYCKEL_SEK), false);
+  assert.equal(nyckelDuger(iat, iat - 1), false);
+});
+
+test("app-push: en körning signerar inte en ny nyckel utan att först läsa den sparade", () => {
+  const src = readFileSync(new URL("../supabase/functions/app-push/index.ts", import.meta.url), "utf8");
+  const jwt = src.slice(src.indexOf("async function jwt()"));
+  assert.ok(jwt.indexOf("FROM apns_nyckel") < jwt.indexOf("signera("), "jwt() läser apns_nyckel före signera()");
+  assert.equal((src.match(/signera\(/g) ?? []).length, 2, "signera definieras en gång och anropas bara från jwt()");
 });
