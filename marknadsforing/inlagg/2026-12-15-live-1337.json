@@ -1,0 +1,40 @@
+{
+  "typ": "smhi",
+  "nyckel": "smhi:Isbeläggning:Stora delar av Värmland och Dalarna samt nordligaste Örebro och Västmanlands län:YELLOW",
+  "etikett": "SMHI-varning",
+  "rubrik": "Varning för väglaget",
+  "underrad": "Halkläget kl. 13:30",
+  "varning": {
+    "niva": "Gul varning",
+    "event": "Isbeläggning",
+    "omrade": "Stora delar av Värmland och Dalarna samt nordligaste Örebro och Västmanlands län",
+    "fler": 2
+  },
+  "text": "SMHI har utfärdat en gul varning för isbeläggning i Stora delar av Värmland och Dalarna samt nordligaste Örebro och Västmanlands län. Det finns 2 varningar till för snö eller halka.\n\nHalkläget kl. 13:30:\nSkåne: halka på 62 av 88 vägavsnitt, 5 stationer under noll, kallast −0,6 °C vid Röstånga.\nNorrbotten: halka på 59 av 59 vägavsnitt, 57 stationer under noll, kallast −16,3 °C vid Vittangi.\nVästra Götaland: halka på 58 av 133 vägavsnitt, 19 stationer under noll, kallast −0,9 °C vid Skattebacka, 2 olyckor.\nVärmland: halka på 53 av 53 vägavsnitt, 40 stationer under noll, kallast −4,0 °C vid 1740 Vadje Fjärryta.\nVästerbotten: halka på 46 av 46 vägavsnitt, 45 stationer under noll, kallast −9,6 °C vid Ammarnäs.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #Skåne #Norrbotten #VästraGötaland #Värmland #Västerbotten #halkvakt",
+  "textIg": "SMHI har utfärdat en gul varning för isbeläggning i Stora delar av Värmland och Dalarna samt nordligaste Örebro och Västmanlands län. Det finns 2 varningar till för snö eller halka.\n\nHalkläget kl. 13:30:\nSkåne: halka på 62 av 88 vägavsnitt, 5 stationer under noll, kallast −0,6 °C vid Röstånga.\nNorrbotten: halka på 59 av 59 vägavsnitt, 57 stationer under noll, kallast −16,3 °C vid Vittangi.\nVästra Götaland: halka på 58 av 133 vägavsnitt, 19 stationer under noll, kallast −0,9 °C vid Skattebacka, 2 olyckor.\nVärmland: halka på 53 av 53 vägavsnitt, 40 stationer under noll, kallast −4,0 °C vid 1740 Vadje Fjärryta.\nVästerbotten: halka på 46 av 46 vägavsnitt, 45 stationer under noll, kallast −9,6 °C vid Ammarnäs.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #Skåne #Norrbotten #VästraGötaland #Värmland #Västerbotten #halkvakt",
+  "pass": "live",
+  "datum": "2026-12-15",
+  "generated_at": "2026-12-15T12:30:08.613Z",
+  "lan": [
+    "skane",
+    "norrbotten",
+    "vastra-gotaland",
+    "varmland",
+    "vasterbotten",
+    "jonkoping",
+    "dalarna",
+    "kalmar",
+    "stockholm",
+    "ostergotland",
+    "gavleborg",
+    "vasternorrland",
+    "uppsala",
+    "vastmanland",
+    "jamtland",
+    "orebro",
+    "gotland",
+    "halland",
+    "sodermanland",
+    "kronoberg"
+  ]
+}
