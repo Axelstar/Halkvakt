@@ -3,12 +3,15 @@
 # som helst inom arkivets 70 dygn; varje måndag räknas den gångna veckan av sig själv.
 name: fuktskuggan-takt
 on:
+  # Started by pulsklockan on Mondays at 06:53 UTC (puls-fuktskuggan-takt, DECISIONS #1135), without inputs: the defaults below are
+  # the scheduled run, so `fran` stays empty (seven days back). GitHub's own schedule started the flow 20 hours late 14/12; the
+  # window is counted from the start day, and 7/12 fell out of the weekly series.
   workflow_dispatch:
     inputs:
       fran:
         description: "Första dygnet, svensk tid (ÅÅÅÅ-MM-DD). Tomt = sju dygn bakåt"
         required: false
-        default: "2026-11-06"
+        default: ""
       till:
         description: "Sista dygnet (ÅÅÅÅ-MM-DD). Tomt = i går"
         required: false
@@ -17,8 +20,6 @@ on:
         description: "Ett stickprov var N:e minut (30, 60, 120 …). Varje halvtimme i 15 dygn hinner inte på fem timmar"
         required: false
         default: "120"
-  schedule:
-    - cron: "40 6 * * 1"
 permissions:
   contents: read
 jobs:
