@@ -7,7 +7,8 @@
 // Händelserna, i sex områden (värdelistan bor i supabase/functions/app-raknare/index.ts):
 //   1 vägen in       onboarding_klar, behorighet (alltid | nar | nekad), notiser (pa | nekad), forsta_starten, forsta_varningen,
 //                    intro_steg introversion:steg och intro_val introversion:val (DECISIONS #1081)
-//   2 aktiva förare  aktiv_dag: en gång per dygn som vakten gick, med dagar sedan telefonen började räkna (0 | 1-7 | 8-30 | over30)
+//   2 aktiva förare  aktiv_dag: en gång per dygn som vakten gick, med dagar sedan telefonen började räkna (0 | 1-7 | 8-30 | over30);
+//                    aktiv_period (vecka | manad): en gång per kalendervecka och -månad som vakten gick (DECISIONS #1138)
 //   3 vaktpasset     vakt_startad (hand | sjalv) och resa_slut start:längd:slut — sjalv|knapp|intent, längd i fyra hinkar
 //                    (okand när appen dog mitt i), parkerad|hand|avbruten. Aldrig sträcka.
 //   4 varningarna    varning fara:avstånd i hinkar, varning_ersatt (faran vars kort byttes ut), banner (visad | tyst)
@@ -93,6 +94,10 @@ enum Raknare {
             p.raknareAktivDag = dag
             lagg("aktiv_dag", dagarHink(Date.now.timeIntervalSince(p.raknareForst)))
         }
+        // #1138: en gång per kalendervecka och -månad, så att summan på servern är antalet olika telefoner. Bara ordet lämnar telefonen.
+        let (vecka, manad) = perioder(.now)
+        if p.raknareAktivVecka != vecka { p.raknareAktivVecka = vecka; lagg("aktiv_period", "vecka") }
+        if p.raknareAktivManad != manad { p.raknareAktivManad = manad; lagg("aktiv_period", "manad") }
     }
 
     /// Passet slutade: parkerad = självstoppet efter en kvart, hand = knappen eller intentet (#787). Bara längden i hinkar.
@@ -122,6 +127,13 @@ enum Raknare {
         lagg("fel", v)
     }
 
+    /// Kalenderveckan (ISO, måndag först) och månaden i svensk tid, som nycklar i telefonen: ("2026-W51", "2026-12").
+    static func perioder(_ t: Date) -> (vecka: String, manad: String) {
+        var c = Calendar(identifier: .iso8601)
+        c.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let v = c.dateComponents([.yearForWeekOfYear, .weekOfYear, .year, .month], from: t)
+        return (String(format: "%04d-W%02d", v.yearForWeekOfYear ?? 0, v.weekOfYear ?? 0), String(format: "%04d-%02d", v.year ?? 0, v.month ?? 0))
+    }
     static func dagarHink(_ s: TimeInterval) -> String {
         let d = Int(s / 86_400)
         return d <= 0 ? "0" : d <= 7 ? "1-7" : d <= 30 ? "8-30" : "over30"

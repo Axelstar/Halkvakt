@@ -36,6 +36,9 @@ const HANDELSER: Record<string, Set<string>> = {
     "kommun_ja", "kommun_nej", "kommun_ingen"])),
   // 2 · aktiva förare: en gång per dygn som vakten gick, med dagar sedan telefonen började räkna
   aktiv_dag: new Set(["0", "1-7", "8-30", "over30"]),
+  // och en gång per kalendervecka och -månad (svensk tid) som vakten gick, så att summan över veckan eller månaden är antalet olika
+  // telefoner, utan id (DECISIONS #1138, Axel 15/12)
+  aktiv_period: new Set(["vecka", "manad"]),
   // 3 · vaktpasset: varje start, och hur passet slutade (start:längd:slut)
   vakt_startad: new Set(["hand", "sjalv"]),
   resa_slut: new Set(kors(["sjalv", "knapp", "intent"], ["under3", "3-15", "15-45", "over45", "okand"],
