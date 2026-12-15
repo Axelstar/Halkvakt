@@ -72,9 +72,25 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate {
         Task { @MainActor in self.releaseSession() }
     }
 
-    private func releaseSession() {
-        guard !synth.isSpeaking else { return }   // en replik till står i kö — släpp efter den
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    // Dirk 15/12 (Spotify via Bluetooth): the music stayed ducked for tens of seconds after the line. Right after didFinish,
+    // isSpeaking can still read true, and setActive(false) fails while the synthesizer's audio I/O is still winding down
+    // (AVAudioSession "is busy"). Both were swallowed, so the session stayed active with .duckOthers until something else
+    // deactivated it. Now both cases are retried every 0.3 s for up to 3 s. A line that is really queued gets its own didFinish.
+    private static let slappForsok = 10
+    private func releaseSession(forsok: Int = 0) {
+        let igen = { [weak self] in
+            guard forsok < Self.slappForsok else { return }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(300))
+                self?.releaseSession(forsok: forsok + 1)
+            }
+        }
+        guard !synth.isSpeaking else { igen(); return }   // en replik till står i kö — släpp efter den
+        do {
+            try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        } catch {
+            igen(); return
+        }
         Volymen.shared.efterRosten()   // DECISIONS #1100: ett reglage som syns tar tillbaka sessionen
     }
 
