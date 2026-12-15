@@ -25114,3 +25114,29 @@ publicerar den, som hade varit en körning nyare (inte byggt: kräver en hämtni
 reservtimmarna visar sig många).
 
 **Stomdokument:** SYS 2 reservtimmarna i kedjan mot MET, MAT 5 reservtimmarna märkta i mätningarna, BED §4.2
+
+## #1134 (15/12 2026) Reservtimmarna är i drift: Bengts och Axels godkännande, med avsteget från #1064 (kort #724, körlistan B30)
+
+**Beslut (Bengt 15/12, på frågan om han och Axel godkänner att kuvösens PR slås ihop, `sql/194` migreras och PR #2288 slås ihop så att
+reserven går i drift utan bokslut i förväg: *"Jag o godkänner"*, och på följdfrågan om Axel också har sagt ja: *"Axel godkänner"*):**
+reservtimmarna (#1133) går i drift 15/12. Avsteget från #1064 är godkänt av båda: bokslutet görs i efterhand, med kontrolläsningen 15/1 2027
+(fristen `reservtimmarna-kontroll-2027-01-15`).
+
+**Vad som gjordes, i den ordning #1133 anger.** Kuvösens PR slogs ihop 02.35 UTC (halkvakt-kuvos PR 142, F109). `sql/194_reservtimme.sql`
+migrerades med DB-knappen 02.35 UTC, från grenen (körning 49448046957): tabellerna `ny_kandidat_ph_reserv` och `reservtimme` finns med
+radskyddet på, bara `service_role` har rättigheter, och båda är tomma. PR #2288 slogs ihop 02.36 UTC (969cc247), på grön CI på exakt
+huvudet (d59000d7).
+
+**Det första beviset.** Första timkörningen på den nya koden (`ny-kandidat-timme` 49449619209, 02.47 UTC) är grön och räknade timmen på
+den ordinarie körningen, som förut: inget märke skrevs, storstäderna räknades och fuktskuggan gick. Småvägsröstens timjobb, som ändrades i
+samma PR, är grönt i samma timme (`kuvos-smavag-timme` 49449826343), och ci på main är grön på sammanslagningen (49448181633).
+
+**Kvar (kort #724).** Reservflödets första körning, som startar när småvägskedjans slott 06.51 UTC 15/12 är klar: reservtimmar skrivna för
+stationerna, vägpunkterna och storstäderna, och småvägarnas reservfil i hinken. Tabellens storlek efter första dygnet. Den första timme
+som talar på reserven, läst mot sitt märke. Svaret om kandidatens dom räknas med eller utan reservtimmarna (bedömningen §4.2) står kvar
+hos Bengt och Axel.
+
+**Alternativ.** Vänta med driftsättningen tills ett bokslut i #1064:s form finns (inte valt: Bengt och Axel godkände driftsättningen med
+bokslutet i efterhand).
+
+**Stomdokument:** SYS 2 reservtimmarna i kedjan mot MET är i drift, MAT 5 reservtimmarna märkta i mätningarna, BED §4.2
