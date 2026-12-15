@@ -56,6 +56,14 @@ export function dodAdress(status: number, reason: string | undefined): boolean {
   return status === 410 || (status === 400 && (reason === "BadDeviceToken" || reason === "DeviceTokenNotForTopic"));
 }
 
+// Apple refuses a provider token replaced more often than every 20 minutes and accepts one for up to 60 (DECISIONS #1136). A stored
+// token is reused while it is younger than 40 minutes, so it is replaced at most every 40 and is never shown older than 41 (a call
+// runs for under a minute). A token stamped in the future (a clock that jumped) is not reused.
+export const NYCKEL_SEK = 40 * 60;
+export function nyckelDuger(iat: number, nu: number): boolean {
+  return nu >= iat && nu - iat < NYCKEL_SEK;
+}
+
 const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 export const b64urlText = (s: string) => b64url(new TextEncoder().encode(s));
 export const b64urlBytes = b64url;

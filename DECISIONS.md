@@ -25176,3 +25176,33 @@ GitHubs schema som reserv bredvid pulsjobbet, som för småvägsröstens dagliga
 gått två gånger med olika fönster). (c) Låta det vara (inte valt).
 
 **Stomdokument:** SYS 2 pulsklockans jobb, KAR flödenas starter, MAT fuktskuggans veckomätning (dygnet 7/12 saknas)
+
+## #1136 (15/12 2026) app-push återanvänder Apple-nyckeln i 40 minuter: 234 kommunnotiser nekades den första skarpa morgonen
+
+**Beslut (Axel 15/12 07.44, på frågan om `app-push` ska rättas och läggas ut före eftermiddagsfönstret: *"Ja detta måste du fixa
+till"*):** den signerade nyckel (provider token) som `app-push` visar Apple sparas i tabellen `apns_nyckel` (`sql/195`) och används
+av varje anrop tills den är 40 minuter gammal. Först då signeras en ny.
+
+**Varför.** Apple tillåter att nyckeln byts högst en gång var 20:e minut och godtar den i 60 minuter. `app-push` signerade en ny i
+varje anrop, och pulsjobbet `halkvakt-app-push` anropar varje minut. Så länge utskicken var få märktes det inte. Den första skarpa
+morgonen med kommunvarningar (15/12, brytaren skarp sedan 14/12 21.26 UTC, #1132) nekade Apple 234 av 575 notiser med
+`429 TooManyProviderTokenUpdates` mellan 06.04 och 06.37: 73 av 215 utskick bär felet, och i Malmö kom 3 av 68 fram. En nekad
+notis skickas inte om, och taket på en notis per kommun och dygn gör att de som missade den får ingen annan samma dag. Android
+(FCM) berördes inte: 13 fel var vanliga `UNREGISTERED`.
+
+**Vad som ändras.** `jwt()` läser raden i `apns_nyckel` och använder nyckeln om `nyckelDuger` (yngre än 40 minuter och inte från
+framtiden). Annars signeras en ny och skrivs bara om raden fortfarande är för gammal, så att två samtidiga anrop inte båda byter den;
+det anrop som förlorar läser vinnarens. Nyckeln är inte hemligheten (den bor kvar i `APNS_KEY_P8`): den är ett signerat anspråk som
+Apple godtar i en timme, och bara `service_role` läser tabellen.
+
+**Proven.** `test/app-push.test.ts`: 40-minutersgränsen (inte under 20, inte över 59), en nyckel från framtiden duger inte, och
+`jwt()` läser tabellen innan den signerar. Provet föll på den gamla koden. Beviset i driften är eftermiddagsfönstret 15/12 14.30:
+inget `TooManyProviderTokenUpdates` i `push_utskick`.
+
+**Det som inte löses.** Morgonens nekade notiser skickas inte om. `push_utskick` sparar inte vilka telefoner som föll (ingen rad per
+telefon, #924), så ett omutskick skulle nå också dem som redan fått notisen.
+
+**Alternativ.** (a) Spara nyckeln i funktionens minne (inte valt: en ny instans eller två samtidiga instanser signerar var sin, och
+felet kommer tillbaka när trycket är som störst). (b) Glesa ut pulsjobbet (inte valt: felet kommer av nyckeln, inte av takten).
+
+**Stomdokument:** SYS kommunvarningarnas punkt

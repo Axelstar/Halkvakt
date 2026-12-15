@@ -8,7 +8,7 @@
 // rubriken och texten och inget mer. Tjänstekontots nyckel bor i FCM_SERVICE_ACCOUNT. Saknas den hoppas Android-raderna över,
 // som förut, och utskicket till iPhone går som vanligt.
 import postgres from "https://deno.land/x/postgresjs@v3.4.4/mod.js";
-import { apnsKropp, b64urlBytes, b64urlText, dodAdress, dodFcmAdress, fcmAnsprak, fcmKropp, kraverKommunval, pemTillDer, type Utskick } from "./regler.ts";
+import { apnsKropp, b64urlBytes, b64urlText, dodAdress, dodFcmAdress, fcmAnsprak, fcmKropp, kraverKommunval, NYCKEL_SEK, nyckelDuger, pemTillDer, type Utskick } from "./regler.ts";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 1, prepare: false });
 // Nyckelns id och lagets id är inga hemligheter (de står i varje anrop till Apple); nyckelfilen är det och bor i APNS_KEY_P8.
@@ -20,13 +20,30 @@ const TAK = 2000;   // telefoner per anrop; ett större utskick fortsätter i n�
 const svar = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-async function jwt(): Promise<string> {
+async function signera(iat: number): Promise<string> {
   const pem = Deno.env.get("APNS_KEY_P8");
   if (!pem) throw new Error("APNS_KEY_P8 saknas");
   const nyckel = await crypto.subtle.importKey("pkcs8", pemTillDer(pem), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
-  const huvud = `${b64urlText(JSON.stringify({ alg: "ES256", kid: KEY_ID }))}.${b64urlText(JSON.stringify({ iss: TEAM_ID, iat: Math.floor(Date.now() / 1000) }))}`;
+  const huvud = `${b64urlText(JSON.stringify({ alg: "ES256", kid: KEY_ID }))}.${b64urlText(JSON.stringify({ iss: TEAM_ID, iat }))}`;
   const sign = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, nyckel, new TextEncoder().encode(huvud));
   return `${huvud}.${b64urlBytes(new Uint8Array(sign))}`;
+}
+
+// The token Apple sees is shared by every call through apns_nyckel (sql/195, DECISIONS #1136): a new one each minute made Apple refuse
+// the notices with 429 TooManyProviderTokenUpdates. A new token replaces the row only if the row is still too old, so two calls at once
+// cannot both replace it; the one that loses reads the winner's.
+async function jwt(): Promise<string> {
+  const nu = Math.floor(Date.now() / 1000);
+  const [rad] = await sql`SELECT token, extract(epoch FROM iat)::bigint AS iat FROM apns_nyckel`;
+  if (rad && nyckelDuger(Number(rad.iat), nu)) return rad.token;
+  const token = await signera(nu);
+  const [ny] = await sql`INSERT INTO apns_nyckel (en, token, iat) VALUES (true, ${token}, to_timestamp(${nu}))
+    ON CONFLICT (en) DO UPDATE SET token = excluded.token, iat = excluded.iat
+    WHERE apns_nyckel.iat <= to_timestamp(${nu - NYCKEL_SEK}) OR apns_nyckel.iat > to_timestamp(${nu})
+    RETURNING token`;
+  if (ny) return ny.token;
+  const [vinnare] = await sql`SELECT token FROM apns_nyckel`;
+  return vinnare.token;
 }
 
 // Googles åtkomstnyckel för FCM och projektets id, ur tjänstekontots nyckelfil. null när hemligheten saknas.
