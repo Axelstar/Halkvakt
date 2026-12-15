@@ -1,0 +1,24 @@
+{
+  "typ": "svep",
+  "nyckel": "svep:morgon",
+  "etikett": "Halkläget kl. 05:00",
+  "rubrik": "Halt i morse",
+  "underrad": "Halka på 664 vägavsnitt i 20 län.",
+  "fler": 13,
+  "text": "Halkläget kl. 05:00, tisdag 15 december: halka på 664 vägavsnitt i 20 län. Svep för att se ditt län.\n\nVästra Götaland: halka på 109 av 133 vägavsnitt, 105 stationer under noll, kallast −4,2 °C vid 1552 Gustavsfors Fjärryta.\nSkåne: halka på 87 av 88 vägavsnitt, 51 stationer under noll, kallast −3,4 °C vid 1213 Gårdstånga Fjärryta.\nNorrbotten: halka på 59 av 59 vägavsnitt, 57 stationer under noll, kallast −22,5 °C vid Vittangi.\nVärmland: halka på 53 av 53 vägavsnitt, 46 stationer under noll, kallast −6,5 °C vid 1740 Vadje Fjärryta.\nVästerbotten: halka på 46 av 46 vägavsnitt, 45 stationer under noll, kallast −10,1 °C vid Ammarnäs.\nJönköpings län: halka på 42 av 52 vägavsnitt, 38 stationer under noll, kallast −3,3 °C vid Boafall.\nDalarna: halka på 38 av 38 vägavsnitt, 27 stationer under noll, kallast −5,6 °C vid Högfjällshotellet.\nStockholms län: halka på 31 av 45 vägavsnitt, 50 stationer under noll, kallast −3,5 °C vid Ekerö.\nHalka eller minusgrader även i 13 län till.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #VästraGötaland #Skåne #Norrbotten #Värmland #Västerbotten #halkvakt",
+  "textIg": "Halkläget kl. 05:00, tisdag 15 december: halka på 664 vägavsnitt i 20 län. Svep för att se ditt län.\n\nVästra Götaland: halka på 109 av 133 vägavsnitt, 105 stationer under noll, kallast −4,2 °C vid 1552 Gustavsfors Fjärryta.\nSkåne: halka på 87 av 88 vägavsnitt, 51 stationer under noll, kallast −3,4 °C vid 1213 Gårdstånga Fjärryta.\nNorrbotten: halka på 59 av 59 vägavsnitt, 57 stationer under noll, kallast −22,5 °C vid Vittangi.\nVärmland: halka på 53 av 53 vägavsnitt, 46 stationer under noll, kallast −6,5 °C vid 1740 Vadje Fjärryta.\nVästerbotten: halka på 46 av 46 vägavsnitt, 45 stationer under noll, kallast −10,1 °C vid Ammarnäs.\nJönköpings län: halka på 42 av 52 vägavsnitt, 38 stationer under noll, kallast −3,3 °C vid Boafall.\nDalarna: halka på 38 av 38 vägavsnitt, 27 stationer under noll, kallast −5,6 °C vid Högfjällshotellet.\nStockholms län: halka på 31 av 45 vägavsnitt, 50 stationer under noll, kallast −3,5 °C vid Ekerö.\nHalka eller minusgrader även i 13 län till.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #VästraGötaland #Skåne #Norrbotten #Värmland #Västerbotten #halkvakt",
+  "pass": "morgon",
+  "antal": 10,
+  "datum": "2026-12-15",
+  "generated_at": "2026-12-15T04:00:08.038Z",
+  "lan": [
+    "vastra-gotaland",
+    "skane",
+    "norrbotten",
+    "varmland",
+    "vasterbotten",
+    "jonkoping",
+    "dalarna",
+    "stockholm"
+  ]
+}
