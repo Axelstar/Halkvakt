@@ -171,10 +171,16 @@ jobs:
         run: |
           set -euo pipefail
           FIL="underlag_$(date -u -d "$TID" +%Y%m%dT%H).csv"
-          set +e
-          node --experimental-strip-types ingest/smavag-live-db.ts underlag "$FIL" "$TID" > underlag.log 2>&1
-          KOD=$?
-          set -e
+          # Faller läsningen görs den en gång till efter en minut (#1137): timmens underlag går inte att läsa i efterhand.
+          for FORSOK in 1 2; do
+            set +e
+            node --experimental-strip-types ingest/smavag-live-db.ts underlag "$FIL" "$TID" > underlag.log 2>&1
+            KOD=$?
+            set -e
+            if [ "$KOD" = 0 ] || [ "$KOD" = 3 ] || [ "$FORSOK" = 2 ]; then break; fi
+            echo "::warning::underlaget föll (försök 1 av 2): $(tail -1 underlag.log | cut -c1-200)"
+            sleep 60
+          done
           if [ "$KOD" = 3 ]; then echo "taktens underlag: timmen är inte regelns" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
           [ "$KOD" = 0 ] || { echo "::error::underlaget föll: $(tail -1 underlag.log | cut -c1-200)"; exit 1; }
           gzip -n "$FIL"

@@ -25206,3 +25206,49 @@ telefon, #924), så ett omutskick skulle nå också dem som redan fått notisen.
 felet kommer tillbaka när trycket är som störst). (b) Glesa ut pulsjobbet (inte valt: felet kommer av nyckeln, inte av takten).
 
 **Stomdokument:** SYS kommunvarningarnas punkt
+
+## #1137 (15/12 2026) Småvägsröstens underlag läses utan timmen som villkor, och en gång till när läsningen faller (kort #719, körlistan B28)
+
+**Beslut (Bengt 15/12: *"Ja, bygg och slå ihop"*, på frågan om rättningen av småvägarnas underlag ska byggas och slås ihop när kontrollerna
+är gröna):** satsen som läser regelns varnande punkter i `ingest/smavag-live-db.ts` bär inte längre timmen som villkor. Faller läsningen
+säger loggen vilken sats det var, och steget läser en gång till efter en minut. Regeln, rösten, databasens funktioner och filens form
+ändras inte. Ingen migration och ingen driftsättning behövs.
+
+**Felet.** Rättningen i #1120 höll inte. Den 14/12 var tolv timmar i rad gröna (06.48–17.48 UTC) innan MET föll bort. Efter återkomsten
+föll fem av elva timmar på databasens två minuter i steget som sparar underlaget: 22.48, 23.48, 01.48, 06.48 och 07.48 UTC. Gröna timmar
+tog steget 17–33 sekunder. Rösten påverkades inte: timmens rader skrivs före underlaget, och de sparade `live.json` strax efter varje
+fallen timme bär beskeden.
+
+**Trolig orsak.** Publiceringen läser samma regel (`smavag_talar()`) inom en halv minut efter skrivningen, och det går. Skillnaden är att
+underlagets sats också krävde `r.tid = $1`. Strax efter skrivningen känner databasens statistik inte timmen:
+
+| Sats strax efter skrivningen, lokal databas i full skala | Rader av timmen som databasen räknar med |
+|---|---|
+| Underlagets sats med timmen som villkor | 1 |
+| Samma sats utan villkoret | omkring 90 000 |
+| Röstens sats | omkring 90 000 |
+
+Med en enda rad är en slinga som läser om hela stationsfukten för varje punkt nästan lika billig på papperet som den riktiga vägen. Regeln
+kopplar stationsfukten inne i databasen (`sql/163`), så #1120, som skilde satserna åt utanför, tog inte bort den möjligheten. Tvingas
+databasen till slingan blir satsen inte klar på fyra minuter. **Det är inte bevisat att den valde slingan i driften:** lokalt valde den
+aldrig slingan själv, i något av de femton lägen som prövades, och planen i produktionen är inte läst.
+
+**Prövat.** Integrationsprovet SS8 kräver att underlagets sats och röstens väntar sig mer än en tiondel av timmens rader strax efter
+skrivningen; motprovet är den gamla satsen, som väntar sig en. Underlaget tog 0,9 s i det läget, mot 1,8 s före. Självtestet fäller en sats
+som bär timmen. `test/smavag-underlag-omforsok.test.ts` kör flödets steg som det står i filen: ett försök när läsningen går, två när den
+första faller, aldrig tre, och inget omförsök när timmen inte är regelns. Det föll före ändringen.
+
+**Timmen är fortfarande prövad.** Satsen före läser `smavag_timme()` i samma ögonblicksbild och avbryter om den inte är körningens timme,
+och regeln läser bara den timmen.
+
+**De fallna timmarna fylls inte i,** av samma skäl som i #1120. Dygnet 15/12 blir inte komplett, och avbrottskontrollens dom 17/12 är osäker.
+
+**Inte en ändring av varningarna.** Ingen regel och ingen varning rörs, så #1064:s bokslut gäller inte.
+
+**Alternativ.** Uppdatera statistiken (`ANALYZE`) efter varje skrivning (inte valt: hjälper, men lämnar satsen känslig nästa gång
+statistiken släpar). Bara ett omförsök (inte valt ensamt: andra försöket möter samma statistik). Läsa planen i produktionen först (inte valt:
+kostar fler tappade timmar, och rättningen är riktig oavsett; faller den igen säger loggen nu vilken sats det är).
+
+**Tillbaka.** Återställ PR:en.
+
+**Stomdokument:** MAT 5 underlagets orsak och rättning, SYS 2 timflödets underlag, BED §4.2
