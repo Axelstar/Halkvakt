@@ -7,8 +7,8 @@ name: kuvos-smavag-olyckor
 # eftersom nivå 2 (en omräkning med kedjan) bara går medan driftens indata finns kvar och bara görs på Bengts ord.
 # Läsningen är READ ONLY. Inget lämnar jobbet utom filerna i hinken, och loggen säger bara klart, lucka eller fel (#768).
 on:
-  schedule:
-    - cron: "17 6 * * *"                     # en gång om dygnet; GitHubs schema går sent, och ett dygn räknas först 18 timmar efter
+  # Started by pulsklockan every day at 18:53 UTC (puls-smavag-olyckor, DECISIONS #1135): a day is complete 18 hours after its UTC
+  # midnight, so yesterday is written the same evening. GitHub's own schedule started the flow up to 19 hours late in December.
   workflow_dispatch:
 concurrency: { group: kuvos-smavag-olyckor, cancel-in-progress: false }
 permissions:

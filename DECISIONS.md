@@ -25140,3 +25140,39 @@ hos Bengt och Axel.
 bokslutet i efterhand).
 
 **Stomdokument:** SYS 2 reservtimmarna i kedjan mot MET är i drift, MAT 5 reservtimmarna märkta i mätningarna, BED §4.2
+
+## #1135 (15/12 2026) Pulsklockan startar fuktskuggans takt och småvägsröstens facit vid olyckorna (kort #725, körlistan B31)
+
+**Beslut (Bengt 15/12, på frågan om flytten av `fuktskuggan-takt` och `kuvos-smavag-olyckor` till pulsklockan byggs, slås ihop när
+kontrollerna är gröna och pulsklockan körs mot databasen: *"Ja"*):** de två flödena startas av pulsklockan och inte av GitHubs schema.
+
+**Varför.** GitHubs schema startade olycksflödet 15–19 timmar sent 9–14/12 (omkring 8–10 timmar i mitten av november) och fuktskuggans
+takt 20 timmar sent 14/12. Mätvakten larmade varje gång förseningen växte mer än tre timmar från en start till nästa (issue #1794,
+15/12). Pulsklockan startade kandidatens timjobb inom en minut 198 gånger av de 200 senaste (6–15/12), med medianen tre sekunder och
+åtta minuter som värst. Förseningen kostade också ett dygn i en mätning: fuktskuggans veckomätning räknar sitt fönster från startdagen
+(sju dygn bakåt till i går, UTC). Körningen 7/12 täckte 30/11–6/12. Nästa skulle ha startat 14/12 06.40 UTC men startade 15/12 02.33
+och täcker 8–14/12, så **7/12 står inte i någon vecka**, och 14/12 kommer i två (nästa vecka blir 14–20/12).
+
+**Vad som ändras.**
+1. `puls-fuktskuggan-takt`, måndagar 06.53 UTC, och `puls-smavag-olyckor`, varje dygn 18.53 UTC, i `scripts/pulsklocka.ts` (41 jobb).
+   Minuten :53 är den enda som är ledig både bland pulsjobben och bland databasens egna jobb.
+2. GitHubs schema tas bort ur de två flödesfilerna. Två startare hade kört fuktskuggans mätning två gånger i veckan, med olika fönster.
+3. Olycksflödet får en ny tid. Ett dygn är klart 18 timmar efter sin midnatt UTC, eftersom en olycka räknas först 18 timmar efter
+   starten. En start 06.17 i tid hade skrivit gårdagen först nästa dygn; 18.53 skriver den samma kväll.
+4. Knappen för fuktskuggans takt hade förvalet 6/11 som första dygn. Pulsklockan trycker utan val, så knappens förval är den
+   schemalagda körningen: förvalet töms (tomt = sju dygn bakåt). Utan det hade varje måndag räknat från 6/11.
+5. Vakthundens golv för pulsjobben följer listan, 39 → 41 (kontraktsgrinden). Det gäller först när vakthunden läggs ut, på Bengts
+   ord; till dess larmar golvet 39 först när tre jobb har fallit bort.
+
+**Proven.** `test/pulsflytten-1135.test.ts`: ett pulsjobb per flöde med rätt schema, mätvakten tolkar kadensen (168 och 24 timmar),
+inget eget schema i filerna, och en start utan val ger den gångna veckan. Provet föll på båda punkterna före ändringen.
+
+**Det som inte löses.** Dygnet 7/12 i fuktskuggans veckoserie: det går att räkna med en handstart för det dygnet, på Bengts ord.
+Tio flöden till står kvar på bara GitHubs schema (bland dem fristvakten, som ska stå där eftersom pulsklockan står när databasen
+står). De två flyttade flödena läser själva databasen, så för dem är pulsklockans svaghet ingen ny.
+
+**Alternativ.** (a) Vidga mätvaktens frist för de två (inte valt: förseningen växer, och mätningen tappar ändå dygn). (b) Behålla
+GitHubs schema som reserv bredvid pulsjobbet, som för småvägsröstens dagliga kontroller (#883) (inte valt: fuktskuggans mätning hade
+gått två gånger med olika fönster). (c) Låta det vara (inte valt).
+
+**Stomdokument:** SYS 2 pulsklockans jobb, KAR flödenas starter, MAT fuktskuggans veckomätning (dygnet 7/12 saknas)

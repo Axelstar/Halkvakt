@@ -124,13 +124,20 @@ const NYA: { namn: string; schema: string; fil: string }[] = [
   // inte en lista (kadensTimmar, #558). :54 och :58 är lediga i databasens klocka och bland pulsjobben. ~15 s per körning.
   { namn: "puls-timme-reserv-1", schema: "54 * * * *", fil: "timme-reserv.yml" },
   { namn: "puls-timme-reserv-2", schema: "58 * * * *", fil: "timme-reserv.yml" },
+  // Fuktskuggan's weekly measurement and the daily facit for småvägsrösten at the accidents (DECISIONS #1135, Bengt 15/12): GitHub's
+  // own schedule started them up to 20 hours late in December. The weekly measurement counts its window from the start day, so the
+  // start 15/12 02:33 UTC instead of 14/12 06:40 moved the week one day and 7/12 fell out of the series. The accident flow runs at
+  // 18:53: a day is complete 18 hours after its UTC midnight, so yesterday is written the same evening. Pulsklockan presses the
+  // button without inputs, so the buttons' defaults are the scheduled run. :53 is free in the database's clock and among the pulse jobs.
+  { namn: "puls-fuktskuggan-takt", schema: "53 6 * * 1", fil: "fuktskuggan-takt.yml" },
+  { namn: "puls-smavag-olyckor", schema: "53 18 * * *", fil: "kuvos-smavag-olyckor.yml" },
 ];
 
 // Vakthundens check 6a bär samma tal som golv (kort #222, DECISIONS #255): ett puls-jobb som
 // avaktiveras eller raderas ska larma, inte tyst falla ur bevakningslistan. Vakthunden kör i Deno
 // hos Supabase och kan inte importera den här filen, så talet är en KOPIA — kontraktsgrinden vaktar
 // att kopiorna bär samma värde, och raden under vaktar att värdet stämmer med listan ovan.
-const ANTAL_NYA = 39;
+const ANTAL_NYA = 41;
 if (NYA.length !== ANTAL_NYA) {
   console.error(`NYA har ${NYA.length} jobb men ANTAL_NYA säger ${ANTAL_NYA} — uppdatera båda, och vakthundens PULS_GOLV.`);
   process.exit(1);
