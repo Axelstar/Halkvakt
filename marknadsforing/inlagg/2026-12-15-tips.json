@@ -1,0 +1,20 @@
+{
+  "typ": "tips",
+  "film": "planera",
+  "nyckel": "tips:21",
+  "pass": "tips",
+  "tips": 21,
+  "kategori": "appen",
+  "rubrik": "Kolla Halkvakt innan du åker",
+  "underrad": "Planera resa visar halka och andra varningar längs hela vägen.",
+  "bakgrund": "https://images.unsplash.com/photo-1770032889443-31d491a693ec?w=1080&h=1350&fit=crop&q=80",
+  "bakgrund_av": "Yu Ko / Unsplash",
+  "visa_bild": true,
+  "stat": null,
+  "stat_text": null,
+  "kalla": null,
+  "kalla_url": null,
+  "text": "Innan du ger dig iväg: sök upp målet under Planera resa i Halkvakt. Du ser hela vägen på kartan, och längs den om det är risk för halka och allt annat som är rapporterat, som olyckor, köer, vilt och vägarbeten. Det hjälper dig planera körningen och komma säkrare fram.\n\nNär du sedan kör säger rösten till, och ger notiser på skärmen, när varningarna dyker upp längs vägen. Varningarna bygger på Trafikverkets rapporter om väglag och olyckor och på vägväderstationernas mätningar.\n\nLadda ner Halkvakt gratis:\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\n#halkvakt",
+  "textIg": "Innan du ger dig iväg: sök upp målet under Planera resa i Halkvakt. Du ser hela vägen på kartan, och längs den om det är risk för halka och allt annat som är rapporterat, som olyckor, köer, vilt och vägarbeten. Det hjälper dig planera körningen och komma säkrare fram.\n\nNär du sedan kör säger rösten till, och ger notiser på skärmen, när varningarna dyker upp längs vägen. Varningarna bygger på Trafikverkets rapporter om väglag och olyckor och på vägväderstationernas mätningar.\n\nHalkvakt är gratis för iPhone och Android. Länken finns i vår profil.\n\n#halkvakt",
+  "datum": "2026-12-15"
+}
