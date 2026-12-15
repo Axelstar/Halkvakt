@@ -11,6 +11,8 @@
 //   node --experimental-strip-types ingest/stadskedjan.ts dygn <lista.txt> <från> <till> <källa> [<källa> …]
 //   node --experimental-strip-types ingest/stadskedjan.ts indata <indata> <n> <prefix>
 //   node --experimental-strip-types ingest/stadskedjan.ts ph <ny_kandidat_ph_R.csv.gz> [… fler delar]
+//   node --experimental-strip-types ingest/stadskedjan.ts ph-reserv <ny_kandidat_ph_R.csv.gz> [… fler delar]   reservtimmarna (DECISIONS #1133):
+//       till reservens egen tabell ny_kandidat_ph_reserv (sql/194), aldrig över en rad från en nyare körning (ny-kandidat-db.ts skrivPhReserv)
 //   node --experimental-strip-types ingest/stadskedjan.ts lagen <punkter.csv>
 //   node --experimental-strip-types ingest/stadskedjan.ts --sjalvtest
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, linkSync, mkdtempSync, rmSync } from "node:fs";
@@ -94,8 +96,8 @@ async function pool() {
   return new pg.Pool({ connectionString: url, max: 1, ssl: url.includes("localhost") ? undefined : { rejectUnauthorized: false } });
 }
 
-/** PH-filerna till ny_kandidat_ph med driftens id. Med flaggan av (kuvos/ny-kandidat-skugga.json, som den nya kedjan) skrivs inget. */
-export async function skrivPh(filer: string[], pilotFil = PILOT, listaFil = LISTA, flaggfil = FLAGGA) {
+/** PH-filerna till ny_kandidat_ph med driftens id; reservtimmarnas (reserv, DECISIONS #1133) till ny_kandidat_ph_reserv. Med flaggan av (kuvos/ny-kandidat-skugga.json, som den nya kedjan) skrivs inget. */
+export async function skrivPh(filer: string[], pilotFil = PILOT, listaFil = LISTA, flaggfil = FLAGGA, reserv = false) {
   const f = lasFlagga(flaggfil);
   if (!f.pa) { console.log("stadspunkternas PH: flaggan är av — ingenting skrivs"); return; }
   const rader = tillDrift(filer.flatMap((x) => lasCsv(x, ["punkt", "korning_utc", "tid_utc", "ts_fysik", "ph"])), readFileSync(pilotFil),
@@ -103,7 +105,8 @@ export async function skrivPh(filer: string[], pilotFil = PILOT, listaFil = LIST
   const p = await pool();
   try {
     for (const d of delar(rader))
-      await p.query(NY.skrivPh, [d.map((r) => r.korning_utc), d.map((r) => r.tid_utc), d.map((r) => r.punkt), d.map((r) => r.ts_fysik), d.map((r) => r.ph)]);
+      if (reserv) await p.query(NY.skrivPhReserv, [d.map((r) => r.korning_utc), d.map((r) => r.tid_utc), d.map((r) => r.punkt), d.map((r) => r.ph)]);
+      else await p.query(NY.skrivPh, [d.map((r) => r.korning_utc), d.map((r) => r.tid_utc), d.map((r) => r.punkt), d.map((r) => r.ts_fysik), d.map((r) => r.ph)]);
   } finally { await p.end(); }
   console.log("stadspunkternas PH: klart");
 }
@@ -183,6 +186,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
       console.log(`stadspunkternas dygn: ${v.luckor.length ? `klart, ${v.luckor.length} dygn saknas` : "klart"}`);
     } else if (kmd === "indata" && a.length === 3) { delaIndata(a[0], Number(a[1]), a[2]); console.log("stadspunkternas indata: klart"); }
     else if (kmd === "ph" && a.length) await skrivPh(a).catch(fel);
+    else if (kmd === "ph-reserv" && a.length) await skrivPh(a, PILOT, LISTA, FLAGGA, true).catch(fel);
     else if (kmd === "lagen" && a.length === 1) await lagen(a[0]).catch(fel);
     else { console.error("dygn <lista> <från> <till> <källa…> | indata <indata> <n> <prefix> | ph <fil…> | lagen <ut> | --sjalvtest"); process.exit(2); }
   } catch (e) { fel(e); }

@@ -25021,3 +25021,96 @@ för 153 kommuner. De prövas igen 06.00 svensk tid och går bara om varningen g
 kör. (2) Att slå om direkt i databasen utan att rätta knappen: då hade notiserna inte gått att stoppa från adminsidan.
 
 **Stomdokument:** APP 7, SYS
+
+## #1133 (15/12 2026) Reservtimmarna: MET:s förra körning räknas när den färska saknas (kort #724, körlistan B30)
+
+**Beslut (Bengt 15/12: *"ja bygg reserven och jag och axel godkänner pr av den så att du kan driftsätta den direkt"*):** kandidaten, storstädernas
+punkter och småvägsrösten räknar en timme på MET Nordics förra körning när timmens ordinarie körning saknas. Reserven är byggd och provad utanför
+driften 15/12. **Den är inte i drift.** Driftsättningen väntar på Bengts och Axels godkännande av PR:en, och godkännandet gäller också avsteget
+från #1064 nedan.
+
+**Varför.** MET Nordic är modellens enda prognoskälla. Kedjan hämtar körningen R först när blocket R+6 … R+11 börjar, så en körning som inte går
+att hämta ger tystnad i upp till sex timmar. MET:s server svarade inte 12–13/12 och 14/12 (#1121, kort #720). Sedan slutet av oktober har
+modellens timjobb stått utan prognos omkring 22 av 1 174 timmar (läst 15/12). Bengt frågade 15/12 efter en reservkälla, och Claudes råd var MET:s
+egen förra prognos, sparad hos oss: samma modell, samma punkter och samma kod, bara sex timmar äldre för varje körning som saknas.
+
+**Vad som är byggt.**
+1. **Reserven sparas.** För varje körning R sparas också timmarna R+12 … R+29. De räknas med samma del A (`levande.py --steg 12-29`,
+   halkvakt-kuvos F109) ur körningens steg 18–29, som hämtas för sig (`metnordic-live.ts --reservsteg`). Modellens och storstädernas rader
+   skrivs i en egen tabell, `ny_kandidat_ph_reserv` (`sql/194`), där en äldre körning aldrig skriver över en nyare. Småvägsrösten får en egen
+   fil per körning i den privata hinken, `timmar_reserv_<R>`.
+   **Varför en egen tabell.** Reservens rader låg först i `ny_kandidat_ph`, bredvid de ordinarie. Men kandidaten på en kvart (#782) läser den
+   tabellen per timme utan att fråga efter körningen. Den hade då räknat på reservens rader i början av varje block, innan den ordinarie
+   körningen är skriven, också när MET svarar och utan märke. Det sågs vid genomläsningen före incheckningen 15/12. Med en egen tabell möter
+   ingen läsare en reservrad utan att be om den, och kandidaten på en kvart räknar aldrig på reserven: under en reservtimme talar timvärdet,
+   som det redan gör i blockens första timme innan den ordinarie körningen är skriven.
+2. **Ett eget flöde, så att inget ordinarie går senare.** Reserven låg först sist i `ny-kandidat-fysik`. Men `kuvos-stad` startar när den
+   körningen är klar och `kuvos-smavag` väntar på den, så omkring tio minuter till där hade flyttat båda i varje slott. Modellens och
+   storstädernas reserv räknas därför i `ny-kandidat-reserv`, som startar när `kuvos-smavag` är klar och väntar tills ingen av kedjorna
+   hämtar ur MET (en förbindelse åt gången). `ny-kandidat-fysik.yml` är orörd. Småvägskedjans reservsteg ligger allra sist i jobbet, efter
+   stadsmiljöns reserv, och kan inte fälla det.
+3. **Timjobbet väljer.** `ny-kandidat-db.ts ph-timme` tar den ordinarie körningens rader när de finns. Saknas de för stationerna och
+   vägpunkterna tar det reservens. **Storstäderna följer modellen:** deras reservrader räknas bara i en timme där modellen själv räknas på
+   reserven, för bara då saknas MET:s körning. Är stadskedjan bara sen, eller har den fallit för sig, går timmen utan storstäderna som i dag.
+   Reservens tabell läses bara när modellens rader saknas, så en ordinarie timme hänger inte på den. Reserven går in vid första felet.
+   Omförsöken går som förut (#854, #886, #971), och den ordinarie körningen ersätter reserven när den kommer.
+4. **En sen körning väntas in.** Pågår del A fortfarande räknas timmen inte på reserven: den hoppas som i dag. Den ordinarie körningen var
+   klar senare än :47 i 7 av 194 slottar (läst 15/12), och de timmarna ska inte tala på en äldre prognos när den färska är minuter bort.
+5. **Varje reservtimme märks.** Tabellen `reservtimme` (`sql/194`) bär kedjan, timmen, körningen och antalet punkter. Märket skrivs före
+   timmens värden, och går det inte att skriva räknas timmen inte på reserven. När timmen räknas om på den ordinarie körningen stängs märket,
+   och det tas aldrig bort. Storstädernas fuktskugga hoppas över på en reservtimme.
+6. **Småvägsrösten tar bara ett par ur samma körning.** Rösten räknar på reservfilen bara när modellens timme är märkt som reservtimme ur
+   samma körning och alla dess rader kommer ur den. Annars går den som i dag.
+
+**Vad det tål.** En lyckad körning bär arton timmar efter sitt eget block, så tre körningar i rad får falla innan modellen tiger. Reserven
+räknas en till två timmar efter den ordinarie hämtningen. Faller MET just då är den senaste reserven en körning äldre, och då bär den två block.
+
+**Mot #1064 (bokslut per regeländring).** Ingen regel för när en varning ges ändras, men under ett avbrott ges varningar som förut inte gavs, på
+en prognos som är sex till arton timmar äldre. Ett bokslut i #1064:s form finns inte före driftsättningen. Det som är mätt är den äldre
+kandidaten i klassen +24 timmar förra vintern (halkvakt-kuvos, läsning 2; talen står där). Den talande modellen är inte mätt med äldre prognos,
+och ledtiderna 12–23 timmar är inte mätta alls. Driftsättningen är därför ett avsteg från #1064, och det kräver Bengts och Axels ord. Bokslutet
+görs i efterhand: reservtimmarna är märkta, och kontrolläsningen 15/1 2027 (fristen `reservtimmarna-kontroll-2027-01-15`) redovisar hur många
+timmar varje kedja har talat på reserven, och modellens fel vid stationerna de timmarna bredvid de ordinarie timmarna samma dygn (räknas i
+halkvakt-kuvos, #768). Är timmarna för få för en läsning sägs det, och då är en uppspelning i kuvösen av den talande modellen på äldre prognos
+vägen till bokslutet.
+
+**Mot förregistreringen.** Kandidaten är förregistrerad i klassen +6 timmar. Reservtimmarna loggas som andra timmar och är märkta, så att en
+dom kan räknas med eller utan dem. Vilket som gäller avgör Bengt och Axel före domen (bedömningen §4.2). Det frysta domskriptet ändras inte här.
+
+**Det som inte löses.**
+- Är modellens körning färsk men småvägskedjans ordinarie timfil saknas, tiger småvägsrösten som i dag: ett par ur två körningar räknas aldrig.
+- Faller stadskedjans egen körning medan modellens är färsk, tiger storstäderna den timmen som i dag. Reserven är för när MET:s körning
+  saknas, inte för en kedja som är sen: i fem av de sex första blocktimmar som lästes 12–14/12 fanns stadskedjans rader när timjobbet gick,
+  och den sjätte var avbrottet hos MET.
+- Mer hämtas ur MET. För modellen och storstäderna hämtas körningens steg en gång till i reservflödet (elva anrop var, mot sex i den ordinarie
+  kedjan), och småvägskedjan gör fem anrop till: 45 anrop per slott mot 18 för de tre kedjorna, och därtill de levande timmar som har kommit
+  sedan den ordinarie hämtningen. Allt hämtas ett i taget, efter att de ordinarie kedjorna är klara. Claude sa två tredjedelar mer före bygget;
+  det egna flödet kostar mer än så.
+- Småvägarnas reservfil är uppskattad till 10–12 MB per körning, 4–5 GB per vinter, och flödet kan inte ta bort den ur hinken.
+- Reservens tabell gör databasen större: arton timmar per körning för modellens punkter och storstädernas. Reservens egen skrivning tar
+  bort timmarna som har passerat. Storleken läses efter första dygnet i drift (databasen har 8 GB, #652).
+- En annan källa än MET byggs inte nu. Faller fyra körningar i rad tiger modellen som i dag.
+
+**Proven.** Timjobbens tre avgörande steg (modellens, storstädernas och småvägsröstens) och reservflödets två körs i
+`test/reservtimmar-floden.test.ts` som de står i flödesfilerna, med kommandona utbytta mot attrapper, och 32 inlagda fel fångades alla.
+Integrationsprovet prövar mot en databas att reserven aldrig skrivs i `ny_kandidat_ph`, att storstäderna aldrig tar reserven när modellens
+timme är ordinarie, att en ordinarie timme går som förut utan reservens tabell, och därtill skrivningen, gallringen, urvalet och märket.
+Kuvösens självtest visar att de ordinarie timmarna är byte för byte desamma när körningsfilen bär fler steg. **Inte provat utanför driften:**
+del A med den riktiga modellen i full skala, hämtningen av stegen 18–29 hos MET och flödenas tider. Det första beviset är de första
+körningarna efter driftsättningen.
+
+**Larmen.** Faller reservflödet är körningen röd, och mätvakten bevakar flödet på småvägskedjans schema. En reserv som bara bär sex timmar
+gör körningen röd efter att timmarna är skrivna, och i småvägskedjan faller steget i en grön körning, som mätvakten läser (#1015 d). Finns
+ingen reserv när den behövs tiger modellen som i dag, och driftlarmen går som förut.
+
+**Ordningen vid driftsättningen.** Kuvösens PR (koden gör ingenting förrän flödena anropar den), sedan `sql/194` med DB-knappen, sedan
+Halkvakts PR. **Tillbaka.** Stäng av flödet `ny-kandidat-reserv`: inga nya reservtimmar skrivs, de som finns tar slut inom 29 timmar, och utan
+modellens märke tar småvägsrösten aldrig reservfilen. Ska det gå fortare töms `ny_kandidat_ph_reserv` med DB-knappen. Eller återställ PR:en.
+
+**Alternativ.** ECMWF via Open-Meteo som reserv (inte valt: en annan modell i en annan upplösning, som den talande modellen aldrig har räknats
+på). Reserven först efter det tredje omförsöket (inte valt: tystnaden blir timmar längre, och den äldre körningen är lika gammal då).
+Reservens steg sist i den ordinarie kedjan (byggt först och flyttat, punkt 2). En reserv räknad ur den nyaste körningen så snart MET
+publicerar den, som hade varit en körning nyare (inte byggt: kräver en hämtning till per slott på en egen tid; kan prövas om
+reservtimmarna visar sig många).
+
+**Stomdokument:** SYS 2 reservtimmarna i kedjan mot MET, MAT 5 reservtimmarna märkta i mätningarna, BED §4.2

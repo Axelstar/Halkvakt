@@ -158,6 +158,8 @@ export const SPANN: Record<string, [number, number, string]> = {
   // Domloggen (sql/057–058, kandidat_skugga): antal vägpunkter per sträcka och utfall — en sträcka har högst 64 punkter
   // (vaglagspunkter.json 15/10) — och sträckans radar, kallaste värde, vetostation och minsta spridning bland de varnande.
   punkter: [0, 64, "vägpunkter med yta ≤ 0 på sträckan"], varnar: [0, 64, "varnande punkter"], veto: [0, 64, "vetade punkter"],
+  // Reservtimmarna (sql/194, DECISIONS #1133): hur många punkter kedjan räknade på reserven den timmen. Alla tre kedjorna ryms.
+  reserv_punkter: [1, 200000, "punkter räknade på reserven den timmen"],
   torr: [0, 64, "punkter utan fukt"], spridning: [0, 64, "punkter grinden tystade"], fukt_glest: [0, 64, "fuktiga punkter med färre än två ankare"],
   radar_mmh: [0, 200, "mm/h — radarns rate_mean över sträckan"], pb_min: [-60, 80, "°C — kandidatens kallaste värde på sträckan"],
   veto_km: [0, 15, "km till vetostationen"], veto_yta: [-60, 80, "°C — vetostationens yta"],
@@ -322,6 +324,7 @@ export const ORD: Record<string, { ord: string[]; not: string }> = {
   lager: { ord: ["b", "c"], not: "stadspunktens lager: B statliga vägar, C kommunala gator (sql/089)" },
   // The cities in säsongsfacit (TROSKLAR-SASONGSFACIT §11.7 V2 and V3, DECISIONS #913). The plain omrade, lager and brytare above hold
   // for the city log and the aggregate as well; a column whose name means something else in its table is declared under its table.
+  "reservtimme.kedja": { ord: ["k", "stad", "smavag"], not: "reservtimmens kedja (sql/194, DECISIONS #1133): modellens stationer och vägpunkter, storstädernas punkter eller småvägsrösten" },
   "ny_kandidat_skugga_stad_korning.status": { ord: ["räknad", "tyst", "av"], not: "stadsloggens körning (sql/096): räknad, tyst (den nyas timme saknas) eller av (alla brytare av)" },
   "olycksfacit_lager.lager": { ord: ["a1", "k", "a2", "radar", "tackning", "smavag"], not: "olycksfacits lager (sql/084, sql/110), inte stadspunktens" },
   "olycksfacit_lager.detalj.stad.orsak": { ord: ["varnar", "fukt saknades", "spridningsspärren", "veto", "yta över 0", "ingen timme", "gallrad",
@@ -397,7 +400,9 @@ export const JSONB: { tabell: string; falt: string; slag: "tal" | "ord" | "flagg
  *  section's own. The guard judges them like every other table, but its output, which goes to the public step summary, says only the
  *  verdict: no row count, no minimum or maximum, no share and no count of a word. */
 export const UTAN_TAL = new Set(["ny_kandidat_skugga_stad", "ny_kandidat_skugga_stad_korning", "olycksfacit_lager", "sasongsfacit_stad_dag",
-  "ny_kandidat_fuktskugga_stad", "ny_kandidat_fuktskugga_stad_korning", "ny_kandidat_met_stad", "radar_stad"]);
+  "ny_kandidat_fuktskugga_stad", "ny_kandidat_fuktskugga_stad_korning", "ny_kandidat_met_stad", "radar_stad",
+  "reservtimme", "ny_kandidat_ph_reserv"]);   // sql/194: the mark carries how many points the cities and the small roads have, and the
+                                              // reserve rows carry the city points' hours
 /** The verdict of a field in UTAN_TAL, in words: the reasons above carry the field's own numbers. */
 export function utanTal(d: Dom): string {
   if (d.utfall === "OK") return "inom sitt deklarerade spann, sin ordlista eller sin flagga";
@@ -647,6 +652,10 @@ const TID: Record<string, string> = {
   // The radar around the stations for the small-road voice's drift check (sql/149, DECISIONS #992): born inspected; its numeric fields
   // are rate_max_mmh and rate_mean_mmh, declared above, and the composite table carries only times.
   radar_station: "observed_at", radar_station_komposit: "observed_at",
+  // Reservtimmarna (sql/194, DECISIONS #1133): märket som skiljer reservens timmar från de ordinarie i varje mätning. Född besiktigad.
+  reservtimme: "tid",
+  // Reservens rader (sql/194): PH för körningens senare timmar, i en egen tabell. Fältet ph har sitt spann ovan. Född besiktigad.
+  ny_kandidat_ph_reserv: "tid",
   // Småvägsröstens grundnivå vid olyckan (sql/150, DECISIONS #1004): född besiktigad.
   olycksfacit_smavag_grund: "skriven_at",
 };

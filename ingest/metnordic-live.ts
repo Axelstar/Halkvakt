@@ -32,6 +32,9 @@ export const STEG_LIVE = 18;
  *  158 MB, och MET:s långsamma ände (144,9 s mätt 14/10 mot timeouten 180 s) fällde del A två gånger samma kväll. Samma data i
  *  halva storleken per anrop. Kuvösens PER_ANROP_LIVE i kuvos/metnordic-prognos.ts är orörd, så pariteten påverkas inte. */
 export const PER_ANROP_LIVE = 3;
+/** RESERVTIMMARNA (DECISIONS #1133): körningens steg 18–29 läggs till den ordinarie filen i ett eget steg efter det ordinarie
+ *  (reservsteg nedan), så att del A kan spara PH också för R+12 … R+29 (halkvakt-kuvos F109). 30 är kuvösens TIMSTEG. */
+export const STEG_RESERV = 30;
 /** Punkterna: stationerna med sitt id, väglagspunkterna med "v" + sid (radnumret, som särdragsfilerna; 21 id förekommer två gånger). */
 export const PUNKTFILER = ["data/vagdata/stationer.json", "data/vagdata/vaglagspunkter.json"];
 /** De sju fältens spann bor i värdevakten (scripts/vardevakten.ts, MET Nordic-blocket, DECISIONS #480), aldrig här: ett värde utanför
@@ -307,6 +310,52 @@ export async function korning(ut: string, punkterCsv: string, stamp: string, h: 
   return { stamp, rader: rader.length, byte, fil: utfil };
 }
 
+/** Reservens körningar för timmen (DECISIONS #1133): de tre före den ordinarie (korningFor), nyast först. Deras reservtimmar
+ *  R+12 … R+29 täcker timmen: ledtiderna 12–17, 18–23 och 24–29. */
+export function reservKorningarFor(nu: Date): string[] {
+  return [1, 2, 3].map((n) => korningFor(new Date(nu.getTime() - n * 6 * 3600_000)));
+}
+
+/** En rad ur raderForKorning med stegen räknade från `bas` i stället för 0: ledtiden och timmen flyttas, värdena står kvar. */
+export function flyttaSteg(rad: string, bas: number, korningIso: string): string {
+  const c = rad.split(","), k = Number(c[2]) + bas;
+  c[2] = String(k); c[3] = new Date(Date.parse(korningIso) + k * 3600_000).toISOString().replace(".000", "");
+  return c.join(",");
+}
+
+/** RESERVENS STEG 18–29 (DECISIONS #1133) läggs till den ordinarie körningsfilen <ut>/metnordic_korning_<stamp>.csv.gz, som då bär
+ *  steg 0–29. Körs efter det ordinarie, i ett eget steg som får falla: filen skrivs om atomärt först när alla stegen är hämtade, så
+ *  ett fel lämnar den som den var. Strålningen och nederbörden är summor från körningens start, och timvärdet är skillnaden mot
+ *  steget före (raderForKorning). Steg 17 hämtas därför en gång till, ensamt, som bas för steg 18; dess egen rad står redan i filen.
+ *  Raderna för 18–29 blir därmed desamma som i en hämtning av alla trettio stegen (självtestet). Bär filen redan steg 0–29 görs
+ *  ingenting. Finns körningen inte längre i katalogen: null. */
+export async function reservsteg(ut: string, punkterCsv: string, stamp: string, h: Hamtare = hamta, katalog: () => Promise<string> = hamtaKatalog, paus = 5000) {
+  const { rutor, box } = rutorUrFil(punkterCsv);
+  const utfil = join(ut, `metnordic_korning_${stamp}.csv.gz`), iso = isoAv(stamp);
+  if (!existsSync(utfil)) throw new Error(`körningsfilen för ${stamp} finns inte i ${ut}: reservens steg läggs till den ordinarie filen`);
+  const befintliga = gunzipSync(readFileSync(utfil)).toString("utf8").trim().split("\n");
+  const n = (befintliga.length - 1) / rutor.length, sista = befintliga[befintliga.length - 1].split(",");
+  if (befintliga[0] !== RUBRIK || (n !== STEG_LIVE && n !== STEG_RESERV) || sista[1] !== iso || sista[2] !== String(n - 1))
+    throw new Error(`körningsfilen för ${stamp} bär inte steg 0–${STEG_LIVE - 1} för punktfilens ${rutor.length} punkter (${befintliga.length - 1} rader)`);
+  if (n === STEG_RESERV) { console.log(`körningen ${stamp}: filen bär redan steg 0–${STEG_RESERV - 1}`); return { stamp, steg: n, hamtade: 0, byte: 0, fil: utfil }; }
+  if (!allaStamplar(await katalog(), "forecast").includes(stamp)) { console.log(`körningen ${stamp} finns inte längre i katalogen`); return null; }
+  const urval = urvalFor(box), fil = filnamnLive("forecast", stamp), steg: Map<string, Falt>[] = [], rutan = box.by * box.bx;
+  let byte = 0;
+  const hamtaSteg = async (a: number, b: number) => {
+    const r = kravs(await hamtaTolkat(`${fil}?${urval(a, b)}`, `${stamp} steg ${a}`, h, paus), `${stamp} steg ${a}`);
+    const fm = kontrollera(r.falt, b - a + 1, box, `${stamp} steg ${a}`); byte += r.byte;
+    for (let k = 0; k <= b - a; k++)
+      steg.push(new Map(FALT.map(([f]) => { const x = fm.get(f)!; return [f, { namn: f, dims: [box.by, box.bx], data: x.data.subarray(k * rutan, (k + 1) * rutan) }]; })));
+  };
+  await hamtaSteg(STEG_LIVE - 1, STEG_LIVE - 1);
+  for (let s = STEG_LIVE; s < STEG_RESERV; s += PER_ANROP_LIVE) await hamtaSteg(s, s + PER_ANROP_LIVE - 1);
+  const nya = raderForKorning(iso, steg, rutor, box.y0, box.x0, box.bx).slice(rutor.length).map((rad) => flyttaSteg(rad, STEG_LIVE - 1, iso));
+  const tmp = utfil + ".tmp";
+  writeFileSync(tmp, gzipSync([...befintliga, ...nya].join("\n") + "\n")); renameSync(tmp, utfil);
+  console.log(`körningen ${stamp}: reservens steg ${STEG_LIVE}–${STEG_RESERV - 1} tillagda, ${nya.length} rader, ${(byte / 1e6).toFixed(0)} MB → ${utfil}`);
+  return { stamp, steg: STEG_RESERV, hamtade: STEG_RESERV - STEG_LIVE, byte, fil: utfil };
+}
+
 /** Ett DAP2-svar ur fält, i samma form som tolkaDods läser (självtestets fejkade källa). */
 export function dapSvar(falt: { namn: string; dims: number[]; data: number[] }[]): Uint8Array {
   const rubrik = new TextEncoder().encode("Dataset {\n" + falt.map((f) => `  Structure {\n    Float32 ${f.namn}${f.dims.map((d) => `[d = ${d}]`).join("")};\n  } ${f.namn};\n`).join("") + "} t.nc;\n\nData:\n");
@@ -445,6 +494,47 @@ async function sjalvtest() {
   k(!!kr && kr.rader === 36 && anrop2 === 6 && krader[0] === RUBRIK && krader.length === 37 && readFileSync(join(rot2, "korning.txt"), "utf8").trim() === "20261014T00Z",
     `körningen: ${JSON.stringify(kr)}, ${krader.length} rader`);
   k((await korning(rot2, join(rot2, "punkter.csv"), "20261014T06Z", fejk2, async () => kat, 0)) === null, "en körning som inte finns i katalogen ger null");
+  // RESERVENS STEG (DECISIONS #1133) mot en källa där summorna växer med steget, som MET:s: filen efter det ordinarie och reservens
+  // steg är rad för rad en hämtning av alla trettio stegen, och de arton första raderna är orörda.
+  const rot3 = mkdtempSync(join(tmpdir(), "mnl3-"));
+  writeFileSync(join(rot3, "punkter.csv"), readFileSync(join(rot2, "punkter.csv")));
+  const stegVarden = (a: number, b: number) => FALT.map(([f, , summerad]) => ({ namn: f, dims: [b - a + 1, 3, 4],
+    data: Array.from({ length: (b - a + 1) * 12 }, (_, i) => { const s = a + Math.floor(i / 12); return summerad ? basen[f] * (s + 1) + (i % 12) * s * s : basen[f] + s * 0.25 + (i % 12) * 0.01; }) }));
+  let anrop3: string[] = [];
+  const fejk3: Hamtare = async (u) => { const m = /%5B(\d+)%3A(\d+)%5D/u.exec(u)!; anrop3.push(`${m[1]}-${m[2]}`); return { buf: dapSvar(stegVarden(Number(m[1]), Number(m[2]))), ms: 1 }; };
+  const las3 = () => gunzipSync(readFileSync(join(rot3, "metnordic_korning_20261014T00Z.csv.gz"))).toString("utf8").trim().split("\n");
+  await korning(rot3, join(rot3, "punkter.csv"), "20261014T00Z", fejk3, async () => kat, 0);
+  const fore3 = las3(); anrop3 = [];
+  const rs = await reservsteg(rot3, join(rot3, "punkter.csv"), "20261014T00Z", fejk3, async () => kat, 0);
+  const efter3 = las3(), { rutor: rutor3, box: box3 } = rutorUrFil(join(rot3, "punkter.csv"));
+  const alla3 = [RUBRIK, ...raderForKorning("2026-10-14T00:00:00Z", Array.from({ length: STEG_RESERV }, (_, s) =>
+    new Map(stegVarden(s, s).map((x) => [x.namn, { namn: x.namn, dims: [3, 4], data: Float32Array.from(x.data) }]))), rutor3, box3.y0, box3.x0, box3.bx)];
+  k(!!rs && rs.hamtade === 12 && anrop3.join() === "17-17,18-20,21-23,24-26,27-29" && fore3.length === 1 + 2 * STEG_LIVE && efter3.length === 1 + 2 * STEG_RESERV
+    && efter3.slice(0, fore3.length).join("\n") === fore3.join("\n") && efter3.join("\n") === alla3.join("\n"),
+    `reservens steg: fem anrop (${anrop3.join()}), ${efter3.length} rader, de ordinarie orörda och allt lika en hämtning av trettio steg: ${efter3[efter3.length - 1]} mot ${alla3[alla3.length - 1]}`);
+  k(efter3[efter3.length - 1].startsWith("v00000,2026-10-14T00:00:00Z,29,2026-10-15T05:00:00Z,") && efter3[1 + 2 * STEG_LIVE].startsWith("1001,2026-10-14T00:00:00Z,18,2026-10-14T18:00:00Z,"),
+    `reservens rader bär ledtiden och timmen: ${efter3[1 + 2 * STEG_LIVE]}`);
+  anrop3 = [];
+  const rs2 = await reservsteg(rot3, join(rot3, "punkter.csv"), "20261014T00Z", fejk3, async () => kat, 0);
+  k(!!rs2 && rs2.hamtade === 0 && anrop3.length === 0 && las3().join("\n") === efter3.join("\n"), "reservens steg en andra gång hämtar ingenting och skriver ingenting");
+  // Ett fel mitt i hämtningen lämnar den ordinarie filen som den var; en fil som saknas eller bär annat fälls.
+  const rot4 = mkdtempSync(join(tmpdir(), "mnl4-"));
+  writeFileSync(join(rot4, "punkter.csv"), readFileSync(join(rot2, "punkter.csv")));
+  await korning(rot4, join(rot4, "punkter.csv"), "20261014T00Z", fejk3, async () => kat, 0);
+  const fore4 = readFileSync(join(rot4, "metnordic_korning_20261014T00Z.csv.gz"));
+  let foll4 = false;
+  try { await reservsteg(rot4, join(rot4, "punkter.csv"), "20261014T00Z", async (u) => { if (u.includes("%5B24%3A")) throw new Error("MET svarar inte"); return fejk3(u); }, async () => kat, 0); } catch { foll4 = true; }
+  k(foll4 && readFileSync(join(rot4, "metnordic_korning_20261014T00Z.csv.gz")).equals(fore4) && !existsSync(join(rot4, "metnordic_korning_20261014T00Z.csv.gz.tmp")),
+    "ett fel mitt i reservens hämtning lämnar den ordinarie filen orörd");
+  let foll5 = false;
+  try { await reservsteg(rot4, join(rot4, "punkter.csv"), "20261014T06Z", fejk3, async () => kat, 0); } catch { foll5 = true; }
+  k(foll5 && (await reservsteg(rot4, join(rot4, "punkter.csv"), "20261014T00Z", fejk3, async () => "", 0)) === null, "reservens steg utan ordinarie fil fälls, och en körning som lämnat katalogen ger null");
+  k(reservKorningarFor(new Date("2026-10-14T14:00:00Z")).join() === "20261014T00Z,20261013T18Z,20261013T12Z" && reservKorningarFor(new Date("2026-10-14T12:00:00Z"))[0] === "20261014T00Z"
+    && reservKorningarFor(new Date("2026-10-14T11:00:00Z"))[0] === "20261013T18Z", "reservens körningar för timmen: de tre före den ordinarie");
+  const { ordinarieKorning, stampel, RESERV_SISTA_LEDTID } = await import("./reservtimme.ts");
+  k(RESERV_SISTA_LEDTID === STEG_RESERV - 1, "reservens sista ledtid (reservtimme.ts) är körningsfilens sista steg");
+  k(Array.from({ length: 60 }, (_, i) => new Date(Date.parse("2026-10-13T22:00:00Z") + i * 3600_000)).every((t) => stampel(ordinarieKorning(t.toISOString())) === korningFor(t)),
+    "timjobbets ordinarie körning (reservtimme.ts) är korningFor för varje timme");
   if (fel) process.exit(1);
   console.log("✓ självtest: avkortade svar, katalogens senaste fil, filnamnet, närmaste rutan, rutan, spannen, volymen, och hela mätningen mot en fejkad källa");
 }
@@ -456,6 +546,7 @@ if (korsSjalv) {
   if (arg.includes("--sjalvtest")) await sjalvtest();
   else if (arg.includes("--mat")) await mat(v("--rot", "."), v("--ut", "mn-live"));
   else if (arg.includes("--dygn")) await dygn(v("--ut", "mn"), v("--dygn", ""), v("--punkter", ""));
+  else if (arg.includes("--reservsteg")) { const r = await reservsteg(v("--ut", "mn"), v("--punkter", ""), v("--stamp", "")); if (!r) process.exit(3); }
   else if (arg.includes("--korning")) { const r = await korning(v("--ut", "mn"), v("--punkter", ""), v("--stamp", korningFor(new Date()))); if (!r) process.exit(3); }
-  else { console.error("kör: metnordic-live.ts --mat [--ut <mapp>] [--rot <repo>] | --dygn <dag> --punkter <csv> [--ut <mapp>] | --korning [--stamp <stämpel>] --punkter <csv> [--ut <mapp>] | --sjalvtest"); process.exit(2); }
+  else { console.error("kör: metnordic-live.ts --mat [--ut <mapp>] [--rot <repo>] | --dygn <dag> --punkter <csv> [--ut <mapp>] | --korning [--stamp <stämpel>] --punkter <csv> [--ut <mapp>] | --reservsteg --stamp <stämpel> --punkter <csv> [--ut <mapp>] | --sjalvtest"); process.exit(2); }
 }

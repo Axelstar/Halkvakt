@@ -1111,7 +1111,7 @@ minuter, så att samma besked inte kommer två gånger i rad, och den talar hög
 än 45 minuter. När kandidaten på en kvart är påslagen räknas värdet för vägarna om var femte minut ur stationsmätningar som är
 omkring 7–14 minuter gamla, i stället för en gång i timmen (DECISIONS #782). I storstäderna, och när den snabba räkningen inte är
 färsk (en del av timmarna 00, 06, 12 och 18 UTC), talar timvärdet. Den slogs på 19/11 07.41 UTC, av igen 08.14 sedan den tystat
-storstäderna, och på 09.14 med timvärdet i storstäderna (DECISIONS #903). Domen faller i mars (DECISIONS #547); den kan stängas av från servern utan ett nytt bygge, och det provas före App
+storstäderna, och på 09.14 med timvärdet i storstäderna (DECISIONS #903). Vädermodellens prognos hämtas ur MET Nordic fyra gånger per dygn. Går den färska körningen inte att hämta räknas timmen på MET:s förra körning, som är sex timmar äldre, i upp till arton timmar. Då talar timvärdet, eftersom den snabba räkningen aldrig räknar på den äldre körningen; rösten och texten är desamma, och de timmarna märks i mätningarna (DECISIONS #1133). Domen faller i mars (DECISIONS #547); den kan stängas av från servern utan ett nytt bygge, och det provas före App
 Review (NIVA2-LIVE steg 13).
 
 **Halkan på småvägarna är också en beta, och den tiger tills den slås på.** Den talar på statliga vägar där Trafikverket inte mäter
@@ -1119,7 +1119,7 @@ väglaget, och bara på den väg bilen följer: bilen ska ligga inom 80 meter fr
 räknas ur en vädermodell vid punkter längs vägarna, inte ur en mätning — därför *"Betavarning"* och *"framöver"*, och aldrig ett
 avstånd. Den talar sist av alla varningar, efter kandidaten, och kan aldrig tysta en annan varning. Efter ett besked är den tyst tills
 både 30 minuter och 20 km har gått, vilken väg det än gäller. Den följer reglaget *Halka* i *Varna för*, och den tiger när modellens
-senaste timme är äldre än två timmar eller ofullständig. Appen hämtar vägarnas punkter, omkring 3,5 MB, först när lägesfilen bär ett
+senaste timme är äldre än två timmar eller ofullständig. Saknas MET:s färska körning räknas timmen på den förra, som för kandidaten (DECISIONS #1133). Appen hämtar vägarnas punkter, omkring 3,5 MB, först när lägesfilen bär ett
 besked, och ingenting skickas tillbaka. Två brytare på servern, en för småvägarna och en för vägarna nära väglagsnätet, är av tills
 påslaget (DECISIONS #828). En kontroll varje dygn lyfter ett ärende om rösten under de sju senaste dygnen talat oftare än i
 backtestens värsta vecka, och då slås brytarna av (#869).

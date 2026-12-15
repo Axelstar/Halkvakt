@@ -1,0 +1,230 @@
+name: ny-kandidat-reserv
+# RESERVTIMMARNA FÖR MODELLEN OCH STORSTÄDERNA (DECISIONS #1133; halkvakt-kuvos BESLUT F109). Bengt 15/12: "ja bygg reserven". MET Nordic
+# är modellens enda prognoskälla, och den ordinarie kedjan (ny-kandidat-fysik.yml) hämtar körningen R först när blocket R+6 … R+11
+# börjar. Svarar MET:s server inte då tiger modellen, som 12–14/12. Det här flödet sparar därför körningens SENARE timmar R+12 … R+29
+# i reservens tabell ny_kandidat_ph_reserv (sql/194), och timjobbet (ny-kandidat-timme.yml, ingest/reservtimme.ts) räknar en timme på
+# dem när dess ordinarie körning saknas. Tre körningar i rad får då falla innan modellen tiger.
+#   * EGET FLÖDE, och den ordinarie kedjans fil är orörd. Reserven låg först sist i ny-kandidat-fysik.yml, men stadsflödet startar när
+#     den körningen är klar och småvägskedjan väntar på den, och reservens omkring tio minuter hade flyttat dem båda. Därför räknas
+#     reserven här, på egna filer, efter att småvägskedjan är klar (workflow_run), då ingen av kedjorna hämtar ur MET.
+#   * Samma förberedelser som den ordinarie kedjan, ord för ord (releasens historia, de levande timmarna, indatan, modellen ur hinken;
+#     test/reservtimmar-floden.test.ts håller dem lika), och sedan körningens steg 0–29 i stället för 0–17. Del A är kuvösens med
+#     --steg 12-29: samma fysik och samma modell, bara senare rader ur samma körning.
+#   * Raderna skrivs i reservens egen tabell (skriv-ph-reserv, ph-reserv), aldrig i ny_kandidat_ph: kandidaten på en kvart läser den
+#     tabellen per timme utan att fråga efter körningen, och får aldrig möta en reservrad. En äldre körning skriver aldrig över en
+#     nyare, och timmarna som har passerat tas bort före skrivningen.
+#   * Är körningens reserv redan skriven hämtas ingenting en gång till (ny-kandidat-db.ts reserv-finns): småvägskedjan kan bli klar
+#     flera gånger i samma block, till exempel efter ett omförsök.
+#   * Går stegen 18–29 inte att hämta räknas reserven på stegen 12–17, och körningen blir röd efter att det som gick är skrivet.
+#     Faller flödet står den förra körningens reserv kvar, och nästa start försöker igen. Mätvakten bevakar flödet som de flöden
+#     som startar efter ett annat (supabase/functions/vakthund/schemat.ts).
+# Storstädernas punkter (B och C, DECISIONS #804) räknas sist, efter att stationernas och vägpunkternas reserv är skriven.
+# Loggen och sammanfattningen är publika: inga parametrar, särdrag eller modellutskrifter, bara klart eller fel (#768).
+# Ingen Trafikverksdata i någon fil eller logg: MET Nordic (NLOD / CC BY 4.0), öppna särdrag och kandidatens egna tal.
+on:
+  workflow_run:
+    workflows: [kuvos-smavag]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      stamp:
+        description: "körningen, t.ex. 20261215T06Z — tomt = den senaste som är minst sex timmar gammal. Med en stämpel räknas reserven om också när den finns."
+        required: false
+        default: ""
+concurrency: { group: ny-kandidat-reserv, cancel-in-progress: false }
+permissions:
+  contents: read
+  actions: read      # kedjornas körningar, för väntan på MET
+jobs:
+  reserv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      GH_TOKEN: "${{ github.token }}"
+      REL: metnordic-live-2026-27
+      NYKAND_VARIANT: t4                     # T4 §4 a (DECISIONS #720): den rättade modellen, som i drift
+    steps:
+      - uses: actions/checkout@v4
+      # Fysiken och kuvösen ligger i det privata repot Axelstar/halkvakt-kuvos sedan 31/10 (DECISIONS #768, där F1): koden läggs ovanpå
+      # utcheckningen med läsnyckeln. Loggen och sammanfattningen här är publika: inga parametrar, särdrag eller modellutskrifter, bara klart eller fel.
+      - uses: actions/checkout@v4
+        with: { repository: Axelstar/halkvakt-kuvos, token: "${{ secrets.KUVOS_LASNYCKEL }}", path: .kuvos-privat, persist-credentials: false }
+      - name: Koden ur det privata repot ovanpå
+        run: rsync -a --exclude .git --exclude '/*.md' .kuvos-privat/ ./ && rm -rf .kuvos-privat
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: fysik/requirements.txt }
+      - name: Självtesten, flaggan och kandidatfilen
+        shell: bash
+        run: |
+          set -o pipefail
+          node --experimental-strip-types ingest/metnordic-live.ts --sjalvtest 2>&1 | grep -v ExperimentalWarning | tail -1
+          node --experimental-strip-types ingest/ny-kandidat-db.ts --sjalvtest 2>&1 | grep -v ExperimentalWarning | tail -1
+          python3 -m pip install -q $(grep -E '^(numpy|pandas|scipy|scikit-learn|pyarrow)==' fysik/requirements.txt)
+          (cd fysik && sha256sum -c --quiet SHA256SUMS)
+          python3 fysik/live/indata.py --sjalvtest > /dev/null; echo "självtest ok: indata.py"
+          NYKAND_VARIANT= python3 fysik/ny_kandidat/sjalvtest_levande.py > /dev/null; echo "självtest ok: sjalvtest_levande.py"
+          F=$(node --experimental-strip-types ingest/ny-kandidat-db.ts --flagga 2>/dev/null); echo "flaggan: $F" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "FLAGGA=${F%%$'\t'*}" >> "$GITHUB_ENV"
+          python3 -c "import sys; sys.path.insert(0, 'fysik/ny_kandidat'); import levande; c = levande.ladda()" > /dev/null; echo "kandidatfilen läst" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Körningen, och om dess reservtimmar redan är skrivna
+        id: v
+        shell: bash
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}", GIVEN: "${{ inputs.stamp }}" }
+        run: |
+          set -euo pipefail
+          STAMP="$GIVEN"
+          [ -n "$STAMP" ] || STAMP=$(node --experimental-strip-types -e 'import("./ingest/metnordic-live.ts").then((m) => console.log(m.korningFor(new Date())))' 2>/dev/null)
+          [[ "$STAMP" =~ ^[0-9]{8}T(00|06|12|18)Z$ ]] || { echo "::error::körningens stämpel gick inte att räkna fram"; exit 1; }
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          if [ "$FLAGGA" != på ]; then echo "flaggan är av — inga reservtimmar skrivs" | tee -a "$GITHUB_STEP_SUMMARY"; echo "gors=nej" >> "$GITHUB_OUTPUT"; exit 0; fi
+          FINNS=$(node --experimental-strip-types ingest/ny-kandidat-db.ts reserv-finns "$STAMP" 2>/dev/null | tail -1) || FINNS=""
+          [ "$FINNS" = ja ] || [ "$FINNS" = nej ] || { echo "::error::det gick inte att läsa om körningens reservtimmar finns"; exit 1; }
+          if [ "$FINNS" = ja ] && [ -z "$GIVEN" ]; then
+            echo "reservtimmarna ur körningen $STAMP är redan skrivna — ingenting hämtas" | tee -a "$GITHUB_STEP_SUMMARY"; echo "gors=nej" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "gors=ja" >> "$GITHUB_OUTPUT"
+      # MET:s villkor är en förbindelse åt gången. Flödet står utanför kedjornas kö (GitHub håller bara en väntande körning per grupp,
+      # och en till hade kunnat ersätta en kedja som väntar), så det väntar själv tills ingen av dem kör eller väntar.
+      - name: Väntan på MET (ingen av kedjorna hämtar)
+        if: steps.v.outputs.gors == 'ja'
+        shell: bash
+        run: |
+          for i in $(seq 1 60); do
+            KOR=""
+            for wf in kandidat-fysik.yml ny-kandidat-fysik.yml kuvos-stad.yml kuvos-smavag.yml kuvos-pilot.yml; do
+              N=$(gh run list --workflow "$wf" --limit 10 --json status -q '[.[] | select(.status != "completed")] | length' 2>/dev/null || echo "?")
+              [ "$N" = 0 ] || KOR="$wf"
+            done
+            [ -z "$KOR" ] && { echo "ingen av kedjorna kör — vidare"; exit 0; }
+            echo "en kedja kör eller väntar ($KOR) — väntar 30 s"; sleep 30
+          done
+          echo "::error::kedjorna har kört i 30 minuter — reserven hämtar inte samtidigt (MET:s villkor). Nästa start försöker igen."; exit 1
+      - name: Historien och punkterna ur releasen (bara läsning)
+        if: steps.v.outputs.gors == 'ja'
+        shell: bash
+        run: |
+          mkdir -p mn/dagar
+          gh release download "$REL" --dir mn --pattern 'metnordic_punkter.csv' --pattern 'metnordic_analys_*.csv.gz'
+          gh release download "$REL" --dir mn/dagar --pattern 'metnordic_dygn_*.csv.gz' || true
+          for f in mn/dagar/metnordic_dygn_*.csv.gz; do [ -e "$f" ] && mv "$f" "mn/dagar/$(basename "$f" | sed 's/metnordic_dygn_//')"; done
+          echo "delar: $(ls mn/metnordic_analys_*.csv.gz | wc -l), levande dygn: $(ls mn/dagar | wc -l)"
+      # Som den ordinarie kedjans steg, med körningen given och sedan stegen 18–29 (metnordic-live.ts --reservsteg). Filerna är jobbets egna.
+      - name: De levande timmar som saknas (i går och i dag) och körningens steg 0–29 ur metpplatest, bara till jobbet
+        if: steps.v.outputs.gors == 'ja'
+        shell: bash
+        run: |
+          set -o pipefail
+          for dag in $(date -u -d yesterday +%F) $(date -u +%F); do
+            node --experimental-strip-types ingest/metnordic-live.ts --dygn "$dag" --punkter mn/metnordic_punkter.csv --ut mn 2>&1 | grep -v ExperimentalWarning
+          done
+          node --experimental-strip-types ingest/metnordic-live.ts --korning --stamp "$STAMP" --punkter mn/metnordic_punkter.csv --ut mn 2>&1 | grep -v ExperimentalWarning
+          [ "$(cat mn/korning.txt)" = "$STAMP" ] && [ -f "mn/metnordic_korning_$STAMP.csv.gz" ] || { echo "::error::körningen $STAMP gick inte att hämta"; exit 1; }
+          if node --experimental-strip-types ingest/metnordic-live.ts --reservsteg --stamp "$STAMP" --punkter mn/metnordic_punkter.csv --ut mn > reservsteg.log 2>&1; then
+            grep -v ExperimentalWarning reservsteg.log | tail -1 || true
+          else
+            echo "::warning::stegen 18–29 gick inte att hämta — reserven räknas på stegen 12–17"; echo "OFULLSTANDIG=1" >> "$GITHUB_ENV"
+          fi
+      - name: Indatan för alla punkter (Axels frysta indata + data/vagdata), som den frystas
+        if: steps.v.outputs.gors == 'ja'
+        shell: bash
+        run: |
+          gh release download kuvos-fysik-indata-2024-25 --dir indata
+          node -e '
+            const m = require("./kuvos/fysik-indata-leverans.json"), c = require("crypto"), fs = require("fs");
+            let fel = 0;
+            for (const f of m.filer) { const h = c.createHash("sha256").update(fs.readFileSync("indata/" + f.fil)).digest("hex");
+              console.log(`${f.fil}: ${h === f.sha256 ? "ok" : "FEL " + h}`); if (h !== f.sha256) fel++; }
+            process.exit(fel ? 1 : 0);'
+          mkdir -p frusen && for f in indata/*.tar.gz; do tar -xzf "$f" -C frusen; done
+          if [ -d frusen/data ]; then mv frusen/data/* frusen/ && rmdir frusen/data; fi
+          python3 fysik/live/indata.py --frusen frusen --rot . --ut indata-live | tee -a "$GITHUB_STEP_SUMMARY"
+      # Modellen ur hinken som i den frystas flöde: adressen och nyckeln ur cron.job, maskade; bara statusen skrivs ut vid fel.
+      - name: modell_alla.pkl ur hinken, kontrollsumman mot kandidatfilen
+        if: steps.v.outputs.gors == 'ja'
+        shell: bash
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
+        run: |
+          set -euo pipefail
+          command -v psql >/dev/null || sudo apt-get -qq install -y postgresql-client
+          read -r FN KEY < <(psql "$DATABASE_URL" -At -F ' ' -c "select substring(command from '(https://[a-z0-9]+[.]supabase[.]co)') || '/functions/v1/arkivdump', substring(command from 'x-halkvakt-key[^A-Za-z0-9_-]+([A-Za-z0-9_-]+)') from cron.job where jobname = 'halkvakt-arkivexport'")
+          [ "${#KEY}" -ge 32 ] || { echo "::error::nyckeln gick inte att läsa ur cron.job (halkvakt-arkivexport)"; exit 1; }
+          echo "::add-mask::$KEY"
+          curl -sS --fail-with-body -X POST "$FN?lage=kuvos_hamta" -H "x-halkvakt-key: $KEY" -H "Content-Type: application/json" -d '{"filer":["kuvos-kandidat-2027-28-t4/modell_alla.pkl"]}' > hamta.json
+          node -e '
+            const k = require("./kuvos/kandidat-2027-28-t4.json"), h = require("./hamta.json").filer, c = require("crypto"), { execFileSync } = require("child_process"), fs = require("fs");
+            const curl = (a) => { try { return execFileSync("curl", a, { maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] }); } catch (e) { console.error(`hämtningen föll (curl ${e.status})`); process.exit(1); } };
+            const b = curl(["-sS", "--fail", h[0].url]); const f = k.filer.find((x) => (x.enhet ?? "alla") === "alla" && x.fil === "modell_alla.pkl");
+            const ok = !!f && c.createHash("sha256").update(b).digest("hex") === f.sha256 && b.length === f.bytes;
+            fs.writeFileSync("modell_alla.pkl", b); console.log(`modell_alla.pkl ur hinken: ${b.length} byte — ${ok ? "sha256 lika kandidatfilen" : "FEL"}`); process.exit(ok ? 0 : 1);'
+          rm hamta.json
+      - name: Del A för reservtimmarna och PH till ny_kandidat_ph_reserv
+        if: steps.v.outputs.gors == 'ja'
+        shell: bash
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
+        run: |
+          set -o pipefail
+          python3 fysik/ny_kandidat/levande.py --del-a --indata indata-live --analys mn/metnordic_analys_*.csv.gz mn/dagar/*.csv.gz \
+              --korning "mn/metnordic_korning_$STAMP.csv.gz" --modell modell_alla.pkl --kandidat kuvos/kandidat-2027-28-t4.json --steg 12-29 --ut ut-reserv > del-a-reserv.log 2>&1 \
+            || { echo "::error::Del A föll. Utskriften visas inte i den publika loggen; felsök i en session med halkvakt-kuvos."; exit 1; }
+          node --experimental-strip-types ingest/ny-kandidat-db.ts skriv-ph-reserv "ut-reserv/ny_kandidat_ph_$STAMP.csv.gz" 2>&1 | grep -v ExperimentalWarning | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "reservtimmarna ur körningen $STAMP är skrivna" | tee -a "$GITHUB_STEP_SUMMARY"
+      # STORSTÄDERNAS PUNKTER (B och C, DECISIONS #804), som i den ordinarie kedjans steg: kuvos-stads historik och kedjans egna dygn ur
+      # cachen (bara läsning; flödet sparar ingen cache), de timmar som saknas och körningens steg 0–29 ur MET, indatan i två delar och
+      # del A med --steg 12-29. Här får ett fel fälla jobbet: stationernas och vägpunkternas reserv är redan skriven.
+      - name: Storstädernas punkter — kuvos-stads historik ur cachen (bara läsning)
+        if: steps.v.outputs.gors == 'ja'
+        uses: actions/cache/restore@v4
+        with: { path: mnp, key: kuvos-stad-historik-, restore-keys: kuvos-stad-historik- }
+      - name: Storstädernas punkter — kedjans egna levande dygn ur cachen (bara läsning)
+        if: steps.v.outputs.gors == 'ja'
+        uses: actions/cache/restore@v4
+        with: { path: stad-dygn, key: ny-kandidat-stad-dygn-, restore-keys: ny-kandidat-stad-dygn- }
+      - name: Storstädernas punkter — dygnen, körningens steg 0–29 och indatan
+        if: steps.v.outputs.gors == 'ja'
+        timeout-minutes: 25
+        shell: bash
+        env: { PILOT: data/vagdata/stadspunkter-2026-27.json, SARDRAG: data/vagdata/stadspunkter-2026-27-sardrag.csv }
+        run: |
+          set -o pipefail
+          [ -f mnp/pilot_punkter.csv ] || { echo "::error::storstädernas punkter: kuvos-stads historik saknas i cachen — inga reservtimmar för dem"; exit 1; }
+          for dag in $(date -u -d '3 days ago' +%F) $(date -u -d '2 days ago' +%F) $(date -u -d yesterday +%F) $(date -u +%F); do
+            node --experimental-strip-types ingest/metnordic-live.ts --dygn "$dag" --punkter mnp/pilot_punkter.csv --ut stad-dygn > /dev/null 2>&1 \
+              || { echo "::error::storstädernas punkter: dygnet $dag gick inte att hämta"; exit 1; }
+          done
+          node --experimental-strip-types ingest/metnordic-live.ts --korning --stamp "$STAMP" --punkter mnp/pilot_punkter.csv --ut stad-korning > /dev/null 2>&1 \
+            && [ -f "stad-korning/metnordic_korning_$STAMP.csv.gz" ] || { echo "::error::storstädernas punkter: körningen $STAMP gick inte att hämta"; exit 1; }
+          node --experimental-strip-types ingest/metnordic-live.ts --reservsteg --stamp "$STAMP" --punkter mnp/pilot_punkter.csv --ut stad-korning > /dev/null 2>&1 \
+            || { echo "::warning::storstädernas punkter: stegen 18–29 gick inte att hämta — reserven räknas på stegen 12–17"; echo "OFULLSTANDIG=1" >> "$GITHUB_ENV"; }
+          # De tio senaste egna dygnen, som i den ordinarie kedjan: de äldre läses ur kuvos-stads historik.
+          ls stad-dygn/dagar | sort | head -n -10 | sed 's|^|stad-dygn/dagar/|' | xargs -r rm -f
+          node --experimental-strip-types ingest/stadskedjan.ts dygn stad-analys.txt "$(date -u -d '47 days ago' +%F)" "$(date -u +%F)" mnp stad-dygn 2>&1 \
+            | grep -v ExperimentalWarning | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 fysik/ny_kandidat/smavagar_pilot.py indata --indata indata-live --punkter "$PILOT" --sardrag "$SARDRAG" > /dev/null 2>&1 \
+            || { echo "::error::storstädernas punkter: indatan föll"; exit 1; }
+          node --experimental-strip-types ingest/stadskedjan.ts indata indata-live 2 indata-stad 2>&1 | grep -v ExperimentalWarning | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Storstädernas punkter — del A för reservtimmarna i två delar och PH till ny_kandidat_ph_reserv
+        if: steps.v.outputs.gors == 'ja'
+        timeout-minutes: 20
+        shell: bash
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
+        run: |
+          set -o pipefail
+          mapfile -t ANALYS < stad-analys.txt
+          for i in 1 2; do
+            python3 fysik/ny_kandidat/levande.py --del-a --indata "indata-stad$i" --analys "${ANALYS[@]}" --korning "stad-korning/metnordic_korning_$STAMP.csv.gz" \
+                --modell modell_alla.pkl --kandidat kuvos/kandidat-2027-28-t4.json --steg 12-29 --ut "ut-stad-reserv$i" > "del-a-stad-reserv$i.log" 2>&1 \
+              || { echo "::error::storstädernas punkter: del A, del $i, föll — inga reservtimmar för dem ur körningen $STAMP"; exit 1; }
+          done
+          node --experimental-strip-types ingest/stadskedjan.ts ph-reserv "ut-stad-reserv1/ny_kandidat_ph_$STAMP.csv.gz" "ut-stad-reserv2/ny_kandidat_ph_$STAMP.csv.gz" 2>&1 \
+            | grep -v ExperimentalWarning | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Modellen lämnar aldrig jobbet
+        if: always()
+        run: rm -f modell_alla.pkl
+      - name: Reserven blev ofullständig — rött efter att det som gick är skrivet
+        if: env.OFULLSTANDIG == '1'
+        run: |
+          echo "::error::stegen 18–29 gick inte att hämta ur MET: reserven ur körningen $STAMP bär bara timmarna R+12 … R+17. Nästa start försöker igen."
+          exit 1

@@ -163,6 +163,7 @@ jobs:
           node --experimental-strip-types ingest/kandidat-db.ts --sjalvtest        # DECISIONS #558, steg 3: databasens in- och utgång
           node --experimental-strip-types ingest/ny-kandidat-db.ts --sjalvtest     # den nya kandidatens skugga: flaggan och den nyas tabeller (DECISIONS #692)
           node --experimental-strip-types ingest/stadskedjan.ts --sjalvtest        # storstädernas punkter i kedjan: dygnen, indatan, id:na (DECISIONS #804)
+          node --experimental-strip-types ingest/reservtimme.ts --sjalvtest        # reservtimmarna: urvalet per grupp, källfilen och märket (DECISIONS #1133)
           node --experimental-strip-types ingest/smavagspunkter-db.ts --sjalvtest  # småvägsröstens punkter: laddarens prov av filen (DECISIONS #828)
           node --experimental-strip-types ingest/brostationer-db.ts --sjalvtest    # broarna med en station på bron: laddarens prov av listan (DECISIONS #1101)
           node --experimental-strip-types scripts/broarnas-takt.ts --sjalvtest     # broarnas takt längs skuggans rutter: villkor 1–5 och gränsen (DECISIONS #1101, #1108)
