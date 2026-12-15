@@ -64,7 +64,7 @@ export function nyckelDuger(iat: number, nu: number): boolean {
   return nu >= iat && nu - iat < NYCKEL_SEK;
 }
 
-const b64url =(b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 export const b64urlText = (s: string) => b64url(new TextEncoder().encode(s));
 export const b64urlBytes = b64url;
 
