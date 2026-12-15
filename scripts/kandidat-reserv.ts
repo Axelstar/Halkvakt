@@ -23,6 +23,9 @@
 //   gh run list --workflow kandidat-fysik.yml --limit 10 --json status,conclusion,createdAt \
 //     | node --experimental-strip-types scripts/kandidat-reserv.ts [--nu 2026-10-20T07:43:00Z] [--slott-min 28] [--forsok 3]
 //     skriver "<beslut>\t<skäl>", beslut = starta | hoppa | trasig
+//     med --vanta (RESERVTIMMARNA, DECISIONS #1133) skrivs "vanta" i stället för "hoppa" när del A pågår: den nyas del B räknar då inte
+//     timmen på reserven utan väntar på del A som förut, medan en del A som fallit eller gett upp låter reserven tala. Utan flaggan
+//     är utskriften oförändrad, så den frystas del B ser aldrig ordet.
 //   node --experimental-strip-types scripts/kandidat-reserv.ts --minuter-efter-slott 2026-11-13T06:47:12Z [--slott-min 28]
 //     skriver hur många hela minuter efter den senaste slotten tiden ligger (TIMMEN DIREKT, DECISIONS #857: blir del A klar efter
 //     slottens ordinarie del B startar flödet del B direkt)
@@ -30,7 +33,7 @@
 import { readFileSync } from "node:fs";
 
 export type Korning = { status: string; conclusion: string | null; createdAt: string };
-export type Beslut = { beslut: "starta" | "hoppa" | "trasig"; skal: string };
+export type Beslut = { beslut: "starta" | "hoppa" | "trasig"; skal: string; pagar?: true };
 
 export const SLOTTAR_H = [0, 6, 12, 18];
 export const SLOTT_MIN = 13;
@@ -59,7 +62,7 @@ export function besluta(korningar: Korning[], nu: Date, slottMin = SLOTT_MIN, fo
   const st = s.toISOString();
   if (!sedan.length) return { beslut: "starta", skal: `ingen del A-körning sedan slotten ${hm(st)} UTC — pulsklockan startade den inte` };
   const senast = sedan[0];
-  if (senast.status !== "completed") return { beslut: "hoppa", skal: `del A pågår (${senast.status}, startad ${hm(senast.createdAt)} UTC)` };
+  if (senast.status !== "completed") return { beslut: "hoppa", skal: `del A pågår (${senast.status}, startad ${hm(senast.createdAt)} UTC)`, pagar: true };
   if (senast.conclusion === "success") return { beslut: "trasig", skal: `del A lyckades ${hm(senast.createdAt)} UTC efter slotten ${hm(st)} UTC` };
   if (sedan.length < forsok) return { beslut: "starta", skal: `del A föll (${senast.conclusion}, ${hm(senast.createdAt)} UTC) — försök ${sedan.length + 1} av ${forsok}` };
   return { beslut: "hoppa", skal: `del A har fallit ${sedan.length} gånger sedan slotten ${hm(st)} UTC — mätvakten larmar` };
@@ -105,6 +108,12 @@ function sjalvtest(): void {
     k("2026-11-15T06:13:01Z", "completed", "failure")], nu("2026-11-15T08:43:00Z")).beslut !== "hoppa")
     fel("den frysta: tre fall ska hoppa");
   if (slott(nu("2026-11-13T06:20:00Z"), 28).toISOString() !== "2026-11-13T00:28:00.000Z") fel("den nyas slott före 06:28");
+  // Reservtimmarna (#1133): bara en del A som pågår bär märket som --vanta skriver ut; tre fall, ett fall och en lyckad körning gör det inte.
+  if (besluta([k("2026-11-13T06:28:01Z", "in_progress", null)], nu("2026-11-13T06:47:00Z"), 28, 3).pagar !== true
+    || besluta([k("2026-11-13T06:48:00Z", "queued", null), k("2026-11-13T06:28:01Z", "completed", "failure")], nu("2026-11-13T07:47:00Z"), 28, 3).pagar !== true)
+    fel("en del A som pågår eller väntar ska bära pagar");
+  for (const [namn, kor, n] of [...ny, ...fall.filter((f) => !f[0].includes("pågår"))])
+    if (besluta(kor, nu(n), 28, 3).pagar !== undefined) fel(`${namn}: pagar utan att del A pågår`);
   // Timmen direkt (#857): minuterna efter slotten när del A blir klar; del B startas när de passerat slottens ordinarie del B.
   const sen: [string, number, number][] = [["2026-11-13T06:13:05Z", 13, 0], ["2026-11-13T06:43:20Z", 13, 30], ["2026-11-13T06:28:01Z", 28, 0],
     ["2026-11-13T06:47:40Z", 28, 19], ["2026-11-13T07:46:07Z", 28, 78], ["2026-11-13T06:20:00Z", 28, 352]];
@@ -131,6 +140,6 @@ if (direkt) {
       console.error(`ogiltiga flaggor: --slott-min ${slottMin}, --forsok ${forsok}`); process.exit(2);
     }
     const b = besluta(JSON.parse(readFileSync(0, "utf8") || "[]"), nu, slottMin, forsok);
-    console.log(`${b.beslut}\t${b.skal}`);
+    console.log(`${a.includes("--vanta") && b.pagar ? "vanta" : b.beslut}\t${b.skal}`);
   }
 }

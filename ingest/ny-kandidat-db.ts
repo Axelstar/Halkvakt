@@ -6,6 +6,14 @@
 //   node --experimental-strip-types ingest/ny-kandidat-db.ts --flagga                 "på" eller "av<TAB>skälet" (ingen databas)
 //   node --experimental-strip-types ingest/ny-kandidat-db.ts skriv-ph <ny_kandidat_ph_<R>.csv.gz>   del A:s fil → ny_kandidat_ph
 //   node --experimental-strip-types ingest/ny-kandidat-db.ts ph <tid-iso> <ut.csv>    PH vid timmen ur ny_kandidat_ph → punkt,ph
+//   node --experimental-strip-types ingest/ny-kandidat-db.ts skriv-ph-reserv <ny_kandidat_ph_<R>.csv.gz>   RESERVTIMMARNA (DECISIONS
+//       #1133): del A:s fil för de senare ledtiderna (levande.py --steg) → reservens egen tabell ny_kandidat_ph_reserv (sql/194), aldrig
+//       över en rad från en nyare körning; timmarna som har passerat tas bort först
+//   node --experimental-strip-types ingest/ny-kandidat-db.ts ph-timme <tid-iso> <ut.csv>   som ph, för timjobben: den ordinarie
+//       körningens rader när de finns, annars reservens (ingest/reservtimme.ts valj), och <ut.csv>.kalla som säger vilket. Kod 3 när
+//       stationerna och vägpunkterna saknar rader. Med den ordinarie körningen skriven är filen byte för byte den som ph skriver.
+//   node --experimental-strip-types ingest/ny-kandidat-db.ts reserv-finns <stämpel>   ja eller nej: bär reservens tabell redan körningens sista
+//       reservtimme (R+29) för stationerna och vägpunkterna? ny-kandidat-reserv.yml hämtar då ingenting ur MET en gång till.
 //   node --experimental-strip-types ingest/ny-kandidat-db.ts skriv-live <live.csv>    del B:s fil → ny_kandidat_live, sedan gallringen
 //   node --experimental-strip-types ingest/ny-kandidat-db.ts logga                    ny_kandidat_logga(): domloggen för timmen
 //   node --experimental-strip-types ingest/ny-kandidat-db.ts logga-stad               ny_kandidat_logga_stad(): storstädernas punkter
@@ -32,11 +40,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lasCsv, delar } from "./kandidat-db.ts";
+import { valj, skrivKalla, RESERV_SISTA_LEDTID } from "./reservtimme.ts";
 
 export const FLAGGA = fileURLToPath(new URL("../kuvos/ny-kandidat-skugga.json", import.meta.url));
 
 /** Den nya kedjans tabeller och funktioner (sql/068). Ett ställe; bytet ovan är en ändring här. */
-export const TABELLER = { ph: "ny_kandidat_ph", live: "ny_kandidat_live", gallra: "gallra_ny_kandidat", logga: "ny_kandidat_logga" } as const;
+export const TABELLER = { ph: "ny_kandidat_ph", phReserv: "ny_kandidat_ph_reserv", live: "ny_kandidat_live", gallra: "gallra_ny_kandidat", logga: "ny_kandidat_logga" } as const;
 
 /** Satserna, som kandidat-db.ts SATS med den nyas tabeller, så att självtestet kan läsa dem. */
 export const SATS = {
@@ -44,6 +53,26 @@ export const SATS = {
     SELECT * FROM UNNEST($1::timestamptz[], $2::timestamptz[], $3::text[], $4::real[], $5::real[])
     ON CONFLICT (tid, punkt) DO UPDATE SET korning = EXCLUDED.korning, ts_fysik = EXCLUDED.ts_fysik, ph = EXCLUDED.ph`,
   ph: `SELECT punkt, ph FROM ${TABELLER.ph} WHERE tid = $1::timestamptz AND ph IS NOT NULL ORDER BY punkt`,
+  // RESERVTIMMARNA (DECISIONS #1133). Reservens rader ligger i en egen tabell (sql/194) och aldrig i ny_kandidat_ph: kandidaten på en
+  // kvart läser ny_kandidat_ph per timme utan att fråga efter körningen, och hade annars räknat på en reservrad i början av varje block,
+  // också när MET svarar. En körnings reservtimmar skrivs aldrig över en rad från en nyare körning. Den ordinarie skrivningen ovan är
+  // oförändrad.
+  skrivPhReserv: `INSERT INTO ${TABELLER.phReserv} (korning, tid, punkt, ph)
+    SELECT * FROM UNNEST($1::timestamptz[], $2::timestamptz[], $3::text[], $4::real[])
+    ON CONFLICT (tid, punkt) DO UPDATE SET korning = EXCLUDED.korning, ph = EXCLUDED.ph
+    WHERE EXCLUDED.korning >= ${TABELLER.phReserv}.korning`,
+  // Reservens gallring, före varje skrivning: timmarna som har passerat. Ingen annan gallrar tabellen.
+  gallraReserv: `DELETE FROM ${TABELLER.phReserv} WHERE tid < now() - interval '1 hour'`,
+  // Timjobbets läsning är ph med körningen. Reservens tabell läses bara när en grupp saknar rader för timmen (phTimmeReserv: båda
+  // tabellernas rader i punktens ordning, reservens med reserv = true; reservtimme.ts valj väljer per grupp). En ordinarie timme
+  // hänger därför aldrig på reservens tabell.
+  phTimme: `SELECT punkt, ph, korning FROM ${TABELLER.ph} WHERE tid = $1::timestamptz AND ph IS NOT NULL ORDER BY punkt`,
+  phTimmeReserv: `SELECT punkt, ph, korning, false AS reserv FROM ${TABELLER.ph} WHERE tid = $1::timestamptz AND ph IS NOT NULL
+    UNION ALL SELECT punkt, ph, korning, true FROM ${TABELLER.phReserv} WHERE tid = $1::timestamptz AND ph IS NOT NULL
+    ORDER BY punkt, reserv`,
+  // Körningens sista reservtimme för stationerna och vägpunkterna (storstädernas punkter B och C räknas inte: deras reserv skrivs efteråt).
+  reservFinns: `SELECT EXISTS (SELECT 1 FROM ${TABELLER.phReserv} WHERE korning = $1::timestamptz AND tid = $1::timestamptz + $2::int * interval '1 hour'
+    AND punkt !~ '^[BC][0-9]{5}$') AS finns`,
   skrivLive: `INSERT INTO ${TABELLER.live} (tid, punkt, ph, pg, ra, ank_km, pb, n_ank, spr, frys_min)
     SELECT * FROM UNNEST($1::timestamptz[], $2::text[], $3::real[], $4::real[], $5::real[], $6::real[], $7::real[], $8::smallint[], $9::real[], $10::float8[])
     ON CONFLICT (tid, punkt) DO UPDATE SET ph = EXCLUDED.ph, pg = EXCLUDED.pg, ra = EXCLUDED.ra, ank_km = EXCLUDED.ank_km, pb = EXCLUDED.pb,
@@ -127,7 +156,7 @@ export function lasFlagga(fil: string = FLAGGA): Flagga {
   return { pa: true, skal: `skriv true, paritetsprovet klarat i körningen ${p.korning}` };
 }
 
-const SKRIVANDE = new Set(["skriv-ph", "skriv-live", "logga", "logga-stad", "fuktskugga", "skriv-met-stad", "skriv-punkter", "skriv-par"]);
+const SKRIVANDE = new Set(["skriv-ph", "skriv-ph-reserv", "skriv-live", "logga", "logga-stad", "fuktskugga", "skriv-met-stad", "skriv-punkter", "skriv-par"]);
 
 async function pool() {
   const url = process.env.DATABASE_URL;
@@ -148,16 +177,19 @@ export async function main(arg: string[], flaggfil: string = FLAGGA): Promise<st
     const f = lasFlagga(flaggfil);
     if (!f.pa) { console.log(`den nya kandidatens skugga: flaggan är av (${f.skal}) — ingenting skrivs`); return "av"; }
   }
-  if (kmd === "skriv-ph") {
+  if (kmd === "skriv-ph" || kmd === "skriv-ph-reserv") {
     const rader = lasCsv(a, ["punkt", "korning_utc", "tid_utc", "ts_fysik", "ph"]);
     const p = await pool();
     try {
+      const reserv = kmd === "skriv-ph-reserv";
+      if (reserv) await p.query(SATS.gallraReserv);
       let n = 0;
       for (const d of delar(rader)) {
-        await p.query(SATS.skrivPh, [d.map((r) => r.korning_utc), d.map((r) => r.tid_utc), d.map((r) => r.punkt), d.map((r) => r.ts_fysik), d.map((r) => r.ph)]);
+        if (reserv) await p.query(SATS.skrivPhReserv, [d.map((r) => r.korning_utc), d.map((r) => r.tid_utc), d.map((r) => r.punkt), d.map((r) => r.ph)]);
+        else await p.query(SATS.skrivPh, [d.map((r) => r.korning_utc), d.map((r) => r.tid_utc), d.map((r) => r.punkt), d.map((r) => r.ts_fysik), d.map((r) => r.ph)]);
         n += d.length;
       }
-      console.log(`${TABELLER.ph}: ${n} rader skrivna ur ${a}`);
+      console.log(`${reserv ? TABELLER.phReserv : TABELLER.ph}: ${n} rader skrivna ur ${a}`);
     } finally { await p.end(); }
   } else if (kmd === "ph") {
     const p = await pool();
@@ -166,6 +198,32 @@ export async function main(arg: string[], flaggfil: string = FLAGGA): Promise<st
       writeFileSync(b, "punkt,ph\n" + r.rows.map((x) => `${x.punkt},${x.ph}`).join("\n") + (r.rows.length ? "\n" : ""));
       console.log(`${TABELLER.ph} vid ${a}: ${r.rows.length} punkter → ${b}`);
       if (!r.rows.length) process.exit(3);                                   // ingen PH för timmen: del A har inte skrivit den
+    } finally { await p.end(); }
+  } else if (kmd === "ph-timme") {
+    const p = await pool();
+    try {
+      const rad = (x: any) => ({ punkt: x.punkt, ph: x.ph, korning: new Date(x.korning).toISOString(), reserv: x.reserv === true });
+      let v = valj((await p.query(SATS.phTimme, [a])).rows.map(rad));
+      if (v.kalla.k.kalla === "saknas") {
+        // Reserven läses bara när stationerna och vägpunkterna saknar rader: då saknas MET:s körning (storstäderna följer modellen,
+        // reservtimme.ts valj). Går reservens tabell inte att läsa (till exempel före sql/194) går timmen som utan reserv. Bara felkoden skrivs ut.
+        try { v = valj((await p.query(SATS.phTimmeReserv, [a])).rows.map(rad)); }
+        catch (e) { console.error(`reserven gick inte att läsa (${String((e as { code?: string })?.code ?? "fel")}): timmen går utan reserv`); }
+      }
+      writeFileSync(b, "punkt,ph\n" + v.rader.map((x) => `${x.punkt},${x.ph}`).join("\n") + (v.rader.length ? "\n" : ""));
+      skrivKalla(`${b}.kalla`, v.kalla);
+      console.log(`${TABELLER.ph} vid ${a}: ${v.rader.length} punkter → ${b}`);
+      if (v.kalla.k.kalla === "reserv") console.log(`reserven: den ordinarie körningen saknas för ${a}, raderna kommer ur körningen ${v.kalla.k.korning}`);
+      if (v.kalla.k.kalla === "saknas") process.exit(3);                     // varken den ordinarie körningen eller reserven har timmen
+    } finally { await p.end(); }
+  } else if (kmd === "reserv-finns") {
+    const m = /^(\d{4})(\d\d)(\d\d)T(00|06|12|18)Z$/u.exec(a ?? "");
+    if (!m) { console.error("reserv-finns: stämpeln ska se ut som 20261014T06Z"); process.exit(2); }
+    const p = await pool();
+    try {
+      const svar = (await p.query(SATS.reservFinns, [`${m[1]}-${m[2]}-${m[3]}T${m[4]}:00:00Z`, RESERV_SISTA_LEDTID])).rows[0].finns ? "ja" : "nej";
+      console.log(svar);
+      return svar;
     } finally { await p.end(); }
   } else if (kmd === "skriv-live") {
     const rader = lasCsv(a, ["tid_utc", "punkt", "ph", "pg", "ra", "ank_km", "pb", "n_ank", "spr"]);
@@ -225,7 +283,7 @@ export async function main(arg: string[], flaggfil: string = FLAGGA): Promise<st
     const p = await pool();
     try { await p.query(SNABB.skrivPar, [w, l]); console.log(`kandidat_par: paret skrivet ur ${a}`); } finally { await p.end(); }
   } else {
-    console.error("kör: ny-kandidat-db.ts --flagga | skriv-ph <fil> | ph <tid> <ut> | skriv-live <fil> | logga | logga-stad | fuktskugga | skriv-met-stad <fil> | skriv-punkter <fil> | skriv-par <fil> | --sjalvtest");
+    console.error("kör: ny-kandidat-db.ts --flagga | skriv-ph <fil> | skriv-ph-reserv <fil> | ph <tid> <ut> | ph-timme <tid> <ut> | reserv-finns <stämpel> | skriv-live <fil> | logga | logga-stad | fuktskugga | skriv-met-stad <fil> | skriv-punkter <fil> | skriv-par <fil> | --sjalvtest");
     process.exit(2);
   }
   return "klart";
@@ -279,6 +337,24 @@ async function sjalvtest() {
   const byt = (s: string) => s.replace(/(?<![\w])kandidat_/gu, "ny_kandidat_").replace("gallra_kandidat()", "gallra_ny_kandidat()");
   k(byt(FRYST.skrivPh) === SATS.skrivPh && byt(FRYST.skrivLive) === SATS.skrivLive && byt(FRYST.ph) === SATS.ph && byt(FRYST.gallra) === SATS.gallra,
     "satserna är den frystas med bara tabellnamnen bytta");
+  // Reservtimmarna (DECISIONS #1133): reserven har en egen tabell, skrivs aldrig över en nyare körning, och timjobbet läser båda tabellerna.
+  k(SATS.skrivPhReserv.startsWith("INSERT INTO ny_kandidat_ph_reserv (korning, tid, punkt, ph)\n")
+    && SATS.skrivPhReserv.endsWith("WHERE EXCLUDED.korning >= ny_kandidat_ph_reserv.korning") && !/WHERE|reserv/u.test(SATS.skrivPh),
+    "skriv-ph-reserv skriver i reservens tabell och aldrig över en rad från en nyare körning, och den ordinarie skrivningen är orörd");
+  k(SATS.gallraReserv === "DELETE FROM ny_kandidat_ph_reserv WHERE tid < now() - interval '1 hour'", "reservens gallring tar bara timmarna som har passerat");
+  k(SATS.phTimme === SATS.ph.replace("SELECT punkt, ph FROM", "SELECT punkt, ph, korning FROM"), "ph-timme läser samma rader som ph, med körningen, och rör inte reservens tabell");
+  k(SATS.phTimmeReserv.startsWith(SATS.ph.replace("SELECT punkt, ph FROM", "SELECT punkt, ph, korning, false AS reserv FROM").replace(" ORDER BY punkt", "\n"))
+    && SATS.phTimmeReserv.includes("UNION ALL SELECT punkt, ph, korning, true FROM ny_kandidat_ph_reserv WHERE tid = $1::timestamptz AND ph IS NOT NULL\n")
+    && SATS.phTimmeReserv.endsWith("ORDER BY punkt, reserv"), "saknar en grupp rader läses ph:s rader och reservens, märkta, i punktens ordning");
+  k(/^SELECT EXISTS \(SELECT 1 FROM ny_kandidat_ph_reserv WHERE korning = \$1::timestamptz AND tid = \$1::timestamptz \+ \$2::int \* interval '1 hour'/u.test(SATS.reservFinns)
+    && SATS.reservFinns.includes("punkt !~ '^[BC][0-9]{5}$'"), "reserv-finns frågar efter körningens sista reservtimme för stationerna och vägpunkterna");
+  // Kandidaten på en kvart läser ny_kandidat_ph utan körning: ingen av reservens skrivande satser får röra den tabellen, och ingen annan
+  // sats än reservens fyra får röra reservens.
+  k(Object.entries(SATS).every(([n, s]) => ["skrivPhReserv", "gallraReserv", "phTimmeReserv", "reservFinns"].includes(n) === s.includes("ny_kandidat_ph_reserv"))
+    && !/ny_kandidat_ph\b/u.test(SATS.skrivPhReserv + SATS.gallraReserv + SATS.reservFinns), "reservens rader skrivs aldrig i ny_kandidat_ph, och bara reservens satser rör dess tabell");
+  const utR: string[] = [], logR = console.log; console.log = (m: string) => { utR.push(m); };
+  try { k((await main(["skriv-ph-reserv", "saknas.csv.gz"], av)) === "av" && utR.at(-1)!.includes("ingenting skrivs"), "skriv-ph-reserv med flaggan av skriver ingenting"); }
+  finally { console.log = logR; }
   // MET Nordic's moisture at the city points (sql/126, #908): the drift id and numbers or empty values, keyed as ny_kandidat_ph.
   const mf = join(d, "met-stad.csv");
   writeFileSync(mf, "punkt,korning_utc,tid_utc,met_td_c,rh2m\nB00001,2026-11-19T06:00:00Z,2026-11-19T12:00:00Z,-1.5,0.91\nC00002,2026-11-19T06:00:00Z,2026-11-19T12:00:00Z,,\n");

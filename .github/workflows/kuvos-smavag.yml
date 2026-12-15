@@ -16,6 +16,8 @@ name: kuvos-smavag
 #             gånger och senast R + 5 h 21 min (scripts/smavag-reserv.ts, DECISIONS #859).
 #             Sist stadsmiljöns reserv (.github/actions/stadens-reserv, DECISIONS #909): här väntar ingen annan körning i MET-kön, vilket
 #             den nästan alltid gör sist i kuvos-stad. Därför får jobbet actions: write.
+#             Allra sist reservtimmarna (DECISIONS #1133): samma körnings senare timmar R+12 … R+29 som en egen fil i hinken, se steget.
+#             När kedjan är klar startar ny-kandidat-reserv.yml (workflow_run), som räknar modellens och storstädernas reservtimmar.
 # Timfilen ligger i hinken eftersom Actions-cachen kan läsas av en PR från en fork. MET-dygnen är öppna data och får ligga i cachen.
 # Källa: MET Norway, MET Nordic (NLOD / CC BY 4.0).
 on:
@@ -272,7 +274,6 @@ jobs:
                 --korning "sv-korning/metnordic_korning_$STAMP.csv.gz" --modell modell_alla.pkl --kandidat kuvos/kandidat-2027-28-t4.json --ut "ut-sv$i" > "del-a-$i.log" 2>&1 \
               || { echo "::error::Del A, del $i, föll: $(tail -1 "del-a-$i.log" | cut -c1-200)"; exit 1; }
           done
-          rm -f modell_alla.pkl
           echo "del A: klart" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Timfilen
         if: ${{ steps.m.outputs.klar == 'ja' }}
@@ -304,3 +305,52 @@ jobs:
         continue-on-error: true
         uses: ./.github/actions/stadens-reserv
         with: { stamp: "${{ steps.f.outputs.stamp }}", database-url: "${{ secrets.DATABASE_URL }}", anropare: kuvos-smavag }
+      # RESERVTIMMARNA (DECISIONS #1133; halkvakt-kuvos F109, Bengt 15/12: "ja bygg reserven"). Allra sist i jobbet, efter den ordinarie
+      # timfilen och stadsmiljöns reserv, så att inget ordinarie steg går senare än förut, i ett eget steg med continue-on-error:
+      # samma körnings senare timmar R+12 … R+29 som en reservfil i hinken, timmar_reserv_<R>, som
+      # kuvos-smavag-timme tar när K:s timjobb räknar timmen på reserven ur samma körning. Körningens steg 18–29 hämtas till en EGEN
+      # kopia av körningsfilen (sv-korning-reserv), så att den ordinarie filen står orörd; går hämtningen inte, eller kör en levande
+      # körning (MET:s villkor, en förbindelse åt gången), räknas reserven på stegen 12–17 som redan är hämtade. Del A är kuvösens,
+      # med --steg 12-29, och timfilen räknas med --reserv (fukten ur samma körning som PH). Filen går bara till den privata hinken och
+      # skrivs aldrig över. En reserv på bara stegen 12–17 laddas upp, och sedan faller steget, så att mätvakten ser det i den gröna
+      # körningen (#1015 d). Loggen säger bara klart eller fel (#768).
+      - name: Reservtimmarna — stegen 18–29, del A och reservfilen till hinken
+        if: ${{ steps.m.outputs.klar == 'ja' }}
+        continue-on-error: true
+        timeout-minutes: 30
+        shell: bash
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
+        run: |
+          set -euo pipefail
+          mkdir -p sv-korning-reserv && cp "sv-korning/metnordic_korning_$STAMP.csv.gz" sv-korning-reserv/
+          N=$(gh run list --workflow kandidat-fysik.yml --limit 10 --json status -q '[.[] | select(.status != "completed")] | length' 2>/dev/null || echo "?")
+          M=$(gh run list --workflow ny-kandidat-fysik.yml --limit 10 --json status -q '[.[] | select(.status != "completed")] | length' 2>/dev/null || echo "?")
+          if [ "$N" = 0 ] && [ "$M" = 0 ]; then
+            node --experimental-strip-types ingest/metnordic-live.ts --reservsteg --stamp "$STAMP" --punkter mnsv/pilot_punkter.csv --ut sv-korning-reserv > reservsteg.log 2>&1 \
+              || { echo "::warning::reservtimmarna: stegen 18–29 gick inte att hämta — reserven räknas på stegen 12–17"; OFULL=1; }
+          else
+            echo "::warning::reservtimmarna: en levande körning kör eller svarar inte — stegen 18–29 hämtas inte, reserven räknas på stegen 12–17"; OFULL=1
+          fi
+          for i in $(seq 1 "$DELAR"); do
+            python3 fysik/ny_kandidat/levande.py --del-a --indata "indata-sv$i" --analys mnsv-del$i/dagar/*.csv.gz \
+                --korning "sv-korning-reserv/metnordic_korning_$STAMP.csv.gz" --modell modell_alla.pkl --kandidat kuvos/kandidat-2027-28-t4.json --steg 12-29 --ut "ut-sv-reserv$i" > "del-a-reserv-$i.log" 2>&1 \
+              || { echo "::warning::reservtimmarna: del A, del $i, föll — ingen reservfil ur körningen $STAMP"; exit 1; }
+          done
+          python3 fysik/ny_kandidat/smavag_drift.py timmar --reserv --punkter "$PUNKTER" --ph ut-sv-reserv*/ny_kandidat_ph_"$STAMP".csv.gz \
+              --korning "sv-korning-reserv/metnordic_korning_$STAMP.csv.gz" --ut "timmar-reserv/timmar_reserv_$STAMP.csv.gz" > timmar-reserv.log 2>&1 \
+            || { echo "::warning::reservtimmarna: reservfilen föll för $STAMP"; exit 1; }
+          command -v psql >/dev/null || sudo apt-get -qq install -y postgresql-client
+          read -r FN KEY < <(psql "$DATABASE_URL" -At -F ' ' -c "select substring(command from '(https://[a-z0-9]+[.]supabase[.]co)') || '/functions/v1/arkivdump', substring(command from 'x-halkvakt-key[^A-Za-z0-9_-]+([A-Za-z0-9_-]+)') from cron.job where jobname = 'halkvakt-arkivexport'")
+          [ "${#KEY}" -ge 32 ] || { echo "::warning::reservtimmarna: nyckeln gick inte att läsa ur cron.job (halkvakt-arkivexport)"; exit 1; }
+          echo "::add-mask::$KEY"
+          FN="$FN" KEY="$KEY" node --experimental-strip-types ingest/hinken.ts ladda "timmar-reserv/timmar_reserv_$STAMP.csv.gz" "$HINK/timmar_reserv_$STAMP.csv.gz" --finns-ok 2> hinken-reserv.log \
+            || { echo "::warning::reservtimmarna: reservfilen gick inte till hinken"; exit 1; }
+          rm -rf timmar-reserv
+          # En reserv på sex timmar i stället för arton får inte se ut som en hel: steget faller, jobbet är grönt, och mätvakten
+          # läser det fallna steget i den gröna körningen (DECISIONS #1015 d).
+          [ -z "${OFULL:-}" ] || { echo "::error::reservtimmarna: reservfilen ur körningen $STAMP bär bara timmarna R+12 … R+17"; exit 1; }
+          echo "reservtimmarna: klart" | tee -a "$GITHUB_STEP_SUMMARY"
+      # Modellen togs förut bort i steget Del A i delar; reservtimmarna läser den efter det, så den tas bort här.
+      - name: Modellen lämnar aldrig jobbet
+        if: always()
+        run: rm -f modell_alla.pkl

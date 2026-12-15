@@ -7478,3 +7478,157 @@ test("#1119 prognospunkternas sträcka: avvikelserna, kopplingen, stationsparen 
     await pool.end();
   }
 });
+
+// RESERVTIMMARNA (sql/194, DECISIONS #1133; halkvakt-kuvos F109): MET:s tidigare körning talar när den ordinarie saknas.
+//   RT1  reservens skrivning lägger timmar som saknas, och skriver aldrig över en rad från en nyare körning; samma körning får skrivas om
+//   RT2  den ordinarie skrivningen skriver alltid, också över reservens rad
+//   RT3  ph-timme: bara reserven → reservens rader och källan reserv med körningen; med den ordinarie körningens rader → bara de, och
+//        filen är byte för byte den som ph skriver när inga reservrader står kvar för timmen
+//   RT4  storstädernas punkter bedöms för sig, och deras reservskrivning följer samma regel
+//   RT5  märket: skrivs en gång per kedja och timme, stängs när timmen räknas om på den ordinarie körningen, och tas aldrig bort;
+//        en körning som är timmens ordinarie vägras, av koden och av tabellens CHECK
+//   RT6  reserv-finns svarar ja först när körningens sista reservtimme är skriven för stationerna och vägpunkterna
+test("#1133 reservtimmarna: reserven ligger i en egen tabell och skriver aldrig över en nyare körning, timjobbet väljer rätt rader och märket följer timmen", { skip: !url }, async () => {
+  process.env.DATABASE_URL = url;
+  const { default: pg } = await import("pg");
+  const { createHash } = await import("node:crypto");
+  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+  const { gzipSync } = await import("node:zlib");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const { main } = await import("../ingest/ny-kandidat-db.ts");
+  const { skrivPh } = await import("../ingest/stadskedjan.ts");
+  const { markera, ersatt, las: lasMarke, lasKalla } = await import("../ingest/reservtimme.ts");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const q = (s: string, p: unknown[] = []) => pool.query(s, p);
+  const las = (f: string) => q(readFileSync(new URL(`../sql/${f}`, import.meta.url), "utf8"));
+  const rot = mkdtempSync(join(tmpdir(), "reservtimmar-"));
+  // Timmen 12 hör till blocket 12–17: dess ordinarie körning är 06, reserven är 00 (ledtid 12) och före den gårdagens 18 (ledtid 18).
+  const T = "2031-02-01T12:00:00Z", T2 = "2031-02-01T13:00:00Z", ORD = "2031-02-01T06:00:00Z", R1 = "2031-02-01T00:00:00Z", R2 = "2031-01-31T18:00:00Z";
+  const stada = async () => {
+    await q("DELETE FROM ny_kandidat_ph WHERE punkt IN ('99951', 'v99951', 'v99952', 'B99951')").catch(() => {});
+    await q("DELETE FROM ny_kandidat_ph_reserv WHERE punkt IN ('99951', 'v99951', 'v99952', 'B99951')").catch(() => {});
+    await q("DELETE FROM reservtimme WHERE tid IN ($1, $2)", [T, T2]).catch(() => {});
+  };
+  const logg = console.log; console.log = () => {};
+  try {
+    if (!(await q("SELECT to_regclass('ny_kandidat_ph') AS t")).rows[0].t) await las("068_ny_kandidat_skugga.sql");
+    await las("194_reservtimme.sql"); await las("194_reservtimme.sql");
+    await stada();
+    const fil = (n: string, s: string | Buffer) => { const f = join(rot, n); writeFileSync(f, s); return f; };
+    const pa = fil("pa.json", JSON.stringify({ skriv: true, paritet: { klarat: true, korning: "123456" } }));
+    let nr = 0;
+    const ph = (korning: string, rader: [string, string, number][]) =>
+      fil(`ph${nr++}.csv.gz`, gzipSync("punkt,korning_utc,tid_utc,ts_fysik,ph\n" + rader.map(([p, t, v]) => `${p},${korning},${t},0,${v}`).join("\n") + "\n"));
+    const rader = (namn: string) => async (tid: string) => (await q(`SELECT punkt, ph, korning FROM ${namn} WHERE tid = $1 AND punkt IN ('99951', 'v99951', 'v99952', 'B99951') ORDER BY punkt`, [tid]))
+      .rows.map((r: any) => `${r.punkt}:${r.ph}:${new Date(r.korning).toISOString().slice(0, 13)}`).join(" ");
+    const tabell = rader("ny_kandidat_ph"), reserven = rader("ny_kandidat_ph_reserv");
+    const timme = async (tid: string) => {
+      const ut = join(rot, `ut${nr++}.csv`);
+      await main(["ph-timme", tid, ut], pa);
+      const mina = readFileSync(ut, "utf8").trim().split("\n").filter((r) => /^(99951|v9995[12]|B99951),/.test(r));
+      return { mina: mina.join(" "), ut, k: lasKalla(`${ut}.kalla`, "k"), stad: lasKalla(`${ut}.kalla`, "stad") };
+    };
+
+    // RT1: reserven ur körningen 00 lägger timmarna i sin egen tabell; gårdagens 18 skriver inte över den, men fyller timmen som saknas.
+    // Kandidaten på en kvart läser ny_kandidat_ph per timme utan körning (kandidat_snabb_rakna): där får reserven aldrig stå.
+    await q("INSERT INTO ny_kandidat_ph_reserv (korning, tid, punkt, ph) VALUES ('2020-01-01T00:00:00Z', '2020-01-01T12:00:00Z', '99951', 1)");
+    await main(["skriv-ph-reserv", ph(R1, [["99951", T, -1], ["v99951", T, -2]])], pa);
+    assert.equal(await reserven(T), "99951:-1:2031-02-01T00 v99951:-2:2031-02-01T00", "RT1: reservens rader skrivs i reservens tabell");
+    assert.equal(await tabell(T), "", "RT1: reserven skriver ingenting i ny_kandidat_ph");
+    assert.equal(await reserven("2020-01-01T12:00:00Z"), "", "RT1: reservens skrivning tar först bort timmarna som har passerat");
+    await main(["skriv-ph-reserv", ph(R2, [["99951", T, 5], ["v99951", T, 5], ["v99952", T, -3]])], pa);
+    assert.equal(await reserven(T), "99951:-1:2031-02-01T00 v99951:-2:2031-02-01T00 v99952:-3:2031-01-31T18", "RT1: en äldre körning skriver aldrig över en nyare, men lägger det som saknas");
+    await main(["skriv-ph-reserv", ph(R1, [["99951", T, -1.5]])], pa);
+    assert.match(await reserven(T), /^99951:-1\.5:2031-02-01T00 /, "RT1: samma körning får skrivas om");
+
+    // RT3: bara reserven finns → reservens rader, med den nyaste och den äldsta körningen.
+    const a = await timme(T);
+    assert.equal(a.mina, "99951,-1.5 v99951,-2 v99952,-3", "RT3: reservens rader för timmen");
+    assert.deepEqual([a.k.kalla, a.k.korning, a.k.korning_aldst], ["reserv", R1, R2], "RT3: källan är reserven, med körningarna");
+
+    // RT2: den ordinarie körningen skriver i ny_kandidat_ph och rör inte reserven; reserven rör aldrig den ordinarie tabellen.
+    await main(["skriv-ph", ph(ORD, [["99951", T, -4], ["v99951", T, -5]])], pa);
+    assert.match(await reserven(T), /^99951:-1\.5:2031-02-01T00 v99951:-2:2031-02-01T00 /, "RT2: den ordinarie skrivningen rör inte reservens tabell");
+    await main(["skriv-ph-reserv", ph(R1, [["99951", T, 9], ["v99951", T, 9]])], pa);
+    assert.equal(await tabell(T), "99951:-4:2031-02-01T06 v99951:-5:2031-02-01T06", "RT2: den ordinarie körningens rader står, reserven rör dem inte");
+    const b = await timme(T);
+    assert.equal(b.mina, "99951,-4 v99951,-5", "RT3: med den ordinarie körningen räknas bara dess rader, inte en reservrad för en punkt den saknar");
+    assert.deepEqual([b.k.kalla, b.k.korning], ["ordinarie", ORD], "RT3: källan är den ordinarie körningen");
+    // Med reservens rader kvar i sin tabell är filen byte för byte den som ph skriver.
+    const gammal = join(rot, "ph-gammal.csv");
+    await main(["ph", T, gammal], pa);
+    assert.ok(readFileSync(b.ut).equals(readFileSync(gammal)), "RT3: ph-timme skriver samma fil som ph när timmen har den ordinarie körningens rader");
+
+    // RT4: storstädernas punkter för sig. Deras reserv skrivs med samma regel, och en färsk stadsrad gör inte stationernas timme ordinarie.
+    const pilot = JSON.stringify({ rader: [{ id: "B99951" }] });
+    const pilotFil = fil("pilot.json", pilot);
+    const listaFil = fil("lista.json", JSON.stringify({ kalla: { sha256: createHash("sha256").update(pilot).digest("hex") }, rader: [{ punkt: "B99951" }] }));
+    const stadsfil = (korning: string, tid: string, v: number) => fil(`stad${nr++}.csv.gz`, gzipSync(`punkt,korning_utc,tid_utc,ts_fysik,ph\ns00000,${korning},${tid},0,${v}\n`));
+    await skrivPh([stadsfil(R1, T2, -6)], pilotFil, listaFil, pa, true);
+    await skrivPh([stadsfil(R2, T2, 7)], pilotFil, listaFil, pa, true);
+    await main(["skriv-ph-reserv", ph(R1, [["99951", T2, -1]])], pa);
+    assert.equal(await reserven(T2), "99951:-1:2031-02-01T00 B99951:-6:2031-02-01T00", "RT4: stadspunktens reserv skrivs i reservens tabell, och en äldre körning skriver inte över den");
+    assert.equal(await tabell(T2), "", "RT4: stadspunktens reserv skriver ingenting i ny_kandidat_ph");
+    const d = await timme(T2);
+    assert.deepEqual([d.k.kalla, d.stad.kalla, d.stad.punkter >= 1], ["reserv", "reserv", true], "RT4: båda grupperna på reserven");
+    await skrivPh([stadsfil(ORD, T2, -8)], pilotFil, listaFil, pa);
+    const e = await timme(T2);
+    assert.deepEqual([e.k.kalla, e.stad.kalla, e.stad.korning], ["reserv", "ordinarie", ORD], "RT4: modellen på reserven, storstäderna på sin ordinarie körning");
+    assert.ok(/B99951,-8/.test(e.mina) && !/B99951,-6/.test(e.mina), "RT4: stadspunktens ordinarie rad, inte dess reservrad");
+    // Storstäderna följer modellen. I timmen T har stationerna den ordinarie körningens rader (RT2) och stadspunkten bara en reservrad:
+    // stadskedjan är sen eller har fallit för sig. Då räknas storstäderna inte på reserven, och timmen går utan dem som förut.
+    await skrivPh([stadsfil(R1, T, -7)], pilotFil, listaFil, pa, true);
+    const f = await timme(T);
+    assert.deepEqual([f.k.kalla, f.stad.kalla, f.stad.punkter], ["ordinarie", "saknas", 0], "RT4: storstäderna tar aldrig reserven när modellens timme är ordinarie");
+    assert.ok(!/B99951/.test(f.mina), "RT4: stadspunktens reservrad står inte i filen");
+
+    // RT7: en ordinarie timme hänger inte på reservens tabell. Utan tabellen (före sql/194, eller efter en återgång) går timmen som förut,
+    // och en timme utan rader ger kod 3 som förut, inte ett databasfel.
+    await q("ALTER TABLE ny_kandidat_ph_reserv RENAME TO ny_kandidat_ph_reserv_undan");
+    const exit = process.exit, tyst = console.error;
+    try {
+      const g = await timme(T);
+      assert.deepEqual([g.mina, g.k.kalla], ["99951,-4 v99951,-5", "ordinarie"], "RT7: den ordinarie timmen läses utan reservens tabell");
+      let kod = -1;
+      process.exit = ((k?: number) => { kod = k ?? 0; throw new Error("avslutad"); }) as never;
+      console.error = () => {};
+      await assert.rejects(timme("2031-02-03T12:00:00Z"), /avslutad/, "RT7: en timme utan rader avslutar kommandot");
+      assert.equal(kod, 3, "RT7: utan rader och utan reservens tabell är koden 3, timmen går som utan reserv");
+    } finally {
+      process.exit = exit; console.error = tyst;
+      await q("ALTER TABLE ny_kandidat_ph_reserv_undan RENAME TO ny_kandidat_ph_reserv");
+    }
+
+    // RT6: finns körningens reserv redan? Bara dess sista timme (R+29) för stationerna och vägpunkterna räknas.
+    assert.equal(await main(["reserv-finns", "20310201T00Z"], pa), "nej", "RT6: reservens första timmar räcker inte");
+    await main(["skriv-ph-reserv", ph(R1, [["v99951", "2031-02-02T05:00:00Z", -1]])], pa);
+    assert.equal(await main(["reserv-finns", "20310201T00Z"], pa), "ja", "RT6: körningens sista reservtimme är skriven");
+    await skrivPh([stadsfil(R2, "2031-02-01T23:00:00Z", -1)], pilotFil, listaFil, pa, true);
+    assert.equal(await main(["reserv-finns", "20310131T18Z"], pa), "nej", "RT6: storstädernas punkter räknas inte");
+
+    // RT5: märket.
+    await markera("k", T, R1, R2, 3);
+    assert.equal(await lasMarke("k", T), null, "RT5: ett märke över rader ur två körningar ger ingen körning att para med");
+    await markera("k", T, R1, R1, 3);
+    assert.equal(await lasMarke("k", T), R1, "RT5: märket bär körningen");
+    const forsta = (await q("SELECT skriven_at FROM reservtimme WHERE kedja = 'k' AND tid = $1", [T])).rows[0].skriven_at;
+    await markera("k", T, R1, R1, 4);
+    const rad = (await q("SELECT reserv_punkter, skriven_at, ersatt_at FROM reservtimme WHERE kedja = 'k' AND tid = $1", [T])).rows;
+    assert.ok(rad.length === 1 && rad[0].reserv_punkter === 4 && rad[0].skriven_at.getTime() === forsta.getTime() && rad[0].ersatt_at === null, "RT5: en rad per kedja och timme, med sin första tid");
+    assert.equal(await lasMarke("smavag", T), null, "RT5: kedjorna hålls isär");
+    assert.equal(await ersatt("k", T), 1, "RT5: timmen räknad om på den ordinarie körningen stänger märket");
+    assert.equal(await ersatt("k", T), 0, "RT5: ett stängt märke stängs inte igen");
+    assert.equal(await lasMarke("k", T), null, "RT5: ett stängt märke gäller inte längre");
+    assert.equal(Number((await q("SELECT count(*) AS n FROM reservtimme WHERE kedja = 'k' AND tid = $1 AND ersatt_at IS NOT NULL", [T])).rows[0].n), 1, "RT5: raden står kvar");
+    await assert.rejects(markera("k", T, ORD, ORD, 3), /ordinarie/, "RT5: timmens ordinarie körning är ingen reserv");
+    await assert.rejects(markera("annan", T, R1, R1, 3), /okänd kedja/, "RT5: en okänd kedja vägras");
+    await assert.rejects(q("INSERT INTO reservtimme (kedja, tid, korning, korning_aldst, reserv_punkter) VALUES ('stad', $1, $1, $1, 1)", [T]), /check/i, "RT5: tabellen vägrar en körning som inte ligger före timmen");
+    await assert.rejects(q("INSERT INTO reservtimme (kedja, tid, korning, korning_aldst, reserv_punkter) VALUES ('annan', $1, $2, $2, 1)", [T, R1]), /check/i, "RT5: tabellen vägrar en okänd kedja");
+  } finally {
+    console.log = logg;
+    await stada().catch(() => {});
+    await pool.end();
+    rmSync(rot, { recursive: true, force: true });
+  }
+});

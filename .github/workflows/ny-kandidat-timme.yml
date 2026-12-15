@@ -18,6 +18,10 @@ name: ny-kandidat-timme
 # Ingen Trafikverksdata i någon fil eller logg: ankarna lämnar aldrig jobbet, bara kandidatens egna tal skrivs.
 # STORSTÄDERNAS PUNKTER (B och C, DECISIONS #804, kort #378): en egen omgång av del B efter dagens punkter, som aldrig fäller jobbet,
 # se steget.
+# RESERVTIMMARNA (DECISIONS #1133; halkvakt-kuvos F109, Bengt 15/12: "ja bygg reserven"): saknas den ordinarie körningens PH för timmen
+# och har del A fallit, aldrig startat eller gett upp, räknas timmen på reserven: MET:s tidigare körning, vars senare timmar
+# ny-kandidat-reserv.yml sparar i ny_kandidat_ph_reserv (sql/194). Omförsöket ovan startas som förut, och timmen antecknas i reservtimme (sql/194), så
+# att varje mätning kan hålla isär timmarna. En del A som bara är sen väntas in som förut. Se steget Timmen, PH och ankarna.
 on:
   workflow_dispatch:
     inputs:
@@ -56,6 +60,7 @@ jobs:
           node --experimental-strip-types ingest/ny-kandidat-db.ts --sjalvtest 2>&1 | grep -v ExperimentalWarning | tail -1
           node --experimental-strip-types ingest/kandidat-db.ts --sjalvtest 2>&1 | grep -v ExperimentalWarning | tail -1
           node --experimental-strip-types scripts/kandidat-reserv.ts --sjalvtest 2>&1 | grep -v ExperimentalWarning | tail -1
+          node --experimental-strip-types ingest/reservtimme.ts --sjalvtest 2>&1 | grep -v ExperimentalWarning | tail -1
           python3 -m pip install -q $(grep -E '^(numpy|pandas|scipy|scikit-learn|pyarrow)==' fysik/requirements.txt)
           python3 fysik/live/kandidat_timme.py --sjalvtest > /dev/null; echo "självtest ok: kandidat_timme.py"
           F=$(node --experimental-strip-types ingest/ny-kandidat-db.ts --flagga 2>/dev/null); echo "flaggan: $F" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -64,6 +69,15 @@ jobs:
       - name: Flaggan av — ingenting räknas eller skrivs
         if: env.FLAGGA != 'på'
         run: echo "**Flaggan är av** (kuvos/ny-kandidat-skugga.json) — del B räknar inget och skriver inget." | tee -a "$GITHUB_STEP_SUMMARY"
+      # RESERVTIMMARNA (DECISIONS #1133; halkvakt-kuvos F109). ph-timme ger den ordinarie körningens rader när de finns, annars reservens
+      # (MET:s tidigare körning, vars senare timmar ny-kandidat-reserv.yml sparar), och ph.csv.kalla säger vilket.
+      #   * Den ordinarie körningen finns: allt går som förut, med samma fil byte för byte.
+      #   * Bara reserven finns och del A pågår (vanta): timmen väntar på del A som förut och loggas som tyst, och timmen direkt (#857)
+      #     räknar den när del A är klar. Reserven talar alltså inte i stället för en körning som bara är sen.
+      #   * Bara reserven finns och del A har fallit, aldrig startat eller gett upp: timmen räknas på reserven, och omförsöket (#854)
+      #     startas precis som förut. Märket i reservtimme (sql/194) skrivs FÖRE värdena: går det inte att skriva räknas timmen inte
+      #     på reserven, så att ingen reservtimme står omärkt i en mätning.
+      #   * Ingenting finns: som förut, timmen loggas som tyst.
       - name: Timmen, PH och ankarna
         if: env.FLAGGA == 'på'
         env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
@@ -72,18 +86,40 @@ jobs:
           TID="${{ inputs.tid }}"; [ -n "$TID" ] || TID=$(date -u +%Y-%m-%dT%H:00:00Z)
           echo "TID=$TID" >> "$GITHUB_ENV"
           set +e
-          node --experimental-strip-types ingest/ny-kandidat-db.ts ph "$TID" ph.csv 2>&1 | grep -v ExperimentalWarning | tee -a "$GITHUB_STEP_SUMMARY"
+          node --experimental-strip-types ingest/ny-kandidat-db.ts ph-timme "$TID" ph.csv 2>&1 | grep -v ExperimentalWarning | tee -a "$GITHUB_STEP_SUMMARY"
           KOD=${PIPESTATUS[0]}
           set -e
-          if [ "$KOD" = 3 ]; then
-            echo "::notice title=HOPPAD::den nya kandidaten: ingen PH för $TID — timmen loggas som tyst"
-            echo "**HOPPAD:** ingen PH för $TID i ny_kandidat_ph — timmen loggas som tyst." >> "$GITHUB_STEP_SUMMARY"
+          [ "$KOD" = 0 ] || [ "$KOD" = 3 ] || exit "$KOD"
+          KALLA=$(awk -F'\t' '$1 == "k" { print $2 }' ph.csv.kalla 2>/dev/null) || KALLA=""
+          [ "$KOD" = 3 ] && KALLA=saknas
+          [ -n "$KALLA" ] || { echo "::error::källan för timmens PH gick inte att läsa (ph.csv.kalla)"; exit 1; }
+          # Del A:s läge sedan slotten (#854), när den ordinarie körningen saknas. Det gäller den pågående timmen. En angiven tid, eller ett gh som inte svarar, ger inget beslut.
+          BESLUT=""; SKAL=""
+          if [ "$KALLA" != ordinarie ] && [ -z "${{ inputs.tid }}" ]; then
+            RES=$(gh run list --workflow ny-kandidat-fysik.yml --limit 10 --json status,conclusion,createdAt 2>/dev/null \
+              | node --experimental-strip-types scripts/kandidat-reserv.ts --slott-min 28 --forsok 3 --vanta 2>/dev/null) || RES=""
+            BESLUT="${RES%%$'\t'*}"; SKAL="${RES#*$'\t'}"
+          fi
+          # Reservens märke före värdena (sql/194). Utan märke ingen reservtimme: timmen går då som en timme utan PH.
+          if [ "$KALLA" = reserv ] && [ "$BESLUT" != vanta ]; then
+            set +e
+            node --experimental-strip-types ingest/reservtimme.ts bokfor k "$TID" ph.csv.kalla > marke.log 2>&1
+            MKOD=$?
+            set -e
+            if [ "$MKOD" = 0 ]; then grep -v ExperimentalWarning marke.log | tail -1 | tee -a "$GITHUB_STEP_SUMMARY"
+            else echo "::warning title=RESERV::den nya kandidaten: reservtimmens märke gick inte att skriva (sql/194) — $TID räknas inte på reserven"; KALLA=saknas; fi
+          fi
+          if [ "$KALLA" = saknas ] || [ "$BESLUT" = vanta ]; then
+            if [ "$KALLA" = saknas ]; then
+              echo "::notice title=HOPPAD::den nya kandidaten: ingen PH för $TID — timmen loggas som tyst"
+              echo "**HOPPAD:** ingen PH för $TID i ny_kandidat_ph — timmen loggas som tyst." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::notice title=HOPPAD::den nya kandidaten: del A pågår — $TID väntar på den och räknas inte på reserven"
+              echo "**HOPPAD:** del A pågår. $TID väntar på den och räknas inte på reserven; timmen loggas som tyst." >> "$GITHUB_STEP_SUMMARY"
+            fi
             node --experimental-strip-types ingest/ny-kandidat-db.ts logga 2>&1 | grep -v ExperimentalWarning | tee -a "$GITHUB_STEP_SUMMARY"
-            # Reserven (#854), efter loggen så att timmen alltid loggas. Den gäller den pågående timmen. En angiven tid, eller ett gh som inte svarar, startar ingenting.
+            # Reserven (#854), efter loggen så att timmen alltid loggas. Den gäller den pågående timmen.
             if [ -z "${{ inputs.tid }}" ]; then
-              RES=$(gh run list --workflow ny-kandidat-fysik.yml --limit 10 --json status,conclusion,createdAt 2>/dev/null \
-                | node --experimental-strip-types scripts/kandidat-reserv.ts --slott-min 28 --forsok 3 2>/dev/null) || RES=""
-              BESLUT="${RES%%$'\t'*}"; SKAL="${RES#*$'\t'}"
               case "$BESLUT" in
                 starta)
                   gh workflow run ny-kandidat-fysik.yml || echo "::warning title=RESERV::den nya kandidaten: del A gick inte att starta"
@@ -93,7 +129,7 @@ jobs:
                   echo "::error title=TRASIG::den nya kandidaten: ingen PH för $TID: $SKAL — kedjan är trasig, inte bara sen"
                   echo "**TRASIG:** $SKAL, men PH saknas för $TID. Timmen är loggad som tyst; jobbet blir rött." >> "$GITHUB_STEP_SUMMARY"
                   exit 1 ;;
-                hoppa)
+                hoppa|vanta)
                   echo "Reserven: $SKAL." >> "$GITHUB_STEP_SUMMARY" ;;
                 *)
                   echo "Reserven: gh eller skriptet svarade inte, ingenting startat." >> "$GITHUB_STEP_SUMMARY" ;;
@@ -102,7 +138,27 @@ jobs:
             echo "HOPPAD=1" >> "$GITHUB_ENV"
             exit 0
           fi
-          [ "$KOD" = 0 ] || exit "$KOD"
+          # Timmen räknas på reserven. Omförsöket startas som när PH saknades (#854); en trasig kedja blir röd i jobbets sista steg,
+          # efter att timmen är räknad.
+          if [ "$KALLA" = reserv ]; then
+            case "$BESLUT" in
+              starta)
+                gh workflow run ny-kandidat-fysik.yml || echo "::warning title=RESERV::den nya kandidaten: del A gick inte att starta"
+                echo "::warning title=RESERV::den nya kandidaten: $TID räknas på reserven: $SKAL — del A startad igen (scripts/kandidat-reserv.ts)"
+                echo "**RESERV:** $SKAL. $TID räknas på reserven, MET:s tidigare körning, och del A är startad igen." >> "$GITHUB_STEP_SUMMARY" ;;
+              trasig)
+                echo "::error title=TRASIG::den nya kandidaten: $SKAL, men den ordinarie körningens PH saknas för $TID — kedjan är trasig, inte bara sen"
+                echo "**TRASIG:** $SKAL, men den ordinarie körningens PH saknas för $TID. Timmen räknas på reserven; jobbet blir rött." >> "$GITHUB_STEP_SUMMARY"
+                echo "TRASIG=1" >> "$GITHUB_ENV" ;;
+              hoppa)
+                echo "::warning title=RESERV::den nya kandidaten: $TID räknas på reserven: $SKAL"
+                echo "**RESERV:** $SKAL. $TID räknas på reserven, MET:s tidigare körning." >> "$GITHUB_STEP_SUMMARY" ;;
+              *)
+                echo "::warning title=RESERV::den nya kandidaten: $TID räknas på reserven; del A:s läge är inte läst och ingenting är startat"
+                echo "**RESERV:** $TID räknas på reserven, MET:s tidigare körning. Del A:s läge är inte läst (en angiven timme, eller gh svarade inte); ingenting startat." >> "$GITHUB_STEP_SUMMARY" ;;
+            esac
+            echo "RESERVTIMME=1" >> "$GITHUB_ENV"
+          fi
           node --experimental-strip-types ingest/kandidat-db.ts ankare ankare.csv 2>&1 | grep -v ExperimentalWarning | tee -a "$GITHUB_STEP_SUMMARY"
           gh release download metnordic-live-2026-27 --pattern metnordic_punkter.csv --dir mn
           sed 's/^station_id,/sid,/' mn/metnordic_punkter.csv > punkter.csv
@@ -121,6 +177,11 @@ jobs:
           set -o pipefail
           node --experimental-strip-types ingest/ny-kandidat-db.ts skriv-live live.csv 2>&1 | grep -v ExperimentalWarning | tee -a "$GITHUB_STEP_SUMMARY"
           node --experimental-strip-types ingest/ny-kandidat-db.ts logga 2>&1 | grep -v ExperimentalWarning | tee -a "$GITHUB_STEP_SUMMARY"
+          # Reservtimmarna (#1133): räknades timmen först på reserven och nu på den ordinarie körningen får märket sin tid (sql/194).
+          # Raden får aldrig fälla timmen: före migrationen ger den en varning och ingenting annat.
+          if [ "${RESERVTIMME:-}" != 1 ]; then
+            node --experimental-strip-types ingest/reservtimme.ts bokfor k "$TID" ph.csv.kalla > /dev/null 2>&1 || echo "::warning::reservtimmens märke gick inte att läsa (sql/194)"
+          fi
       # STORSTÄDERNAS PUNKTER (DECISIONS #804, kort #378): en egen omgång av del B EFTER dagens punkter, som redan är skrivna ovan. Den
       # första omgången hoppar över stadspunkterna, eftersom de saknar läge i punktfilen. Samma timme, samma PH och samma ankare. Stationernas
       # rader och lägen följer med, eftersom RÅ:s rester räknas ur stationernas eget PH (kandidat_timme.timme). Varje punkt räknas för sig
@@ -136,6 +197,15 @@ jobs:
           set -o pipefail
           { head -1 ph.csv; grep -v -E '^(punkt,|v)' ph.csv || true; } > ph-stad.csv
           grep -qE '^[BC][0-9]{5},' ph-stad.csv || { echo "storstädernas punkter: ingen PH för $TID" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          # Reservtimmarna (#1133): stadspunkterna står på reserven bara i en timme som modellen själv räknar på den (reservtimme.ts valj);
+          # är stadskedjan bara sen saknar ph.csv deras rader, som förut. Märket skrivs före värdena; utan märke räknas de inte.
+          STADK=$(awk -F'\t' '$1 == "stad" { print $2 }' ph.csv.kalla 2>/dev/null) || STADK=""
+          if [ "$STADK" = reserv ]; then
+            node --experimental-strip-types ingest/reservtimme.ts bokfor stad "$TID" ph.csv.kalla > /dev/null 2>&1 \
+              || { echo "::warning::storstädernas punkter: reservtimmens märke gick inte att skriva (sql/194) — $TID räknas inte på reserven"; exit 0; }
+            echo "STAD_RESERV=1" >> "$GITHUB_ENV"
+            echo "storstädernas punkter: $TID räknas på reserven" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           node --experimental-strip-types ingest/stadskedjan.ts lagen punkter-stad.csv 2>&1 | grep -v ExperimentalWarning
           tail -n +2 punkter.csv | grep -v '^v' | cut -d, -f1-3 >> punkter-stad.csv
           python3 fysik/ny_kandidat/levande.py --del-b --ph ph-stad.csv --punkter punkter-stad.csv --ankare ankare.csv --tid "$TID" --ut live-stad.csv > del-b-stad.log 2>&1 \
@@ -144,14 +214,18 @@ jobs:
           node --experimental-strip-types ingest/ny-kandidat-db.ts skriv-live live-bc.csv > /dev/null 2>&1 || { echo "::warning::storstädernas punkter: skrivningen föll för $TID"; exit 1; }
           # Stadspunkternas logg för olycksfacit (sql/096, DECISIONS #815), efter att deras värden är skrivna. Utskriften visas inte (#768).
           node --experimental-strip-types ingest/ny-kandidat-db.ts logga-stad > /dev/null 2>&1 || { echo "::warning::storstädernas punkter: stadsloggen föll för $TID"; exit 1; }
+          [ "$STADK" = reserv ] || node --experimental-strip-types ingest/reservtimme.ts bokfor stad "$TID" ph.csv.kalla > /dev/null 2>&1 \
+            || echo "::warning::storstädernas punkter: reservtimmens märke gick inte att läsa (sql/194)"
           echo "STADSLOGG=1" >> "$GITHUB_ENV"
           echo "storstädernas punkter: klart för $TID" | tee -a "$GITHUB_STEP_SUMMARY"
       # THE MOISTURE SHADOW IN THE CITIES (sql/127, DECISIONS #907; halkvakt-kuvos F74): last in the city round, only after the city log
       # was written, in a step and a call of its own, so that an error here can never undo the city log or fail the job
       # (continue-on-error). A run that fails shows here as a warning and as a missing row in its run log. It never speaks: it writes
       # only its own two tables. The output is not shown (#768), only done or failed.
+      # Not in an hour the city points computed from the reserve (DECISIONS #1133): MET's moisture at the points is stored for the
+      # ordinary run's hours only, and the shadow's population stays what it was, the hours of the ordinary run.
       - name: Storstädernas fuktskugga — tyst, efter stadsloggen
-        if: env.FLAGGA == 'på' && env.HOPPAD != '1' && env.STADSLOGG == '1'
+        if: env.FLAGGA == 'på' && env.HOPPAD != '1' && env.STADSLOGG == '1' && env.STAD_RESERV != '1'
         continue-on-error: true
         timeout-minutes: 5
         env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
@@ -162,3 +236,8 @@ jobs:
       - name: Ankarna lämnar aldrig jobbet
         if: always()
         run: rm -f ankare.csv
+      # En trasig kedja (del A lyckades efter slotten, men den ordinarie körningens PH saknas) blir röd som förut, så att mätvakten ser
+      # den. Sedan reservtimmarna (#1133) sker det här, sist, efter att timmen är räknad på reserven.
+      - name: Kedjan är trasig — rött efter att timmen är räknad
+        if: env.TRASIG == '1'
+        run: exit 1
