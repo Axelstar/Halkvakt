@@ -25289,8 +25289,9 @@ med på Malins telefon är inte känt: det loggades inte.
 - Texten om nätet står bara vid ett nätfel (`Sokfel.arNatet`). Annars *"Adresserna gick inte att hämta just nu. Försök igen om en stund."*
 - Felets domän och kod skrivs i telefonens egen logg (kategorin `planera-resa`), aldrig sökorden eller platsen. Inget nytt skickas.
 
-**Prövat:** `SokfelTests` i motorn prövar vad som räknas som nätfel. Skärmen är inte prövad på en telefon.
+**Prövat:** `SokfelTests` i motorn prövar vad som räknas som nätfel. Proven är gröna (`ios-engine` 49891061969).
+Appen är inte provbyggd: `testflight` i läget `prov` fick ingen Mac hos GitHub i två försök (49891066460). Skärmen är inte prövad på en telefon.
 
 **Tillbaka.** Återställ PR:en.
 
-**Stomdokument:** APP
+**Stomdokument:** APP, BED §4.2
