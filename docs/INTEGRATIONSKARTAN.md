@@ -192,7 +192,7 @@ gatorna med Gatunamn. Publiceringen (`STAD_BITAR_SQL` i `publish/map-core.ts`) r
 inom 600 m (B) eller 650 m (C) i `kandidat.geojson`, och som prick när linjen saknas eller frågan faller. I drift 21/11: sql/135
 (44879019435), `stadsgator.yml` skriv (44879699666), publicera (44880211711) och kartrepots PR #40.
 
-**Småvägsrösten** (#828, #910) har en egen ledning, med båda brytarna av:
+**Småvägsrösten** (#828, #910) har en egen ledning, med båda brytarna på sedan 25/11 (sql/113, #881):
 - punkterna i `smavagspunkt` och brytarna P1 och N i `smavagsbrytare` (sql/103), laddade i `ny-kandidat-fysik`; radarn per punkt till
   `radar_smavag` (sql/104);
 - kedjan `kuvos-smavag`, var sjätte timme från pulsklockan, med timfilen i hinken (#849) och en reserv när den saknas (#859); timflödet
@@ -202,7 +202,10 @@ inom 600 m (B) eller 650 m (C) i `kandidat.geojson`, och som prick när linjen s
 - apparna: läsaren `smavagfil` i tre språk och motorns farotyp S, sist efter K (#844); punktfilen hämtas bara när `live.json` bär ett
   besked (#846), och räknaren tar emot `smavag` i `app-raknare` (#828);
 - vakterna och mätningarna, med talen bara i hinken: `smavag-vakt` (#849), `kuvos-smavag-avbrott` (#868, #869),
-  `kuvos-smavag-olyckor` (#867), `kuvos-smavag-uppfoljning` (#883) och backtesten `kuvos-smavag-bakat` (#848);
+  `kuvos-smavag-olyckor` (#867), `kuvos-smavag-uppfoljning` (#883) och backtesten `kuvos-smavag-bakat` (#848); sedan 15/12 startas
+  `kuvos-smavag-olyckor` av pulsklockan (`puls-smavag-olyckor`, varje dygn 18.53 UTC) och inte av GitHubs schema, som startade
+  det upp till 19 timmar sent, och fuktskuggans veckomätning `fuktskuggan-takt` likaså (`puls-fuktskuggan-takt`, måndagar
+  06.53 UTC; #1135, kort #725);
 - påslaget `sql/113` med fyra vakter, på Bengts och Axels ord (#881), och avbrottet `sql/107`.
 
 ### 4.4 Kandidaten: en egen väg in, sist i stegen
