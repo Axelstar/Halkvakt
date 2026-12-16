@@ -25273,3 +25273,24 @@ mot 2 527). `sql/196` läser minst 60 dygn.
 **Kvar:** apparna (Raknare.swift, Raknare.kt) följer med nästa bygge, inget eget bygge. Integritetssidan: halkvakt-karta PR #64, slås ihop
 när versionen går ut. Ordningen: `app-raknare` deployas och `sql/196` körs före bygget.
 **Stomdokument:** APP, SYS
+
+## #1140 (16/12 2026) FÖRSLAG: Planera resa på iPhone visar inget sökfel i en tom sökruta, och skyller bara på nätet när det är nätet
+
+**Beställning (Malin 16/12).** Hennes skärmbild 12.16 visar *"Sökningen gick inte. Kontrollera nätet och försök igen."* med 5G och en tom
+sökruta. Väntar på Bengts och Axels ja.
+
+**Orsak i koden.** `Resplan.completer(_:didFailWithError:)` tog emot varje fel från Apples adressförslag utan att se om rutan var tom eller
+om föraren hade skrivit vidare, gav alla fel samma text om nätet och tömde också tätorterna ur appens egen lista. Vilket fel Apple svarade
+med på Malins telefon är inte känt: det loggades inte.
+
+**Ändringen, bara iPhone:**
+- Ett svar från Apple, fel eller förslag, gäller bara det som står i sökrutan nu. Är rutan tom kastas det.
+- Tätorterna (#1050) står kvar när Apple fallerar, med felraden ovanför, eftersom adresserna då saknas.
+- Texten om nätet står bara vid ett nätfel (`Sokfel.arNatet`). Annars *"Adresserna gick inte att hämta just nu. Försök igen om en stund."*
+- Felets domän och kod skrivs i telefonens egen logg (kategorin `planera-resa`), aldrig sökorden eller platsen. Inget nytt skickas.
+
+**Prövat:** `SokfelTests` i motorn prövar vad som räknas som nätfel. Skärmen är inte prövad på en telefon.
+
+**Tillbaka.** Återställ PR:en.
+
+**Stomdokument:** APP
