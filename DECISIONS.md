@@ -25274,6 +25274,58 @@ mot 2 527). `sql/196` läser minst 60 dygn.
 när versionen går ut. Ordningen: `app-raknare` deployas och `sql/196` körs före bygget.
 **Stomdokument:** APP, SYS
 
+## #1139 (16/12 2026) Viltröstens stängselslut: gränserna för kartprovet och olycksprovet fastställda innan 2026 års olyckor öppnas (kort #689)
+
+**Beslut (Bengt 16/12: *"Ja"*, på frågan om han godkänner gränserna för de två proven, och *"Ja, bokför gränserna och lägg in
+påminnelsen"*).** Två prov avgör om viltrösten får säga att viltstängslet slutar, och om den ska börja tala först där. Axel har inte
+svarat. Beslutet gäller bara provens gränser, inte viltrösten.
+
+**Bakgrunden.** Tanken är en mening i viltrösten och ingen egen varning. Med den preliminära gränsen (över 2 viltolyckor per km och år,
+#1026) börjar en av viltröstens sträckor vid ett stängselslut på 201 platser. Vid 97 av dem börjar sträckan mer än 500 m innanför
+stängslet, eftersom Trafikverkets vägbit går över slutet. Där skulle rösten tala för tidigt, om starten inte flyttas till slutet.
+
+**Kartprovet.** 40 av de 201 platserna är lottade, och resten är reserver i lottad ordning. Godkänt: minst 38 av 40 stämmer, och Bengt
+eller Axel har kört förbi minst fem. Faller det nämner viltrösten aldrig stängsel. En plats stämmer när stängslet finns på båda
+sidor före platsen, slutar högst 250 m från punkten och inget nytt börjar de närmaste 500 m. Bilderna ska vara från 2023 eller senare;
+annars tas nästa reserv och bytet redovisas. Vad som räknas som att stämma, årsgränsen och reserverna är Claudes preciseringar. De
+stod inte i frågan Bengt svarade ja på, men i svaret före hans ord om bokföringen.
+
+**Olycksprovet.** Viltolyckor per fordonskilometer innanför stängslet mot de 3 km efter slutet, i viltröstens preliminära timmar, med de
+97 platserna ihop, på hela 2026. Godkänt: kvoten är högst 0,75 och övre gränsen i 95-procentsintervallet under 1 (platserna dragna om
+10 000 gånger). Faller det flyttas inte starten, och meningen sägs bara på de 104 platser där sträckan ändå börjar vid slutet. Provet
+körs en gång, på en fil hämtad tidigast 15/1 2027. Skriptet vägrar öppna 2026 före dess.
+
+**Provkört på år som redan är använda** (bakåträknat; innanför mot efter). 2020–2024 är inte med, eftersom platserna valdes på dem.
+
+| År | Olyckor innanför / efter | Kvot | Utfall |
+|---|---|---|---|
+| 2015 | 208 / 285 | 0,74 (0,51–1,05) | faller |
+| 2016 | 246 / 311 | 0,80 (0,54–1,13) | faller |
+| 2017 | 198 / 305 | 0,66 (0,42–0,97) | godkänt |
+| 2018 | 268 / 345 | 0,78 (0,56–1,06) | faller |
+| 2019 | 295 / 397 | 0,75 (0,50–1,07) | faller |
+| 2025 | 236 / 474 | 0,50 (0,36–0,68) | godkänt |
+
+Uppgifterna om viltolyckor har hämtats från Nationella viltolycksrådet, www.viltolycka.se. Viltstängsel, trafikflöde och karta över
+viltolyckor: Trafikverket (CC0).
+
+**Låst 16/12, utanför repot.** Väljs en annan gräns eller andra timmar för viltrösten (kort #688) före 15/1 räknas platserna om och låses på
+nytt. Efter att 2026 har öppnats går det inte. Filernas sha256:
+- platserna: `d7af4b84bb75de408d20ed4698c9a9e3859d713302a402a6cb432a7795fd3a58`
+- vägbitarna: `94a2356bc5f5d71c437624727a36dc2005f7db9f55655bfb7dc9ad6d69fac126`
+- kartprovets lottning: `375e3fbff73c612e3ceeca2e7219ca55630adc1dab0813dec75343dd75ea7f2d`
+- olycksprovets skript: `51be59dadc16f618a335c0905002213023318e97d25d43e9011dfc4aef8c0188`
+
+**Inte beslutat:** om starten ska flyttas när provet håller, om viltrösten ska vara tyst på sträckor helt innanför stängsel, och texten,
+som är Axels. Det avgörs i `TROSKLAR-VILT` (fristen `vilt-trosklar` 31/1 2027).
+
+**Alternativ.** (1) En egen varning vid stängselslut (inte valt: viltrösten har redan en sträcka vid alla 188 slut som den skulle ha
+gällt). (2) Att jämföra varje plats med sig själv före sammanläggningen (inte valt: det hade klarat gränserna alla sex åren, men det
+syntes först efter Bengts ja, och det godkända måttet är strängare; ett byte måste ske före 15/1). (3) Att pröva på 2025 (inte valt:
+året är redan använt).
+
+**Stomdokument:** BED §4.2
+
 ## #1140 (16/12 2026) FÖRSLAG: Planera resa på iPhone visar inget sökfel i en tom sökruta, och skyller bara på nätet när det är nätet
 
 **Beställning (Malin 16/12).** Hennes skärmbild 12.16 visar *"Sökningen gick inte. Kontrollera nätet och försök igen."* med 5G och en tom
