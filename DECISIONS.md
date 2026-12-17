@@ -25436,3 +25436,22 @@ tipset, annars väljer bildbanken ett annat foto när det postas. (4) Den gula k
 **Alternativ:** Supabase Storage för egna foton. Inte nu: det gäller ett enda foto.
 
 **Stomdokument:** SYS (tipsens bilder)
+
+## #1147 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): SMHI-varningen är en reel på Facebook och Instagram
+
+**Beställt** 17/12 16.47 av Malin: de SMHI-inlägg som går ut i dag ersätts av den nya reelen på designytan (L1R för en varning, L1S för
+flera). Svepinlägget (L1J och L1K) är på paus.
+
+**Så.** `marknadsforing/smhifilm.mjs` ritar filmen: en varning visar varningen på kartan, ett råd och appen (15,8 s); flera visar en
+varning var tredje sekund och appen sist (högst åtta, 31 s). Områdets form och tiderna läses ur `smhi_warnings`, eftersom `meta.json` inte
+har dem. Kartan är länens konturer (#1142), och orterna väljs efter området. `posta.mjs` spelar in filmen i larmjobbet och postar den som
+reel. **X** tar inte filmen; där går en stillbild per varning, högst fyra. När, hur ofta och vilka varningar är oförändrat (#627), utom
+att alla gällande varningar får kvitto när de visats i samma film, så att fem varningar inte blir fyra inlägg i rad.
+
+**Rådet** står på ytan bara för ishalka (*Regn kan frysa direkt på vägen*). För snö är det *Snö kan göra vägen hal* och för annan halka
+*Vägen kan vara hal*. Alla ord kan ändras i admin under Mallar.
+
+**Alternativ:** svepinlägg, som går snabbare att läsa och inte visas i flera dagar efter att varningen gått ut (Claudes rekommendation).
+Malin valde reelen. Datum och sluttid står därför stort i bild.
+
+**Stomdokument:** SYS (Halkvakt live)
