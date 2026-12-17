@@ -10,18 +10,23 @@
 //     Learning: an unknown device that connects WHILE the guard is running during a
 //     drive is remembered as "the car" — if it says it is a car (isCarClass below). No
 //     configuration screens.
-//   * STOP only ends drives WE started (autoStarted flag): a manually started guard is
-//     never killed by a dropped headset.
+//   * The learned car's Bluetooth going away only ends drives WE started (autoStarted flag): a manually started guard
+//     is never touched. Since DECISIONS #1161 it no longer stops the guard at once: it hands the guard [CarGone], and the
+//     guard stops when the car has not driven for [BT_STILL_MS] after it (Bengt 17/12: 58 % of 0.4.4's sessions ended on a
+//     disconnect, with no check that the car stood still). A device that reports a class that is not a car's is forgotten
+//     the next time it connects or disconnects: before 0.4.2 watches and earbuds were learned, and the list was never cleaned.
 //   * "Out of the vehicle" from Activity Recognition does NOT stop the guard (DECISIONS #994). It comes at stops, in
 //     queues and at red lights, and one trip became ten to thirteen short sessions with the guard off in between: 86 %
 //     of Android's sessions ended that way, 58 % were shorter than three minutes. The trip ends on the idle stop below
 //     (fifteen minutes without driving, as on iPhone and as the introduction says), on the learned car's Bluetooth
-//     disconnecting, or by hand.
+//     disconnecting and the car then standing still (DECISIONS #1161), or by hand.
 package se.halkvakt.app
 
 import se.halkvakt.engine.Geo
 
-enum class AutoCmd { START, STOP, LEARN, NONE }
+/** CAR_GONE: the learned car's Bluetooth went away during a drive we started (see [CarGone]). FORGET: a learned device
+ *  turned out not to be a car; the glue saves the shorter list. */
+enum class AutoCmd { START, CAR_GONE, LEARN, FORGET, NONE }
 
 // #248 (24/9): the glue builds a NEW controller for every system event, so `autoStarted` must come in from
 // persistence and go back out after each command — otherwise every STOP event met a fresh `false` and the
@@ -45,6 +50,7 @@ class AutostartController(learnedCars: Set<String> = emptySet(), autoStarted: Bo
 
     /** [deviceClass] is BluetoothClass.getDeviceClass(), null when it cannot be read; only learning looks at it. */
     fun onAclConnected(address: String, guardRunning: Boolean, deviceClass: Int? = null): AutoCmd {
+        if (forgets(address, deviceClass)) return AutoCmd.FORGET
         if (address in cars) {
             if (!guardRunning) autoStarted = true
             return AutoCmd.START
@@ -56,10 +62,19 @@ class AutostartController(learnedCars: Set<String> = emptySet(), autoStarted: Bo
         return AutoCmd.NONE
     }
 
-    fun onAclDisconnected(address: String): AutoCmd {
-        if (address !in cars || !autoStarted) return AutoCmd.NONE
-        autoStarted = false
-        return AutoCmd.STOP
+    /** The flag stays: the guard runs on until [CarGone] says the car has stood still, and that stop is still ours. */
+    fun onAclDisconnected(address: String, guardRunning: Boolean, deviceClass: Int? = null): AutoCmd {
+        if (forgets(address, deviceClass)) return AutoCmd.FORGET
+        if (address !in cars || !autoStarted || !guardRunning) return AutoCmd.NONE
+        return AutoCmd.CAR_GONE
+    }
+
+    /** DECISIONS #1161: a learned device that says what it is, and is not a car, leaves the list. A class that cannot be read
+     *  (null) keeps it: the device is not known to be wrong. */
+    private fun forgets(address: String, deviceClass: Int?): Boolean {
+        if (address !in cars || deviceClass == null || isCarClass(deviceClass)) return false
+        cars.remove(address)
+        return true
     }
 
     /** Manual stop from the UI must also disarm auto-stop bookkeeping. */
@@ -76,6 +91,21 @@ class AutostartController(learnedCars: Set<String> = emptySet(), autoStarted: Bo
  * not learned (Activity Recognition still starts the guard there).
  */
 fun isCarClass(deviceClass: Int?): Boolean = deviceClass == 0x0420 || deviceClass == 0x0408
+
+/**
+ * After the learned car's Bluetooth goes away (DECISIONS #1161): the guard stops when the car has not driven for
+ * [BT_STILL_MS], measured as the idle stop measures it, on displacement and only on exact fixes. Before, the disconnect
+ * stopped the guard at once, also when a watch or the car's own unit lost the connection on the road. A car that keeps
+ * driving keeps its guard, and the fifteen-minute idle stop still ends the trip in any case. The clock starts at the
+ * disconnect, so a car parked at the moment of the disconnect stops after [BT_STILL_MS], not later.
+ */
+const val BT_STILL_MS = 3 * 60_000L
+
+class CarGone(goneMs: Long) {
+    private val still = IdleStop(afterMs = BT_STILL_MS).also { it.startAt(goneMs) }
+    /** true = stop now. */
+    fun onFix(timeMs: Long, lon: Double, lat: Double, exact: Boolean = true): Boolean = still.onFix(timeMs, lon, lat, exact)
+}
 
 /**
  * The second road to a start (27/11): Activity Recognition's sampled readings, beside its transitions. The transition
@@ -135,6 +165,9 @@ class IdleStop(
     private data class P(val t: Long, val lon: Double, val lat: Double)
     private val recent = ArrayDeque<P>()
     private var lastDroveMs = -1L
+
+    /** The clock starts here instead of at the first fix ([CarGone]: at the disconnect). */
+    fun startAt(timeMs: Long) { lastDroveMs = timeMs }
 
     /** true = stop now. The clock starts at the first fix. [exact] false = time passes, the position is not used. */
     fun onFix(timeMs: Long, lon: Double, lat: Double, exact: Boolean = true): Boolean {

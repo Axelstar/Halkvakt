@@ -14,8 +14,8 @@ class AutostartControllerTest {
         assertEquals(AutoCmd.START, c.onVehicleEnter(guardRunning = false))
         assertEquals(AutoCmd.NONE, c.onVehicleExit())
         assertEquals(true, c.isAutoStarted())
-        // The drive is still ours to end: the learned car's Bluetooth going away stops it.
-        assertEquals(AutoCmd.STOP, c.onAclDisconnected("AA:BB"))
+        // The drive is still ours to end: the learned car's Bluetooth going away hands the guard its stop (DECISIONS #1161).
+        assertEquals(AutoCmd.CAR_GONE, c.onAclDisconnected("AA:BB", guardRunning = true))
     }
 
     /** DECISIONS #994: what ends the trip instead is the idle stop, fifteen minutes without driving. */
@@ -44,13 +44,13 @@ class AutostartControllerTest {
         assertEquals(AutoCmd.START, c.onAclConnected("AA:BB", guardRunning = true))
         assertEquals(false, c.isAutoStarted())
         assertEquals(AutoCmd.NONE, c.onVehicleExit())
-        assertEquals(AutoCmd.NONE, c.onAclDisconnected("AA:BB"))
+        assertEquals(AutoCmd.NONE, c.onAclDisconnected("AA:BB", guardRunning = true))
     }
 
     @Test fun knownCarConnectingStartsInstantly() {
         val c = AutostartController(learnedCars = setOf("AA:BB"))
         assertEquals(AutoCmd.START, c.onAclConnected("AA:BB", guardRunning = false))
-        assertEquals(AutoCmd.STOP, c.onAclDisconnected("AA:BB"))
+        assertEquals(AutoCmd.CAR_GONE, c.onAclDisconnected("AA:BB", guardRunning = true))
     }
 
     @Test fun unknownDeviceDuringDriveIsLearned() {
@@ -72,10 +72,39 @@ class AutostartControllerTest {
         assertEquals(setOf("CA:FE"), c.learnedCars())
     }
 
-    /** A car learned before the class rule keeps starting the guard whatever it reports: the saved list is not touched. */
-    @Test fun anAlreadyLearnedDeviceStillStarts() {
-        val c = AutostartController(learnedCars = setOf("AA:BB"))
-        assertEquals(AutoCmd.START, c.onAclConnected("AA:BB", guardRunning = false, deviceClass = 0x0704))
+    /** DECISIONS #1161 (replaces the rule that the saved list is never touched): a watch learned before 0.4.2 leaves the list
+     *  the next time it connects, and starts nothing. */
+    @Test fun aLearnedWatchIsForgottenWhenItConnects() {
+        val c = AutostartController(learnedCars = setOf("AA:BB", "CA:FE"))
+        assertEquals(AutoCmd.FORGET, c.onAclConnected("AA:BB", guardRunning = false, deviceClass = 0x0704))
+        assertEquals(setOf("CA:FE"), c.learnedCars())
+        assertEquals(false, c.isAutoStarted())
+        assertEquals(AutoCmd.NONE, c.onAclConnected("AA:BB", guardRunning = false, deviceClass = 0x0704))   // gone for good
+    }
+
+    /** ...and the next time it disconnects, mid-drive: it no longer ends the drive. */
+    @Test fun aLearnedEarbudIsForgottenWhenItDisconnects_theDriveGoesOn() {
+        val c = AutostartController(learnedCars = setOf("EA:12"))
+        c.onVehicleEnter(guardRunning = false)
+        assertEquals(AutoCmd.FORGET, c.onAclDisconnected("EA:12", guardRunning = true, deviceClass = 0x0418))
+        assertEquals(emptySet<String>(), c.learnedCars())
+        assertEquals(true, c.isAutoStarted())
+    }
+
+    /** A car's own unit, hands-free, and a device whose class cannot be read stay: they are not known to be wrong. */
+    @Test fun carHandsFreeAndUnreadableClassesAreKept() {
+        for (cls in listOf(0x0420, 0x0408, null)) {
+            val c = AutostartController(learnedCars = setOf("AA:BB"))
+            assertEquals(AutoCmd.START, c.onAclConnected("AA:BB", guardRunning = false, deviceClass = cls), "class $cls")
+            assertEquals(AutoCmd.CAR_GONE, c.onAclDisconnected("AA:BB", guardRunning = true, deviceClass = cls), "class $cls")
+            assertEquals(setOf("AA:BB"), c.learnedCars())
+        }
+    }
+
+    /** The car's Bluetooth going away when no guard runs (it was stopped already) asks for nothing. */
+    @Test fun carGoneWithoutARunningGuardIsNothing() {
+        val c = AutostartController(learnedCars = setOf("AA:BB"), autoStarted = true)
+        assertEquals(AutoCmd.NONE, c.onAclDisconnected("AA:BB", guardRunning = false))
     }
 
     @Test fun unknownDeviceWhileIdleDoesNothing_headphonesAtHome() {
@@ -87,14 +116,14 @@ class AutostartControllerTest {
     @Test fun unknownDeviceDisconnectNeverStops() {
         val c = AutostartController(learnedCars = setOf("AA:BB"))
         c.onVehicleEnter(guardRunning = false)
-        assertEquals(AutoCmd.NONE, c.onAclDisconnected("DE:AD"))
+        assertEquals(AutoCmd.NONE, c.onAclDisconnected("DE:AD", guardRunning = true))
     }
 
     @Test fun manualStopDisarmsAutoStop() {
         val c = AutostartController(learnedCars = setOf("AA:BB"))
         c.onAclConnected("AA:BB", guardRunning = false)
         c.onManualStop()
-        assertEquals(AutoCmd.NONE, c.onAclDisconnected("AA:BB"))
+        assertEquals(AutoCmd.NONE, c.onAclDisconnected("AA:BB", guardRunning = true))
         assertEquals(AutoCmd.NONE, c.onVehicleExit())
     }
 
@@ -102,8 +131,8 @@ class AutostartControllerTest {
         val c = AutostartController(learnedCars = setOf("CA:FE"))
         assertEquals(AutoCmd.START, c.onAclConnected("CA:FE", guardRunning = false))
         assertEquals(AutoCmd.START, c.onVehicleEnter(guardRunning = true))   // AR arrives late: idempotent start
-        assertEquals(AutoCmd.STOP, c.onAclDisconnected("CA:FE"))
-        assertEquals(AutoCmd.NONE, c.onVehicleExit())        // already stopped: no double stop
+        assertEquals(AutoCmd.CAR_GONE, c.onAclDisconnected("CA:FE", guardRunning = true))
+        assertEquals(AutoCmd.NONE, c.onVehicleExit())        // the exit never stops (DECISIONS #994)
     }
 
     /** #248: the glue recreates the controller per system event; the start must survive that. */
@@ -111,10 +140,44 @@ class AutostartControllerTest {
         val first = AutostartController(learnedCars = setOf("AA:BB"))
         assertEquals(AutoCmd.START, first.onAclConnected("AA:BB", guardRunning = false))
         val second = AutostartController(first.learnedCars(), first.isAutoStarted())
-        assertEquals(AutoCmd.STOP, second.onAclDisconnected("AA:BB"))
+        assertEquals(AutoCmd.CAR_GONE, second.onAclDisconnected("AA:BB", guardRunning = true))
         val third = AutostartController(autoStarted = AutostartController().also { it.onVehicleEnter(guardRunning = false) }.isAutoStarted())
         assertEquals(true, third.isAutoStarted())
     }
+
+    // ── After the car's Bluetooth went away (DECISIONS #1161) ──────────────────────────────────────────────
+    /** One fix a second from [fromS] to [toS] at [kmh] northwards; true as soon as the rule says stop. */
+    private fun CarGone.drive(fromS: Int, toS: Int, kmh: Double, lat0: Double = 55.6): Pair<Boolean, Double> {
+        var lat = lat0
+        for (t in fromS..toS) {
+            if (onFix(t * 1000L, 13.0, lat)) return true to lat
+            lat += kmh / 3.6 / 111_000.0
+        }
+        return false to lat
+    }
+
+    /** Bengt's case: the Bluetooth drops on the road. The car keeps driving, so the guard keeps running. */
+    @Test fun aDropOnTheRoadDoesNotStopTheGuard() =
+        assertEquals(false, CarGone(0).drive(0, 30 * 60, 80.0).first)
+
+    /** Parked when the car's unit switches off: the guard stops after three minutes, not fifteen. */
+    @Test fun parkedAtTheDisconnectStopsAfterThreeMinutes() {
+        val g = CarGone(0)
+        assertEquals(false, g.drive(0, 3 * 60 - 1, 0.0).first)
+        assertEquals(true, g.drive(3 * 60, 3 * 60 + 5, 0.0).first)
+    }
+
+    /** Driving on for a while, then parking: three minutes from when the car stopped. */
+    @Test fun drivingOnThenParkingStopsThreeMinutesLater() {
+        val g = CarGone(0)
+        val (_, lat) = g.drive(0, 10 * 60, 50.0)
+        assertEquals(false, g.drive(10 * 60 + 1, 12 * 60, 0.0, lat0 = lat).first)
+        assertEquals(true, g.drive(12 * 60 + 1, 14 * 60 + 60, 0.0, lat0 = lat).first)
+    }
+
+    /** A queue at walking pace after the drop stops the guard, as the idle stop does in fifteen; autostart wakes it again. */
+    @Test fun aQueueBelowTwelveKmhStopsAfterThreeMinutes() =
+        assertEquals(true, CarGone(0).drive(0, 5 * 60, 5.0).first)
 
     // ── Idle stop on displacement (kort #262 Å3, DECISIONS #461) ──────────────────────────────────────────
     // 0.001° latitude ≈ 111 m. Helpers: one fix per [stepS] seconds moving north at [kmh].
