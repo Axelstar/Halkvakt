@@ -25658,3 +25658,13 @@ vintervägen bakom telefonen, som bild 2 har på ytan.
 **Alternativ:** den svarta bakgrunden på alla. Avvalt: hon bytte själv bort den på bild 2.
 
 **Stomdokument:** inga — bilderna i ett tips byts och flödet är oförändrat
+
+## #1157 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): mytreelerna slutar med en chatt där ett meddelande kommer i taget
+
+**Beställt** 17/12 21.17–21.19 av Malin på designytan och i chatten. Sista sidan i tips 31, 34 och 38 visar prickar när någon skriver och sedan ett
+meddelande i taget. Chatten sitter högre upp. Tips 38 har samma foto på sista sidan som på de andra, som 31 och 34 redan hade. Filmerna är 23,6
+sekunder i stället för 20.
+
+**Alternativ:** chatten bara i 31 och 34. Avvalt: de tre reelerna hör ihop.
+
+**Stomdokument:** inga — tipsens filmer byts och flödet är oförändrat
