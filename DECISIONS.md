@@ -25455,3 +25455,33 @@ att alla gällande varningar får kvitto när de visats i samma film, så att fe
 Malin valde reelen. Datum och sluttid står därför stort i bild.
 
 **Stomdokument:** SYS (Halkvakt live)
+
+## #1149 (17/12 2026) BESLUTAT (Axels ja genom Malin): kommunnotiserna på servern före 0.4.5: ingen andra halknotis vid återkomst, SMHI går alltid, och tre texter
+
+**Beställning (Malin 17/12):** S1–S4 i förslaget Kommunnotiserna 0.4.5 på adminsidan Releaser, och *"ja"* till att bygga dem före appen.
+Reglerna och driften är Axels (#1116, #1132). **Axels ja 17/12, genom Malin i chatten.** #1141 är PR #2314 och #1148 är PR #2325.
+
+**Ändringen, `sql/199`** (sex funktioner ur sql/183 skrivs om, ingen ny tabell):
+- **S1.** `kommunnotis_ny` får en rad också för den som fick kommunens notis när den gick. Den som lämnar kommunen och kommer tillbaka
+  samma dag får den därför inte igen. SMHI:s varning går till alla i kommunen, också den som redan fått halknotisen och i en halkperiod,
+  och når den som kommer tillbaka efter att den gick. Bara en lika hög eller högre varning från SMHI samma dag stoppar en ny.
+- **S2.** Rutan vid ny kommun i halkperiod: *Under en halkperiod skickar vi bara halknotiser en gång i veckan, för att undvika brus.* Rutan vid
+  frysrisk i en halkperiod säger också att halknotiserna går en gång i veckan. Regeln är oförändrad: tio halkdagar på 30, påminnelsen på måndagar, ny frysrisk och SMHI direkt.
+- **S3.** *Det har varit halt 9 av de senaste 30 dagarna i Lund.* i stället för *Halka är ovanligt i Lund*.
+- **S4.** *Nu får du en påminnelse i veckan i stället för varje dag.* står först när halkperioden börjar.
+
+**Det som sparas.** Tabellen bär samma uppgifter som förut (slumpat id, dag, kommun) i två dygn, men för varje telefon som får
+kommunens notis och inte bara vid ny kommun. Appen skickar inget nytt. Integritetssidan säger i dag att en ny varning kan komma när
+föraren *kommer tillbaka till en kommun samma dag*; det rättas i en PR i halkvakt-karta.
+
+**Oförändrat, att känna till.** Har SMHI varnat först går ingen halknotis samma dag i kommunen. SMHI:s varningar väntar på natten, 22 till 06.
+
+**Prövat:** `#1149` i `test/integration.test.ts` mot PostGIS: återkomsten, den nya telefonen, gul, en andra gul, orange, halkperioden och
+torrkörningen. Utan sql/199 faller provet på återkomsten. Inte prövat i driften.
+
+**Driftsättningen:** sql/199 med DB-knappen, sedan integritetssidan. Beviset är nästa dags rader i `push_utskick`. **Tillbaka:** kör sql/183 igen.
+
+**Alternativ.** (1) Att låta app-push skriva vem som fick notisen: avvalt, steget vet det redan och provet kan pröva det. (2) Att
+jämföra med när telefonen senast kom till kommunen: går inte, den tiden skrivs över vid återkomsten.
+
+**Stomdokument:** SYS, APP

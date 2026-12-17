@@ -1460,14 +1460,15 @@ aldrig ifrån sig din position av sig själv — det gäller precis lika vid aut
 Brytaren står i skugga: reglerna räknas och skrivs, men inga notiser skickas förrän Axel slår om den. Flödet är Malins (11/12).
 - **Vem:** bara telefonerna som står i kommunen eller senast stod där. Kommuner där telefonen brukar vara räknas inte längre.
 - **När:** när som helst 06–21, direkt när halkan rapporteras. Det som rapporteras på natten går 06.00. Aldrig på natten.
-- **Högst en notis per kommun och dag**, utom när SMHI höjer nivån på en varning.
+- **Högst en halknotis per kommun och dag**, också för den som lämnar kommunen och kommer tillbaka. SMHI:s varningar går alltid ut, också samma
+  dag som en halknotis och i en halkperiod; bara en lika hög eller högre varning från SMHI samma dag stoppar en ny (DECISIONS #1149).
 - **Steg 1, enstaka halka** (halt färre än 10 av de senaste 30 dagarna): *Halka i Lund* varje halkdag, och *Det kan frysa på i Lund*
   vid frysrisk som inte fanns i går.
-- **Steg 2, halkperiod** (den tionde halkdagen på 30 dagar): *Halkperioden har börjat i Lund*. Sedan en påminnelse varje måndag från
+- **Steg 2, halkperiod** (den tionde halkdagen på 30 dagar): *Halkperioden har börjat i Lund*, med beskedet om påminnelsen i veckan först i texten. Sedan en påminnelse varje måndag från
   06.30, *Halka råder i Lund*, en notis vid frysrisk som inte fanns i går, och *Halkperioden är över i Lund* efter 7 dagar i rad utan
   halka. Ingen notis varje dag: det blir brus där halka är vanlig.
 - **Steg 3, ny kommun:** har telefonen stått still minst 10 minuter i en kommun som fick dagens notis innan den kom dit, och faran
-  gäller fortfarande, får den notisen. I en kommun med halkperiod får den *Halkperiod i Lund*. En gång per kommun och dag.
+  gäller fortfarande, får den notisen. I en kommun med halkperiod får den *Halkperiod i Lund*, och rutan säger att halknotiserna då går en gång i veckan. En gång per kommun och dag.
 - **Rutan:** ett tryck på notisen öppnar en ruta med rubriken, texten, *Varför du fick den* och *Vad händer sen* (till exempel att
   nästa påminnelse kommer måndag 21/12, och att ingen notis fram till dess betyder att halkan fortsätter som vanligt).
 
