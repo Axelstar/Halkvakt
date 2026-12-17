@@ -32,6 +32,7 @@ import { html, tipsHtml, egenBild, bildtexter, BILDTEXT, MAX_LAN, LARMTYPER, min
 import { TEXT, textmallar, fyll } from "./textmallar.mjs";
 import { instagram as reelInstagram, facebook as reelFacebook } from "./reels.mjs";
 import { FILMER } from "./filmer.mjs";
+import { smhiHtml, langdSmhi, stillTid, MAX_VARNINGAR } from "./smhifilm.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = process.env.HV_LAN_URL ?? "https://halkvakt.se/data/lan.json";
@@ -191,6 +192,8 @@ function smhi(nu, lan, meta, historik, postat) {
   const nyckel = v => `smhi:${v.event}:${v.omrade}:${v.niva_kod}`;
   const ny = varningar.find(v => !nyligen(postat, nu, nyckel(v)));
   if (!ny) return null;
+  // The reel shows every warning in force, the new one first, so a receipt is written for each of them (DECISIONS #1147).
+  const visade = [ny, ...varningar.filter(v => v !== ny)].slice(0, MAX_VARNINGAR);
   const valda = valjLan(lan);
   const fler = varningar.length - 1;
   const forsta = mallrad("smhi.forsta", { niva: ny.niva.toLowerCase(), handelse: ny.event.toLowerCase(), omrade: ny.omrade }) +
@@ -201,9 +204,8 @@ function smhi(nu, lan, meta, historik, postat) {
     ...svans(kanal, "SMHI och Trafikverkets öppna data", valda.slice(0, MAX_LAN)),
   ].join("\n");
   return {
-    typ: "smhi", nyckel: nyckel(ny),
-    etikett: T["smhi.etikett"], rubrik: T["smhi.rubrik"], underrad: `Halkläget kl. ${tid(lan.generatedAt)}`,
-    varning: { niva: `${ny.niva} varning`, event: ny.event, omrade: ny.omrade, fler },
+    typ: "smhi", nyckel: nyckel(ny), alla: visade.map(nyckel), film: "smhi", varningar: visade,
+    rubrik: `${ny.niva} varning: ${ny.event}`, underrad: ny.omrade + (fler ? ` och ${fler} till` : ""),
     lan: valda, text: text("facebook"), textIg: text("instagram"),
   };
 }
@@ -526,6 +528,17 @@ export function svepBilder(h, lan, str, vaglag, konturer, nu) {
   return bilder.map((b, i) => ({ ...b, ...gemensamt, nr: i + 1, av: bilder.length }));
 }
 
+/** SMHI's road warnings in force now, with their area and times, which meta.json does not carry (nor more than three of them). */
+async function lasVarningar(nu) {
+  const rader = await databas(async db => (await db.query(
+    `SELECT event_sv AS event, level_sv AS niva, level_code AS niva_kod, area_name AS omrade, approx_start AS start, approx_end AS slut,
+       ST_AsGeoJSON(ST_SimplifyPreserveTopology(geom, 0.005), 3)::json AS geo
+     FROM smhi_warnings WHERE level_code IN ('RED', 'ORANGE', 'YELLOW') AND (approx_end IS NULL OR approx_end > $1)
+     ORDER BY array_position(ARRAY['RED', 'ORANGE', 'YELLOW'], level_code), approx_start NULLS FIRST, area_id`, [nu])).rows);
+  if (!rader) throw new Error("SMHI-reelen kräver DATABASE_URL: området och tiderna står bara i databasen");
+  return rader.map(r => ({ ...r, start: r.start?.toISOString() ?? null, slut: r.slut?.toISOString() ?? null }));
+}
+
 async function bild(larm, bara_koll) {
   const nu = process.env.HV_NU || new Date().toISOString();
   const postat = lasJson(postatPath, {});
@@ -539,13 +552,18 @@ async function bild(larm, bara_koll) {
   let historik = lasJson(historikPath, null);
   // Första körningen (eller ny säsong) sår historiken; då kan bara det som inte kräver historik vinna.
   if (!historik || historik.sasong !== sasong(nu)) historik = nyHistorik(nu, lasJson(join(HERE, "state.json"), null), lan);
-  const h = valjHandelse(nu, lan, meta, historik, postat, larm);
+  let h = valjHandelse(nu, lan, meta, historik, postat, larm);
   // Historiken är en ögonblicksbild per dagslägespass; larmkollen var 30:e minut skriver ingen (den skulle bli 48 om dygnet).
   if (!larm) writeFileSync(historikPath, JSON.stringify(lagg(historik, nu, lan)) + "\n");
 
   utdata("har", h ? "ja" : "nej");
   if (!h) return console.log(`${larm ? "larm" : pass(nu)} ${dag(nu)}: inget inlägg (${sparr(postat, nu, larm) ?? "ingen händelse"}).`);
   if (bara_koll) return console.log(`Larm att posta: ${h.typ} (${h.nyckel}).`);
+  if (h.typ === "smhi") {
+    h = smhi(nu, lan, { smhi_vinter: await lasVarningar(nu) }, historik, postat);
+    if (h) h.pass = "live";
+    else return console.log("SMHI-varningen gäller inte längre, eller är redan postad: inget inlägg.");
+  }
   const { chromium } = await import("playwright");
   const browser = await chromium.launch(process.env.HV_CHROMIUM ? { executablePath: process.env.HV_CHROMIUM } : {});
   mkdirSync(dir, { recursive: true });
@@ -562,6 +580,19 @@ async function bild(larm, bara_koll) {
       await page.locator("#bild").screenshot({ path: join(dir, `${svepNamn(namn, i)}.jpg`), type: "jpeg", quality: 85 });
       await page.close();
     }
+  } else if (h.typ === "smhi") {
+    // The film for Facebook and Instagram, and a still per warning for X, which also stand in if the film is gone (ikapp).
+    const n = h.varningar.length, konturer = lasJson(join(HERE, "svep-mall", "lanskonturer.json"));
+    const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
+    await page.setContent(smhiHtml(h.varningar, konturer, T), { waitUntil: "networkidle" });
+    await page.evaluate(() => window.redo);
+    await (await import("./tipsfilm.mjs")).spelaIn(page, langdSmhi(n), stillTid(n, 0), filmFil(namn));
+    if (n > 1) h.antal = n;
+    await page.setViewportSize({ width: 1200, height: 1920 });   // a yellow margin, so that the still is 4:5 as Instagram requires
+    for (const [i, fil] of bildNamn(namn, h).entries()) {
+      await page.evaluate(t => window.seek(t), stillTid(n, i));
+      await page.screenshot({ path: join(dir, `${fil}.jpg`), type: "jpeg", quality: 90, clip: { x: 0, y: 141, width: 1200, height: 1500 } });
+    }
   } else {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1350 } });
     await page.setContent(html(h, T), { waitUntil: "networkidle" });
@@ -569,7 +600,7 @@ async function bild(larm, bara_koll) {
     await page.screenshot({ path: join(dir, `${namn}.jpg`), type: "jpeg", quality: 90 });
   }
   await browser.close();
-  const { lan: valda, staplar, bilder, ...resten } = h;
+  const { lan: valda, staplar, bilder, varningar, ...resten } = h;
   writeFileSync(join(dir, `${namn}.json`), JSON.stringify({ ...resten, ...(bilder ? { antal: bilder.length } : {}),
     datum: dag(nu), generated_at: d.generated_at, lan: valda.map(l => l.slug) }, null, 2) + "\n");
   if (!larm) {
@@ -789,7 +820,7 @@ async function skicka() {
   if (!page || !token) return console.log(`TORRKÖRNING (META_PAGE_ID/META_PAGE_TOKEN saknas). Skulle posta ${urls.join(", ")}:\n\n${inlagg.text}`);
 
   const kvitto = { pass: inlagg.pass, namn, typ: inlagg.typ, nyckel: inlagg.nyckel, tid: new Date().toISOString(), bild: url };
-  const film = ettTips && inlagg.film && existsSync(filmFil(namn)) ? readFileSync(filmFil(namn)) : null;
+  const film = inlagg.film && existsSync(filmFil(namn)) ? readFileSync(filmFil(namn)) : null;
   const omslag = film && existsSync(filmFil(namn).replace(/\.mp4$/, "-omslag.jpg")) ? readFileSync(filmFil(namn).replace(/\.mp4$/, "-omslag.jpg")) : null;
   if (film) { kvitto.film = inlagg.film; kvitto.facebook = await reelFacebook(page, token, film, inlagg.text, omslag); }
   else if (inlagg.antal) kvitto.facebook = await postaFbSvep(page, urls, inlagg.text, token);
@@ -804,7 +835,7 @@ async function skicka() {
   };
   const x = ["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET"].every(n => process.env[n]);
   try {
-    if (ig) kvitto.instagram = film ? await reelInstagram(ig, token, film, inlagg.textIg ?? inlagg.text, Math.round((FILMER[inlagg.film]?.omslagTid ?? 0) * 1000))
+    if (ig) kvitto.instagram = film ? await reelInstagram(ig, token, film, inlagg.textIg ?? inlagg.text, Math.round((inlagg.film === "smhi" ? stillTid(inlagg.antal ?? 1, 0) : FILMER[inlagg.film]?.omslagTid ?? 0) * 1000))
       : inlagg.antal ? await postaIgSvep(ig, urls, inlagg.textIg ?? inlagg.text, token)
       : await postaIg(ig, url, inlagg.textIg ?? inlagg.text, token);
     const tx = ettTips ? textXTips(inlagg.textIg ?? inlagg.text) : textX(inlagg.textIg ?? inlagg.text);

@@ -23,23 +23,28 @@ export async function filma(nyckel, ut) {
   await page.goto(pathToFileURL(join(HAR, "tipsfilm", "film.html")).href);
   await page.evaluate(([f, b]) => window.visa(f, b), [film, BAS]);
   await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode().catch(() => {}))]));
+  await spelaIn(page, langd(film), film.omslagTid ?? 0, ut);
+  await browser.close();
+  return ut;
+}
+
+/** Records a page that has seek(t), frame by frame, to `ut`, with the cover beside it. Also the SMHI reel's (DECISIONS #1147). */
+export async function spelaIn(page, sekunder, omslagTid, ut) {
   const tyst = ut + ".tyst.mp4";
   const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(FPS), "-i", "-",
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", tyst], { stdio: ["pipe", "inherit", "inherit"] });
-  for (let i = Math.round(START * FPS), n = Math.round(langd(film) * FPS); i < n; i++) {
+  for (let i = Math.round(START * FPS), n = Math.round(sekunder * FPS); i < n; i++) {
     await page.evaluate(t => window.seek(t), i / FPS);
     if (!ff.stdin.write(await page.screenshot({ type: "jpeg", quality: 92 }))) await new Promise(r => ff.stdin.once("drain", r));
   }
   ff.stdin.end();
   const kod = await new Promise(r => ff.on("close", r));
-  await browser.close();
   if (kod !== 0) throw new Error(`ffmpeg föll med ${kod}`);
-  // The cover as its own picture, for Facebook (reels.mjs facebook): the frame at the film's omslagTid (filmer.mjs).
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", String(film.omslagTid ?? 0), "-i", tyst, "-frames:v", "1", "-q:v", "2", omslagFil(ut)], { stdio: "inherit" });
+  // The cover as its own picture, for Facebook (reels.mjs facebook): the frame at omslagTid (filmer.mjs).
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", String(omslagTid), "-i", tyst, "-frames:v", "1", "-q:v", "2", omslagFil(ut)], { stdio: "inherit" });
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", tyst, "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
     "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", ut + ".part.mp4"], { stdio: "inherit" });
   renameSync(ut + ".part.mp4", ut);
-  return ut;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

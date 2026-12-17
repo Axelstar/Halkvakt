@@ -1,4 +1,4 @@
-// Halkvakt live, bilderna (DECISIONS #626): html() ritar dagslägets och larmens bild, tipsHtml() de egna inläggen. Ren modul utan
+// Halkvakt live, bilderna (DECISIONS #626): html() ritar händelsernas bild och höstens första (SMHI-varningen är en film: smhifilm.mjs), tipsHtml() de egna inläggen. Ren modul utan
 // Node, så att admin.halkvakt.se kan rita exakt samma bild i webbläsaren när en text ändras (Sociala medier → Mallar och Tips).
 // posta.mjs importerar härifrån; inget annat ändras i hur bilden ritas.
 
@@ -14,8 +14,13 @@ export const veckodag = d => new Date(d + "T12:00:00Z").toLocaleDateString("sv-S
 // only with the app's and the policy's wording (CLAUDE.md, the product invariants).
 export const BILDTEXTER = [
   { nyckel: "appraden", mall: "alla", namn: "Appraden längst ned", max: 60, text: "Varningen direkt i appen · iPhone och Android" },
-  { nyckel: "smhi.etikett", mall: "smhi", namn: "Etiketten", max: 30, text: "SMHI-varning" },
-  { nyckel: "smhi.rubrik", mall: "smhi", namn: "Rubriken", max: 40, text: "Varning för väglaget" },
+  { nyckel: "smhi.kalla", mall: "smhi", namn: "Etiketten, efter nivån (Gul, Orange eller Röd)", max: 24, text: "varning från SMHI" },
+  { nyckel: "smhi.regn", mall: "smhi", namn: "Rådet vid ishalka och underkylt regn", max: 44, text: "Regn kan frysa direkt på vägen" },
+  { nyckel: "smhi.sno", mall: "smhi", namn: "Rådet vid snö", max: 44, text: "Snö kan göra vägen hal" },
+  { nyckel: "smhi.halka", mall: "smhi", namn: "Rådet vid annan halka", max: 44, text: "Vägen kan vara hal" },
+  { nyckel: "smhi.rad", mall: "smhi", namn: "Raden under rådet", max: 60, text: "Sänk farten och håll avstånd." },
+  { nyckel: "smhi.ladda", mall: "smhi", namn: "Slutbildens rubrik", max: 40, text: "Ladda ner Halkvakt innan du kör" },
+  { nyckel: "smhi.rost", mall: "smhi", namn: "Slutbildens rad bredvid rösten", max: 32, text: "Rösten varnar innan du är där" },
   { nyckel: "forsta.etikett", mall: "forsta", namn: "Etiketten", max: 30, text: "Höstens första" },
   { nyckel: "forandring.etikett", mall: "forandring", namn: "Etiketten", max: 30, text: "Sedan i går" },
   { nyckel: "forandring.rubrik", mall: "forandring", namn: "Rubriken", max: 40, text: "Halkan sprider sig" },
@@ -54,8 +59,8 @@ const HALKA = `<svg class="ikon" viewBox="0 0 48 48"><path d="M13 18 L16 9 H32 L
 
 export function html(h, T = BILDTEXT) {
   const live = LARMTYPER.has(h.typ);
-  // Med ett stort tal eller ett varningskort ryms tre län; annars fem.
-  const valda = h.lan.slice(0, h.lyft || h.varning ? 3 : MAX_LAN), fler = h.lan.length - valda.length;
+  // Med ett stort tal ryms tre län; annars fem.
+  const valda = h.lan.slice(0, h.lyft ? 3 : MAX_LAN), fler = h.lan.length - valda.length;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const forst = s => s.charAt(0).toUpperCase() + s.slice(1);
   const kallast = l => l.kallast ? `${minus(l.kallast.yta)}°` : "över 0°";
@@ -68,14 +73,11 @@ export function html(h, T = BILDTEXT) {
       <div class="t"><b>${kallast(l)}</b><span>${l.kallast ? esc(l.kallast.namn) + ", kallast" : "alla stationer"}</span></div></div>`).join("");
   const lyft = h.lyft ? `<div class="lyft"><b>${esc(h.lyft.stort)}</b>${h.lyft.liten ? `<span>${esc(h.lyft.liten)}</span>` : ""}
     ${h.lyft.fot ? `<p>${esc(h.lyft.fot)}</p>` : ""}</div>` : "";
-  const varning = h.varning ? `<div class="plats"><span class="skylt">SMHI</span><span>${esc(h.varning.niva)} för ${esc(h.varning.event.toLowerCase())} i ${esc(h.varning.omrade)}</span></div>
-    ${h.varning.fler ? `<p class="fler">${h.varning.fler} varning${h.varning.fler === 1 ? "" : "ar"} till för snö eller halka</p>` : ""}` : "";
   const max = Math.max(1, ...(h.staplar ?? []).map(d => d.halt));
   const staplar = h.staplar ? `<div class="staplar">${h.staplar.map(d => `
     <div class="stapel"><b>${d.halt}</b><i style="height:${Math.round(8 + 360 * d.halt / max)}px" class="${d.halt ? "halt" : ""}"></i>
       <span>${esc(veckodag(d.dag).slice(0, 3))}</span></div>`).join("")}</div>
     <p class="fler">Vägavsnitt med halka, högsta värdet per dag</p>` : "";
-  const kalla = h.typ === "smhi" ? "SMHI och Trafikverket" : "Trafikverket";
   const ink = live ? "#080B0D" : "#FFC94A";
   return `<!doctype html><html lang="sv"><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -113,8 +115,6 @@ export function html(h, T = BILDTEXT) {
   .live h1{margin-top:36px;font-size:104px;line-height:.95}
   .live .under,.live .fler,.live .lyft p,.live .v span{color:#3A2E0B}
   .live .lyft{margin-top:40px}.live .lyft b{font-size:180px}
-  .plats{margin-top:28px;display:flex;flex-wrap:wrap;align-items:center;gap:20px;font-size:40px;font-weight:500;letter-spacing:-.015em;line-height:1.15}
-  .skylt{padding:8px 16px;border:5px solid #080B0D;border-radius:14px;font:600 34px/1 var(--mono);letter-spacing:.04em}
   .rader{margin-top:44px}
   .r{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:20px 0;border-top:3px dashed rgba(8,11,13,.4)}
   .r .v{text-align:right}.r .v b{display:block;font:600 52px/1 var(--mono);letter-spacing:-.02em}
@@ -125,13 +125,13 @@ export function html(h, T = BILDTEXT) {
   ${live ? (h.ikon === "frys" ? FRYS : HALKA) : ""}
   <h1>${esc(h.rubrik)}</h1>
   <p class="under">${esc(forst(h.underrad))}</p>
-  ${varning}${lyft}
+  ${lyft}
   ${rader ? (live ? `<div class="rader">${rader}</div>` : `<div class="panel">${rader}</div>`) : ""}
   ${fler ? `<p class="fler">+ ${fler} län till</p>` : ""}
   ${staplar}
   <p class="app">${esc(T.appraden)}</p>
   <div class="fot"><span class="lock"><svg width="40.5" height="35.8" viewBox="3 3 94 83"><path fill-rule="evenodd" fill="${ink}" d="${MARKE}"/></svg>HALKVAKT</span>
-    <span class="h"><span>KÄLLA ${esc(kalla.toUpperCase())}</span><span class="u">halkvakt.se/lan</span></span></div>
+    <span class="h"><span>KÄLLA TRAFIKVERKET</span><span class="u">halkvakt.se/lan</span></span></div>
 </body></html>`;
 }
 

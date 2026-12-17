@@ -81,6 +81,7 @@ jobs:
         run: |
           npm i --no-save --no-audit --no-fund playwright@1.47.2 pg@8.13.0
           npx playwright install --with-deps chromium
+          command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }   # SMHI-varningen är en reel, DECISIONS #1147
           node marknadsforing/posta.mjs bild --live
 
       - name: Committa bilden

@@ -271,19 +271,18 @@ test("varje inlägg slutar med #halkvakt, på båda kanalerna (DECISIONS #622)",
 });
 
 // Bilden följer Varumärkesguide 1.0 (DECISIONS #626): gult bara som yta för en fara som är live, aldrig som text.
-test("bilden: gul yta bara för SMHI-varning och höstens första, inga andra färger, ingen vikt 700", () => {
+test("bilden: gul yta bara för larmen, inga andra färger, ingen vikt 700", () => {
   const lan = [l("Norrbotten", 4, 6, { kallast: { namn: "Avvakko", yta: -3.4 } })];
   const morgon = html({ typ: "lista", etikett: "Halkläget kl. 06:45", rubrik: "Halt i morse", underrad: "lördag 17 oktober", lan });
-  const smhi = html({ typ: "smhi", etikett: "SMHI-varning", rubrik: "Varning för väglaget", underrad: "Halkläget kl. 06:45",
-    varning: { niva: "Gul varning", event: "Halka", omrade: "Norrbottens län", fler: 0 }, lan });
+  const larm = html({ typ: "forsta", etikett: "Höstens första", rubrik: "Första halkan i Norrbotten", underrad: "Halkläget kl. 06:45", lan });
   const kall = html({ typ: "kallaste", etikett: "Höstens kallaste", rubrik: "Kallaste vägbanan i höst", underrad: "Avvakko",
     lyft: { stort: "−8,4°", liten: "på vägbanan" }, lan });
-  assert.match(smhi, /<body class="live">/);
+  assert.match(larm, /<body class="live">/);
   for (const b of [morgon, kall]) {
     assert.match(b, /<body class="">/);
     assert.ok(!/color:\s*(#FFC94A|var\(--gul\))/i.test(b), "gult som textfärg");
   }
-  for (const b of [morgon, smhi, kall]) {
+  for (const b of [morgon, larm, kall]) {
     assert.ok(!/9AD8FF/i.test(b), "isblått finns inte i guiden");
     assert.ok(!/font:\s*700|font-weight:\s*700/.test(b), "rubriker är 600");
     assert.ok(!b.includes("—"), "inga långa tankstreck");
@@ -349,9 +348,9 @@ import { BILDTEXTER, BILDTEXT, bildtexter, tipsHtml, KATEGORIER } from "../markn
 import { tipsDags, textXTips } from "../marknadsforing/posta.mjs";
 
 test("bildens ord: ett ändrat ord står i bilden, ett okänt, tomt eller för långt ord ignoreras", () => {
-  const t = bildtexter({ appraden: "Ladda ner appen", "smhi.rubrik": " ", okand: "x", "svep.uppmaning": "x".repeat(31) });
+  const t = bildtexter({ appraden: "Ladda ner appen", "smhi.rad": " ", okand: "x", "svep.uppmaning": "x".repeat(31) });
   assert.equal(t.appraden, "Ladda ner appen");
-  assert.equal(t["smhi.rubrik"], BILDTEXT["smhi.rubrik"]);
+  assert.equal(t["smhi.rad"], BILDTEXT["smhi.rad"]);
   assert.equal(t["svep.uppmaning"], BILDTEXT["svep.uppmaning"]);
   assert.ok(!("okand" in t));
   const b = html({ typ: "svep", etikett: "e", rubrik: "r", underrad: "u", lan: [l("A", 1, 0)] }, t);
@@ -459,4 +458,36 @@ test("tipset med filmen Du väljer varningarna har sin egen bild: de fem varning
   for (const ord of ["Du väljer vad &lt;Halkvakt&gt; varnar för", "Olyckor och hinder", "Halt väglag", "Frysrisk", "Vilt", "Fartkameror", "goteborg-start.png"]) assert.ok(b.includes(ord), ord);
   assert.ok(!b.includes("unsplash") && !b.includes("Kort text") && !b.includes("Unsplash"));
   assert.ok(tipsHtml({ ...t, film: "rosten" }).includes("unsplash"), "andra filmer behåller fotot");
+});
+
+import { smhiHtml, langdSmhi, stillTid, giltigText, radNyckel, MAX_VARNINGAR } from "../marknadsforing/smhifilm.mjs";
+
+test("SMHI-reelen: alla gällande varningar i samma inlägg, den nya först, och ingen av dem postas igen inom 20 h (DECISIONS #1147)", () => {
+  const v = (event: string, omrade: string) => ({ event, niva: "Gul", niva_kod: "YELLOW", omrade });
+  const a = v("Snöfall", "Norrbottens län"), b = v("Ishalka", "Skåne län"), hav = v("Isbeläggning", "Norra Östersjöns hav");
+  const forst = valjHandelse(LUNCH, bas(LUNCH), { smhi_vinter: [a, b, hav] }, hist(LUNCH), {}, true);
+  assert.deepEqual(forst!.alla, ["smhi:Snöfall:Norrbottens län:YELLOW", "smhi:Ishalka:Skåne län:YELLOW"]);
+  assert.equal(forst!.film, "smhi");
+  const postat = { "2026-11-12": forst!.alla.map((nyckel: string, i: number) => ({ tid: "2026-11-12T08:00:00Z", typ: "smhi", nyckel, kopia: i > 0 })) };
+  assert.equal(valjHandelse(LUNCH, bas(LUNCH), { smhi_vinter: [a, b] }, hist(LUNCH), postat, true), null);
+  const c = v("Snöfall", "Dalarnas län");
+  assert.equal(valjHandelse(LUNCH, bas(LUNCH), { smhi_vinter: [a, b, c] }, hist(LUNCH), postat, true)!.varningar[0].omrade, "Dalarnas län");
+});
+
+test("SMHI-reelen: tiderna, rådet, längden och texten (DECISIONS #1147)", () => {
+  assert.equal(giltigText("2026-12-14T23:00:00Z", "2026-12-15T09:00:00Z"), "TIS 15 DEC · KL. 00–10");
+  assert.equal(giltigText("2026-12-15T11:00:00Z", "2026-12-15T23:00:00Z"), "TIS 15 DEC · KL. 12–24");
+  assert.equal(giltigText("2026-12-15T21:30:00Z", "2026-12-16T05:00:00Z"), "TIS 15 DEC KL. 22:30 – ONS 16 DEC KL. 06");
+  assert.equal(giltigText("2026-12-15T21:00:00Z", null), "FRÅN TIS 15 DEC KL. 22");
+  assert.equal(giltigText(null, null), "GÄLLER TILLS VIDARE");
+  assert.deepEqual(["Plötslig ishalka", "Underkylt regn", "Snöfall", "Halka"].map(radNyckel), ["smhi.regn", "smhi.regn", "smhi.sno", "smhi.halka"]);
+  assert.equal(langdSmhi(1).toFixed(1), "15.8");
+  assert.equal(langdSmhi(5), 22);
+  assert.ok(langdSmhi(MAX_VARNINGAR) < 60 && stillTid(5, 4) < 15);
+  const konturer = JSON.parse(readFileSync(new URL("../marknadsforing/svep-mall/lanskonturer.json", import.meta.url), "utf8"));
+  const v = { event: "Snö<b>", niva: "Orange", omrade: "Gotlands län", start: null, slut: null, geo: { type: "Polygon", coordinates: konturer["9"][0] ? [konturer["9"][0]] : [] } };
+  const en = smhiHtml([v], konturer, BILDTEXT), flera = smhiHtml([v, v, v], konturer, BILDTEXT);
+  assert.ok(en.includes("ORANGE VARNING FRÅN SMHI") && en.includes("Snö&lt;b&gt;") && !en.includes("Snö<b>") && en.includes("Snö kan göra vägen hal"));
+  assert.ok(flera.includes("Varning 3 av 3") && !flera.includes('id="radet"'));
+  assert.ok(!en.includes("—"));
 });
