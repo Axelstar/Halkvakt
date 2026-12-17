@@ -1,4 +1,4 @@
--- 206: reelen om vägarna med flest olyckor som förslag i admin (Malin 17/12, DECISIONS #1159). Idempotent. Inget postas förrän någon har godkänt.
+-- 207: reelen om vägarna med flest olyckor som förslag i admin (Malin 17/12, DECISIONS #1160). Idempotent. Inget postas förrän någon har godkänt.
 ALTER TABLE social_tips DROP CONSTRAINT IF EXISTS social_tips_film_check;
 ALTER TABLE social_tips ADD CONSTRAINT social_tips_film_check CHECK (film IN ('rosten', 'varningar', 'planera', 'kommun', 'i1', 'm1r', 'm2r', 'm3r', 'r2', 'j1', 'v'));
 
