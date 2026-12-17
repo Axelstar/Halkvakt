@@ -271,7 +271,8 @@ system() {
 }
 vanta_system() { local i; for i in 1 2 3 4 5 6 7 8; do dump; ui sys "$1" >/dev/null && return 0; sleep 1; done; echo "MISSING $RAD: Androids ruta eller sida '$1'"; FEL=$((FEL+1)); return 1; }
 bakat() { adb shell input keyevent 4; slang; sleep "${1:-2}"; }
-upp() { local i; for i in 1 2 3; do adb shell input swipe $((BR/2)) $((HO*40/100)) $((BR/2)) $((HO*88/100)) 250; sleep 1; done; slang; }
+# back to the top, in the margin beside the panels: a swipe that starts on the volume slider does not move the page
+upp() { local i; for i in 1 2 3; do adb shell input swipe $((BR*4/100)) $((HO*40/100)) $((BR*4/100)) $((HO*88/100)) 250; sleep 1; done; slang; }
 # one slow sweep up the page, a quarter of the screen, slow enough not to fling
 svep() { adb shell input swipe $((BR/2)) $((HO*78/100)) $((BR/2)) $((HO*52/100)) 1000; sleep 1; }
 
