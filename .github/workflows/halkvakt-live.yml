@@ -1,8 +1,7 @@
-# Halkvakt live (kort #281, DECISIONS #598–#600): inlägg till Facebook-sidan och Instagram.
-# Startas av pulsklockan tre gånger om dygnet — puls-live-morgon 04:50, puls-live-lunch 10:50 och puls-live-kvall 15:50 UTC
-# (06:50/12:50/17:50 sommartid, 05:50/11:50/16:50 vintertid). posta.mjs väljer EN händelse per körning; lunch och kväll
-# postar bara när något händer. Högst tre inlägg per dygn, minst fyra timmar isär. De gula larmen (SMHI-varning, höstens
-# första) postas inte här utan av halkvakt-larm.yml var 30:e minut (DECISIONS #627).
+# Halkvakt live (kort #281, DECISIONS #598–#600, #1142): dagslägets inlägg till Facebook-sidan, Instagram och X.
+# Startas av pulsklockan: puls-live-morgon 04:50 UTC (05:50 vintertid, 06:50 sommartid) postar morgonrapporten, om något län har
+# rapporterad halka, och puls-live-lunch 10:30 UTC (11:30 vintertid, 12:30 sommartid) postar en händelse, om det finns en. De gula larmen (SMHI-varning, höstens första) postas inte här utan av halkvakt-larm.yml var
+# 30:e minut (DECISIONS #627).
 # Sedan DECISIONS #918 ritas inlägget 30 minuter tidigare av halkvakt-utkast.yml; här postas det, med texten ur
 # social_utkast om den ändrats i admin.halkvakt.se, och inte alls om utkastet slängts där.
 name: halkvakt-live
