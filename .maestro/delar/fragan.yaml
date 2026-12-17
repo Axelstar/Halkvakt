@@ -5,7 +5,7 @@ appId: se.halkvakt.app
 - extendedWaitUntil: { visible: "När det är halt i din kommun säger Halkvakt till", timeout: 20000 }
 - assertVisible: "Steg 2 av 2"
 - assertVisible: ".*Gul varning för blixthalka i Göteborg.*"
-- assertVisible: "Vi sparar kommunerna där telefonen har stått de senaste 12 månaderna, kopplade till ett slumpat nummer. Halka är säsongsbunden, så listan följer med från en vinter till nästa. Aldrig din exakta position, och vi vet inte vem du är. Tas bort när du vill under Integritet."
+- assertVisible: "Vi sparar kommunen där telefonen är när du öppnar appen och när vakten stannar, kopplat till ett slumpat nummer. Aldrig din exakta position. Halka är säsongsbunden, så kommunerna sparas från en vinter till nästa. Läs mer eller ta bort delning när du vill under Integritet."
 - takeScreenshot: bilder/${VAG}-${NR}-2
 - scrollUntilVisible: { element: "Ja, varna mig", direction: DOWN }
 - assertVisible: "Vi sparar också en kod som gör att notisen hittar den här telefonen. Lagerlöf Labs HB ansvarar för uppgifterna."

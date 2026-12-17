@@ -31,7 +31,7 @@ appId: se.halkvakt.app
 - runFlow:
     when: { true: "${KOMMUN == 'pa'}" }
     commands:
-      - assertVisible: ".*Notiser om större varningar inom kommunen, inte bara när du kör.*"
+      - assertVisible: ".*En notis när det är halt i kommunen, inte bara när du kör.*"
       - assertNotVisible: ".*Inga varningar inom kommunen.*"
 - runFlow:
     when: { true: "${KOMMUN == 'nejAv'}" }
@@ -48,7 +48,7 @@ appId: se.halkvakt.app
     when: { true: "${KOMMUN == 'nejPa'}" }
     commands:
       - assertVisible: ".*Inga varningar inom kommunen.*"
-      - assertVisible: ".*Godkänn att vi använder din kommun, så får du notiser om större varningar där.*"
+      - assertVisible: ".*Godkänn att vi använder din kommun, så får du en notis när det är halt där.*"
       - assertVisible: "Godkänn kommundata →"
 - runFlow:
     when: { true: "${NOTIS == 'pa'}" }

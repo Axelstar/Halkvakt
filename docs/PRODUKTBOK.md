@@ -1471,6 +1471,15 @@ Brytaren står i skugga: reglerna räknas och skrivs, men inga notiser skickas f
 - **Rutan:** ett tryck på notisen öppnar en ruta med rubriken, texten, *Varför du fick den* och *Vad händer sen* (till exempel att
   nästa påminnelse kommer måndag 21/12, och att ingen notis fram till dess betyder att halkan fortsätter som vanligt).
 
+**Från 0.4.5 på iPhone och Android (DECISIONS #1144, väntar på Axel).** Orden om kommunnotiserna säger vad som kommer. De ersätter orden i
+avsnitten ovan, och skärmbilderna visar de gamla orden tills versionen är byggd:
+- **Bladet *Varningar inom din kommun*:** *Du får veta när det är halt i kommunen där telefonen står eller senast stod, även när vakten inte är på. Högst en notis om dagen, och när SMHI varnar.* *Det här sparar vi:* *Vi sparar kommunen där telefonen är när du öppnar appen och när vakten stannar, kopplat till ett slumpat nummer. Aldrig din exakta position. Halka är säsongsbunden, så kommunerna sparas från en vinter till nästa. Läs mer eller ta bort delning när du vill under Integritet.* Samma ord står i rutan på introduktionens fråga.
+- **Reglaget *Varningar inom kommunen*, på:** *En notis när det är halt i kommunen, högst en om dagen, och vid varningar från SMHI.*
+- **Introduktionen:** *Din kommun*: *Få veta när det är halt i kommunen där telefonen står, innan du åker.* Slutskärmen: *En notis när det är halt i kommunen, inte bara när du kör.* Utan kommundata: *Godkänn att vi använder din kommun, så får du en notis när det är halt där.*
+- **Bladen bakom ⓘ:** *Högst en om dagen, och när SMHI varnar* i stället för *större varningar*.
+- **Dela min kommun:** *Vi sparar kommunen där telefonen är när du öppnar appen och när vakten stannar, kopplat till ett slumpat nummer. Ger en notis när det är halt i din kommun och när SMHI varnar.*
+- **Rutan som en kommunnotis öppnar** har sist en ruta med gul kant: *Se till att Halkvakt är igång under körningar, så får du varningar längs vägen med röst och notiser.*
+
 ## Bannern över kartappen
 
 Kör du med Google Maps eller Apple Kartor framme ligger Halkvakt i bakgrunden. När

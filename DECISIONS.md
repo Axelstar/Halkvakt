@@ -25325,3 +25325,23 @@ syntes först efter Bengts ja, och det godkända måttet är strängare; ett byt
 året är redan använt).
 
 **Stomdokument:** BED §4.2
+
+## #1144 (17/12 2026) FÖRSLAG: apparnas ord om kommunnotiserna säger vad som kommer och vad som sparas, och den gula rutan finns i appen
+
+**Beställning (Malin 17/12):** A1–A4 i förslaget Kommunnotiserna 0.4.5 på adminsidan Releaser, beslutade och beställda samma dag.
+**Väntar på Axels ja**: texten om vad som sparas (A3) ersätter hans ord från 4/12 (#1049 punkt 7), och frågan läses av en jurist.
+#1141, #1142 och #1143 är PR #2314, #2315 och #2316.
+
+**Ändringen, på iPhone och Android:**
+- **A1.** Bladet, introduktionens rad *Din kommun* och iPhones notis efter resan lovade *där du bor* och *där du brukar köra*. Sedan #1116
+  räknas kommunen där telefonen står eller senast stod, och det står nu.
+- **A2.** *Större varningar* är borta ur reglaget, introduktionen och bladen. I stället: en notis när det är halt, högst en om dagen, och
+  när SMHI varnar.
+- **A3.** En text om vad som sparas, samma i bladet och på frågan i båda apparna. Läst mot koden: kommunen läses när appen öppnas och när
+  vakten stannar, aldrig under körning. Androids blad sade fortfarande *när vakten startar, samt kommuner man kör mellan*.
+- **A4.** Rutan som en kommunnotis öppnar slutar med en ruta med gul kant om att Halkvakt ska vara igång under körningen.
+
+**Att läsa före ja.** *De senaste 12 månaderna* och *vi vet inte vem du är* står inte längre på introduktionens fråga. Tolv månader står kvar
+i bladet och i integritetspolicyn, som frågan länkar till. Appen skickar samma uppgifter som förut.
+
+**Stomdokument:** APP

@@ -8,9 +8,9 @@ enum Foreresanord {
     static let rubrik = "När det är halt i din kommun säger Halkvakt till"
     static let exempelRubrik = "Exempel på notis"
     static let exempel = "Gul varning för blixthalka i Göteborg"
-    /// Vad som sparas, i rutan på frågan och i bladet: Axels ord 4/12 19.27, som ersätter tavlans (de stämde inte: kommunerna
-    /// sparas där telefonen har stått, inte bara när vakten startar).
-    static let sparas = "Vi sparar kommunerna där telefonen har stått de senaste 12 månaderna, kopplade till ett slumpat nummer. Halka är säsongsbunden, så listan följer med från en vinter till nästa. Aldrig din exakta position, och vi vet inte vem du är. Tas bort när du vill under Integritet."
+    /// Vad som sparas, i rutan på frågan och i bladet: Malins ord 17/12 (DECISIONS #1144), samma på Android. Så gör koden: kommunen
+    /// läses när appen öppnas och när vakten stannar (Platsdelning), aldrig under körning.
+    static let sparas = "Vi sparar kommunen där telefonen är när du öppnar appen och när vakten stannar, kopplat till ett slumpat nummer. Aldrig din exakta position. Halka är säsongsbunden, så kommunerna sparas från en vinter till nästa. Läs mer eller ta bort delning när du vill under Integritet."
     /// Det rutan inte säger men som sparas efter ett ja till notiserna (DECISIONS #1031, #924): notiskoden, och vem som ansvarar.
     /// Utan meningen vore skärmen osann om vad som skickas. Harald har läst orden (4/12).
     static let tillagg = "Vi sparar också en kod som gör att notisen hittar den här telefonen. Lagerlöf Labs HB ansvarar för uppgifterna."
@@ -24,7 +24,7 @@ enum Foreresanord {
     static let bladRubrik = "Varningar inom din kommun"
     /// Fet inledning och löptext, i tre stycken.
     static let bladStycken: [(fet: String, text: String)] = [
-        ("Därför är det bra.", "Du får veta om större varningar där du bor och kör, till exempel gul varning för blixthalka i Göteborg, även när vakten inte är på."),
+        ("Därför är det bra.", "Du får veta när det är halt i kommunen där telefonen står eller senast stod, även när vakten inte är på. Högst en notis om dagen, och när SMHI varnar."),
         ("Det här sparar vi.", sparas),
         ("Så skyddas det.", "Inget konto och inget namn. Uppgifterna raderas om du inte använder appen på 12 månader, och du kan radera dem själv under Integritet."),
     ]
@@ -38,15 +38,17 @@ enum Foreresanord {
 
     // Reglaget Varningar inom kommunen under Inställningar, och raden på introduktionens slutskärm.
     static let reglage = "Varningar inom kommunen"
-    static let reglagePa = "Notiser om större varningar inom kommunen."
+    static let reglagePa = "En notis när det är halt i kommunen, högst en om dagen, och vid varningar från SMHI."
     static let reglageAv = "Av. Din kommun delas fortfarande, ändra under Integritet."
     static let reglageKraver = "Kräver att du delar din kommun. Tryck för att läsa mer och godkänna."
     static let reglageAvITelefonen = "Av i iPhonens inställningar. Reglaget öppnar inställningar."
+    /// Den gula rutan i KommunRuta, på varje kommunnotis (DECISIONS #1144).
+    static let rutaIgang = "Se till att Halkvakt är igång under körningar, så får du varningar längs vägen med röst och notiser."
     // Dela min kommun under Integritet.
     static let dela = "Dela min kommun"
-    static let delaText = "Vi sparar kommunerna där telefonen har stått de senaste 12 månaderna, kopplade till ett slumpat nummer. Ger notiser om större varningar i din kommun."   // samma ord som rutan (DECISIONS #1049 punkt 7)
+    static let delaText = "Vi sparar kommunen där telefonen är när du öppnar appen och när vakten stannar, kopplat till ett slumpat nummer. Ger en notis när det är halt i din kommun och när SMHI varnar."   // samma ord som rutan (DECISIONS #1049 punkt 7)
     static let delarInte = "Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss."
     /// Fall 2: notisen telefonen skickar till sig själv när en resa är slut, en gång.
     static let notisRubrik = "Nytt i Halkvakt"
-    static let notisText = "Vill du ha en varning innan du kör, när det är halt där du brukar köra? Tryck för att välja."
+    static let notisText = "Vill du ha en varning innan du kör, när det är halt i kommunen där telefonen står? Tryck för att välja."
 }

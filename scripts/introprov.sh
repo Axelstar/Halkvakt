@@ -81,7 +81,7 @@ ser "När det är halt i din kommun säger Halkvakt till"; shot A6-fragan; tap "
 ser "Vakten är redo"; ser "Vakten startar själv"; ser "Varningar inom kommunen"; ser "Pushnotiser under resans gång"; shot A7-vakten-ar-redo; tap "Klar"; ser "Planera resa"; shot A8-startsidan
 dump; [ -z "$(find_xy "Starta vakten")" ] || { echo "MISSING: startsidan har Starta vakten fast självstarten är på"; FEL=$((FEL+1)); }
 dump; [ -z "$(find_xy "För bästa upplevelse")" ] || { echo "MISSING: rutan För bästa upplevelse visas fast allt är på"; FEL=$((FEL+1)); }
-tap "INSTÄLLNINGAR"; ser "Automatisk"; ser "Notiser om större varningar inom kommunen."; shot A9-installningar
+tap "INSTÄLLNINGAR"; ser "Automatisk"; ser "En notis när det är halt i kommunen, högst en om dagen, och vid varningar från SMHI."; shot A9-installningar
 # The panel Rösten (DECISIONS #1095) pushed the groups below it off the first screen
 adb shell input swipe 540 1700 540 900 400; sleep 2; ser "Kommundata på"; shot A9b-installningar-nedre
 # Tas "Tillåt alltid" bort i telefonens inställningar medan vippan är på, ser vippan inte påslagen ut: den är av och grå, raden
@@ -105,9 +105,9 @@ adb shell input keyevent 4; sleep 2; tap "INSTÄLLNINGAR"; ser "Manuell"; ser "K
 # Reglaget öppnar bladet, aldrig Integritet. Ett tryck godkänner och Android frågar om notiser, som inte har frågats förut
 tap "Varningar inom kommunen"; ser "Varningar inom din kommun"; ser "I nästa steg frågar Android om notiser. Välj Tillåt."; shot K7-bladet-kommun
 tap "Godkänn och slå på notiser"; sleep 2; systemtext notiser-fran-bladet; tap_any "Tillåt" "Allow"
-ser "Notiser om större varningar inom kommunen."; adb shell input swipe 540 1700 540 900 400; sleep 2; ser "För alla aktiva varningar."; shot K8-installningar-efterat
+ser "En notis när det är halt i kommunen, högst en om dagen, och vid varningar från SMHI."; adb shell input swipe 540 1700 540 900 400; sleep 2; ser "För alla aktiva varningar."; shot K8-installningar-efterat
 # Reglaget stängs utan att delningen stängs
-tap "Varningar inom kommunen"; ser "Av. Din kommun delas fortfarande, ändra under Integritet."; shot K9-reglaget-av; tap "Varningar inom kommunen"; ser "Notiser om större varningar inom kommunen."
+tap "Varningar inom kommunen"; ser "Av. Din kommun delas fortfarande, ändra under Integritet."; shot K9-reglaget-av; tap "Varningar inom kommunen"; ser "En notis när det är halt i kommunen, högst en om dagen, och vid varningar från SMHI."
 adb shell input swipe 540 1700 540 900 400; sleep 2; ser "Kommundata på"; tap "Integritet"; sleep 2; shot K10-integritet
 adb shell input swipe 540 1700 540 600 400; sleep 2; ser "Dela min kommun"; shot K11-din-data; adb shell input swipe 540 1700 540 600 400; sleep 2; ser "Radera min data"; shot K11b-radera
 # Dela min kommun av: varningarna slocknar och kräver nytt godkännande
@@ -312,7 +312,7 @@ alltid_i_installningarna() {
 }
 # Screen 2 as Malin's board draws it (Axel 4/12 19.27, DECISIONS #1052), and no line about the test build
 fragan() { skarm 2 "2 Varning före resan?" "$1" "När det är halt i din kommun säger Halkvakt till" "Ja, varna mig" "^Inte nu" "^Steg 2 av 2" "^Exempel på notis" "Gul varning för blixthalka i Göteborg"
-  nedre 2 "2 Varning före resan?" "Vi sparar kommunerna där telefonen har stått de senaste 12 månaderna, kopplade till ett slumpat nummer. Halka är säsongsbunden, så listan följer med från en vinter till nästa. Aldrig din exakta position, och vi vet inte vem du är. Tas bort när du vill under Integritet." "Läs mer i vår integritetspolicy."
+  nedre 2 "2 Varning före resan?" "Vi sparar kommunen där telefonen är när du öppnar appen och när vakten stannar, kopplat till ett slumpat nummer. Aldrig din exakta position. Halka är säsongsbunden, så kommunerna sparas från en vinter till nästa. Läs mer eller ta bort delning när du vill under Integritet." "Läs mer i vår integritetspolicy."
   saknar "~Testbygge"; }
 notisrutan() { system notisrutan "Android: notisrutan" "$1" "aviseringar"; }
 n3a() { skarm 3a "3a Notiserna" "$1" "Få varningar under körningen" "Slå på notiser" "^Inte nu, bara rösten" "^Steg 2 av 2" "Fartkamera om 500 meter. Gränsen är 80." "Halkvakt fungerar bäst med notiser."; }
@@ -330,9 +330,9 @@ slut() {
   skarm "$kod" "$kod $titel" "$4" "${t[@]}"
   l=("Varnar för allt på vägen" "Halka, olyckor, fartkameror, vilt och frysrisk.")
   case "$2$3" in
-    11) l+=("Varningar inom kommunen" "Notiser om större varningar inom kommunen, inte bara när du kör.");;
+    11) l+=("Varningar inom kommunen" "En notis när det är halt i kommunen, inte bara när du kör.");;
     10) l+=("Inga varningar inom kommunen" "Du har godkänt kommundata, men notiserna är av. Slå på dem så får du varningarna.");;
-    01) l+=("Inga varningar inom kommunen" "Godkänn att vi använder din kommun, så får du notiser om större varningar där." "^Godkänn kommundata →");;
+    01) l+=("Inga varningar inom kommunen" "Godkänn att vi använder din kommun, så får du en notis när det är halt där." "^Godkänn kommundata →");;
     00) l+=("Inga varningar inom kommunen" "Godkänn att vi använder din kommun och slå på notiser, för varningar inom kommunen och under körningen." "^Godkänn och slå på notiser →");;
   esac
   if [ "$3" = 1 ]; then l+=("Pushnotiser under resans gång" "För alla aktiva varningar."); else l+=("Notiserna är av" "Inga pushnotiser alls, varken under resans gång eller om varningar inom kommunen." "^Slå på notiser →"); fi
@@ -340,7 +340,7 @@ slut() {
   nedre "$kod" "$kod $titel" "${l[@]}"
 }
 nastan() { skarm 4c "4c Nästan redo" "$1" "Nästan redo" "Slå på platsen" "^Gör det senare" "^En sak kvar" "En sak saknas. Utan platsen vet Halkvakt inte vad som ligger framför dig och kan inte varna." "^Det här saknas" "$2" "Slå på den så kan vakten varna dig på vägen." "^Av"
-  nedre 4c "4c Nästan redo" "^Det här får du när platsen är på" "Varnar för allt på vägen" "Varningar inom kommunen" "Notiser om större varningar inom kommunen, inte bara när du kör."; }
+  nedre 4c "4c Nästan redo" "^Det här får du när platsen är på" "Varnar för allt på vägen" "Varningar inom kommunen" "En notis när det är halt i kommunen, inte bara när du kör."; }
 # start AUTO SAKNAS ATGARD [TITEL]: the start page. SAKNAS = what the box För bästa upplevelse lists (plats notis kommun), or nothing
 start() {
   local l=() s lank="^Gå till Inställningar →" titel="${4:-Start Startsidan}"
@@ -384,12 +384,12 @@ blad() {
 blad_i() { tryck "Läs mer"; blad info "Info Efter tryck på ⓘ" "Trycker på ⓘ" "$@"; }
 BLAD_VSS=("Vakten startar själv" "Gå till Inställningar" "Stäng" "~När platsen är på Alltid känner Halkvakt av när du börjar köra" "~Vi byggde självstarten för att det är lätt att glömma")
 BLAD_SN2=("Självstart och notiser" "Gå till Inställningar" "Stäng" "~Självstart. Med platsen på Alltid" "~Notiser under körningen. Varningar på vägen framför dig")
-BLAD_SN3=("Självstart och notiser" "Gå till Inställningar" "Stäng" "~Självstart. Med platsen på Alltid" "~Notiser under körningen. Varningar på vägen framför dig" "~Notiser inom kommunen. Större varningar i din kommun")
+BLAD_SN3=("Självstart och notiser" "Gå till Inställningar" "Stäng" "~Självstart. Med platsen på Alltid" "~Notiser under körningen. Varningar på vägen framför dig" "~Notiser inom kommunen. En notis när det är halt i din kommun")
 BLAD_SK=("Självstart och kommundata" "Gå till Inställningar" "Stäng" "~När platsen är på Alltid känner Halkvakt av när du börjar köra" "~Kommundata. Godkänn att vi använder din kommun")
-BLAD_2N=("Två sorters notiser" "Gå till Inställningar" "Stäng" "~1. Under resans gång. Varningar på vägen framför dig" "~2. Inom din kommun. En notis om större varningar i kommunen" "~När du inte kör vet appen inte var du är.")
+BLAD_2N=("Två sorters notiser" "Gå till Inställningar" "Stäng" "~1. Under resans gång. Varningar på vägen framför dig" "~2. Inom din kommun. En notis när det är halt i kommunen" "~När du inte kör vet appen inte var du är.")
 BLAD_PLATS=("Därför behövs platsen" "Gå till Inställningar" "Stäng" "~Halkvakt jämför var du är med varningarna på vägen framför dig." "~Välj Alltid, så startar vakten dessutom själv när du kör.")
-BLAD_KN=("Varningar inom din kommun" "Godkänn och slå på notiser" "Inte nu" "~Därför är det bra. Du får veta om större varningar" "~Det här sparar vi. Kommun sparas när vakten startar" "~Så skyddas det. Inget konto och inget namn." "I nästa steg frågar Android om notiser. Välj Tillåt.")
-BLAD_K=("Varningar inom din kommun" "Godkänn kommundata" "Inte nu" "~Därför är det bra. Du får veta om större varningar" "~Det här sparar vi. Kommun sparas när vakten startar" "~Så skyddas det. Inget konto och inget namn.")
+BLAD_KN=("Varningar inom din kommun" "Godkänn och slå på notiser" "Inte nu" "~Därför är det bra. Du får veta när det är halt i kommunen där telefonen står" "~Det här sparar vi. Vi sparar kommunen där telefonen är när du öppnar appen" "~Så skyddas det. Inget konto och inget namn." "I nästa steg frågar Android om notiser. Välj Tillåt.")
+BLAD_K=("Varningar inom din kommun" "Godkänn kommundata" "Inte nu" "~Därför är det bra. Du får veta när det är halt i kommunen där telefonen står" "~Det här sparar vi. Vi sparar kommunen där telefonen är när du öppnar appen" "~Så skyddas det. Inget konto och inget namn.")
 # inst KOD TITEL ATGARD START KOMMUN RESAN INTEG: the tab Inställningar. START auto|manuell|av, KOMMUN on|need|tel|plats, RESAN on|tel|plats, INTEG pa|-
 inst() {
   local t=("Inställningar" "Allt är på från början." "Varna för" "^5 av 5" "Förvarning" "^1,2 km" "Start" "Rösten" "Testa rösten" "^Fler val →") l=()
@@ -401,7 +401,7 @@ inst() {
   skarm "$1" "$2" "$3" "${t[@]}"
   l=("^Notiser" "Varningar inom kommunen" "Under resans gång" "Integritet" "Kommundata, vad som sparas och Radera min data." "Visa introduktionen igen" "Om Halkvakt" "Tipsa en vän" "Tyck till" "Betygsätt Halkvakt")
   case $5 in
-    on) l+=("Notiser om större varningar inom kommunen." "reglage:Varningar inom kommunen=på");;
+    on) l+=("En notis när det är halt i kommunen, högst en om dagen, och vid varningar från SMHI." "reglage:Varningar inom kommunen=på");;
     need) l+=("Kräver att du delar din kommun. Tryck för att läsa mer och godkänna." "reglage:Varningar inom kommunen=av");;
     tel) l+=("reglage:Varningar inom kommunen=av");;
     plats) l+=("Kräver att platsen är på." "reglage:Varningar inom kommunen=av");;
@@ -424,7 +424,7 @@ inst() {
 integ() {
   tryck "Integritet"
   skarm int "$1" "Integritet" "Integritet" "^Löftet" "Din exakta position skickas aldrig till Halkvakt av sig själv." "All matchning mot vägdata sker lokalt i appen. Inget konto. Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken kommun du är i."
-  if [ "$2" = pa ]; then nedre int "$1" "^Kommundata" "Dela min kommun" "reglage:Dela min kommun=på" "Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Ger notiser om större varningar i din kommun." "^Din data" "^Kommun" "^Skickad" "Ditt nummer, om du mejlar oss om din data:" "Integritetspolicy" "Radera min data"
+  if [ "$2" = pa ]; then nedre int "$1" "^Kommundata" "Dela min kommun" "reglage:Dela min kommun=på" "Vi sparar kommunen där telefonen är när du öppnar appen och när vakten stannar, kopplat till ett slumpat nummer. Ger en notis när det är halt i din kommun och när SMHI varnar." "^Din data" "^Kommun" "^Skickad" "Ditt nummer, om du mejlar oss om din data:" "Integritetspolicy" "Radera min data"
   else nedre int "$1" "^Kommundata" "Dela min kommun" "reglage:Dela min kommun=av" "^Din data" "Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss." "Integritetspolicy"
     [ -z "$(ui has "Radera min data")" ] && { echo "MISSING $RAD: Radera min data visas fast kommunen inte delas"; FEL=$((FEL+1)); }; fi
   [ -z "$(ui has "Betatest")" ] && { echo "MISSING $RAD: Integritet har raden Betatest"; FEL=$((FEL+1)); }
