@@ -292,7 +292,7 @@ test("bilden: gul yta bara för SMHI-varning och höstens första, inga andra f�
 
 // X (DECISIONS #645): the text carries no address (a link costs about thirteen times as much) and fits 280 characters.
 import { textX, signatur } from "../marknadsforing/posta.mjs";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 
 test("textX: no address, at most 280 characters, the tail and source kept, whole lines only", () => {
   const dir = new URL("../marknadsforing/inlagg/", import.meta.url);
@@ -437,6 +437,10 @@ test("tipsets bild: fotot bara från bildbankerna, talet med sin källa, fotogra
   const foto = "https://images.unsplash.com/photo-1518203441944-e9578e4b1635?w=1080&h=1350&fit=crop&q=80";
   assert.ok(FOTOVARDAR.test(foto));
   assert.ok(!FOTOVARDAR.test("https://example.com/bild.jpg"));
+  const eget = "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/foton/ovningskor.jpg";   // DECISIONS #1146
+  assert.ok(FOTOVARDAR.test(eget) && !FOTOVARDAR.test(eget.replace("Axelstar", "nagon")));
+  assert.ok(existsSync(new URL("../marknadsforing/foton/ovningskor.jpg", import.meta.url)));
+  for (const k of ["dela", "sakerhet"]) assert.ok(!tipsHtml({ kategori: k, rubrik: "R", bakgrund: eget }).includes('class="kant"') && tipsHtml({ kategori: "appen", rubrik: "R" }).includes('class="kant"'));
   assert.ok(!FOTOVARDAR.test('https://images.unsplash.com/x" onerror="y'));
   const b = tipsHtml({ kategori: "sakerhet", rubrik: "Vilt", underrad: "u", bakgrund: foto, bakgrund_av: "K G / Unsplash",
     stat: "72 320", stat_text: "viltolyckor 2025", kalla: "Nationella viltolycksrådet" });

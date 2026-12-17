@@ -175,7 +175,7 @@ test("filmerna: samma lista i admin och i filmer.mjs, och varje skärmbild finns
     }
     // The first scene is the cover the feed shows: a finished picture with a headline (Malin 9/12).
     assert.ok(f.scener[0].omslag && f.scener[0].rubrik && f.scener.slice(1).every((s: any) => !s.omslag), `${k}: omslaget först`);
-    assert.ok(langd(f) - (f.slut ?? SLUT) >= 8 && langd(f) <= 20, `${k}: ${langd(f)} s`);
+    assert.ok(langd(f) - (f.slut ?? SLUT) >= 8 && langd(f) <= 26, `${k}: ${langd(f)} s`);
   }
   menyval = ["social"];
   assert.equal((await post({ ...nytt, film: "okand" })).status, 400);

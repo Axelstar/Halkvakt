@@ -146,7 +146,8 @@ export const TIPS_MAX = { rubrik: 60, underrad: 160 };
 // Med ett foto (FÖRSLAG DECISIONS #1084, Malin 9/12: flödet är för statiskt) fyller fotot bilden, tonat mörkt så att texten
 // alltid går att läsa, och fotografen står i foten. Fotot kommer från Unsplash eller Pexels, vars licenser tillåter kommersiellt
 // bruk. Ett statistiktal står stort med sin källa i foten; talet och källan skrivs i admin och godkänns med tipset.
-export const FOTOVARDAR = /^https:\/\/images\.(unsplash|pexels)\.com\/[^\s"'<>]+$/;
+// Our own edited photos live in marknadsforing/foton (DECISIONS #1146).
+export const FOTOVARDAR = /^https:\/\/(images\.(unsplash|pexels)\.com|raw\.githubusercontent\.com\/Axelstar\/halkvakt\/main\/marknadsforing\/foton)\/[^\s"'<>]+$/;
 
 // A tip with the film *Du väljer varningarna* has its own picture from the design canvas (Malin 17/12, DECISIONS #1143): the film's
 // cover in 4:5, the five warnings beside the app's start page. It carries the tip's headline, and no photo and no short text.
@@ -162,7 +163,7 @@ const FAROR = [
 export const egenBild = t => t.film === "varningar";
 
 export function tipsHtml(t, T = BILDTEXT) {
-  const varningar = egenBild(t);
+  const varningar = egenBild(t), kant = varningar || t.kategori === "appen";   // only Om appen has the yellow edge (DECISIONS #1146)
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const n = Array.from(t.rubrik ?? "").length, storlek = n <= 24 ? 120 : n <= 42 ? 100 : 84;
   // visa_bild false keeps the photo but draws the dark image (Malin 9/12, DECISIONS #1086).
@@ -173,7 +174,7 @@ export function tipsHtml(t, T = BILDTEXT) {
 <style>
   :root{--sans:"Instrument Sans","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
   *{box-sizing:border-box;margin:0}
-  body{position:relative;width:1080px;height:1350px;padding:72px 120px 60px 72px;display:flex;flex-direction:column;font-family:var(--sans);background:#080B0D;color:#E9EFF2;overflow:hidden}
+  body{position:relative;width:1080px;height:1350px;padding:72px ${kant ? 120 : 72}px 60px 72px;display:flex;flex-direction:column;font-family:var(--sans);background:#080B0D;color:#E9EFF2;overflow:hidden}
   .foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
   .ton{position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(8,11,13,.55) 0%,rgba(8,11,13,.25) 30%,rgba(8,11,13,.7) 60%,rgba(8,11,13,.94) 100%)}
   body>*:not(.foto):not(.ton){position:relative;z-index:1}
@@ -201,7 +202,7 @@ export function tipsHtml(t, T = BILDTEXT) {
   .fotograf{font:500 16px var(--mono);letter-spacing:.06em;color:#8FA0A9;text-transform:none}
 </style></head><body class="${varningar ? "varningar" : foto ? "med-foto" : ""}">
   ${foto ? `<img class="foto" src="${esc(foto)}" alt=""><div class="ton"></div>` : ""}
-  <div class="kant"></div>
+  ${kant ? `<div class="kant"></div>` : ""}
   ${varningar ? `<h1>${esc(t.rubrik)}</h1>
   <ul>${FAROR.map(([namn, ikon]) => `<li><span><svg width="64" height="64" viewBox="0 0 48 48"><g fill="none" stroke="#FFC94A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${ikon}</g></svg></span>${namn}</li>`).join("")}</ul>
   <div class="tel"><div><img src="${STARTSIDAN}" alt=""></div></div>` : `<div class="mitt">

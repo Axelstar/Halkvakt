@@ -53,6 +53,7 @@ def konv(namn, sid):
         rot = rot.replace('left: 118px; top: 333px; width: 375px; height: 125px', 'left: 306px; top: 345px; width: 277px; height: 102px')
     for b, p in BLOB.items():
         rot = rot.replace('/_blob/' + b, p)
+    for fel, ratt in (('inställnignar', 'inställningar'), ('kör .<', 'kör.<')): rot = rot.replace(fel, ratt)   # typos on the canvas
     assert '_blob/' not in rot, namn
     ny = lambda x: re.sub(r'\bhv-([a-z0-9]+)\b', lambda m: f'hv-{m.group(1)}-{sid}', x)
     rot, stil, kropp = ny(rot), ny(stil), ny(kropp)

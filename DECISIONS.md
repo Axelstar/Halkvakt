@@ -25411,3 +25411,28 @@ fäller proven när en regel i taget förstörs. Två luckor i proven hittades s
 **Tillbaka.** Ta bort flödet och skriptet; inget i driften ändras.
 
 **Stomdokument:** MAT 8.1 försprångets domknapp och den frysta räkneregeln
+
+## #1145 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): tips 23 har designytans slutbild och tider i filmen
+
+**Beställt** 17/12 av Malin: reel 23, *Nu varnar Halkvakt innan du kör*, ska uppdateras på adminsidan.
+
+**Så.** Filmen *Varningar inom kommunen* slutar med *Dela med någon du bryr dig om*, samma slutbild som tips 22 (#1143), och varje scen har
+ytans tid. Filmen är 25,5 sekunder. Gränsen på 20 sekunder i #1127 var vår egen; den är nu 26. Två skrivfel på ytan rättas när scenerna
+görs om (*inställnignar* och ett mellanslag före punkten).
+
+**Alternativ:** att korta scenerna till 20 sekunder, som 14/12. Då hinner texterna om hur man slår på notiserna inte läsas.
+
+**Stomdokument:** SYS (tipsens filmer)
+
+## #1146 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): tips 19 får designytans foto, och gul kant har bara Om appen
+
+**Beställt** 17/12 av Malin: *Nytt körkort i familjen?* ska uppdateras på adminsidan efter designytan.
+
+**Så.** (1) Fotot är den röda bilen med övningskörningsskylt (Efrem Efre / Pexels). Skylten är tillagd och registreringsnumret borttaget,
+och bilden säger *montage* vid fotografens namn. (2) Ett redigerat foto finns inte hos Unsplash eller Pexels, så egna foton får ligga i
+`marknadsforing/foton/`. Admin, databasens villkor (`sql/200`) och `posta.mjs` godtar den mappen utöver de två. (3) Temat tas bort från
+tipset, annars väljer bildbanken ett annat foto när det postas. (4) Den gula kanten har bara kategorin *Om appen*, som på ytan.
+
+**Alternativ:** Supabase Storage för egna foton. Inte nu: det gäller ett enda foto.
+
+**Stomdokument:** SYS (tipsens bilder)
