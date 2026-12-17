@@ -62,7 +62,15 @@ export const FILMER = {
       { dc: "varningar-slut", tid: 5.0, text: "Dela med någon du bryr dig om" },   // the same end picture as in the canvas's 23.6
     ],
   },
+  // Finished on the canvas (Malin 17/12, DECISIONS #1148): `fil` is a recorded film in tipsfilm/, posted as it is. `bilder` is a swipe
+  // post instead of a film: the pictures in foton/ go to Facebook and Instagram, and X gets the tip's own picture.
+  i1: { namn: "Hur många olika sorters halka finns det?", fil: "i1.mp4", tid: 36, omslagTid: 2.8 },
+  m1r: { namn: "Myt: fyrhjulsdriften", fil: "m1r.mp4", tid: 19.2 },
+  m2r: { namn: "Myt: plusgraderna", fil: "m2r.mp4", tid: 19.2 },
+  m3r: { namn: "Myt: saltet", fil: "m3r.mp4", tid: 19.2 },
+  r2: { namn: "Du kör i 50 och bromsar", fil: "r2.mp4", tid: 17.7 },
+  j1: { namn: "Hem till jul (svep, sex bilder)", bilder: [1, 2, 3, 4, 5, 6].map(i => `j1-svep-${i}.jpg`) },
 };
 
 /** The film's length in seconds. */
-export const langd = f => f.scener.reduce((s, x) => s + x.tid, 0) + (f.slut ?? SLUT);
+export const langd = f => f.fil ? f.tid : f.scener.reduce((s, x) => s + x.tid, 0) + (f.slut ?? SLUT);

@@ -21,7 +21,7 @@
 // (`bild --live`), postas när det händer och räknas inte mot dagslägets inlägg; högst fyra larm per dygn.
 // DAGSLÄGET (DECISIONS #1142): 05:50 morgonrapporten, om något län har rapporterad halka. 11:30 en händelse, bara när det finns
 // en: stor förändring > höstens kallaste > veckan (söndagar). Högst ett inlägg per pass. Samma sorts inlägg för samma län (eller samma varning) högst en gång per 20 timmar, larm som dagsläge.
-import { readFileSync, writeFileSync, appendFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, appendFileSync, mkdirSync, existsSync, copyFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -466,8 +466,10 @@ async function tips(bara_koll) {
   await browser.close();
   // A tip with a film (DECISIONS #1087) posts the film as a reel on Instagram and Facebook; X and the receipt keep the picture.
   // The film is not committed: it is made in this job and posted by the next step on the same machine.
-  if (rad.film) await (await import("./tipsfilm.mjs")).filma(rad.film, filmFil(namn));
-  writeFileSync(join(dir, `${namn}.json`), JSON.stringify({ typ: "tips", film: rad.film ?? null, nyckel: `tips:${rad.id}`, pass: "tips", tips: Number(rad.id),
+  const svep = FILMER[rad.film]?.bilder;   // a swipe post instead of a film (DECISIONS #1148)
+  svep?.forEach((b, i) => copyFileSync(join(HERE, "foton", b), join(dir, `${svepNamn(namn, i)}.jpg`)));
+  if (rad.film && !svep) await (await import("./tipsfilm.mjs")).filma(rad.film, filmFil(namn));
+  writeFileSync(join(dir, `${namn}.json`), JSON.stringify({ typ: "tips", film: svep ? null : rad.film ?? null, ...(svep ? { antal: svep.length, xBild: namn } : {}), nyckel: `tips:${rad.id}`, pass: "tips", tips: Number(rad.id),
     kategori: rad.kategori, rubrik: rad.rubrik, underrad: rad.underrad, bakgrund: rad.bakgrund, bakgrund_av: rad.bakgrund_av, visa_bild: rad.visa_bild,
     stat: rad.stat, stat_text: rad.stat_text, kalla: rad.kalla, kalla_url: rad.kalla_url, text: rad.text, textIg: rad.text_ig, datum: dag(nu) }, null, 2) + "\n");
   utdata("namn", namn);
@@ -780,7 +782,7 @@ async function ikappX() {
   const inlagg = JSON.parse(readFileSync(join(dir, `${namn}.json`), "utf8"));
   const text = textX(inlagg.textIg ?? inlagg.text);
   if (!["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET"].every(n => process.env[n])) return console.log(`TORRKÖRNING (X-nycklarna saknas). Skulle posta:\n\n${text}`);
-  const id = await postaX(bildNamn(namn, inlagg).map(n => join(dir, `${n}.jpg`)), text, process.env);
+  const id = await postaX((inlagg.xBild ? [inlagg.xBild] : bildNamn(namn, inlagg)).map(n => join(dir, `${n}.jpg`)), text, process.env);
   for (const k of kvitton) k.x = id;
   writeFileSync(postatPath, JSON.stringify(postat, null, 2) + "\n");
 }
@@ -839,7 +841,7 @@ async function skicka() {
       : inlagg.antal ? await postaIgSvep(ig, urls, inlagg.textIg ?? inlagg.text, token)
       : await postaIg(ig, url, inlagg.textIg ?? inlagg.text, token);
     const tx = ettTips ? textXTips(inlagg.textIg ?? inlagg.text) : textX(inlagg.textIg ?? inlagg.text);
-    if (x) kvitto.x = await postaX(namnen.map(n => join(dir, `${n}.jpg`)), tx, process.env);
+    if (x) kvitto.x = await postaX((inlagg.xBild ? [inlagg.xBild] : namnen).map(n => join(dir, `${n}.jpg`)), tx, process.env);
   } finally {
     spara();
     if (ettTips) await databas(db => db.query("UPDATE social_tips SET status = 'postad', postad = now(), namn = $2 WHERE id = $1", [inlagg.tips, namn]))

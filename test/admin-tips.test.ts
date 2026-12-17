@@ -157,10 +157,16 @@ test("filmerna: samma lista i admin och i filmer.mjs, och varje skärmbild finns
   const { FILMER: F, langd, SLUT } = await import("../marknadsforing/filmer.mjs");
   const { FILMER } = await import("../supabase/functions/_shared/admin-data.ts");
   assert.deepEqual(Object.keys(F), FILMER);
-  const sql = readFileSync(new URL("../sql/174_social_tips_film.sql", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../sql/201_social_tips_nya_forslag.sql", import.meta.url), "utf8");
   assert.ok(sql.includes(`CHECK (film IN (${FILMER.map((f) => `'${f}'`).join(", ")}))`), "kolumnens CHECK bär samma filmer");
   const film = readFileSync(new URL("../marknadsforing/tipsfilm/film.html", import.meta.url), "utf8");
   for (const [k, f] of Object.entries(F) as [string, any][]) {
+    // Finished on the canvas (DECISIONS #1148): a recorded film or a swipe post, whose files are in the repo.
+    if (f.fil || f.bilder) {
+      for (const b of f.fil ? [`tipsfilm/${f.fil}`] : f.bilder.map((x: string) => `foton/${x}`)) assert.ok(existsSync(new URL(`../marknadsforing/${b}`, import.meta.url)), `${k}: ${b}`);
+      assert.ok(f.fil ? langd(f) <= 60 : f.bilder.length <= 10, k);
+      continue;
+    }
     for (const s of f.scener) {
       // A canvas scene (DECISIONS #1127): its template is in film.html, and every picture it names is in the repo.
       if (s.dc) {
