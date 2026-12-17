@@ -45,6 +45,7 @@ import se.halkvakt.app.MainActivity
 import se.halkvakt.app.Ord
 import se.halkvakt.app.Platsdelning
 import se.halkvakt.app.Prefs
+import se.halkvakt.app.Raknare
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -245,7 +246,9 @@ fun NotisGrupp(activity: MainActivity, plats: Boolean) {
             else GreenToggleRow(Ord.REGLAGE_KOMMUN, rad.text, rad.pa, if (rad.gul) Brand.yellow else Brand.dim) {
                 when (rad.tryck) {
                     Kommunvarning.Tryck.STANG_AV, Kommunvarning.Tryck.SLA_PA -> scope.launch {
-                        withContext(Dispatchers.IO) { Platsdelning.setReglage(ctx, rad.tryck == Kommunvarning.Tryck.SLA_PA) }
+                        val pa = rad.tryck == Kommunvarning.Tryck.SLA_PA
+                        withContext(Dispatchers.IO) { Platsdelning.setReglage(ctx, pa)
+                            runCatching { Raknare.installning(ctx, "kommunvarning:${if (pa) "pa" else "av"}") } }   // #1141
                         activity.platsdelningUppdatera()
                     }
                     Kommunvarning.Tryck.BLADET -> blad = true

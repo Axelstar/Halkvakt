@@ -12,8 +12,9 @@
 //   3 vaktpasset     vakt_startad (hand | sjalv) och resa_slut start:längd:slut — sjalv|knapp, fyra längdhinkar (okand när
 //                    processen dog mitt i), parkerad (kvarten) | sjalv (autostarten stängde) | hand | avbruten. Aldrig sträcka.
 //   4 varningarna    varning fara:avstånd i hinkar, varning_ersatt, banner (visad | tyst)
-//   5 inställningar  installning fara:pa|av, forvarning:400|800|1200, autostart:pa|av
+//   5 inställningar  installning fara:pa|av, forvarning:400|800|1200, autostart:pa|av, kommunvarning:pa|av
 //   6 fel            plats_borta, gammal_data, hamtning_fel — en gång per vaktpass och sort
+//   7 kommunnotisen  kommunnotis visad:<slag> | oppnad:<slag> | hallen | vakt_efter:<slag> (DECISIONS #1141). Aldrig vilken kommun.
 // Område 1 en gång per enhet och värde, resten när det händer.
 // Skickas när appen öppnas (MainActivity) och när bilen står stilla (GuardService, efter 30 s stilla) — aldrig under
 // körning, inga timers (skill §3). Nätet borta ⇒ kön står kvar till nästa tillfälle.
@@ -53,6 +54,7 @@ object Raknare {
         Prefs.raknareBytPass(ctx, "$metod|${System.currentTimeMillis()}")?.substringBefore('|')?.let { lagg(ctx, "resa_slut", "$it:okand:avbruten") }
         felIPasset.clear()
         lagg(ctx, "vakt_startad", if (sjalv) "sjalv" else "hand")
+        Prefs.raknareTaNotis(ctx)?.let { vaktEfter(it, System.currentTimeMillis()) }?.let { lagg(ctx, "kommunnotis", "vakt_efter:$it") }   // #1141
         raknaEnGang(ctx, "forsta_starten")
         val dag = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("Europe/Stockholm") }.format(System.currentTimeMillis())
         if (Prefs.raknareAktivDag(ctx, dag)) lagg(ctx, "aktiv_dag", dagarHink(System.currentTimeMillis() - Prefs.raknareKohort(ctx).first))
@@ -83,7 +85,22 @@ object Raknare {
         if (pa) raknaEnGang(ctx, "notiser", "pa") else if (fragat) raknaEnGang(ctx, "notiser", "nekad")
     }
 
-    /** Föraren ändrade en inställning (#787): fara:pa|av, forvarning:400|800|1200, autostart:pa|av. */
+    /** En kommunnotis visades på telefonen (DECISIONS #1141). slag kommer från servern; utan det räknas inget. */
+    suspend fun notisVisad(ctx: Context, slag: String?) { if (slag != null) lagg(ctx, "kommunnotis", "visad:$slag") }
+    /** Notisen kom medan vakten gick och hålls tills den stannar (#1116, #1141). */
+    suspend fun notisHallen(ctx: Context) = lagg(ctx, "kommunnotis", "hallen")
+    /** Rutan öppnades ur en kommunnotis, en gång per notis. Tiden sparas i telefonen för vakt_efter. */
+    suspend fun notisOppnad(ctx: Context, id: String, slag: String) {
+        if (BuildConfig.DEBUG) return
+        if (Prefs.raknareNotisOppnad(ctx, id, "$slag|${System.currentTimeMillis()}")) lagg(ctx, "kommunnotis", "oppnad:$slag")
+    }
+    /** Slaget i "slag|tid" om notisen öppnades för högst två timmar sedan. */
+    fun vaktEfter(rad: String, nu: Long): String? {
+        val t = rad.substringAfter('|').toLongOrNull() ?: return null
+        return rad.substringBefore('|').takeIf { it.isNotEmpty() && nu - t in 0..7_200_000L }
+    }
+
+    /** Föraren ändrade en inställning (#787): fara:pa|av, forvarning:400|800|1200, autostart:pa|av, kommunvarning:pa|av (#1141). */
     suspend fun installning(ctx: Context, v: String) = lagg(ctx, "installning", v)
 
     /** Något gick fel under passet (#787): plats_borta | gammal_data | hamtning_fel. En gång per pass och sort. */

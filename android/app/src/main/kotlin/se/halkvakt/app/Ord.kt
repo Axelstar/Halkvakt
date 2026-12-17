@@ -233,7 +233,7 @@ object Ord {
     // Betatestet är borttaget (DECISIONS #1044): platsdelningen är det enda undantaget.
     const val LOFTET_UNDANTAG = "All matchning mot vägdata sker lokalt i appen. Inget konto. Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken kommun du är i."
     const val LOFTET_UTAN_UNDANTAG = "All matchning mot vägdata sker lokalt i appen. Inget konto."
-    const val RAKNAREN = "Appen räknar anonymt hur många som går igenom introduktionen, vilka behörigheter som väljs, hur ofta och ungefär hur länge vakten är på, vilka varningar som sägs, vilka inställningar som ändras och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du kör eller vem du är."
+    const val RAKNAREN = "Appen räknar anonymt hur många som går igenom introduktionen, vilka behörigheter som väljs, hur ofta och ungefär hur länge vakten är på, vilka varningar som sägs, vilka inställningar som ändras, om notiserna om kommunen visas och öppnas och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du kör eller vem du är."
     const val KOMMUNDATA = "Kommundata"
     const val DELA_MIN_KOMMUN = "Dela min kommun"
     const val DELA_TEXT = "Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Ger notiser om större varningar i din kommun."

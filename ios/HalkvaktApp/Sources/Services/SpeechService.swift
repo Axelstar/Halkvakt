@@ -144,6 +144,9 @@ final class Prefs {
     /// DECISIONS #1138: senaste kalenderveckan ("2026-W51") och -månaden ("2026-12") som räknades som aktiv.
     var raknareAktivVecka: String? { didSet { d.set(raknareAktivVecka, forKey: "k.raknareAktivVecka") } }
     var raknareAktivManad: String? { didSet { d.set(raknareAktivManad, forKey: "k.raknareAktivManad") } }
+    /// DECISIONS #1141: de senaste kommunnotiserna som räknats som visade (Apples id på notisen), och den senast öppnade ("slag|tid").
+    var raknareNotiser: [String] { didSet { d.set(raknareNotiser, forKey: "k.raknareNotiser") } }
+    var raknareNotisOppnad: String? { didSet { d.set(raknareNotisOppnad, forKey: "k.raknareNotisOppnad") } }
     /// Senaste gången vakten startades av intentet (automation eller Siri) — guidens kvitto.
     var lastIntentStartAt: Date? { didSet { d.set(lastIntentStartAt, forKey: "k.lastIntentStartAt") } }
     /// Vakna själv vid körning (kräver Alltid). Standard på. DECISIONS #40.
@@ -199,6 +202,8 @@ final class Prefs {
         raknareAktivDag = d.string(forKey: "k.raknareAktivDag")
         raknareAktivVecka = d.string(forKey: "k.raknareAktivVecka")
         raknareAktivManad = d.string(forKey: "k.raknareAktivManad")
+        raknareNotiser = d.stringArray(forKey: "k.raknareNotiser") ?? []
+        raknareNotisOppnad = d.string(forKey: "k.raknareNotisOppnad")
         lastIntentStartAt = d.object(forKey: "k.lastIntentStartAt") as? Date
         autoWake = d.object(forKey: "k.autoWake") as? Bool ?? true
         lastAutoWakeAt = d.object(forKey: "k.lastAutoWakeAt") as? Date

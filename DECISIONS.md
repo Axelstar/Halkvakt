@@ -25485,3 +25485,29 @@ torrkörningen. Utan sql/199 faller provet på återkomsten. Inte prövat i drif
 jämföra med när telefonen senast kom till kommunen: går inte, den tiden skrivs över vid återkomsten.
 
 **Stomdokument:** SYS, APP
+
+## #1141 (17/12 2026) BESLUTAT (Axels ja genom Malin): räknaren får ordet kommunnotis, så att det går att se om notiserna visas, öppnas och leder till att vakten startar
+
+**Beställning (Malin 17/12):** A6 i förslaget Kommunnotiserna 0.4.5 på adminsidan Releaser ska med i 0.4.5, och byggas nu. Ändringen
+rör vad appen skickar. **Axels ja 17/12, genom Malin i chatten.** #1140 är upptaget av PR #2308.
+
+**Vad som tillkommer, som räknarord utan id, tid, plats eller kommun:**
+- `kommunnotis` med `visad:<slag>`, `oppnad:<slag>` (rutan visades), `vakt_efter:<slag>` (vakten startad inom två timmar efter att rutan
+  öppnades) och `hallen` (Android: notisen kom medan vakten gick). Slagen: halka, frysrisk, period_start, paminnelse, period_slut, smhi
+  och ny_kommun.
+- `installning` med `kommunvarning:pa` och `kommunvarning:av`, när föraren ändrar reglaget *Varningar inom kommunen*.
+- `app-push` skickar med slaget (`ord`) i notisen, ur kommunvarningens rad. Ingen ny tabell och ingen ny sql. Äldre appar bortser från det.
+- Meningen om räknaren under Integritet i båda apparna får *om notiserna om kommunen visas och öppnas*.
+
+**Så läses talen.** iOS visar notisen själv när appen ligger i bakgrunden, och appen får då inte veta det. `visad` på iPhone räknas
+när appen är framme, när notisen ligger kvar i notiscentret när appen öppnas, eller när föraren trycker. En notis som sveps bort utan
+att appen öppnas syns inte. Andelen öppnade på iPhone räknas därför mot skickade (`push_utskick.skickade`), inte mot `visad`: det
+senare ger ett för högt tal. Orden skickas när appen öppnas eller vakten har stannat, och räknas på den dagen.
+
+**Alternativ.** (1) Ett tillägg i iPhone-appen som räknar varje notis när den kommer: inte valt här, det hör ihop med kort #697.
+(2) Slaget läst ur rubriken i telefonen: avvalt, det brister när en text ändras.
+
+**Driftsättningen:** `app-raknare` och sedan `app-push` deployas före bygget, annars kastas orden (svar 400). Integritetssidan ligger i
+en PR i halkvakt-karta som slås ihop när versionen går ut. **Tillbaka:** återställ PR:en.
+
+**Stomdokument:** APP, SYS

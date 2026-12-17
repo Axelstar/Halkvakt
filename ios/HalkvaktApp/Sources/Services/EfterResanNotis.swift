@@ -53,6 +53,7 @@ final class EfterResanNotis: NSObject, UNUserNotificationCenterDelegate {
         let iBilen = notification.request.identifier == "halkvakt.headsup" && (CarPlaySceneDelegate.ansluten
             || AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .carAudio })
         let franServern = slag == "varning" || slag == "prov"
+        let notisId = notification.request.identifier, ord = notification.request.content.userInfo["ord"] as? String   // räknaren (#1141)
         let visa: UNNotificationPresentationOptions = avresa ? [.banner, .list, .sound] : iBilen ? [.banner]
             : franServern ? [.banner, .list] : slag == "erbjudande" ? [.list] : []
         DispatchQueue.main.async {
@@ -60,6 +61,7 @@ final class EfterResanNotis: NSObject, UNUserNotificationCenterDelegate {
             // vaktens egna varningar gäller vägen framför. Det går bara att styra med appen framme. Ligger appen i bakgrunden
             // visar iOS notisen själv, och appen får inte veta om den förrän föraren trycker.
             let tyst = franServern && MainActor.assumeIsolated { GuardManager.shared.running }
+            if slag == "varning", !tyst { MainActor.assumeIsolated { Raknare.notisVisad(id: notisId, ord: ord) } }
             completionHandler(tyst ? [] : visa)
         }
     }
@@ -78,9 +80,11 @@ final class EfterResanNotis: NSObject, UNUserNotificationCenterDelegate {
         let rubrik = n.title, kropp = n.body
         let partner = n.userInfo["partner"] as? String, lank = n.userInfo["lank"] as? String
         let varfor = n.userInfo["varfor"] as? String, sen = n.userInfo["sen"] as? String   // rutan (DECISIONS #1116)
+        let notisId = response.notification.request.identifier, ord = n.userInfo["ord"] as? String   // räknaren (DECISIONS #1141)
         Task { @MainActor in
             if let slag {
-                Servernotis.shared.tryckt(slag: slag, rubrik: rubrik, text: kropp, partner: partner, lank: lank, varfor: varfor, sen: sen)
+                Servernotis.shared.tryckt(slag: slag, rubrik: rubrik, text: kropp, partner: partner, lank: lank, varfor: varfor, sen: sen,
+                                          id: notisId, ord: ord)
             } else if avresa {
                 Resplan.shared.begarResan()   // påminnelsen öppnar den planerade resan (DECISIONS #991)
             } else if favorit {
