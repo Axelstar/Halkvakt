@@ -495,6 +495,44 @@ test("grepp 3 gallra_arkiv: Finland behåller kalla rader i 60 dygn, Norge och D
   } finally { await pool.end(); }
 });
 
+// The Finnish winter (sql/203, DECISIONS #1151): cold rows stay 270 days, the rest of gallra_arkiv is sql/031 word for word, and the hourly
+// read of the latest archived temperature (FI_SENASTE) gives the same answer as the DISTINCT ON it replaced.
+test("#1151 gallra_arkiv: Finlands kalla rader står i 270 dygn, resten som sql/031, och timläsningen ger samma svar", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const { readFileSync } = await import("node:fs");
+  const { FI_SENASTE } = await import("../ingest/grannar-db.ts");
+  const las = (f: string) => readFileSync(new URL("../sql/" + f, import.meta.url), "utf8");
+  const kropp = (s: string) => s.match(/CREATE OR REPLACE FUNCTION gallra_arkiv[\s\S]*?\nEND \$\$;/)![0];
+  const utan = (s: string) => kropp(s).split("\n").filter((r) => !/A whole winter|^LANGUAGE/.test(r)).join("\n");
+  assert.equal(utan(las("203_finska_vintern.sql")).replace("'270 days'", "'60 days'"), utan(las("031_gallring_dk_gravstenar_tid.sql")), "bara dygnen skiljer");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  try {
+    for (const f of ["014_gallring.sql", "004_fi_schema.sql", "006_no_schema.sql", "007_dk_schema.sql", "026_gallring_grannar.sql", "031_gallring_dk_gravstenar_tid.sql", "203_finska_vintern.sql", "203_finska_vintern.sql"])
+      await pool.query(las(f));
+    const p = "ST_SetSRID(ST_MakePoint(25, 66), 4326)";
+    const rader = (tabell: string, station: string) => pool.query(`INSERT INTO ${tabell} (station_id, name, geom, sample_time, surface_temp_c)
+      SELECT '${station}', v.n, ${p}, now() - v.d * interval '1 day', v.y FROM (VALUES ('kall 269', 269, -2), ('kall 271', 271, -2), ('kall 70', 70, 1),
+        ('varm 20', 20, 5), ('ytlös 20', 20.5, NULL), ('varm 1', 1, 6)) v(n, d, y)`);
+    await rader("fi.weather_observations", "VFI"); await rader("no.weather_observations", "VNO"); await rader("dk.weather_observations", "VDK");
+    await pool.query("SELECT gallra_arkiv(7)");
+    const kvar = async (tabell: string, station: string) =>
+      (await pool.query(`SELECT name FROM ${tabell} WHERE station_id = $1 ORDER BY sample_time`, [station])).rows.map((r) => r.name);
+    assert.deepEqual(await kvar("fi.weather_observations", "VFI"), ["kall 269", "kall 70", "varm 1"], "kalla rader i 270 dygn, varma och ytlösa i sju");
+    assert.deepEqual(await kvar("no.weather_observations", "VNO"), ["varm 1"], "Norge som förut");
+    assert.deepEqual(await kvar("dk.weather_observations", "VDK"), ["varm 1"], "Danmark som förut");
+    assert.equal(Number((await pool.query("SELECT gallra_arkiv(7) AS n")).rows[0].n), 0, "andra körningen har inget att ta");
+    // VFI's latest row is not its coldest or its first; VTOM is in weather_latest but was never archived, and must not appear.
+    await pool.query(`INSERT INTO fi.weather_latest (station_id, name, geom, sample_time) VALUES ('VFI', 'x', ${p}, now()), ('VTOM', 'x', ${p}, now())`);
+    const svar = async (s: string) => (await pool.query(s)).rows.filter((r) => /^V/.test(r.station_id)).map((r) => [r.station_id, r.surface_temp_c]).sort();
+    assert.deepEqual(await svar(FI_SENASTE), [["VFI", "6"]]);
+    assert.deepEqual(await svar(FI_SENASTE), await svar("SELECT DISTINCT ON (station_id) station_id, surface_temp_c FROM fi.weather_observations ORDER BY station_id, sample_time DESC"));
+  } finally {
+    for (const t of ["fi.weather_observations", "no.weather_observations", "dk.weather_observations", "fi.weather_latest"])
+      await pool.query(`DELETE FROM ${t} WHERE station_id IN ('VFI', 'VNO', 'VDK', 'VTOM')`).catch(() => {});
+    await pool.end();
+  }
+});
+
 // Kort #322 (sql/044, DECISIONS #511): nattjobben ur migrationen själv, inte avskrivna. Jobbkommandona plockas ur filen och
 // körs här, så att det som schemaläggs är det som prövas. Sedan #740 (28/10) sätter sql/072 gallringens jobb; raderingens står
 // kvar i sql/044. sql/044 laddas ändå, för gallra_vader med brottsundantaget.
