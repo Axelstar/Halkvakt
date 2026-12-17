@@ -25378,3 +25378,15 @@ repot är publikt (#1127). Det är den enda avsiktliga skillnaden mot ytan.
 **Oförändrat:** texterna till inlägget och tipsets status. Ett tips postas bara när det är godkänt.
 
 **Stomdokument:** SYS (tipsens bilder och filmer)
+
+## #1144 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): tips 23 har designytans slutbild och tider i filmen
+
+**Beställt** 17/12 av Malin: reel 23, *Nu varnar Halkvakt innan du kör*, ska uppdateras på adminsidan.
+
+**Så.** Filmen *Varningar inom kommunen* slutar med *Dela med någon du bryr dig om*, samma slutbild som tips 22 (#1143), och varje scen har
+ytans tid. Filmen är 25,5 sekunder. Gränsen på 20 sekunder i #1127 var vår egen; den är nu 26. Två skrivfel på ytan rättas när scenerna
+görs om (*inställnignar* och ett mellanslag före punkten).
+
+**Alternativ:** att korta scenerna till 20 sekunder, som 14/12. Då hinner texterna om hur man slår på notiserna inte läsas.
+
+**Stomdokument:** SYS (tipsens filmer)

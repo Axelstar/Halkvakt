@@ -52,12 +52,14 @@ export const FILMER = {
   },
   kommun: {
     namn: "Varningar inom kommunen",
+    slut: 0,
     scener: [
-      { omslag: true, dc: "kommun-0", tid: 3.0, rubrik: "Nu varnar Halkvakt innan du kör" },
-      { dc: "kommun-1a", tid: 4.0, text: "En notis när det är risk för halka i din kommun, också när du inte kör." },
-      { dc: "kommun-1b", tid: 4.0, text: "Varna för halka där du är? Dela kommun, aldrig din exakta position." },
-      { dc: "kommun-1", tid: 3.5, text: "För att slå på: godkänn att kommunen delas." },
-      { dc: "kommun-2", tid: 3.0, text: "Eller slå på Varningar inom kommunen under Inställningar." },
+      { omslag: true, dc: "kommun-0", tid: 3.2, rubrik: "Nu varnar Halkvakt innan du kör" },
+      { dc: "kommun-1a", tid: 5.0, text: "En notis när det är risk för halka i din kommun, också när du inte kör." },
+      { dc: "kommun-1b", tid: 4.5, text: "Varna för halka där du är? Dela kommun, aldrig din exakta position." },
+      { dc: "kommun-1", tid: 4.0, text: "För att slå på: godkänn att kommunen delas." },
+      { dc: "kommun-2", tid: 3.8, text: "Eller slå på Varningar inom kommunen under Inställningar." },
+      { dc: "varningar-slut", tid: 5.0, text: "Dela med någon du bryr dig om" },   // the same end picture as in the canvas's 23.6
     ],
   },
 };
