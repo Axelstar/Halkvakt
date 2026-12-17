@@ -25658,3 +25658,18 @@ vintervägen bakom telefonen, som bild 2 har på ytan.
 **Alternativ:** den svarta bakgrunden på alla. Avvalt: hon bytte själv bort den på bild 2.
 
 **Stomdokument:** inga — bilderna i ett tips byts och flödet är oförändrat
+
+## #1157 (17/12 2026) BESLUTAT (Malin): sidan App visar hur många telefoner som har använt Halkvakt, och halkan samlad i stapeln
+
+**Beställt** 17/12 av Malin, sedan #1153 gått ut: halkvarningarna ska ligga bredvid varandra i stapeln, summan av dygnens aktiva telefoner
+är missvisande, och en ruta ska visa hur många telefoner som har använt Halkvakt (*"ja tack"*). Adminsidans innehåll, som #1126.
+
+**Så.** (1) Rutan *Har använt Halkvakt* är summan av `forsta_starten`, som telefonen skickar en gång, första gången vakten startar.
+`sql/206` ger `admin_app()` fältet `anvant`, oavsett vald period. En ominstallation räknas igen, och telefoner som slutade innan ordet
+fanns saknas. (2) Rapporterad halka, prognos och småvägar ligger underst i stapeln i tre blå, med summan *Halka totalt*. (3) Aktiva
+telefoner visas som snitt per dygn och *minst* det högsta dygnet, aldrig som summa.
+
+**Alternativ:** antalet olika telefoner i den valda perioden. Räknaren har inget id, så det går inte bakåt i tiden. `aktiv_period` (#1138)
+ger det per kalendervecka och kalendermånad när apparna med ordet är ute.
+
+**Stomdokument:** inga — adminpanelens innehåll, ingen del av appen, motorn eller mätningarna
