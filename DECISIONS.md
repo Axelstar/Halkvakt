@@ -25390,3 +25390,17 @@ görs om (*inställnignar* och ett mellanslag före punkten).
 **Alternativ:** att korta scenerna till 20 sekunder, som 14/12. Då hinner texterna om hur man slår på notiserna inte läsas.
 
 **Stomdokument:** SYS (tipsens filmer)
+
+## #1145 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): tips 19 får designytans foto, och Tipsa någon har ingen gul kant
+
+**Beställt** 17/12 av Malin: *Nytt körkort i familjen?* ska uppdateras på adminsidan efter designytan.
+
+**Så.** (1) Fotot är den röda bilen med övningskörningsskylt (Efrem Efre / Pexels). Skylten är tillagd och registreringsnumret borttaget,
+och bilden säger *montage* vid fotografens namn. (2) Ett redigerat foto finns inte hos Unsplash eller Pexels, så egna foton får ligga i
+`marknadsforing/foton/` här; admin och `posta.mjs` godtar den mappen utöver de två. (3) Temat tas bort från tipset, annars väljer
+bildbanken ett annat foto när det postas (`sql/200`). (4) Bilderna i kategorin *Tipsa någon* har ingen gul kant, som på ytan. Det
+gäller också tips 17.
+
+**Alternativ:** Supabase Storage för egna foton. Inte nu: det gäller ett enda foto.
+
+**Stomdokument:** SYS (tipsens bilder)
