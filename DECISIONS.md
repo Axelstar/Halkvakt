@@ -25528,3 +25528,12 @@ senare ger ett för högt tal. Orden skickas när appen öppnas eller vakten har
 en PR i halkvakt-karta som slås ihop när versionen går ut. **Tillbaka:** återställ PR:en.
 
 **Stomdokument:** APP, SYS
+
+## #1150 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): inforeelen om halka heter "Halka som halka, eller?"
+
+**Beställt** 17/12 17.39 av Malin: *"lägg ut halka som halka i admin"*. Tips 39 får ytans nya film (37,8 sekunder), bild, rubrik och text
+(`sql/202`). Det är fortfarande ett förslag som väntar på godkännande. Filmen ersätter versionen från #1148.
+
+**Alternativ:** ett nytt förslag bredvid det gamla. Avvalt: det är samma reel i ny version.
+
+**Stomdokument:** inga — ett tips byter innehåll och flödet är oförändrat
