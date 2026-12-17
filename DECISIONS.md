@@ -25529,7 +25529,16 @@ en PR i halkvakt-karta som slås ihop när versionen går ut. **Tillbaka:** åte
 
 **Stomdokument:** APP, SYS
 
-## #1150 (17/12 2026) BESLUTAT (Axels ja genom Malin): apparnas ord om kommunnotiserna säger vad som kommer och vad som sparas, och den gula rutan finns i appen
+## #1150 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): inforeelen om halka heter "Halka som halka, eller?"
+
+**Beställt** 17/12 17.39 av Malin: *"lägg ut halka som halka i admin"*. Tips 39 får ytans nya film (37,8 sekunder), bild, rubrik och text
+(`sql/202`). Det är fortfarande ett förslag som väntar på godkännande. Filmen ersätter versionen från #1148.
+
+**Alternativ:** ett nytt förslag bredvid det gamla. Avvalt: det är samma reel i ny version.
+
+**Stomdokument:** inga — ett tips byter innehåll och flödet är oförändrat
+
+## #1151 (17/12 2026) BESLUTAT (Axels ja genom Malin): apparnas ord om kommunnotiserna säger vad som kommer och vad som sparas, och den gula rutan finns i appen
 
 **Beställning (Malin 17/12):** A1–A4 i förslaget Kommunnotiserna 0.4.5 på adminsidan Releaser, beslutade och beställda samma dag.
 **Axels ja 17/12, genom Malin i chatten**, också till texten om vad som sparas (A3), som ersätter hans ord från 4/12 (#1049 punkt 7).
