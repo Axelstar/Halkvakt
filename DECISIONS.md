@@ -25583,3 +25583,22 @@ läsningen svarar som den gamla. Fyra motprov fäller det.
 i bladet och i integritetspolicyn, som frågan länkar till. Appen skickar samma uppgifter som förut.
 
 **Stomdokument:** APP
+
+## #1153 (17/12 2026) BESLUTAT (Malin): sidan App visar hur vakten startade, vad rösten varnade för och snittet per telefon
+
+**Beställt** 17/12 av Malin: graferna på admin.halkvakt.se/app ska säga om starten var automatisk eller manuell och vad det varnades
+för, och en ny graf ska visa varningarna per telefon, i snitt och median, så att ingen får orimligt många. 20.27: *"bortse från medianen
+och få ut det andra"*. Adminsidans innehåll, som #1126.
+
+**Så.** (1) *Aktiva telefoner per dygn* får linjerna automatiska och manuella starter ur `vakt_startad`. De är starter, inte telefoner:
+en telefon kan starta flera gånger per dygn, och sidan säger det. (2) *Varningar per dygn* är staplar per fara, ur `varning`. (3) En ny
+graf: dygnets varningar delat med dygnets aktiva telefoner. `sql/204` ger `admin_app()` fältet `starter` och en rad per fara i
+`varningar`. Allt finns redan i räknaren (#787); ingenting nytt lämnar telefonen.
+
+**Det snittet inte svarar på:** om en enskild telefon får väldigt många varningar. Räknaren är summor utan id. Snittet kan dessutom vara
+för lågt, eftersom telefonens kö bär högst 50 händelser mellan två sändningar och tappar de äldsta. Båda står på sidan.
+
+**Alternativ:** medianen. Telefonen skulle skicka sitt eget antal för dygnet, utan id. Det ändrar vad appen skickar och kräver Axels eller
+Bengts ord, en ny appversion och ny integritetstext. Malin valde bort det 17/12.
+
+**Stomdokument:** inga — adminpanelens innehåll, ingen del av appen, motorn eller mätningarna
