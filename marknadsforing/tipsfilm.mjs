@@ -2,7 +2,7 @@
 //   node marknadsforing/tipsfilm.mjs <nyckel> <ut.mp4>     e.g. rosten /tmp/rosten.mp4
 // The film is recorded from its first frame, which is the cover Instagram and Facebook show in the feed (filmer.mjs `omslag`).
 // A silent sound track goes with it: the film has no voice of its own, and a reel without sound is a gamble on the platforms.
-import { renameSync } from "node:fs";
+import { copyFileSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawn, execFileSync } from "node:child_process";
@@ -17,6 +17,11 @@ export const omslagFil = ut => ut.replace(/\.mp4$/, "") + "-omslag.jpg";
 export async function filma(nyckel, ut) {
   const film = FILMER[nyckel];
   if (!film) throw new Error(`Ingen film som heter ${nyckel}`);
+  if (film.fil) {
+    copyFileSync(join(HAR, "tipsfilm", film.fil), ut);
+    omslag(ut, film.omslagTid ?? 0, ut);
+    return ut;
+  }
   const { chromium } = await import("playwright");
   const browser = await chromium.launch(process.env.HV_CHROMIUM ? { executablePath: process.env.HV_CHROMIUM } : {});
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
@@ -27,6 +32,10 @@ export async function filma(nyckel, ut) {
   await browser.close();
   return ut;
 }
+
+// The cover as its own picture, for Facebook (reels.mjs facebook): the frame at omslagTid (filmer.mjs).
+const omslag = (film, sekund, ut) =>
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", String(sekund), "-i", film, "-frames:v", "1", "-q:v", "2", omslagFil(ut)], { stdio: "inherit" });
 
 /** Records a page that has seek(t), frame by frame, to `ut`, with the cover beside it. Also the SMHI reel's (DECISIONS #1147). */
 export async function spelaIn(page, sekunder, omslagTid, ut) {
@@ -40,8 +49,7 @@ export async function spelaIn(page, sekunder, omslagTid, ut) {
   ff.stdin.end();
   const kod = await new Promise(r => ff.on("close", r));
   if (kod !== 0) throw new Error(`ffmpeg föll med ${kod}`);
-  // The cover as its own picture, for Facebook (reels.mjs facebook): the frame at omslagTid (filmer.mjs).
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", String(omslagTid), "-i", tyst, "-frames:v", "1", "-q:v", "2", omslagFil(ut)], { stdio: "inherit" });
+  omslag(tyst, omslagTid, ut);
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", tyst, "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
     "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", ut + ".part.mp4"], { stdio: "inherit" });
   renameSync(ut + ".part.mp4", ut);

@@ -25455,3 +25455,19 @@ att alla gällande varningar får kvitto när de visats i samma film, så att fe
 Malin valde reelen. Datum och sluttid står därför stort i bild.
 
 **Stomdokument:** SYS (Halkvakt live)
+
+## #1148 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): designytans nya förslag ligger i admin, med färdiga bilder, filmer och svep
+
+**Beställt** 17/12 17.05 av Malin: *"uppdatera så att alla nya förslag och ändringar reflekteras i admin"*.
+
+**Så.** (1) Tretton nya förslag (`sql/201`): J1, N2, N3, S1, S2, R2, I1, M1–M3 och M1R–M3R, med ytans texter och källor. Allt är förslag,
+och inget postas utan godkännande. N1 (blixthalkan 15/12) är inaktuell och läggs inte in. (2) **En färdig bild** (`foton/…-fardig.jpg`)
+är hela inlägget och ritas inte om, så rubriken i admin är bara namnet i listan. (3) **En färdig film** (`fil` i `filmer.mjs`) postas som
+den är, och **ett svep** (`bilder`) går till Facebook och Instagram medan X får tipsets egen bild. (4) Tyck till! har ytans nya foto, och
+*Inget konto, ingen inloggning* är slängt, som på ytan.
+
+**Göteborg i stället för Malmö** (#1127): svepet J1 har Göteborgs startsida, och kartbilden Malmö–Åre är inte med (sex bilder, inte sju).
+
+**Alternativ:** rita om varje ny form som en mall. Det ger text som kan ändras i admin, men varje ny design kräver då kod.
+
+**Stomdokument:** SYS (tipsens bilder och filmer)

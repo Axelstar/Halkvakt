@@ -160,9 +160,13 @@ const FAROR = [
   ["Vilt", '<path d="M24 40 C17 40 13 33 14 25 C15 19 19 16 24 16 C29 16 33 19 34 25 C35 33 31 40 24 40 Z"/><path d="M17 18 C13 13 10 9 8 5 M12 11 L6 12 M31 18 C35 13 38 9 40 5 M36 11 L42 12"/>'],
   ["Fartkameror", '<rect x="6" y="14" width="30" height="20" rx="3"/><circle cx="21" cy="24" r="6"/><path d="M36 20 L43 16 V32 L36 28"/>'],
 ];
+export const FARDIG = /-fardig\.jpg$/;
 export const egenBild = t => t.film === "varningar";
 
 export function tipsHtml(t, T = BILDTEXT) {
+  // A picture finished on the canvas (DECISIONS #1148) is the whole post: its words are in it, and nothing is drawn on top.
+  if (FARDIG.test(t.bakgrund ?? "") && FOTOVARDAR.test(t.bakgrund) && t.visa_bild !== false && !egenBild(t))
+    return `<!doctype html><html lang="sv"><head><meta charset="utf-8"><style>body{margin:0;background:#080B0D}img{display:block;width:1080px;height:1350px;object-fit:cover}</style></head><body><img src="${t.bakgrund}" alt=""></body></html>`;
   const varningar = egenBild(t), kant = varningar || t.kategori === "appen";   // only Om appen has the yellow edge (DECISIONS #1146)
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const n = Array.from(t.rubrik ?? "").length, storlek = n <= 24 ? 120 : n <= 42 ? 100 : 84;

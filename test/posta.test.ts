@@ -491,3 +491,12 @@ test("SMHI-reelen: tiderna, rådet, längden och texten (DECISIONS #1147)", () =
   assert.ok(flera.includes("Varning 3 av 3") && !flera.includes('id="radet"'));
   assert.ok(!en.includes("—"));
 });
+
+test("en färdig bild från ytan är hela inlägget: ingen text ritas ovanpå, och bara från vår mapp (DECISIONS #1148)", () => {
+  const b = "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/foton/m1-fardig.jpg";
+  const t = { kategori: "sakerhet", rubrik: "Myt", underrad: "u" };
+  assert.ok(tipsHtml({ ...t, bakgrund: b }).includes(b) && !tipsHtml({ ...t, bakgrund: b }).includes("Myt"));
+  assert.ok(tipsHtml({ ...t, bakgrund: "https://example.com/x-fardig.jpg" }).includes("Myt"));
+  const sql = readFileSync(new URL("../sql/201_social_tips_nya_forslag.sql", import.meta.url), "utf8");
+  for (const [, f] of sql.matchAll(/foton\/([\w-]+\.jpg)/g)) assert.ok(existsSync(new URL(`../marknadsforing/foton/${f}`, import.meta.url)), f);
+});
