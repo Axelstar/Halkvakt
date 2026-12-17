@@ -25584,7 +25584,49 @@ i bladet och i integritetspolicyn, som frågan länkar till. Appen skickar samma
 
 **Stomdokument:** APP
 
-## #1153 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): kartan är med i svepet Hem till jul
+## #1140 (16/12 2026) BESLUTAT (Bengts och Axels ja genom Malin): Planera resa på iPhone visar inget sökfel i en tom sökruta, och skyller bara på nätet när det är nätet
+
+**Beställning (Malin 16/12).** Hennes skärmbild 12.16 visar *"Sökningen gick inte. Kontrollera nätet och försök igen."* med 5G och en tom
+sökruta. **Bengts och Axels ja 17/12, genom Malin i chatten.** Går ut med iPhone 0.4.5 (106).
+
+**Orsak i koden.** `Resplan.completer(_:didFailWithError:)` tog emot varje fel från Apples adressförslag utan att se om rutan var tom eller
+om föraren hade skrivit vidare, gav alla fel samma text om nätet och tömde också tätorterna ur appens egen lista. Vilket fel Apple svarade
+med på Malins telefon är inte känt: det loggades inte.
+
+**Ändringen, bara iPhone:**
+- Ett svar från Apple, fel eller förslag, gäller bara det som står i sökrutan nu. Är rutan tom kastas det.
+- Tätorterna (#1050) står kvar när Apple fallerar, med felraden ovanför, eftersom adresserna då saknas.
+- Texten om nätet står bara vid ett nätfel (`Sokfel.arNatet`). Annars *"Adresserna gick inte att hämta just nu. Försök igen om en stund."*
+- Felets domän och kod skrivs i telefonens egen logg (kategorin `planera-resa`), aldrig sökorden eller platsen. Inget nytt skickas.
+
+**Prövat:** `SokfelTests` i motorn prövar vad som räknas som nätfel. Proven är gröna (`ios-engine` 49891061969).
+Skärmen är inte prövad på en telefon.
+
+**Tillbaka.** Återställ PR:en.
+
+**Stomdokument:** APP, BED §4.2
+
+## #1153 (17/12 2026) BESLUTAT (Malin): sidan App visar hur vakten startade, vad rösten varnade för och snittet per telefon
+
+**Beställt** 17/12 av Malin: graferna på admin.halkvakt.se/app ska säga om starten var automatisk eller manuell och vad det varnades
+för, och en ny graf ska visa varningarna per telefon, i snitt och median, så att ingen får orimligt många. 20.27: *"bortse från medianen
+och få ut det andra"*. Adminsidans innehåll, som #1126.
+
+**Så.** (1) *Aktiva telefoner per dygn* får linjerna automatiska och manuella starter ur `vakt_startad`. De är starter, inte telefoner:
+en telefon kan starta flera gånger per dygn, och sidan säger det. (2) *Varningar per dygn* är staplar per fara, ur `varning`. (3) En ny
+graf: dygnets varningar delat med dygnets aktiva telefoner. `sql/204` ger `admin_app()` fältet `starter` och en rad per fara i
+`varningar`. Allt finns redan i räknaren (#787); ingenting nytt lämnar telefonen.
+
+**Det snittet inte svarar på:** om en enskild telefon får väldigt många varningar. Räknaren är summor utan id. Snittet kan dessutom vara
+för lågt, eftersom telefonens kö bär högst 50 händelser mellan två sändningar och tappar de äldsta. Båda står på sidan.
+
+**Alternativ:** medianen. Telefonen skulle skicka sitt eget antal för dygnet, utan id. Det ändrar vad appen skickar och kräver Axels eller
+Bengts ord, en ny appversion och ny integritetstext. Malin valde bort det 17/12.
+
+**Stomdokument:** inga — adminpanelens innehåll, ingen del av appen, motorn eller mätningarna
+
+
+## #1154 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): kartan är med i svepet Hem till jul
 
 **Beställt** 17/12 20.33 av Malin: *"behåll kartan i hem till jul"*, efter att ha fått veta att kartan visar resan från Malmö. Tips 29 har nu
 sju bilder, med kartan som bild 4, som på designytan. Det ändrar #1148 för den bilden.
@@ -25595,3 +25637,15 @@ skärmbilden i original läggs inte i repot. Startprickens läge i Skåne syns p
 **Alternativ:** ytans bild rakt av, med orten och tiderna läsbara. Avvalt: nästa bild visar resan från Göteborg, och repot är publikt.
 
 **Stomdokument:** inga — ett svep får en bild till och flödet är oförändrat
+
+## #1155 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): reelerna får lugnare röst, samma bakgrund och mer lästid, och tips 33 slängs
+
+**Beställt** 17/12 20.37–20.50 av Malin i kommentarer på designytan och i chatten. (1) Röststaplarna rör sig ungefär hälften så fort, och
+*Rösten varnar innan du är där* syns från sidans första bildruta: tips 39, 38, 34 och 31. (2) Sista sidan i tips 34 och 31 har samma foto som resten av
+reelen. (3) Tips 39 är 50 sekunder i stället för 37,8, så att texten hinner läsas. (4) Sökbilden i svepet i tips 29 har en och samma bakgrund i
+telefonen. (5) Tips 33, *Nästan 3 000 skadas*, slängs (`sql/205`): hon tycker att siffran kan missförstås. Filmerna 38, 34 och 31 är samtidigt
+ytans nya versioner (20 sekunder), med Malins ändrade text på sida 2 i 31.
+
+**Alternativ:** att bara sakta ner staplarna i 39 och 34. Avvalt: de tre myterna och inforeelen har samma sida.
+
+**Stomdokument:** inga — tipsens innehåll byts och flödet är oförändrat

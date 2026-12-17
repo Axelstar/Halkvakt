@@ -11,6 +11,7 @@ import Foundation
 import Observation
 import MapKit
 import CoreLocation
+import os
 import HalkvaktEngine
 
 @MainActor
@@ -38,8 +39,8 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
     }
 
     enum Lage: Equatable { case vilar, soker, fel(String) }
-    /// Vad söklistan säger när den är tom fast föraren har skrivit något.
-    enum Soksvar { case inget, ingaTraffar, fel }
+    /// Raden under sökrutan när föraren har skrivit något: inga träffar, Apples fel eller ett fel på nätet.
+    enum Soksvar { case inget, ingaTraffar, fel, natfel }
 
     /// Så länge ligger en resa med avresetid kvar efter avresan.
     static let kvarEfterAvresaS: TimeInterval = 6 * 3600
@@ -63,6 +64,9 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
     nonisolated private static let sverige = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 62.2, longitude: 17.55),
                                                                 span: MKCoordinateSpan(latitudeDelta: 13.8, longitudeDelta: 13.3))
     private var lokala: [Tatort] = []
+    /// Det som står i sökrutan nu. Ett svar från Apple på något annat kastas (DECISIONS #1140).
+    private var fraga = ""
+    nonisolated private static let logg = Logger(subsystem: "se.halkvakt.app", category: "planera-resa")
 
     private override init() {
         super.init()
@@ -83,6 +87,7 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
 
     func sok(_ text: String) {
         let t = text.trimmingCharacters(in: .whitespaces)
+        fraga = t
         if t.isEmpty {
             completer.cancel()
             traffar = []
@@ -110,7 +115,7 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
         let nya = Array(ordning.prefix(6 - lokala.count).map { completer.results[$0] })
         let fragade = !fraga.isEmpty
         Task { @MainActor in
-            guard fraga == self.completer.queryFragment else { return }   // föraren har skrivit vidare
+            guard fraga == self.fraga else { return }   // föraren har skrivit vidare eller tömt rutan
             self.lokala = lokala
             self.visa(Self.lokalaForslag(lokala), apple: nya)
             self.soksvar = self.forslag.isEmpty && fragade ? .ingaTraffar : .inget
@@ -128,10 +133,14 @@ final class Resplan: NSObject, MKLocalSearchCompleterDelegate {
     }
 
     nonisolated func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
+        let fraga = completer.queryFragment
+        let fel = error as NSError
+        let svar: Soksvar = Sokfel.arNatet(fel) ? .natfel : .fel
+        Self.logg.error("Adressförslagen: \(Sokfel.kod(fel), privacy: .public)")   // aldrig sökorden i loggen
         Task { @MainActor in
-            self.traffar = []
-            self.forslag = []
-            self.soksvar = .fel
+            guard !self.fraga.isEmpty, fraga == self.fraga else { return }   // rutan är tom, eller föraren har skrivit vidare
+            self.visa(Self.lokalaForslag(self.lokala), apple: [])   // tätorterna ur appens lista står kvar
+            self.soksvar = svar
         }
     }
 

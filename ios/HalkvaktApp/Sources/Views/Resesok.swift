@@ -38,9 +38,8 @@ struct Resesok: View {
                     .font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2).padding(.top, 14).padding(.horizontal, 4)
             }
 
-            if plan.forslag.isEmpty, plan.soksvar != .inget {
-                Text(plan.soksvar == .fel ? "Sökningen gick inte. Kontrollera nätet och försök igen."
-                                          : "Inga träffar. Prova en annan stavning eller en ort i närheten.")
+            if let soktext {
+                Text(soktext)
                     .font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.yellow).padding(.top, 14).padding(.horizontal, 4)
             }
 
@@ -55,6 +54,16 @@ struct Resesok: View {
         }
         .onChange(of: sok) { _, ny in plan.sok(ny) }
         .onChange(of: fokusera) { _, _ in fokus = true }
+    }
+
+    /// Raden under sökrutan. Ett fel står också över tätorterna ur appens lista, eftersom adresserna då saknas (DECISIONS #1140).
+    private var soktext: String? {
+        switch plan.soksvar {
+        case .inget: nil
+        case .ingaTraffar: plan.forslag.isEmpty ? "Inga träffar. Prova en annan stavning eller en ort i närheten." : nil
+        case .natfel: "Sökningen gick inte. Kontrollera nätet och försök igen."
+        case .fel: "Adresserna gick inte att hämta just nu. Försök igen om en stund."
+        }
     }
 
     private func valj(_ f: Resplan.Forslag) {
