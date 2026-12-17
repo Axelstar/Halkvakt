@@ -25668,3 +25668,13 @@ sekunder i stället för 20.
 **Alternativ:** chatten bara i 31 och 34. Avvalt: de tre reelerna hör ihop.
 
 **Stomdokument:** inga — tipsens filmer byts och flödet är oförändrat
+
+## #1158 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): Hem till jul är en reel i stående format, inte ett svep
+
+**Beställt** 17/12 21.33 av Malin: tips 29 ska ha reelens format och mer tid mellan stegen, och det gula strecket i X-bilden ska bort. De sju
+bilderna är nu en film i 1080 × 1920, 42,5 sekunder, med fem till sju sekunder per sida. Samma texter, foto och skärmbilder från Göteborg som förut,
+och kartan är samma beskurna bild (DECISIONS #1154). Det gula strecket är borta i X-bilden för tips 29 och i bilden för tips 28, som hade samma.
+
+**Alternativ:** svepet kvar vid sidan av filmen. Avvalt: Malin bad om reelens format. Ersätter svepet i DECISIONS #1148 för tips 29.
+
+**Stomdokument:** inga — ett tips film och två bilder byts och flödet är oförändrat
