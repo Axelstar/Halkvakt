@@ -38,7 +38,7 @@ Define success criteria. Loop until verified.
   completed — location, notifications and the yes or no to kommundata — each with the introduction's version number;
   since DECISIONS #1138 (Axel 15/12) the active days also carry `aktiv_period` vecka|manad, once per calendar week and month the
   guard ran, so that different phones can be counted without an id;
-  since DECISIONS #1141 (proposed, waits for Axel) also `kommunnotis`: that a kommun notice was shown, opened, held while the guard
+  since DECISIONS #1141 (Axel 17/12) also `kommunnotis`: that a kommun notice was shown, opened, held while the guard
   ran (Android) or followed by a guard start within two hours, with the kind of notice and never the kommun, and the switch
   *Varningar inom kommunen* among the settings),
   counted as one row per day, app, app version, cohort (new or existing install), event and value — no id, no time finer

@@ -42,16 +42,14 @@ const NYA: { namn: string; schema: string; fil: string }[] = [
   // Kort #200 (Bengt + Axel 17/9, DECISIONS #226): marknadsföringens morgonutkast ska nå pendlingen. GitHub-cronen
   // var bokad 04:45 UTC men levererade 08:49–10:07 (10–16/9). ~20 s per körning.
   { namn: "puls-marknadsforing", schema: "45 4 * * *", fil: "marknadsforing.yml" },
-  // Kort #281 (Axel 16/10, DECISIONS #600): Halkvakt live postar högst tre gånger om dygnet — morgon, lunch och kväll.
-  // Tre jobb och inte ett schema med en timlista: vakthundens kadensTimmar läser inga listor (#558). ~1 min per körning.
+  // Kort #281, DECISIONS #1142 (Malin 17/12): Halkvakt live postar morgonrapporten 04:50 UTC (05:50 vintertid, 06:50 sommartid) och
+  // en händelse 10:30 UTC (11:30 vintertid, 12:30 sommartid) när det finns en. Kvällen (#600) är avvecklad. ~1 min per körning.
   { namn: "puls-live-morgon", schema: "50 4 * * *", fil: "halkvakt-live.yml" },
-  { namn: "puls-live-lunch", schema: "50 10 * * *", fil: "halkvakt-live.yml" },
-  { namn: "puls-live-kvall", schema: "50 15 * * *", fil: "halkvakt-live.yml" },
+  { namn: "puls-live-lunch", schema: "30 10 * * *", fil: "halkvakt-live.yml" },
   // DECISIONS #937: dagslägets inlägg ritas 30 min före passet och väntar som utkast, som admin.halkvakt.se kan
   // ändra eller slänga; passen ovan postar det. ~1 min per körning.
   { namn: "puls-live-utkast-morgon", schema: "20 4 * * *", fil: "halkvakt-utkast.yml" },
-  { namn: "puls-live-utkast-lunch", schema: "20 10 * * *", fil: "halkvakt-utkast.yml" },
-  { namn: "puls-live-utkast-kvall", schema: "20 15 * * *", fil: "halkvakt-utkast.yml" },
+  { namn: "puls-live-utkast-lunch", schema: "3 10 * * *", fil: "halkvakt-utkast.yml" },   // after publicera :00, before the alarms :07
   // Kort #281 (Axel 17/10, DECISIONS #627): larmen — SMHI-varning och höstens första — när det händer, inte vid nästa pass.
   // :07 och :37, sju minuter efter publicera (:00/:30) som skriver lan.json; minuterna är lediga i databasens klocka.
   // Inget larm ⇒ körningen slutar efter koll-steget (~20 s), inget installeras eller committas.
@@ -137,7 +135,7 @@ const NYA: { namn: string; schema: string; fil: string }[] = [
 // avaktiveras eller raderas ska larma, inte tyst falla ur bevakningslistan. Vakthunden kör i Deno
 // hos Supabase och kan inte importera den här filen, så talet är en KOPIA — kontraktsgrinden vaktar
 // att kopiorna bär samma värde, och raden under vaktar att värdet stämmer med listan ovan.
-const ANTAL_NYA = 41;
+const ANTAL_NYA = 39;
 if (NYA.length !== ANTAL_NYA) {
   console.error(`NYA har ${NYA.length} jobb men ANTAL_NYA säger ${ANTAL_NYA} — uppdatera båda, och vakthundens PULS_GOLV.`);
   process.exit(1);
@@ -150,7 +148,9 @@ if (NYA.length !== ANTAL_NYA) {
 // Kort #79/#85 (Axel + Bengt 9/9, DECISIONS #89): puls-regn-30 avvecklas. Sedan ingest-live
 // deployades 9/9 skriver livemotorn rain_sum_mm varje minut; regn-30 kom bara in i en restnisch
 // (raden var redan låst med NULL, ON CONFLICT DO NOTHING) och kostade 24 debiterade min/dygn.
-const AVVECKLA: string[] = ["puls-ingest-fi", "puls-ingest-dk", "puls-ingest-no", "puls-regn-30"];
+// Dagslägets kväll (DECISIONS #1142).
+const AVVECKLA: string[] = ["puls-ingest-fi", "puls-ingest-dk", "puls-ingest-no", "puls-regn-30",
+  "puls-live-kvall", "puls-live-utkast-kvall"];
 // Mallen var puls-ingest (ingest.yml, avstängd av Axel 8/9), sedan puls-regn-30 (avvecklas nu).
 // puls-ingest-grannar är det pulsjobb som fyrar varje timme och bär token — mallvakten nedan
 // bevisar det innan något kopieras. Byt mall INNAN dess föregångare avvecklas, aldrig efter.

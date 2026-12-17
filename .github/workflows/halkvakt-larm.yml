@@ -1,6 +1,6 @@
 # Halkvakt live, larmen (kort #281, DECISIONS #627): de gula inläggen — SMHI-varning och höstens första — när det händer.
 # Startas av pulsklockan var 30:e minut (puls-live-larm, :07 och :37, efter publicera :00/:30 som skriver lan.json).
-# Larmen räknas inte mot dagslägets tre inlägg per dygn; högst fyra larm per dygn, och samma varning eller samma län
+# Larmen räknas inte mot dagslägets inlägg; högst fyra larm per dygn, och samma varning eller samma län
 # högst en gång per 20 h. Inget larm ⇒ inget installeras, ritas eller committas (koll-steget tar några sekunder).
 # Jobbet tips (DECISIONS #1082) går efter larmet i samma körning: ett godkänt tips från admin.halkvakt.se postas när
 # klockslaget och takten där säger det, högst ett om dagen. Det väntar på larmet så att de aldrig skriver postat.json samtidigt.
@@ -81,6 +81,7 @@ jobs:
         run: |
           npm i --no-save --no-audit --no-fund playwright@1.47.2 pg@8.13.0
           npx playwright install --with-deps chromium
+          command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }   # SMHI-varningen är en reel, DECISIONS #1147
           node marknadsforing/posta.mjs bild --live
 
       - name: Committa bilden
