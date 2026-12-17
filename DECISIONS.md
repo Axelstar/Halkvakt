@@ -25584,6 +25584,28 @@ i bladet och i integritetspolicyn, som frågan länkar till. Appen skickar samma
 
 **Stomdokument:** APP
 
+## #1140 (16/12 2026) BESLUTAT (Bengts och Axels ja genom Malin): Planera resa på iPhone visar inget sökfel i en tom sökruta, och skyller bara på nätet när det är nätet
+
+**Beställning (Malin 16/12).** Hennes skärmbild 12.16 visar *"Sökningen gick inte. Kontrollera nätet och försök igen."* med 5G och en tom
+sökruta. **Bengts och Axels ja 17/12, genom Malin i chatten.** Går ut med iPhone 0.4.5 (106).
+
+**Orsak i koden.** `Resplan.completer(_:didFailWithError:)` tog emot varje fel från Apples adressförslag utan att se om rutan var tom eller
+om föraren hade skrivit vidare, gav alla fel samma text om nätet och tömde också tätorterna ur appens egen lista. Vilket fel Apple svarade
+med på Malins telefon är inte känt: det loggades inte.
+
+**Ändringen, bara iPhone:**
+- Ett svar från Apple, fel eller förslag, gäller bara det som står i sökrutan nu. Är rutan tom kastas det.
+- Tätorterna (#1050) står kvar när Apple fallerar, med felraden ovanför, eftersom adresserna då saknas.
+- Texten om nätet står bara vid ett nätfel (`Sokfel.arNatet`). Annars *"Adresserna gick inte att hämta just nu. Försök igen om en stund."*
+- Felets domän och kod skrivs i telefonens egen logg (kategorin `planera-resa`), aldrig sökorden eller platsen. Inget nytt skickas.
+
+**Prövat:** `SokfelTests` i motorn prövar vad som räknas som nätfel. Proven är gröna (`ios-engine` 49891061969).
+Skärmen är inte prövad på en telefon.
+
+**Tillbaka.** Återställ PR:en.
+
+**Stomdokument:** APP, BED §4.2
+
 ## #1153 (17/12 2026) BESLUTAT (Malin): sidan App visar hur vakten startade, vad rösten varnade för och snittet per telefon
 
 **Beställt** 17/12 av Malin: graferna på admin.halkvakt.se/app ska säga om starten var automatisk eller manuell och vad det varnades
