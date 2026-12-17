@@ -115,7 +115,7 @@ resorna (ett tryck öppnar resans rapport, som i Favoriter). Medan föraren skri
 Ett tryck på ett förslag räknar ut bilvägen dit från där föraren är (*"Räknar ut vägen …"*) och öppnar **Till {målet}**.
 **Från 0.4.3 (28/11, kort #659, byggt i grenen och inte släppt):** Sök-tangenten väljer det första förslaget. Ger sökningen inga
 förslag står *"Inga träffar. Prova en annan stavning eller en ort i närheten."*, och går den inte att göra *"Sökningen gick inte.
-Kontrollera nätet och försök igen."* **Från 0.4.5 (106) (DECISIONS #1140, förslag, inte släppt):** den texten står bara när nätet är felet. Vid ett annat fel hos Apple står
+Kontrollera nätet och försök igen."* **Från 0.4.5 (106) (DECISIONS #1140, inte släppt):** den texten står bara när nätet är felet. Vid ett annat fel hos Apple står
 *"Adresserna gick inte att hämta just nu. Försök igen om en stund."* Tätorterna ur appens egen lista står kvar under felet, och en tom
 sökruta visar aldrig ett sökfel. Den som redan har en planerad resa ser under sökrutan *"Du har en planerad resa till {målet}.
 En ny sökning ersätter den och tar bort påminnelsen."* Går påminnelsen inte att sätta slås reglaget *Påminn mig före avresan* av
