@@ -1,4 +1,4 @@
--- 206: sidan App visar hur många telefoner som har använt Halkvakt (DECISIONS #1157; Malin 17/12). Idempotent.
+-- 206: sidan App visar hur många telefoner som har använt Halkvakt (DECISIONS #1158; Malin 17/12). Idempotent.
 -- admin_app() som i sql/204, med ett tillägg: 'anvant' {fran, ios, android}, summan av räknarordet forsta_starten (#787) sedan det
 -- kom, oavsett vald period. Telefonen skickar ordet en gång, första gången vakten startar, så summan är olika telefoner. En
 -- ominstallation räknas igen, och en telefon som slutade före ordet saknas. Inget nytt lämnar telefonen.

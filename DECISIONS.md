@@ -25659,7 +25659,17 @@ vintervägen bakom telefonen, som bild 2 har på ytan.
 
 **Stomdokument:** inga — bilderna i ett tips byts och flödet är oförändrat
 
-## #1157 (17/12 2026) BESLUTAT (Malin): sidan App visar hur många telefoner som har använt Halkvakt, och halkan samlad i stapeln
+## #1157 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): mytreelerna slutar med en chatt där ett meddelande kommer i taget
+
+**Beställt** 17/12 21.17–21.19 av Malin på designytan och i chatten. Sista sidan i tips 31, 34 och 38 visar prickar när någon skriver och sedan ett
+meddelande i taget. Chatten sitter högre upp. Tips 38 har samma foto på sista sidan som på de andra, som 31 och 34 redan hade. Filmerna är 23,6
+sekunder i stället för 20.
+
+**Alternativ:** chatten bara i 31 och 34. Avvalt: de tre reelerna hör ihop.
+
+**Stomdokument:** inga — tipsens filmer byts och flödet är oförändrat
+
+## #1158 (17/12 2026) BESLUTAT (Malin): sidan App visar hur många telefoner som har använt Halkvakt, och halkan samlad i stapeln
 
 **Beställt** 17/12 av Malin, sedan #1153 gått ut: halkvarningarna ska ligga bredvid varandra i stapeln, summan av dygnens aktiva telefoner
 är missvisande, och en ruta ska visa hur många telefoner som har använt Halkvakt (*"ja tack"*). Adminsidans innehåll, som #1126.
