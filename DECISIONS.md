@@ -25538,7 +25538,34 @@ en PR i halkvakt-karta som slås ihop när versionen går ut. **Tillbaka:** åte
 
 **Stomdokument:** inga — ett tips byter innehåll och flödet är oförändrat
 
-## #1151 (17/12 2026) BESLUTAT (Axels ja genom Malin): apparnas ord om kommunnotiserna säger vad som kommer och vad som sparas, och den gula rutan finns i appen
+## #1151 (17/12 2026) Den finska vintern sparas hel: kalla rader i 270 dygn i stället för 60 (kort #355)
+
+**Beslut.** Bengt 17/12: *"Ja, förbered den"* och samma kväll *"Ja, spara vintern"*, på Claudes frågor om de finska mätningarna ska sparas hela vintern. `sql/203_finska_vintern.sql` byter 60 dygn mot 270 i
+`gallra_arkiv`, så att en rad från oktober finns kvar till i juli.
+
+**Skälet.** Finland ska prövas efter domen i mars (kort #355), och våra regler behöver en hel vinter att prövas mot. De kalla raderna raderades efter 60 dygn, och
+`fi.weather_observations` exporteras inte till hinken. I mars hade november och december varit borta. Det som redan är raderat, allt före 18/10, kommer inte tillbaka.
+Vintern går inte heller att hämta i efterhand: Digitraffics historik för vägstationerna är högst 24 timmar (provat 17/12 mot januari 2024, januari 2026, 10/12 och 15/12: tomma svar).
+
+**Vad det kostar.** Fullskaleprov 17/12 i en lokal databas, 2,3 miljoner påhittade rader: 263 byte per rad och 2,9 MB per vinterdygn, alltså omkring 580 MB för 200 kalla
+dygn mot omkring 175 MB med 60 dygn. Databasen var 14/12 1,8 av 8 GB och larmar vid 7,4. Nattjobbet tog 1,6 s.
+
+**En följd som rättas i samma ändring.** `ingest/fi.ts` läste hela tabellen varje timme för att hitta stationernas senaste sparade yttemperatur. Med en hel vinter är det
+570 MB i timmen. `FI_SENASTE` slår upp en rad per station i stället: 13 MB, och samma svar för alla 521 stationer i provet.
+
+**Vad som inte ändras.** Finlands varma och ytlösa rader gallras efter sju dygn, Norge och Danmark som förut, och raderade trafikmeddelanden efter 30 dygn i alla länder.
+De finska olycksmeddelandena sparas alltså inte över vintern.
+
+**Beviset.** Provet *#1151* i `test/integration.test.ts`: kalla rader på 70 och 269 dygn står kvar, en på 271 går, resten av funktionen är ordagrant sql/031, och den nya
+läsningen svarar som den gamla. Fyra motprov fäller det.
+
+**Alternativ.** Export till hinken som de svenska raderna (inte valt: mer att bygga, och vintern ryms). Ingen gräns alls (inte valt: tabellen växer utan slut).
+
+**Tillbaka.** Kör om `sql/031_gallring_dk_gravstenar_tid.sql`; nästa natt raderas allt över 60 dygn.
+
+**Stomdokument:** SYS databasen under taket och Finlands 270 dygn
+
+## #1152 (17/12 2026) BESLUTAT (Axels ja genom Malin): apparnas ord om kommunnotiserna säger vad som kommer och vad som sparas, och den gula rutan finns i appen
 
 **Beställning (Malin 17/12):** A1–A4 i förslaget Kommunnotiserna 0.4.5 på adminsidan Releaser, beslutade och beställda samma dag.
 **Axels ja 17/12, genom Malin i chatten**, också till texten om vad som sparas (A3), som ersätter hans ord från 4/12 (#1049 punkt 7).

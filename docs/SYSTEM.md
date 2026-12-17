@@ -22,7 +22,7 @@ byggen, prognoslagrets form, kamerafacit, missknappen, arkivet och anmälningarn
   (Supabase pg_cron), eftersom GitHubs egen schemaläggare svälter jobb. Appen verifierar checksumman, behåller förra
   snapshoten vid fel och visar DATANS klocka (`generated_at`), inte nedladdningens.
 - **Arkiv (Supabase Pro sedan 19/10, #644; 506 MB 20/10, 3–4 MB/dygn netto; vakthunden larmar vid 90 % av 8 GB, #652):** väderobservationer (Sverige tunnas till en rad
-  per halvtimme efter sju dygn; Finland behåller kalla rader 60 dygn; Norge och Danmark sju dygn; tidsstämplar före 2020 och
+  per halvtimme efter sju dygn; Finland behåller kalla rader 270 dygn (#1151); Norge och Danmark sju dygn; tidsstämplar före 2020 och
   gravstenar äldre än 30 dygn raderas, kort #240), väglagshistorik, händelsearkiv, SMHI-historik, radar (gallras aldrig), trendkandidater, skugglogg,
   förarfacit, förarnas missar, stationsdygn i givarfel. Sedan 25/9 sparas även en varm och torr rad per station och halvtimme,
   så att grindarna ser samma värld som driften (#353). Storleken mäts. Gamla dygn exporteras till
