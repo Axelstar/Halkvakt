@@ -157,7 +157,7 @@ test("filmerna: samma lista i admin och i filmer.mjs, och varje skärmbild finns
   const { FILMER: F, langd, SLUT } = await import("../marknadsforing/filmer.mjs");
   const { FILMER } = await import("../supabase/functions/_shared/admin-data.ts");
   assert.deepEqual(Object.keys(F), FILMER);
-  const sql = readFileSync(new URL("../sql/201_social_tips_nya_forslag.sql", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../sql/207_social_tips_olycksvagar.sql", import.meta.url), "utf8");
   assert.ok(sql.includes(`CHECK (film IN (${FILMER.map((f) => `'${f}'`).join(", ")}))`), "kolumnens CHECK bär samma filmer");
   const film = readFileSync(new URL("../marknadsforing/tipsfilm/film.html", import.meta.url), "utf8");
   for (const [k, f] of Object.entries(F) as [string, any][]) {
