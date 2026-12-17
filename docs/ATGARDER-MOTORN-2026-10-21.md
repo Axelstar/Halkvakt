@@ -95,7 +95,7 @@ Förkortningar: sc = `publish/snapshot-core.ts`, sk = `supabase/functions/skuggm
 | :-- | :-- | :-- | :-- | :-- |
 | B4-53 | Domrad (#649) och frist för F-A, FS, tystnadsfelet och Å-A | — | öppen | |
 | B4-54 | Å-A-skriptet | B4-50 | öppen | |
-| B4-55 | Domknappen för FS-A–C | B4-51 | **klar 17/12** — PR #2320 (2eb80c26), självtest i ci, räkneregeln fryst med sha256, första underlagskörningen 50088388679 | #1144 |
+| B4-55 | Domknappen för FS-A–C | B4-51 | öppen | |
 | B4-56 | Tystnadsfelet med kandidaten (`scripts/tystnadsfelet.ts:225`) | B4-49 | **bortvald** — tystnadsfelet räknar inte kandidaten 2026/27 (B4-49) | #661 |
 | B4-57 | En vektor som prövar S3 och kandidaten tillsammans (S3 kastar kandidaten inom 10 s men inte tvärtom) | — | öppen | |
 
