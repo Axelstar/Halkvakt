@@ -785,6 +785,57 @@ test("uppspelningen: varje variant ändrar en sak, utfallet är blindat, värden
   } finally { await pool.end(); }
 });
 
+// FÖRSPRÅNGETS DOM (scripts/forsprangets-dom.ts, kort #153, DECISIONS #664, #1144): frågorna mot loggen på en påhittad dag med känt svar,
+// och blindningen: underlagslägets utskrift är densamma när allt som en andel räknas ur ändras.
+test("försprångets dom: frågorna, länen och blindningen på en påhittad dag", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const { lasUnderlag, lasUtfall, skrivUnderlag, fsA1, fsB, fsC } = await import("../scripts/forsprangets-dom.ts");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const q = async (s: string, p: unknown[] = []) => (await pool.query(s, p)).rows as any[];
+  await q(readFileSync(new URL("../sql/037_forsprang.sql", import.meta.url), "utf8"));
+  const FRAN = "2024-12-02T10:00:00Z", TILL = "2024-12-02T14:00:00Z";
+  const stad = async () => {
+    await q("DELETE FROM forsprang_log WHERE route LIKE 'FSDOM_%'"); await q("DELETE FROM weather_latest WHERE station_id LIKE 'FSDOM_%'");
+    for (const t of ["road_condition_history", "road_conditions"]) await q(`DELETE FROM ${t} WHERE segment_id LIKE 'FSDOM_%'`);
+  };
+  try {
+    await stad();
+    await q(`INSERT INTO road_conditions (segment_id, condition_code, condition_text, county_nos, road_number, geom, modified_time)
+      VALUES ('FSDOM_S', 4, 'Is- och snövägbana', '{23,22}', '84', ST_SetSRID(ST_MakeLine(ST_MakePoint(13, 62.1), ST_MakePoint(13.02, 62.1)), 4326), now())`);
+    await q(`INSERT INTO road_condition_history (segment_id, condition_code, condition_text, modified_time) VALUES ('FSDOM_S', 4, 'Is- och snövägbana', '2024-12-02T09:00:00Z')`);
+    await q(`INSERT INTO weather_latest (station_id, name, geom, sample_time) VALUES ('FSDOM_W', 'W', ST_SetSRID(ST_MakePoint(13.01, 62.11), 4326), now()), ('FSDOM_L', 'L', ST_SetSRID(ST_MakePoint(5, 75), 4326), now())`);
+    const a = (t: number, id: string, kind: string, niva: number | null, mer = {}) => ({ t, id, kind, distanceM: 700, niva, ...mer });
+    const S = (t: number, niva = 2) => a(t, "seg:FSDOM_S", "slippery_segment", niva), W = (t: number, niva = 2) => a(t, "wx:FSDOM_W", "icing_point", niva), L = (t: number) => a(t, "wx:FSDOM_L", "icing_point", 2);
+    const kam = a(300, "cam:1", "camera", null), bro = a(200, "bro:1", "icing_point", 1), beta = a(210, "wx:FSDOM_B", "icing_point", 1, { beta: true });
+    const rad = (tid: string, svep: number, niva2: number, bas: unknown[], variant: unknown[], nytt: unknown[] = []) => q(`INSERT INTO forsprang_log (run_at, route, svep_s, niva2, bas, variant, nytt)
+      VALUES ($1, 'FSDOM_r', $2, $3, $4, $5, $6)`, [`2024-12-02T${tid}Z`, svep, niva2, JSON.stringify(bas), JSON.stringify(variant), JSON.stringify(nytt)]);
+    await rad("09:59", 45, 1, [S(100)], [S(80)]);                                                 // före T0
+    await rad("10:12", 45, 2, [S(100), bro, beta, kam], [S(80), W(120), bro, beta], [{ id: "wx:FSDOM_W", kind: "icing_point", niva: 2, kvarKm: 3 }]);
+    await rad("10:42", 60, 3, [S(100), W(140), L(250), kam], [S(70), W(110), kam]);                 // L talade bara i basen
+    await rad("11:12", 90, 0, [S(100, 1), bro], []);                                              // nämnarraden bryter S:s episod
+    await rad("11:42", 45, 2, [S(100), kam], [S(85), L(400), kam], [{ id: "wx:FSDOM_L", kind: "icing_point", niva: 2, kvarKm: 0 }]);
+    await rad("14:00", 45, 1, [S(100)], [S(80)]);                                                 // efter fönstret
+
+    await q("BEGIN READ ONLY");
+    const u = await lasUnderlag(q, FRAN, TILL), d = await lasUtfall(q, FRAN, TILL);
+    await q("ROLLBACK");
+    assert.deepEqual([u.dygn, u.efter, u.fore >= 1, u.kod34 >= 1], [[{ dag: "2024-12-02", rader: 4 }], 4, true, true]);
+    assert.deepEqual([u.lan.get("seg:FSDOM_S"), u.lan.get("wx:FSDOM_W"), u.lan.get("wx:FSDOM_L")], [23, 23, undefined], "sträckans eget län, stationens via sträckan, ingen sträcka inom 20 km");
+    // 45 s: S 10.12, W 10.12, S 11.42 (ny episod efter nivå 1) och L 11.42. 60 s: S och W; L talade bara i basen. 90 s: inga.
+    assert.deepEqual(fsC(u).map((c) => [c.svep, c.a1, c.a2, c.perioder, c.lan, c.utanLan]), [[45, 2, 2, 1, 1, 1], [60, 1, 1, 1, 1, 0], [90, 0, 0, 0, 0, 0]]);
+    const b = fsB(u, d, 45);
+    assert.deepEqual([b.korningar, b.par, b.b1, b.b2.n, b.b2.av, b.b4.n, b.b4.av, b.slut], [2, 2, 17.5, 1, 6, 1, 6, 1], "vinsten 20 och 15 s, kameran saknas i 10.12, W ny, L där spåret tog slut");
+    // Basens episoder: S 10.12–10.42, S 11.12 på nivå 1, S 11.42, W och L 10.42 och bron 10.12–11.12. Betavarningen räknas inte.
+    assert.deepEqual([fsA1(u, d).n, fsA1(u, d).av], [4, 6]);
+
+    const fore = skrivUnderlag(u).join("\n");
+    await q(`UPDATE forsprang_log SET nytt = '[]', variant = (SELECT jsonb_agg(jsonb_set(x, '{t}', '999')) FROM jsonb_array_elements(variant) x),
+      bas = bas || '[{"t": 5, "id": "acc:9", "kind": "accident", "niva": null}, {"t": 6, "id": "seg:FSDOM_annan", "kind": "slippery_segment", "niva": 1}]' WHERE route = 'FSDOM_r' AND niva2 > 0`);
+    assert.equal(skrivUnderlag(await lasUnderlag(q, FRAN, TILL)).join("\n"), fore, "underlagsläget avslöjar inget om basen, tiderna eller de nya varningarna");
+    assert.notDeepEqual(fsB(await lasUnderlag(q, FRAN, TILL), await lasUtfall(q, FRAN, TILL), 45).b1, b.b1, "ändringen syns i domen");
+  } finally { await stad(); await pool.end(); }
+});
+
 // EFTERHALKANS DOM (scripts/efterhalkans-dom.ts, kort #722, DECISIONS #1124): hela vägen från arkivets rader till domens tabell, på
 // natten 2/12 2024 med påhittade stationer och känt svar. Perioden är testets egen, så andra provs rader ligger utanför.
 test("efterhalkans dom: fyrningarna, räckvidden, dagens regel och varianten med snö på en påhittad natt", { skip: !url }, async () => {
@@ -7367,6 +7418,119 @@ test("#1067 kommunvarningarna efter röstens regel: fönstren, raden per kommun 
     await fara("1480", true, true, "2026-12-08 05:05Z");
     assert.equal((await q(`SELECT count(*)::int AS n FROM kommunvarning_kandidater('2026-12-08 05:10Z', true) WHERE warning_id < 0`)).rows[0].n, 0, "KR5");
     assert.equal((await q(`SELECT count(*)::int AS n FROM kommunvarning_kandidater('2026-12-08 05:10Z', false) WHERE warning_id < 0`)).rows[0].n, 1, "KR5: driften gör");
+  } finally {
+    await stad();
+    await pool.end();
+  }
+});
+
+// DECISIONS #1149 (Malin 17/12): kommunnotiserna före 0.4.5 (sql/199), ovanpå notisflödet (sql/183).
+//   KF1  halka i Göteborg går till telefonen där; den kör till Stockholm och tillbaka: ingen andra notis. En ny telefon får den.
+//   KF2  SMHI:s gula går till alla i kommunen fast halknotisen gått samma dag; en andra lika hög går inte, en orange gör det
+//   KF3  SMHI:s varning når den som kommer tillbaka efter att den gick, en gång, också i en halkperiod, och med SMHI:s text
+//   KF4  halka efter SMHI samma dag når ingen, och nästa dag går halkan igen
+//   KF5  texterna i S2, S3 och S4, och torrkörningen
+test("#1149 kommunnotiserna före 0.4.5: ingen andra halknotis vid återkomst, SMHI går alltid, och texterna", { skip: !url }, async () => {
+  const pg = (await import("pg")).default;
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const q = (s: string, p: unknown[] = []) => pool.query(s, p);
+  const id = (n: number) => `00000000-0000-4000-8000-00000001143${n}`;
+  const stad = async () => {
+    await q("DELETE FROM push_utskick WHERE slag = 'varning'").catch(() => {});
+    await q("DELETE FROM app_enhet WHERE id::text LIKE '00000000-0000-4000-8000-00000001143%'").catch(() => {});
+    for (const t of ["kommunvarning", "kommun_rostfara", "kommun_halkdag", "kommun_period"]) await q(`DELETE FROM ${t}`).catch(() => {});
+    await q("DELETE FROM smhi_warnings WHERE area_id >= 991430").catch(() => {});
+    await q("UPDATE kommunvarning_brytare SET lage = 'skugga'").catch(() => {});
+  };
+  const halka = (t: string) => q(`INSERT INTO kommun_rostfara (kommun, halka, frys, uppdaterad) VALUES ('1480', true, false, $1)
+    ON CONFLICT (kommun) DO UPDATE SET halka = true, frys = false, uppdaterad = EXCLUDED.uppdaterad`, [t]);
+  const smhi = (area: number, level: string, dag: string) =>
+    q(`INSERT INTO smhi_warnings (area_id, warning_id, event_code, event_sv, level_code, level_sv, geom, approx_start, approx_end, published)
+       SELECT $1, $1, 'BLACK_ICE', 'prov', $2, 'prov', ST_Buffer(geom, 0.0001), $3::date + time '05:00', $3::date + time '22:00', now()
+       FROM kommun_yta WHERE kommun = '1480'`, [area, level, dag]);
+  // Båda delarna av körningen (kommunvarningar_korning) vid en given tid; svaret är telefonerna i utskicken som tillkom, per rubrik.
+  const kor = async (t: string) => {
+    const fore = (await q("SELECT coalesce(max(id), 0) AS n FROM push_utskick")).rows[0].n;
+    await q("SELECT kommunvarningar_steg($1::timestamptz, 'skarp', false)", [t]);
+    await q("SELECT kommunvarning_ny_kommun($1::timestamptz, 'skarp')", [t]);
+    return (await q(`SELECT p.rubrik, coalesce(right(p.enhet::text, 1), (SELECT string_agg(right(m.id::text, 1), '' ORDER BY m.id)
+        FROM kommunvarning_mottagare_utskick(p.id) m)) AS till FROM push_utskick p WHERE p.id > $1 ORDER BY p.id`, [fore])).rows
+      .map((r) => `${r.rubrik}: ${r.till}`);
+  };
+  const flytta = (n: number, kommun: string, t: string) => q("UPDATE app_enhet SET kommun = $2, kommun_sedan = $3 WHERE id = $1", [id(n), kommun, t]);
+  try {
+    for (const f of ["001_init.sql", "015_smhi_giltighet.sql", "024_smhi_senast_sedd.sql", "130_app_enhet.sql", "131_push_utskick.sql",
+                     "132_push_erbjudande.sql", "133_push_lank.sql", "153_app_enhet_kommuner.sql", "154_app_enhet_kommunvarning.sql",
+                     "155_app_enhet_12_manader.sql", "156_kommun_yta.sql", "157_kommunvarningar.sql", "161_kommunvarning_rosten.sql",
+                     "178_kommunnotiser_nya_regler.sql", "180_kommunnotis_kvall_och_ny_kommun.sql", "183_notisflodet.sql",
+                     "192_kommunvarningar_brytaren.sql", "193_kommunvarningar_brytaren_where.sql",
+                     "199_kommunnotiser_045.sql", "199_kommunnotiser_045.sql"])
+      await q(readFileSync(new URL(`../sql/${f}`, import.meta.url), "utf8"));
+    await stad();
+    await q("UPDATE kommunvarning_brytare SET lage = 'skarp'");
+    for (const [n, kommun] of [[1, "1480"], [2, "1480"], [3, "0180"]] as const)
+      await q("INSERT INTO app_enhet (id, app, pushtoken, kommun, kommunvarning, kommun_sedan) VALUES ($1, 'ios', $2, $3, true, '2026-12-01 10:00Z')",
+        [id(n), `t${n}`, kommun]);
+
+    // KF1: kl. 07.12 svensk tid. Telefon 1 kör till Stockholm och är tillbaka 16.30; telefon 3 kommer till Göteborg 16.30.
+    await halka("2026-12-16 06:10Z");
+    assert.deepEqual(await kor("2026-12-16 06:12Z"), ["Halka i Göteborg: 12"], "KF1: morgonen");
+    await flytta(1, "0180", "2026-12-16 09:00Z");
+    await halka("2026-12-16 09:20Z");
+    assert.deepEqual(await kor("2026-12-16 09:22Z"), [], "KF1: ingen halka i Stockholm");
+    await flytta(1, "1480", "2026-12-16 15:30Z"); await flytta(3, "1480", "2026-12-16 15:30Z");
+    await halka("2026-12-16 15:40Z");
+    assert.deepEqual(await kor("2026-12-16 15:41Z"), ["Halka i Göteborg: 3"], "KF1: bara den som är ny i kommunen");
+    assert.deepEqual(await kor("2026-12-16 15:50Z"), [], "KF1: och bara en gång");
+
+    // KF2: SMHI samma dag. Gul till alla tre, en andra gul till ingen, en orange till alla.
+    await smhi(991431, "YELLOW", "2026-12-16");
+    assert.deepEqual(await kor("2026-12-16 16:00Z"), ["Gul varning för blixthalka i Göteborg: 123"], "KF2: den gula");
+    await smhi(991432, "YELLOW", "2026-12-16");
+    assert.deepEqual(await kor("2026-12-16 16:10Z"), [], "KF2: en lika hög till");
+    await smhi(991433, "ORANGE", "2026-12-16");
+    assert.deepEqual(await kor("2026-12-16 16:20Z"), ["Orange varning för blixthalka i Göteborg: 123"], "KF2: den orange");
+    await flytta(1, "0180", "2026-12-16 16:30Z"); await flytta(1, "1480", "2026-12-16 17:00Z");
+    await halka("2026-12-16 17:10Z");
+    assert.deepEqual(await kor("2026-12-16 17:12Z"), [], "KF2: den som fått den orange får den inte igen vid återkomst");
+
+    // KF3: nästa dag i en halkperiod. Telefon 1 får halkan 07.12, kör iväg, SMHI varnar, och den kommer tillbaka.
+    await q("DELETE FROM smhi_warnings WHERE area_id >= 991430");
+    await halka("2026-12-17 06:10Z");
+    assert.deepEqual(await kor("2026-12-17 06:12Z"), ["Halka i Göteborg: 123"], "KF4: nästa dag går halkan igen");
+    await flytta(1, "0180", "2026-12-17 08:00Z");
+    await smhi(991434, "YELLOW", "2026-12-17");
+    assert.deepEqual(await kor("2026-12-17 08:10Z"), ["Gul varning för blixthalka i Göteborg: 23"], "KF3: de som är kvar");
+    await q("INSERT INTO kommun_period (lage, kommun, start) VALUES ('skarp', '1480', '2026-12-17')");
+    await flytta(1, "1480", "2026-12-17 09:00Z");
+    await halka("2026-12-17 09:10Z");
+    assert.deepEqual(await kor("2026-12-17 09:12Z"), ["Gul varning för blixthalka i Göteborg: 1"], "KF3: SMHI når den som kommer tillbaka");
+    assert.deepEqual(await kor("2026-12-17 09:22Z"), [], "KF3: en gång");
+
+    // KF4: SMHI först, sedan halka samma dag: ingen halknotis.
+    await q("DELETE FROM kommun_period"); await q("DELETE FROM kommun_rostfara"); await q("DELETE FROM smhi_warnings WHERE area_id >= 991430");
+    await smhi(991435, "YELLOW", "2026-12-18");
+    assert.deepEqual(await kor("2026-12-18 06:00Z"), ["Gul varning för blixthalka i Göteborg: 123"], "KF4: SMHI");
+    await halka("2026-12-18 08:00Z");
+    assert.deepEqual(await kor("2026-12-18 08:02Z"), [], "KF4: halkan efter SMHI");
+
+    // KF5: texterna, och att torrkörningen inte skriver vem som fått notisen.
+    const t = (await q(`SELECT kommunvarning_rost_text('period_start') a, kommunnotis_varfor('halka', 'Lund', 9, false) b,
+      kommunnotis_varfor('period', 'Eslöv', 12, true) c, kommunnotis_sen('period', true, '2026-12-21') d,
+      kommunnotis_varfor('frysrisk', 'Lund', 14, true) e`)).rows[0];
+    assert.deepEqual(t, {
+      a: "Nu får du en påminnelse i veckan i stället för varje dag. Det har varit halt minst 10 av de senaste 30 dagarna.",
+      b: "Det har varit halt 9 av de senaste 30 dagarna i Lund. Därför får du en notis varje dag det blir halt.",
+      c: "Telefonen har stått still i Eslöv en stund, och där är det halkperiod: halt 12 av de senaste 30 dagarna. Under en halkperiod skickar vi bara halknotiser en gång i veckan, för att undvika brus.",
+      d: "Står telefonen kvar här får du påminnelsen varje måndag, och en notis direkt vid ny frysrisk eller en varning från SMHI.",
+      e: "Det är halkperiod i Lund, så halknotiserna går en gång i veckan. Frysrisk som inte fanns i går får du ändå veta direkt." }, "KF5");
+    assert.ok((await q("SELECT max(length(kommunnotis_varfor('period', namn, 30, true))) AS n FROM kommun_yta")).rows[0].n <= 400, "KF5: ryms");
+    const n = (await q("SELECT count(*)::int AS n FROM kommunnotis_ny")).rows[0].n;
+    await q(`INSERT INTO kommunvarning (lage, warning_id, kommun, niva, ord, beslutad, skickas)
+      VALUES ('torr', 991435, '1480', 1, 'blixthalka', '2026-12-18 09:00Z', '2026-12-18 09:00Z')`);
+    await q("SELECT kommunvarningar_steg('2026-12-18 09:00Z', 'torr', false)");
+    assert.equal((await q("SELECT status FROM kommunvarning WHERE lage = 'torr'")).rows[0].status, "skugga", "KF5: torrkörningen går");
+    assert.equal((await q("SELECT count(*)::int AS n FROM kommunnotis_ny")).rows[0].n, n, "KF5: och skriver ingen telefon");
   } finally {
     await stad();
     await pool.end();

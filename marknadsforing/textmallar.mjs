@@ -50,6 +50,10 @@ export const TEXTMALLAR = [
     text: "Kallast: {yta} °C på vägbanan vid {station} ({lan}) {nar}." },
   { nyckel: "svep.forsta", mall: "omslag", namn: "Första raden", max: 300, falt: { tid: "klockslaget", datum: "t.ex. fredag 20 november", lage: "t.ex. halka på 429 vägavsnitt i 16 län" },
     text: "Halkläget kl. {tid}, {datum}: {lage}. Svep för att se ditt län." },
+  { nyckel: "svep.ett", mall: "omslag", namn: "Första raden när bara ett län har halka", max: 300, falt: { tid: "klockslaget", datum: "t.ex. fredag 20 november", lage: "t.ex. halka på 11 vägavsnitt i Norrbotten" },
+    text: "Halkläget kl. {tid}, {datum}: {lage}. Inget annat län har rapporterad halka." },
+  { nyckel: "svep.fler", mall: "omslag", namn: "Fler län än texten räknar upp", max: 200, falt: { antal: "antalet län som inte räknas upp" },
+    text: "Halka även i {antal} län till." },
 ];
 export const TEXT = Object.fromEntries(TEXTMALLAR.map(t => [t.nyckel, t.text]));
 

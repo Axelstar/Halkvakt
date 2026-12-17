@@ -8,7 +8,7 @@
 // rubriken och texten och inget mer. Tjänstekontots nyckel bor i FCM_SERVICE_ACCOUNT. Saknas den hoppas Android-raderna över,
 // som förut, och utskicket till iPhone går som vanligt.
 import postgres from "https://deno.land/x/postgresjs@v3.4.4/mod.js";
-import { apnsKropp, b64urlBytes, b64urlText, dodAdress, dodFcmAdress, fcmAnsprak, fcmKropp, kraverKommunval, NYCKEL_SEK, nyckelDuger, pemTillDer, type Utskick } from "./regler.ts";
+import { apnsKropp, b64urlBytes, b64urlText, dodAdress, dodFcmAdress, fcmAnsprak, fcmKropp, kraverKommunval, notisord, NYCKEL_SEK, nyckelDuger, pemTillDer, type Utskick } from "./regler.ts";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 1, prepare: false });
 // Nyckelns id och lagets id är inga hemligheter (de står i varje anrop till Apple); nyckelfilen är det och bor i APNS_KEY_P8.
@@ -92,12 +92,14 @@ Deno.serve(async (req) => {
           AND (NOT EXISTS (SELECT 1 FROM kommunvarning v WHERE v.utskick = ${u.id})
             OR app_enhet.id IN (SELECT m.id FROM kommunvarning_mottagare_utskick(${u.id}) m))
         LIMIT ${TAK}`;
-      const kropp = apnsKropp(u as unknown as Utskick);
+      const [kv] = await sql`SELECT warning_id, ord FROM kommunvarning WHERE utskick = ${u.id} LIMIT 1`;
+      const utskick = { ...u, ord: notisord(u as unknown as Utskick, (kv as { warning_id: string; ord: string } | undefined) ?? null) } as unknown as Utskick;
+      const kropp = apnsKropp(utskick);
       let skickade = 0, fallna = 0, fel: string | null = null;
       for (const m of mal) {
         if (m.app === "android") {
           const r = await fetch(`https://fcm.googleapis.com/v1/projects/${google!.projekt}/messages:send`, {
-            method: "POST", body: fcmKropp(u as unknown as Utskick, m.pushtoken),
+            method: "POST", body: fcmKropp(utskick, m.pushtoken),
             headers: { authorization: `Bearer ${google!.nyckel}`, "content-type": "application/json" },
           });
           if (r.status === 200) { skickade++; await r.body?.cancel(); continue; }

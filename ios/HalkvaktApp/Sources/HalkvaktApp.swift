@@ -125,8 +125,10 @@ struct InstallningarView: View {
             plats.visaBladet = true
         } else if kommunPa {
             plats.kommunvarningar = false
+            Raknare.installning("kommunvarning:av")   // #1141
         } else {
             plats.kommunvarningar = true
+            Raknare.installning("kommunvarning:pa")
             if !notiserPa { notisTryck() }
         }
     }
@@ -270,7 +272,7 @@ struct InstallningarView: View {
                      : "All matchning mot vägdata sker lokalt i appen. Inget konto.")
                     .font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
                 // #772: räknaren är alltid på och står här — texten "inget skickas" var sann till 0.3.15. #787: de sex områdena.
-                Text("Appen räknar anonymt hur många som går igenom introduktionen, vilka behörigheter som väljs, hur ofta och ungefär hur länge vakten är på, vilka varningar som sägs, vilka inställningar som ändras och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du kör eller vem du är.")
+                Text("Appen räknar anonymt hur många som går igenom introduktionen, vilka behörigheter som väljs, hur ofta och ungefär hur länge vakten är på, vilka varningar som sägs, vilka inställningar som ändras, om notiserna om kommunen visas och öppnas och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du kör eller vem du är.")
                     .font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
                 Text("Slår du på Fråga om jag vill spara resan under Resor sparas vägarna du väljer, bara i telefonen och aldrig i en säkerhetskopia. Du tar bort dem där.")
                     .font(Typo.sans(14)).lineSpacing(3).foregroundStyle(Brand.text2)
@@ -579,6 +581,7 @@ struct HalkvaktApp: App {
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { Task {
                     Raknare.notiser(await HeadsUpService.shared.status())   // #787: en gång per enhet och värde
+                    await Raknare.notiserICentret()   // #1141: kommunnotiser som visades medan appen låg i bakgrunden
                     await Raknare.flush()
                     Platsdelning.shared.uppdatera()   // #917: kommunen, bara efter ett ja och bara i TestFlight (#918)
                 } }

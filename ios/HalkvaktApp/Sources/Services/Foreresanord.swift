@@ -8,7 +8,7 @@ enum Foreresanord {
     static let rubrik = "När det är halt i din kommun säger Halkvakt till"
     static let exempelRubrik = "Exempel på notis"
     static let exempel = "Gul varning för blixthalka i Göteborg"
-    /// Vad som sparas, i rutan på frågan och i bladet: Malins ord 17/12 (DECISIONS #1144), samma på Android. Så gör koden: kommunen
+    /// Vad som sparas, i rutan på frågan och i bladet: Malins ord 17/12 (DECISIONS #1150), samma på Android. Så gör koden: kommunen
     /// läses när appen öppnas och när vakten stannar (Platsdelning), aldrig under körning.
     static let sparas = "Vi sparar kommunen där telefonen är när du öppnar appen och när vakten stannar, kopplat till ett slumpat nummer. Aldrig din exakta position. Halka är säsongsbunden, så kommunerna sparas från en vinter till nästa. Läs mer eller ta bort delning när du vill under Integritet."
     /// Det rutan inte säger men som sparas efter ett ja till notiserna (DECISIONS #1031, #924): notiskoden, och vem som ansvarar.
@@ -42,7 +42,7 @@ enum Foreresanord {
     static let reglageAv = "Av. Din kommun delas fortfarande, ändra under Integritet."
     static let reglageKraver = "Kräver att du delar din kommun. Tryck för att läsa mer och godkänna."
     static let reglageAvITelefonen = "Av i iPhonens inställningar. Reglaget öppnar inställningar."
-    /// Den gula rutan i KommunRuta, på varje kommunnotis (DECISIONS #1144).
+    /// Den gula rutan i KommunRuta, på varje kommunnotis (DECISIONS #1150).
     static let rutaIgang = "Se till att Halkvakt är igång under körningar, så får du varningar längs vägen med röst och notiser."
     // Dela min kommun under Integritet.
     static let dela = "Dela min kommun"

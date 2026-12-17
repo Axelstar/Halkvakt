@@ -1,6 +1,6 @@
-# Halkvakt live, utkasten (DECISIONS #937): dagslägets inlägg ritas 30 minuter före passet och väntar i social_utkast,
-# där admin.halkvakt.se (Sociala medier → Inlägg) kan ändra texten eller slänga det. halkvakt-live.yml postar det på minut 50.
-# Startas av pulsklockan: puls-live-utkast-morgon 04:20, -lunch 10:20 och -kvall 15:20 UTC. Larmen går inte hit (halkvakt-larm.yml).
+# Halkvakt live, utkasten (DECISIONS #937): dagslägets inlägg (morgonrapporten och händelserna, #1142) ritas omkring 30 minuter före passet och väntar i social_utkast,
+# där admin.halkvakt.se (Sociala medier → Inlägg) kan ändra texten eller slänga det. halkvakt-live.yml postar det 04:50 och 10:30 UTC.
+# Startas av pulsklockan: puls-live-utkast-morgon 04:20 och puls-live-utkast-lunch 10:03 UTC (05:20 och 11:03 vintertid). Larmen går inte hit (halkvakt-larm.yml).
 name: halkvakt-utkast
 on:
   workflow_dispatch:

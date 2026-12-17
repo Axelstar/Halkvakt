@@ -287,7 +287,10 @@ struct OnboardingView: View {
             StegRad(bock: false, titel: ingen, text: "Du har godkänt kommundata, men notiserna är av. Slå på dem så får du varningarna.",
                     lank: "Slå på notiser", lankAction: { slaPaNotiser() })
         } else if plats.svar == .ja {
-            StegRad(bock: false, titel: ingen, text: Foreresanord.reglageAv, lank: "Slå på varningarna", lankAction: { plats.kommunvarningar = true })
+            StegRad(bock: false, titel: ingen, text: Foreresanord.reglageAv, lank: "Slå på varningarna", lankAction: {
+                plats.kommunvarningar = true
+                Raknare.installning("kommunvarning:pa")   // #1141
+            })
         } else if notiserPa {
             StegRad(bock: false, titel: ingen, text: "Godkänn att vi använder din kommun, så får du en notis när det är halt där.",
                     lank: Foreresanord.godkann, lankAction: { ga(till: .fragan) })
