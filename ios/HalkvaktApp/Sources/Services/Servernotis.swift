@@ -37,7 +37,8 @@ final class Servernotis {
 
     private init() {}
 
-    func tryckt(slag: String, rubrik: String, text: String, partner: String?, lank: String?, varfor: String? = nil, sen: String? = nil) {
+    func tryckt(slag: String, rubrik: String, text: String, partner: String?, lank: String?, varfor: String? = nil, sen: String? = nil,
+                id: String = "", ord: String? = nil) {
         if slag == "erbjudande" {
             guard !GuardManager.shared.running, let partner, let url = lank.flatMap(URL.init(string:)), url.scheme == "https" else { return }
             erbjudande = Erbjudande(rubrik: rubrik, text: text, partner: partner, lank: url)
@@ -49,8 +50,10 @@ final class Servernotis {
             Platsdelning.shared.visaBladet = true
         } else {
             visaStart = true
+            if slag == "varning" { Raknare.notisVisad(id: id, ord: ord) }   // DECISIONS #1141
             if slag == "varning", varfor != nil || sen != nil, !GuardManager.shared.running {
                 ruta = Ruta(rubrik: rubrik, text: text, varfor: varfor, sen: sen)
+                Raknare.notisOppnad(id: id, ord: ord)
             }
         }
     }

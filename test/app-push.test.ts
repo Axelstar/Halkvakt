@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { apnsKropp, b64urlText, dodAdress, dodFcmAdress, fcmAnsprak, fcmKropp, kraverKommunval, NYCKEL_SEK, nyckelDuger, pemTillDer } from "../supabase/functions/app-push/regler.ts";
+import { apnsKropp, b64urlText, dodAdress, dodFcmAdress, fcmAnsprak, fcmKropp, kraverKommunval, NOTISORD, notisord, NYCKEL_SEK, nyckelDuger, pemTillDer } from "../supabase/functions/app-push/regler.ts";
 
 // DECISIONS #924: Apple får rubriken och texten, ingenting om föraren.
 test("app-push: kroppen bär rubrik, text, tråd och slag, och bara erbjudandet bär partner och länk", () => {
@@ -102,4 +102,24 @@ test("app-push: en körning signerar inte en ny nyckel utan att först läsa den
   const jwt = src.slice(src.indexOf("async function jwt()"));
   assert.ok(jwt.indexOf("FROM apns_nyckel") < jwt.indexOf("signera("), "jwt() läser apns_nyckel före signera()");
   assert.equal((src.match(/signera\(/g) ?? []).length, 2, "signera definieras en gång och anropas bara från jwt()");
+});
+
+// DECISIONS #1141: slaget i notisen, för appens anonyma räknare.
+test("app-push: kommunnotisen bär sitt slag, och ett utskick för hand bär inget", () => {
+  assert.equal(notisord({ slag: "varning" }, { warning_id: "-20261217", ord: "halka" }), "halka");
+  assert.equal(notisord({ slag: "varning" }, { warning_id: "4711", ord: "blixthalka" }), "smhi");
+  assert.equal(notisord({ slag: "varning" }, { warning_id: "-20261217", ord: "okänt" }), null);
+  assert.equal(notisord({ slag: "varning", enhet: "e", varfor: "v" }, null), "ny_kommun");
+  assert.equal(notisord({ slag: "varning" }, null), null, "för hand");
+  assert.equal(notisord({ slag: "prov", enhet: "e" }, null), null);
+  const u = { slag: "varning", rubrik: "R", text: "T", varfor: "V", sen: "S", ord: "halka" } as const;
+  assert.equal(JSON.parse(apnsKropp(u)).ord, "halka");
+  assert.equal(JSON.parse(fcmKropp(u, "a")).message.data.ord, "halka");
+  assert.equal("ord" in JSON.parse(apnsKropp({ ...u, ord: null })), false);
+});
+
+test("app-raknare känner varje slag som app-push skickar", () => {
+  const kod = readFileSync(new URL("../supabase/functions/app-raknare/index.ts", import.meta.url), "utf8");
+  const lista = JSON.parse(kod.match(/const NOTISORD = (\[[^\]]*\]);/)![1]);
+  assert.deepEqual(lista, [...NOTISORD]);
 });

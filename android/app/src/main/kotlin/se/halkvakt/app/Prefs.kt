@@ -163,6 +163,22 @@ object Prefs {
         return ny
     }
 
+    // ── #1141: den senast öppnade kommunnotisen ("slag|tid"), för vakt_efter, och dess nyckel så att rutan räknas en gång ──
+    private val KEY_RAKNARE_NOTIS = stringPreferencesKey("raknare_notis")
+    private val KEY_RAKNARE_NOTIS_ID = stringPreferencesKey("raknare_notis_id")
+    /** true om notisen inte var räknad som öppnad förut — och nu är det. */
+    suspend fun raknareNotisOppnad(ctx: Context, id: String, rad: String): Boolean {
+        var ny = false
+        ctx.dataStore.edit { p -> if (p[KEY_RAKNARE_NOTIS_ID] != id) { ny = true; p[KEY_RAKNARE_NOTIS_ID] = id; p[KEY_RAKNARE_NOTIS] = rad } }
+        return ny
+    }
+    /** Den öppnade notisen, en gång: raden tas bort. */
+    suspend fun raknareTaNotis(ctx: Context): String? {
+        var rad: String? = null
+        ctx.dataStore.edit { p -> rad = p[KEY_RAKNARE_NOTIS]; p.remove(KEY_RAKNARE_NOTIS) }
+        return rad
+    }
+
     // ── Platsdelningen (Platsdelning.kt): the answer, the random id, the kommuner and the toggle Varningar inom kommunen ──
     private val KEY_PLATS_SVAR = booleanPreferencesKey("plats_svar")
     private val KEY_PLATS_ID = stringPreferencesKey("plats_id")

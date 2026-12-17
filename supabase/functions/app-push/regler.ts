@@ -1,6 +1,20 @@
 // APP-PUSH, reglerna (DECISIONS #924). Ren kod utan import, så att den prövas i test/app-push.test.ts.
 export type Utskick = { slag: "prov" | "varning" | "erbjudande"; rubrik: string; text: string; partner?: string | null; lank?: string | null;
-  enhet?: string | null; kommun?: string | null; lan?: string | null; varfor?: string | null; sen?: string | null };
+  enhet?: string | null; kommun?: string | null; lan?: string | null; varfor?: string | null; sen?: string | null;
+  ord?: Notisord | null };
+
+// Kommunnotisens slag, för appens anonyma räknare (kommunnotis visad|oppnad|vakt_efter:<slag>, DECISIONS #1141). Samma lista som i
+// app-raknare/index.ts; provet i test/app-push.test.ts håller dem lika. Slaget är detsamma för alla i utskicket.
+export const NOTISORD = ["halka", "frysrisk", "period_start", "paminnelse", "period_slut", "smhi", "ny_kommun"] as const;
+export type Notisord = typeof NOTISORD[number];
+
+// Slaget ur kommunvarningens rad (kv, null när utskicket inte har någon). Notisen till den som kommit till en ny kommun går till en
+// enda telefon och har ingen rad (kommunvarning_ny_kommun, sql/183). null = ett utskick för hand: det räknas inte.
+export function notisord(u: Pick<Utskick, "slag" | "enhet" | "varfor">, kv: { warning_id: number | string; ord: string } | null): Notisord | null {
+  if (u.slag !== "varning") return null;
+  if (kv) return Number(kv.warning_id) > 0 ? "smhi" : NOTISORD.find((o) => o === kv.ord) ?? null;
+  return u.enhet && u.varfor ? "ny_kommun" : null;
+}
 
 // Rutan som en varning öppnar (notisflödet, sql/183, DECISIONS #1116): varför notisen kom och vad som händer sen. Samma för alla
 // i utskicket, och ingenting om föraren. Bara på en varning som bär dem.
@@ -9,6 +23,7 @@ function ruta(u: Utskick): Record<string, string> {
   const r: Record<string, string> = {};
   if (u.varfor) r.varfor = u.varfor;
   if (u.sen) r.sen = u.sen;
+  if (u.ord) r.ord = u.ord;
   return r;
 }
 

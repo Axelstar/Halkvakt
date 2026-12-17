@@ -98,7 +98,7 @@ byggen, prognoslagrets form, kamerafacit, missknappen, arkivet och anmälningarn
 
   Båda gäller bara testförare som slagit på funktionen, som är av som standard. Därtill, sedan 1/11 (DECISIONS #772), **räknaren**:
   ett ord per händelse — introduktionen gick igenom, platsbehörigheten blev alltid/när appen används/nekad, vakten startade för
-  hand eller själv, första varningen sades — räknat som en rad per dygn, app, händelse och värde; inget id, ingen version, ingen
+  hand eller själv, första varningen sades, och från 0.4.5 om en kommunnotis visades eller öppnades (DECISIONS #1141, väntar på Axel) — räknat som en rad per dygn, app, händelse och värde; inget id, ingen version, ingen
   tid, ingen position, alltid på och sagt i integritetspolicyn. Ingen annan telemetri, inga konton. Ändras det som appen skickar ändras denna rad, Play-deklarationen, integritetssidan och produktboken i
   samma commit.
 - **Kamerabilder** sparas bara som facit och visas aldrig för användare. Det sker i tre fall:

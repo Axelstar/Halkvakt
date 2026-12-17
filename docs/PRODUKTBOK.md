@@ -1359,7 +1359,7 @@ vakten startar (för hand eller av sig själv) och vid enhetens första varning.
 in (också notisbehörigheten och första starten), en gång per dygn som vakten gick (och från versionen efter 0.4.4 en gång per kalendervecka och -månad, DECISIONS #1138), varje vaktpass med startsätt, längd i fyra hinkar
 och hur det slutade, varje varning med fara och avstånd i hinkar, ändrade inställningar och fel (positionen borta, gammal väglagsdata,
 misslyckad hämtning). Från versionen efter 0.4.3 (DECISIONS #1081, Axel 9/12) också varje steg i introduktionen du når, och när du
-gått igenom den första gången vad du valde om platsen, notiserna och kommundata, med introduktionens versionsnummer. Varje ord bär appens version och om installationen är ny eller fanns före räknaren. Servern räknar upp en rad per
+gått igenom den första gången vad du valde om platsen, notiserna och kommundata, med introduktionens versionsnummer. Från 0.4.5 (DECISIONS #1141, väntar på Axel) också om en notis om kommunen visas, öppnas, hålls medan vakten går (Android) eller följs av att vakten startar inom två timmar, med notisens slag men aldrig vilken kommun, och när du ändrar reglaget *Varningar inom kommunen*. Varje ord bär appens version och om installationen är ny eller fanns före räknaren. Servern räknar upp en rad per
 dygn, version, kohort och händelse; inget id, ingen tid, ingen position och ingen sträcka — talen säger *hur många*, aldrig *vem*. Alltid på, och det står i Integritet och i
 integritetspolicyn. Vägar du kört sparas bara om du slår på
 det under Favoriter, och bara i telefonen. Hela ärliga
