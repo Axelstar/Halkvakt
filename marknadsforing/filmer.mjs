@@ -70,6 +70,7 @@ export const FILMER = {
   m3r: { namn: "Myt: saltet", fil: "m3r.mp4", tid: 23.6 },
   r2: { namn: "Du kör i 50 och bromsar", fil: "r2.mp4", tid: 17.7 },
   j1: { namn: "Hem till jul", fil: "j1.mp4", tid: 42.5 },
+  v: { namn: "Här sker flest olyckor", fil: "v.mp4", tid: 18.4 },
 };
 
 /** The film's length in seconds. */

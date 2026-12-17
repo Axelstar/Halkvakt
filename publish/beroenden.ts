@@ -290,7 +290,7 @@ export const KARTAN: Beroende[] = [
     matar: "källänken till talet om dödsolyckor i jul- och nyårshelgen i ett tips",
     brister: "länken leder till en död sida; tipset postas ändå", bevakad: "", signal: "OKÄND" },
   { vard: "via.tt.se", roll: "bygg",
-    matar: "källänkarna till VTI:s och Nationella viltolycksrådets tal i två tips",
+    matar: "källänkarna till VTI:s, Nationella viltolycksrådets och Ifs tal i tre tips",
     brister: "länken leder till en död sida; tipset postas ändå", bevakad: "", signal: "OKÄND" },
   // Källorna till Sant eller falskt (sql/175, DECISIONS #1088): länkar i admin, ingen hämtar därifrån.
   { vard: "www.svt.se", roll: "bygg",

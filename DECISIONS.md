@@ -25678,3 +25678,13 @@ och kartan är samma beskurna bild (DECISIONS #1154). Det gula strecket är bort
 **Alternativ:** svepet kvar vid sidan av filmen. Avvalt: Malin bad om reelens format. Ersätter svepet i DECISIONS #1148 för tips 29.
 
 **Stomdokument:** inga — ett tips film och två bilder byts och flödet är oförändrat
+
+## #1159 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): reelen om vägarna med flest olyckor är ett förslag i admin
+
+**Beställt** 17/12 21.37 av Malin. Reelen visar de åtta vägsträckor där polisen rapporterat flest olyckor i december och januari, summan av fem år
+2020–2025. Källan är Transportstyrelsen, sammanställt av If. Både filmen och bilden till X säger att talen gäller alla olyckor, inte bara halka, och
+att de är en summa. Förslaget läggs in av sql/206, och inget postas förrän någon har godkänt det.
+
+**Alternativ:** bara på designytan. Avvalt: Malin vill ha reelen i admin.
+
+**Stomdokument:** inga — ett nytt förslag till inlägg och flödet är oförändrat
