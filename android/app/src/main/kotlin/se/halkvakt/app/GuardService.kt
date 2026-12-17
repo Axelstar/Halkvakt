@@ -249,6 +249,14 @@ class GuardService : Service() {
                 altitudeM = if (loc.hasAltitude()) loc.altitude else null,   // ej bil: the engine is silent above its maxAltitudeM
                 accuracyM = if (loc.hasAccuracy()) loc.accuracy.toDouble() else null,
             )
+            // DECISIONS #1161: the learned car's Bluetooth went away; stop only once the car has stood still since.
+            if (bilBorta?.onFix(loc.time, fix.lon, fix.lat, exact) == true) {
+                AlertBus.post("Bilens Bluetooth borta och bilen står still: vakten stoppar själv.")
+                AutostartManager.clearAutoStarted(this@GuardService)
+                stoppOrsak = "sjalv"   // #787: the same word as before the change, the counter is untouched
+                stopSelf()
+                return
+            }
             if (idleStop.onFix(loc.time, fix.lon, fix.lat, exact)) {
                 AlertBus.post("Stillastående en kvart — vakten stoppar själv.")
                 AutostartManager.clearAutoStarted(this@GuardService)
@@ -407,6 +415,7 @@ class GuardService : Service() {
         AutostartManager.noteStop(this)   // every stop pauses the self-start, not only a stop by hand (DECISIONS #1005)
         // #787: hur passet slutade, i ett eget kortlivat scope. Nästa stopp eller öppning skickar det.
         val app = applicationContext; val orsak = stoppOrsak; stoppOrsak = "hand"
+        bilBorta = null
         CoroutineScope(Dispatchers.IO).launch { runCatching { Raknare.vaktStoppad(app, orsak) } }
         CoroutineScope(Dispatchers.IO).launch { runCatching { Prefs.raknaVaktPass(app) } }   // #829: kortet Tipsa en vän
         sparaTuren()
@@ -441,6 +450,8 @@ class GuardService : Service() {
     companion object {
         /** #787: varför nästa onDestroy sker — parkerad (kvarten), sjalv (autostarten stängde), annars hand. */
         @Volatile var stoppOrsak = "hand"
+        /** DECISIONS #1161: set when the learned car's Bluetooth goes away during a self-started drive; null otherwise. */
+        @Volatile var bilBorta: CarGone? = null
         private const val NOTIF_ID = 1
         private const val HEADS_UP_CH = "heads_up"
         private const val HEADS_UP_ID = 2

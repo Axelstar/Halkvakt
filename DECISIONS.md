@@ -25703,3 +25703,35 @@ att de är en summa. Förslaget läggs in av sql/207, och inget postas förrän 
 **Alternativ:** bara på designytan. Avvalt: Malin vill ha reelen i admin.
 
 **Stomdokument:** inga — ett nytt förslag till inlägg och flödet är oförändrat
+
+## #1161 (17/12 2026) BESLUTAT (Axel): bilens Bluetooth stänger Android-vakten först när bilen har stått still i tre minuter, och inlärda apparater som inte är en bil glöms
+
+**Beslut.** Bengt läste Android i admin och koden 17/12 och skrev till Axel. Axel samma kväll: *"Ja vi bygger det"* (punkt 1 och 2 i Bengts förslag).
+Bengts tal för 9–15/12, som Claude inte har läst själv: 45 % av Androids pass var under tre minuter, och i 0.4.4 slutade 58 % av passen med att
+Bluetooth kopplades från. Claude läste koden och fann den som Bengt beskrev, och såg en sak till: en inlärd apparat som kopplas in igen startar vakten
+direkt, så en klocka eller hörlurar som tappar och hittar kontakten ger start, stopp, start.
+1. **Frånkopplingen stänger inte vakten direkt.** Den sätter en klocka (`CarGone` i Autostart.kt): vakten stängs när bilen inte har kört på tre
+   minuter (`BT_STILL_MS`) räknat från frånkopplingen, mätt som kvartsregeln (förflyttning, bara exakta positioner, #461). En bil som kör vidare
+   behåller vakten, och kvartsregeln gäller som förut. Kopplas bilen in igen tas klockan bort. Ersätter punkt 2 i DECISIONS #994.
+2. **En inlärd apparat som säger att den inte är en bil glöms** nästa gång den kopplas in eller från (`AutoCmd.FORGET`), och startar eller stoppar
+   ingenting. Bilradio och handsfree (`isCarClass`) står kvar, och likaså en apparat vars klass inte går att läsa. Ersätter regeln att den sparade
+   listan aldrig rörs (proven `anAlreadyLearnedDeviceStillStarts` blir `aLearnedWatchIsForgottenWhenItConnects`).
+
+**Räknaren är oförändrad.** Stoppet efter frånkopplingen räknas med samma ord som förut, `sjalv`. Bengts punkt 4 (räkna om vakten stängdes medan
+bilen rullade, och om apparaten var en bil) ändrar vad appen skickar och väntar på Axels och Bengts uttryckliga ja. Punkt 3 (visa att *Tillåt alltid*
+saknas) finns redan på startsidan sedan DECISIONS #1051. Claude noterar att de nekade starterna troligen inte främst beror på *Tillåt alltid*: starter
+från Bluetooth och från rörelseigenkänningens avläsningar är inte undantagna från Androids förbud mot bakgrundsstarter, och avläsningarna försöker var
+femte minut, så 7 703 är försök och inte resor.
+
+**Kostnaden.** Efter en parkering där bilen stängs av går vakten upp till tre minuter till. En kö under 12 km/h i tre minuter efter en frånkoppling
+stänger vakten; självstarten väcker den igen.
+
+**Prov.** JVM-proven i `AutostartControllerTest` (35 gröna, körda fristående mot Autostart.kt och motorn): ett glapp på vägen stänger inte vakten,
+parkerad vid frånkopplingen stänger efter tre minuter, körning och sedan parkering tre minuter efter stoppet, en klocka och hörlurar glöms, bil,
+handsfree och oläsbar klass står kvar. Motprov: med `BT_STILL_MS = 0` och utan glömskan vid inkoppling föll fyra prov. Glue-koden i AutostartManager
+och GuardService prövas av android-flödet. Inte prövat i bil: ett Bluetooth-glapp under körning, och en parkering med bilens radio av.
+
+**Alternativ.** Gå igenom telefonens kopplade apparater och rensa listan på en gång: kräver behörigheten att lista apparaterna, och apparaten hörs ändå
+av när den kopplas. Att stänga direkt bara för bilradio: en bils egen enhet kan också glappa.
+
+**Stomdokument:** APP — självstarten på Android

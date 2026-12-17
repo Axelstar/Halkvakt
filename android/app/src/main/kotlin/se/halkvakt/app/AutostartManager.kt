@@ -112,8 +112,12 @@ object AutostartManager {
     fun execute(ctx: Context, cmd: AutoCmd, c: AutostartController) {
         ctx.getSharedPreferences(PREFS, 0).edit().putBoolean(KEY_AUTO, c.isAutoStarted()).apply()
         when (cmd) {
-            AutoCmd.START -> if (!safeStartGuard(ctx)) clearAutoStarted(ctx)   // nothing started: a later hand start is not ours to stop
-            AutoCmd.STOP -> { GuardService.stoppOrsak = "sjalv"; ctx.stopService(Intent(ctx, GuardService::class.java)) }   // #787
+            AutoCmd.START -> {
+                GuardService.bilBorta = null   // DECISIONS #1161: the car is back (or the vehicle is), the pending stop is off
+                if (!safeStartGuard(ctx)) clearAutoStarted(ctx)   // nothing started: a later hand start is not ours to stop
+            }
+            AutoCmd.CAR_GONE -> GuardService.bilBorta = CarGone(System.currentTimeMillis())   // the guard stops when the car stands still
+            AutoCmd.FORGET -> persistCars(ctx, c)   // DECISIONS #1161: not a car
             AutoCmd.LEARN -> { persistCars(ctx, c); AlertBus.post("Bilens Bluetooth inlärd — vakten startar själv nästa gång.") }
             AutoCmd.NONE -> {}
         }
@@ -246,13 +250,14 @@ class BluetoothCarReceiver : BroadcastReceiver() {
         val address = try { device.address } catch (_: SecurityException) { return } ?: return
         val c = AutostartManager.controller(ctx)
         val cmd = when (intent.action) {
-            BluetoothDevice.ACTION_ACL_CONNECTED -> c.onAclConnected(address, GuardService.running,
-                try { device.bluetoothClass?.deviceClass } catch (_: SecurityException) { null })
-            BluetoothDevice.ACTION_ACL_DISCONNECTED -> c.onAclDisconnected(address)
+            BluetoothDevice.ACTION_ACL_CONNECTED -> c.onAclConnected(address, GuardService.running, klass(device))
+            BluetoothDevice.ACTION_ACL_DISCONNECTED -> c.onAclDisconnected(address, GuardService.running, klass(device))
             else -> AutoCmd.NONE
         }
         AutostartManager.execute(ctx, cmd, c)
     }
+
+    private fun klass(device: BluetoothDevice): Int? = try { device.bluetoothClass?.deviceClass } catch (_: SecurityException) { null }
 }
 
 /**
