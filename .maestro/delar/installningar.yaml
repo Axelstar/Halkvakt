@@ -31,7 +31,7 @@ appId: se.halkvakt.app
 - runFlow:
     when: { true: "${KOMMUN == 'pa'}" }
     commands:
-      - assertVisible: ".*Notiser om större varningar inom kommunen.*"
+      - assertVisible: ".*En notis när det är halt i kommunen, högst en om dagen, och vid varningar från SMHI.*"
 - runFlow:
     when: { true: "${KOMMUN == 'kraver'}" }
     commands:

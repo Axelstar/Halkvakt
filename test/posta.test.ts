@@ -297,7 +297,7 @@ test("textX: no address, at most 280 characters, the tail and source kept, whole
   const dir = new URL("../marknadsforing/inlagg/", import.meta.url);
   for (const f of readdirSync(dir).filter(f => f.endsWith(".json"))) {
     const d = JSON.parse(readFileSync(new URL(f, dir), "utf8"));
-    if (!d.textIg) continue;
+    if (!d.textIg || d.typ === "tips") continue; // a tip has its own X text, textXTips
     const t = textX(d.textIg);
     assert.ok([...t].length <= 280, `${f}: ${[...t].length} tecken`);
     assert.doesNotMatch(t, /https?:|halkvakt\.se|apps\.apple/, f);

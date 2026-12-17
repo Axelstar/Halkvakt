@@ -34,9 +34,9 @@ struct Infoblad: View {
     ]
     private static let sjalvstartKort: S = ("Självstart.", "Med platsen på Alltid känner Halkvakt av när du börjar köra och startar vakten själv. iPhone väcker appen när telefonen flyttar på sig, och går det i bilfart, över 30 km/h, startar vakten.")
     private static let notiserKort: S = ("Notiser under körningen.", underKorningen)
-    private static let kommunKort: S = ("Notiser inom kommunen.", "Större varningar i din kommun, även när du inte kör. Till exempel gul varning för blixthalka i Göteborg. Appen vet inte var du är när du inte kör, så därför behöver du också slå på delning av kommundata.")
+    private static let kommunKort: S = ("Notiser inom kommunen.", "En notis när det är halt i din kommun, även när du inte kör. Högst en om dagen, och när SMHI varnar. Appen vet inte var du är när du inte kör, så därför behöver du också slå på delning av kommundata.")
     private static let byggde: S = (nil, "Vi byggde det här för att det är lätt att glömma att starta vakten innan man kör. Nu kan du fokusera på körningen och har mindre att komma ihåg.")
-    private static let kommundata: S = ("Kommundata.", "Godkänn att vi använder din kommun, så får du notiser om större varningar inom kommunen, även när du inte kör. Till exempel gul varning för blixthalka i Göteborg. Appen vet inte var du är när du inte kör, så kommunen behövs för att rätt varning ska nå dig.")
+    private static let kommundata: S = ("Kommundata.", "Godkänn att vi använder din kommun, så får du en notis när det är halt där, även när du inte kör. Högst en om dagen, och när SMHI varnar. Appen vet inte var du är när du inte kör, så kommunen behövs för att rätt varning ska nå dig.")
 
     private var stycken: [S] {
         switch slag {
@@ -45,7 +45,7 @@ struct Infoblad: View {
             guard Platsdelning.tillaten else { return [(nil, Self.underKorningen)] }
             return [
                 ("1. Under resans gång.", "Varningar på vägen framför dig när vakten är på, alltså nära dig och inte i hela kommunen. Som notis utöver rösten. Kräver bara att notiserna är på."),
-                ("2. Inom din kommun.", "En notis om större varningar i kommunen, även när du inte kör. Till exempel gul varning för blixthalka i Göteborg."),
+                ("2. Inom din kommun.", "En notis när det är halt i kommunen där telefonen står eller senast stod, även när du inte kör. Högst en om dagen, och när SMHI varnar."),
                 (nil, "När du inte kör vet appen inte var du är. För att skicka rätt varning sparar vi din kommun, kopplat till ett slumpat nummer. Aldrig din exakta position."),
             ]
         case .sjalvstart: return Self.sjalvstart

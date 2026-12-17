@@ -19,7 +19,7 @@ appId: se.halkvakt.app
 - tapOn: { point: "12%,22%", waitToSettleTimeoutMs: 600 }
 - assertVisible: ".*Hör om halkan innan du är där.*"
 - extendedWaitUntil: { visible: ".*Så får du ut mest av Halkvakt.*", timeout: 40000 }
-- assertVisible: ".*Din kommun. Få veta när det är halt där du bor, innan du åker.*"
+- assertVisible: ".*Din kommun. Få veta när det är halt i kommunen där telefonen står, innan du åker.*"
 - takeScreenshot: bilder/${VAG}-03-0c
 - extendedWaitUntil: { visible: ".*Du kör, du bedömer väglaget.*", timeout: 40000 }
 - scrollUntilVisible: { element: "Kom igång", direction: DOWN }

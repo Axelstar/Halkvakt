@@ -20,6 +20,14 @@ struct KommunRuta: View {
                 if let sen = ruta.sen {
                     stycke("Vad händer sen", sen)
                 }
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Brand.yellow).accessibilityHidden(true)
+                    Text(Foreresanord.rutaIgang).lineSpacing(3).foregroundStyle(Brand.text)
+                }
+                .font(Typo.sans(15))
+                .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Brand.yellow) }
+                .padding(.top, 24)
                 HStack {
                     Spacer()
                     YellowPill(title: "Okej") { dismiss() }

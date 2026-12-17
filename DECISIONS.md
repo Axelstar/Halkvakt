@@ -25564,3 +25564,22 @@ läsningen svarar som den gamla. Fyra motprov fäller det.
 **Tillbaka.** Kör om `sql/031_gallring_dk_gravstenar_tid.sql`; nästa natt raderas allt över 60 dygn.
 
 **Stomdokument:** SYS databasen under taket och Finlands 270 dygn
+
+## #1152 (17/12 2026) BESLUTAT (Axels ja genom Malin): apparnas ord om kommunnotiserna säger vad som kommer och vad som sparas, och den gula rutan finns i appen
+
+**Beställning (Malin 17/12):** A1–A4 i förslaget Kommunnotiserna 0.4.5 på adminsidan Releaser, beslutade och beställda samma dag.
+**Axels ja 17/12, genom Malin i chatten**, också till texten om vad som sparas (A3), som ersätter hans ord från 4/12 (#1049 punkt 7).
+
+**Ändringen, på iPhone och Android:**
+- **A1.** Bladet, introduktionens rad *Din kommun* och iPhones notis efter resan lovade *där du bor* och *där du brukar köra*. Sedan #1116
+  räknas kommunen där telefonen står eller senast stod, och det står nu.
+- **A2.** *Större varningar* är borta ur reglaget, introduktionen och bladen. I stället: en notis när det är halt, högst en om dagen, och
+  när SMHI varnar.
+- **A3.** En text om vad som sparas, samma i bladet och på frågan i båda apparna. Läst mot koden: kommunen läses när appen öppnas och när
+  vakten stannar, aldrig under körning. Androids blad sade fortfarande *när vakten startar, samt kommuner man kör mellan*.
+- **A4.** Rutan som en kommunnotis öppnar slutar med en ruta med gul kant om att Halkvakt ska vara igång under körningen.
+
+**Det som föll bort.** *De senaste 12 månaderna* och *vi vet inte vem du är* står inte längre på introduktionens fråga. Tolv månader står kvar
+i bladet och i integritetspolicyn, som frågan länkar till. Appen skickar samma uppgifter som förut.
+
+**Stomdokument:** APP
