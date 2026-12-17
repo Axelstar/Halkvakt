@@ -69,7 +69,7 @@ export const FILMER = {
   m2r: { namn: "Myt: plusgraderna", fil: "m2r.mp4", tid: 19.2 },
   m3r: { namn: "Myt: saltet", fil: "m3r.mp4", tid: 19.2 },
   r2: { namn: "Du kör i 50 och bromsar", fil: "r2.mp4", tid: 17.7 },
-  j1: { namn: "Hem till jul (svep, sex bilder)", bilder: [1, 2, 3, 4, 5, 6].map(i => `j1-svep-${i}.jpg`) },
+  j1: { namn: "Hem till jul (svep, sju bilder)", bilder: [1, 2, 3, 4, 5, 6, 7].map(i => `j1-svep-${i}.jpg`) },
 };
 
 /** The film's length in seconds. */

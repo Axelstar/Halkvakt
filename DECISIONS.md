@@ -25583,3 +25583,15 @@ läsningen svarar som den gamla. Fyra motprov fäller det.
 i bladet och i integritetspolicyn, som frågan länkar till. Appen skickar samma uppgifter som förut.
 
 **Stomdokument:** APP
+
+## #1153 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): kartan är med i svepet Hem till jul
+
+**Beställt** 17/12 20.33 av Malin: *"behåll kartan i hem till jul"*, efter att ha fått veta att kartan visar resan från Malmö. Tips 29 har nu
+sju bilder, med kartan som bild 4, som på designytan. Det ändrar #1148 för den bilden.
+
+**Så.** Telefonen är inzoomad så att bilden slutar under kartan. Listan med orter och klockslag är inte med i bilden, och
+skärmbilden i original läggs inte i repot. Startprickens läge i Skåne syns på kartan. De andra bilderna är Göteborgs (#1127).
+
+**Alternativ:** ytans bild rakt av, med orten och tiderna läsbara. Avvalt: nästa bild visar resan från Göteborg, och repot är publikt.
+
+**Stomdokument:** inga — ett svep får en bild till och flödet är oförändrat
