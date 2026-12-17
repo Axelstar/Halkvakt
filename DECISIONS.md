@@ -25649,3 +25649,12 @@ ytans nya versioner (20 sekunder), med Malins ändrade text på sida 2 i 31.
 **Alternativ:** att bara sakta ner staplarna i 39 och 34. Avvalt: de tre myterna och inforeelen har samma sida.
 
 **Stomdokument:** inga — tipsens innehåll byts och flödet är oförändrat
+
+## #1156 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): Hem till jul har samma bakgrund på alla delar
+
+**Beställt** 17/12 20.40 av Malin på designytan: *"ha samna bakgrund för alla delar"*. Bilderna 2–7 i svepet i tips 29 har den suddiga
+vintervägen bakom telefonen, som bild 2 har på ytan.
+
+**Alternativ:** den svarta bakgrunden på alla. Avvalt: hon bytte själv bort den på bild 2.
+
+**Stomdokument:** inga — bilderna i ett tips byts och flödet är oförändrat
