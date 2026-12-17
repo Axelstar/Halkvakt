@@ -25377,4 +25377,4 @@ repot är publikt (#1127). Det är den enda avsiktliga skillnaden mot ytan.
 
 **Oförändrat:** texterna till inlägget och tipsets status. Ett tips postas bara när det är godkänt.
 
-**Stomdokument:** SYS — tipsens bilder och filmer (#1082, #1127)
+**Stomdokument:** SYS (tipsens bilder och filmer)
