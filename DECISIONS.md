@@ -25454,4 +25454,4 @@ att alla gällande varningar får kvitto när de visats i samma film, så att fe
 **Alternativ:** svepinlägg, som går snabbare att läsa och inte visas i flera dagar efter att varningen gått ut (Claudes rekommendation).
 Malin valde reelen. Datum och sluttid står därför stort i bild.
 
-**Stomdokument:** SYS (Halkvakt live, larmen)
+**Stomdokument:** SYS (Halkvakt live)
