@@ -25379,7 +25379,40 @@ repot är publikt (#1127). Det är den enda avsiktliga skillnaden mot ytan.
 
 **Stomdokument:** SYS (tipsens bilder och filmer)
 
-## #1144 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): tips 23 har designytans slutbild och tider i filmen
+## #1144 (17/12 2026) Försprångets domknapp är byggd, och räkneregeln är fryst med sha256 (kort #153, fristen fs-domknappen)
+
+**Beslut.** Bengt 21/10: *"Bygg nu, 15/12"* (#661, åtgärdslistan B4-51 och B4-55). Knappen är flödet `forsprangets-dom` med `scripts/forsprangets-dom.ts`. Den
+läser `forsprang_log` i driften i en READ ONLY-transaktion. Två lägen:
+- **Underlagsläget** är standard och skriver bara de antal som TROSKLAR-FORSPRANG §5:s blindning tillåter. Frågorna hämtar inte resten: basens antal,
+  sekunderna, de saknade och de nya varningarna lämnar aldrig databasen.
+- **Domläget** (`dom = ja`) vägras före 1/3 2027 (fristen `mars-domar`). Det skriver FS-A1 och FS-B1–B4 bara för svepvärden där FS-C är uppfyllt. Vill Bengt läsa
+  tidigare, vilket §5 tillåter på hans uttryckliga beställning, ändras datumet i skriptet i en egen PR.
+
+**Den frysta regeln.** sha256 för §2–§5 i `docs/TROSKLAR-FORSPRANG.md`, med radslut LF:
+`a5da609d73079a8406f73d8c815239978b4fd004550e3caa66c019dc8be9a46f`. Ändras texten vägrar knappen, och ci fäller. En ändring kräver båda signaturerna (§8) och
+ett nytt beslut, och efter första lästa andel ändras inget före domen.
+
+**Räknesätten som dokumentet lämnar öppna,** valda av Claude innan någon andel är läst:
+- En varning på nivå 1 mellan två på nivå 2 bryter episoden (R1:s *annan nivå*), också när den är efterhalkans betavarning.
+- FS-A2 räknar hela `road_condition_history`.
+- Bruset redovisas men avgör inte (FS-C3). Ett mått vars avstånd till gränsen är mindre än bruset märks *inom bruset*.
+- Talen rundas till sex decimaler före jämförelsen med gränsen.
+- Domraden är LÄS, inte KLARAR eller FALLER, eftersom §6 säger att Axel fäller domslutet. Texten säger vad talen ger. OAVGJORT betyder för lite underlag.
+
+**Beviset.** Självtestet i ci prövar varje regel och gräns för sig på en påhittad vinter. Databasprovet går från loggens rader till domen på en påhittad dag, och
+visar att underlagslägets utskrift är densamma när basens varningar, tiderna och de nya varningarna ändras. 27 motprov mot självtestet och 7 mot databasfrågorna
+fäller proven när en regel i taget förstörs. Två luckor i proven hittades så och är täppta. Tidsprovet med 187 200 påhittade rader, en hel vinter: underlagsläget
+12 s och domläget 44 s i en lokal databas.
+
+**Kvar.** Underlagskörningen mot driften, som bokförs i STATUS, och sedan 1/1 och 1/2 (fristerna `fs-underlag-1-1` och `fs-underlag-1-2`).
+
+**Alternativ.** Den tillfälliga databasen som efterhalkans dom (inte valt: loggen gallras inte och är liten). KLARAR och FALLER i domraden (inte valt: §6).
+
+**Tillbaka.** Ta bort flödet och skriptet; inget i driften ändras.
+
+**Stomdokument:** MAT 8.1 försprångets domknapp och den frysta räkneregeln
+
+## #1145 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): tips 23 har designytans slutbild och tider i filmen
 
 **Beställt** 17/12 av Malin: reel 23, *Nu varnar Halkvakt innan du kör*, ska uppdateras på adminsidan.
 
@@ -25391,16 +25424,18 @@ görs om (*inställnignar* och ett mellanslag före punkten).
 
 **Stomdokument:** SYS (tipsens filmer)
 
-## #1145 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): tips 19 får designytans foto, och Tipsa någon har ingen gul kant
+## #1146 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): tips 19 får designytans foto, tomten blir ett nytt förslag, och gul kant har bara Om appen
 
-**Beställt** 17/12 av Malin: *Nytt körkort i familjen?* ska uppdateras på adminsidan efter designytan.
+**Beställt** 17/12 av Malin: *Nytt körkort i familjen?* ska uppdateras på adminsidan efter designytan, och *De stora resdagarna i jul* ska
+läggas in med tomten.
 
-**Så.** (1) Fotot är den röda bilen med övningskörningsskylt (Efrem Efre / Pexels). Skylten är tillagd och registreringsnumret borttaget,
-och bilden säger *montage* vid fotografens namn. (2) Ett redigerat foto finns inte hos Unsplash eller Pexels, så egna foton får ligga i
-`marknadsforing/foton/` här; admin och `posta.mjs` godtar den mappen utöver de två. (3) Temat tas bort från tipset, annars väljer
-bildbanken ett annat foto när det postas (`sql/200`). (4) Bilderna i kategorin *Tipsa någon* har ingen gul kant, som på ytan. Det
-gäller också tips 17.
+**Så.** (1) **Tips 19:** den röda bilen med övningskörningsskylt (Efrem Efre / Pexels). Skylten är tillagd och registreringsnumret
+borttaget, och bilden säger *montage* vid fotografens namn. (2) **Tomten** (Robin Le Mee / Unsplash, ytans 25A) läggs in som ett nytt
+förslag med texterna ur tips 25, som postades 14/12 och därför inte ändras. (3) **Egna foton** får ligga i `marknadsforing/foton/`: ett
+beskuret eller redigerat foto finns inte hos Unsplash eller Pexels. Admin, databasens villkor (`sql/200`) och `posta.mjs` godtar den
+mappen utöver de två. Ett foto vars namn slutar på `-tonad` har ytans egen toning i filen. (4) Temat är tomt på båda, annars väljer
+bildbanken ett annat foto när de postas. (5) **Den gula kanten** har bara kategorin *Om appen*, som på ytan.
 
-**Alternativ:** Supabase Storage för egna foton. Inte nu: det gäller ett enda foto.
+**Alternativ:** Supabase Storage för egna foton. Inte nu: det gäller två foton.
 
 **Stomdokument:** SYS (tipsens bilder)

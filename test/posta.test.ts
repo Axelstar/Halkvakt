@@ -437,10 +437,11 @@ test("tipsets bild: fotot bara från bildbankerna, talet med sin källa, fotogra
   const foto = "https://images.unsplash.com/photo-1518203441944-e9578e4b1635?w=1080&h=1350&fit=crop&q=80";
   assert.ok(FOTOVARDAR.test(foto));
   assert.ok(!FOTOVARDAR.test("https://example.com/bild.jpg"));
-  const eget = "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/foton/ovningskor.jpg";   // DECISIONS #1145
+  const eget = "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/foton/ovningskor.jpg";   // DECISIONS #1146
   assert.ok(FOTOVARDAR.test(eget) && !FOTOVARDAR.test(eget.replace("Axelstar", "nagon")));
-  assert.ok(existsSync(new URL("../marknadsforing/foton/ovningskor.jpg", import.meta.url)));
-  assert.ok(!tipsHtml({ kategori: "dela", rubrik: "R", bakgrund: eget }).includes('class="kant"') && tipsHtml({ kategori: "appen", rubrik: "R" }).includes('class="kant"'));
+  for (const f of ["ovningskor", "tomten-tonad"]) assert.ok(existsSync(new URL(`../marknadsforing/foton/${f}.jpg`, import.meta.url)));
+  assert.ok(tipsHtml({ kategori: "dela", rubrik: "R", bakgrund: eget }).includes('class="ton"') && !tipsHtml({ kategori: "dela", rubrik: "R", bakgrund: eget.replace("ovningskor", "tomten-tonad") }).includes('class="ton"'));
+  for (const k of ["dela", "sakerhet"]) assert.ok(!tipsHtml({ kategori: k, rubrik: "R", bakgrund: eget }).includes('class="kant"') && tipsHtml({ kategori: "appen", rubrik: "R" }).includes('class="kant"'));
   assert.ok(!FOTOVARDAR.test('https://images.unsplash.com/x" onerror="y'));
   const b = tipsHtml({ kategori: "sakerhet", rubrik: "Vilt", underrad: "u", bakgrund: foto, bakgrund_av: "K G / Unsplash",
     stat: "72 320", stat_text: "viltolyckor 2025", kalla: "Nationella viltolycksrådet" });
