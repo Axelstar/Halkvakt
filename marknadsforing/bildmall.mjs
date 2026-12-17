@@ -201,7 +201,7 @@ export function tipsHtml(t, T = BILDTEXT) {
   .varningar .app{margin-top:auto}
   .fotograf{font:500 16px var(--mono);letter-spacing:.06em;color:#8FA0A9;text-transform:none}
 </style></head><body class="${varningar ? "varningar" : foto ? "med-foto" : ""}">
-  ${foto ? `<img class="foto" src="${esc(foto)}" alt="">${/-tonad\.jpg$/.test(foto) ? "" : `<div class="ton"></div>`}` : ""}
+  ${foto ? `<img class="foto" src="${esc(foto)}" alt=""><div class="ton"></div>` : ""}
   ${kant ? `<div class="kant"></div>` : ""}
   ${varningar ? `<h1>${esc(t.rubrik)}</h1>
   <ul>${FAROR.map(([namn, ikon]) => `<li><span><svg width="64" height="64" viewBox="0 0 48 48"><g fill="none" stroke="#FFC94A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${ikon}</g></svg></span>${namn}</li>`).join("")}</ul>

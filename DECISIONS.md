@@ -25424,18 +25424,15 @@ görs om (*inställnignar* och ett mellanslag före punkten).
 
 **Stomdokument:** SYS (tipsens filmer)
 
-## #1146 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): tips 19 får designytans foto, tomten blir ett nytt förslag, och gul kant har bara Om appen
+## #1146 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): tips 19 får designytans foto, och gul kant har bara Om appen
 
-**Beställt** 17/12 av Malin: *Nytt körkort i familjen?* ska uppdateras på adminsidan efter designytan, och *De stora resdagarna i jul* ska
-läggas in med tomten.
+**Beställt** 17/12 av Malin: *Nytt körkort i familjen?* ska uppdateras på adminsidan efter designytan.
 
-**Så.** (1) **Tips 19:** den röda bilen med övningskörningsskylt (Efrem Efre / Pexels). Skylten är tillagd och registreringsnumret
-borttaget, och bilden säger *montage* vid fotografens namn. (2) **Tomten** (Robin Le Mee / Unsplash, ytans 25A) läggs in som ett nytt
-förslag med texterna ur tips 25, som postades 14/12 och därför inte ändras. (3) **Egna foton** får ligga i `marknadsforing/foton/`: ett
-beskuret eller redigerat foto finns inte hos Unsplash eller Pexels. Admin, databasens villkor (`sql/200`) och `posta.mjs` godtar den
-mappen utöver de två. Ett foto vars namn slutar på `-tonad` har ytans egen toning i filen. (4) Temat är tomt på båda, annars väljer
-bildbanken ett annat foto när de postas. (5) **Den gula kanten** har bara kategorin *Om appen*, som på ytan.
+**Så.** (1) Fotot är den röda bilen med övningskörningsskylt (Efrem Efre / Pexels). Skylten är tillagd och registreringsnumret borttaget,
+och bilden säger *montage* vid fotografens namn. (2) Ett redigerat foto finns inte hos Unsplash eller Pexels, så egna foton får ligga i
+`marknadsforing/foton/`. Admin, databasens villkor (`sql/200`) och `posta.mjs` godtar den mappen utöver de två. (3) Temat tas bort från
+tipset, annars väljer bildbanken ett annat foto när det postas. (4) Den gula kanten har bara kategorin *Om appen*, som på ytan.
 
-**Alternativ:** Supabase Storage för egna foton. Inte nu: det gäller två foton.
+**Alternativ:** Supabase Storage för egna foton. Inte nu: det gäller ett enda foto.
 
 **Stomdokument:** SYS (tipsens bilder)

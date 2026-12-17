@@ -439,8 +439,7 @@ test("tipsets bild: fotot bara från bildbankerna, talet med sin källa, fotogra
   assert.ok(!FOTOVARDAR.test("https://example.com/bild.jpg"));
   const eget = "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/foton/ovningskor.jpg";   // DECISIONS #1146
   assert.ok(FOTOVARDAR.test(eget) && !FOTOVARDAR.test(eget.replace("Axelstar", "nagon")));
-  for (const f of ["ovningskor", "tomten-tonad"]) assert.ok(existsSync(new URL(`../marknadsforing/foton/${f}.jpg`, import.meta.url)));
-  assert.ok(tipsHtml({ kategori: "dela", rubrik: "R", bakgrund: eget }).includes('class="ton"') && !tipsHtml({ kategori: "dela", rubrik: "R", bakgrund: eget.replace("ovningskor", "tomten-tonad") }).includes('class="ton"'));
+  assert.ok(existsSync(new URL("../marknadsforing/foton/ovningskor.jpg", import.meta.url)));
   for (const k of ["dela", "sakerhet"]) assert.ok(!tipsHtml({ kategori: k, rubrik: "R", bakgrund: eget }).includes('class="kant"') && tipsHtml({ kategori: "appen", rubrik: "R" }).includes('class="kant"'));
   assert.ok(!FOTOVARDAR.test('https://images.unsplash.com/x" onerror="y'));
   const b = tipsHtml({ kategori: "sakerhet", rubrik: "Vilt", underrad: "u", bakgrund: foto, bakgrund_av: "K G / Unsplash",
