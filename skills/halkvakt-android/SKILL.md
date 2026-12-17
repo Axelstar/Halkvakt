@@ -113,6 +113,8 @@ Allt nedan är destillat av projektets beslut (DECISIONS.md) och Play-dossiern.
   träffar appens rad. Vänta in rutan på ett ord som bara den har. (3) Text som ligger under den flytande flikraden finns i dumpen
   men går inte att trycka på: svep den fri först. (4) Emulatorn är 411 × 731 dp, kortare än en telefon: sista raderna på 1a och
   slutskärmen ligger under vecket där, och en sida som har rullats står kvar rullad när föraren kommer tillbaka från en ruta.
+  (5) Introprovet körs bara med knappen i android.yml, aldrig på main. Volympanelen (10/12, DECISIONS #1095) tog bort raden provet
+  letade efter, och det syntes först 17/12. Ändras en skärm som provet läser: kör android.yml med knappen på grenen före sammanslagningen.
 - **En FCM-tjänst gör jobbet innan `onMessageReceived` returnerar (4/12, DECISIONS #1055).** 0.4.3 (95) lämnade läsningen av
   läget och `notify` till en korutin och returnerade direkt. Fyra provnotiser till Bengts Galaxy J6 togs emot av Google (200) och
   ingen syntes, minst av allt med skärmen släckt: telefonen håller appen vaken bara medan metoden körs. Metoden körs redan på en

@@ -81,7 +81,9 @@ ser "När det är halt i din kommun säger Halkvakt till"; shot A6-fragan; tap "
 ser "Vakten är redo"; ser "Vakten startar själv"; ser "Varningar inom kommunen"; ser "Pushnotiser under resans gång"; shot A7-vakten-ar-redo; tap "Klar"; ser "Planera resa"; shot A8-startsidan
 dump; [ -z "$(find_xy "Starta vakten")" ] || { echo "MISSING: startsidan har Starta vakten fast självstarten är på"; FEL=$((FEL+1)); }
 dump; [ -z "$(find_xy "För bästa upplevelse")" ] || { echo "MISSING: rutan För bästa upplevelse visas fast allt är på"; FEL=$((FEL+1)); }
-tap "INSTÄLLNINGAR"; ser "Automatisk"; ser "Notiser om större varningar inom kommunen."; ser "Kommundata på"; shot A9-installningar
+tap "INSTÄLLNINGAR"; ser "Automatisk"; ser "Notiser om större varningar inom kommunen."; shot A9-installningar
+# The panel Rösten (DECISIONS #1095) pushed the groups below it off the first screen
+adb shell input swipe 540 1700 540 900 400; sleep 2; ser "Kommundata på"; shot A9b-installningar-nedre
 # Tas "Tillåt alltid" bort i telefonens inställningar medan vippan är på, ser vippan inte påslagen ut: den är av och grå, raden
 # säger vad som saknas, och knappen öppnar telefonens sida för appen (DECISIONS #1051)
 adb shell pm revoke $PKG android.permission.ACCESS_BACKGROUND_LOCATION; adb shell am start -S -W -n $PKG/.MainActivity >/dev/null; sleep 4
@@ -103,7 +105,7 @@ adb shell input keyevent 4; sleep 2; tap "INSTÄLLNINGAR"; ser "Manuell"; ser "K
 # Reglaget öppnar bladet, aldrig Integritet. Ett tryck godkänner och Android frågar om notiser, som inte har frågats förut
 tap "Varningar inom kommunen"; ser "Varningar inom din kommun"; ser "I nästa steg frågar Android om notiser. Välj Tillåt."; shot K7-bladet-kommun
 tap "Godkänn och slå på notiser"; sleep 2; systemtext notiser-fran-bladet; tap_any "Tillåt" "Allow"
-ser "Notiser om större varningar inom kommunen."; ser "För alla aktiva varningar."; shot K8-installningar-efterat
+ser "Notiser om större varningar inom kommunen."; adb shell input swipe 540 1700 540 900 400; sleep 2; ser "För alla aktiva varningar."; shot K8-installningar-efterat
 # Reglaget stängs utan att delningen stängs
 tap "Varningar inom kommunen"; ser "Av. Din kommun delas fortfarande, ändra under Integritet."; shot K9-reglaget-av; tap "Varningar inom kommunen"; ser "Notiser om större varningar inom kommunen."
 adb shell input swipe 540 1700 540 900 400; sleep 2; ser "Kommundata på"; tap "Integritet"; sleep 2; shot K10-integritet
@@ -390,7 +392,7 @@ BLAD_KN=("Varningar inom din kommun" "Godkänn och slå på notiser" "Inte nu" "
 BLAD_K=("Varningar inom din kommun" "Godkänn kommundata" "Inte nu" "~Därför är det bra. Du får veta om större varningar" "~Det här sparar vi. Kommun sparas när vakten startar" "~Så skyddas det. Inget konto och inget namn.")
 # inst KOD TITEL ATGARD START KOMMUN RESAN INTEG: the tab Inställningar. START auto|manuell|av, KOMMUN on|need|tel|plats, RESAN on|tel|plats, INTEG pa|-
 inst() {
-  local t=("Inställningar" "Allt är på från början." "Varna för" "^5 av 5" "Förvarning" "^1,2 km" "Start" "Rösten" "^Android") l=()
+  local t=("Inställningar" "Allt är på från början." "Varna för" "^5 av 5" "Förvarning" "^1,2 km" "Start" "Rösten" "Testa rösten" "^Fler val →") l=()
   case $4 in
     auto) t+=("^Automatisk" "Vakten känner av när du kör och startar själv.");;
     manuell) t+=("^Manuell" "Starta vakten i appen före varje körning. Välj Alltid för platsen så startar den själv.");;
