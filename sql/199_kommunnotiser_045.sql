@@ -6,7 +6,8 @@
 --       dag, kommun), borttagna efter två dygn och med Radera min data.
 --       SMHI:s varning går också till den som redan fått halknotisen samma dag, och i en halkperiod. Bara en lika hög eller högre
 --       varning från SMHI samma dag stoppar den.
---   S2  Rutan vid ny kommun i halkperiod säger att halknotiserna går en gång i veckan, och vad som går direkt ändå.
+--   S2  Rutan vid ny kommun i halkperiod säger att halknotiserna går en gång i veckan, och vad som går direkt ändå. Rutan vid
+--       frysrisk i en halkperiod säger samma sak (förut: bara en notis när något ändras).
 --   S3  "Halka är ovanligt" är borta ur rutan.
 --   S4  Beskedet om påminnelsen i veckan står först när halkperioden börjar (Android visar bara början av texten).
 
@@ -27,7 +28,7 @@ LANGUAGE sql IMMUTABLE AS $$
   SELECT CASE ord
     WHEN 'halka' THEN 'Det har varit halt ' || h30 || ' av de senaste 30 dagarna i ' || namn || '. Därför får du en notis varje dag det blir halt.'
     WHEN 'frysrisk' THEN CASE WHEN i_period
-      THEN 'Det är halkperiod i ' || namn || ', så du får bara en notis när något ändras. Frysrisk som inte fanns i går är en sådan ändring.'
+      THEN 'Det är halkperiod i ' || namn || ', så halknotiserna går en gång i veckan. Frysrisk som inte fanns i går får du ändå veta direkt.'
       ELSE 'Vägen är blöt och nära noll vid mätstationer i ' || namn || ', och i går fanns ingen frysrisk där.' END
     WHEN 'period_start' THEN 'Det har varit halt ' || h30 || ' av de senaste 30 dagarna i ' || namn || '. När halka är så vanlig blir en notis varje dag brus, så nu är det halkperiod.'
     WHEN 'paminnelse' THEN 'Det är halkperiod i ' || namn || ': halt ' || h30 || ' av de senaste 30 dagarna. Då får du en påminnelse i veckan i stället för en notis varje dag.'

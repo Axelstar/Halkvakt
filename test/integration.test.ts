@@ -7465,12 +7465,14 @@ test("#1143 kommunnotiserna före 0.4.5: ingen andra halknotis vid återkomst, S
 
     // KF5: texterna, och att torrkörningen inte skriver vem som fått notisen.
     const t = (await q(`SELECT kommunvarning_rost_text('period_start') a, kommunnotis_varfor('halka', 'Lund', 9, false) b,
-      kommunnotis_varfor('period', 'Eslöv', 12, true) c, kommunnotis_sen('period', true, '2026-12-21') d`)).rows[0];
+      kommunnotis_varfor('period', 'Eslöv', 12, true) c, kommunnotis_sen('period', true, '2026-12-21') d,
+      kommunnotis_varfor('frysrisk', 'Lund', 14, true) e`)).rows[0];
     assert.deepEqual(t, {
       a: "Nu får du en påminnelse i veckan i stället för varje dag. Det har varit halt minst 10 av de senaste 30 dagarna.",
       b: "Det har varit halt 9 av de senaste 30 dagarna i Lund. Därför får du en notis varje dag det blir halt.",
       c: "Telefonen har stått still i Eslöv en stund, och där är det halkperiod: halt 12 av de senaste 30 dagarna. Under en halkperiod skickar vi bara halknotiser en gång i veckan, för att undvika brus.",
-      d: "Står telefonen kvar här får du påminnelsen varje måndag, och en notis direkt vid ny frysrisk eller en varning från SMHI." }, "KF5");
+      d: "Står telefonen kvar här får du påminnelsen varje måndag, och en notis direkt vid ny frysrisk eller en varning från SMHI.",
+      e: "Det är halkperiod i Lund, så halknotiserna går en gång i veckan. Frysrisk som inte fanns i går får du ändå veta direkt." }, "KF5");
     assert.ok((await q("SELECT max(length(kommunnotis_varfor('period', namn, 30, true))) AS n FROM kommun_yta")).rows[0].n <= 400, "KF5: ryms");
     const n = (await q("SELECT count(*)::int AS n FROM kommunnotis_ny")).rows[0].n;
     await q(`INSERT INTO kommunvarning (lage, warning_id, kommun, niva, ord, beslutad, skickas)

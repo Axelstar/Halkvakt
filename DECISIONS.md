@@ -25335,8 +25335,8 @@ Reglerna och driften är Axels (#1116, #1132): **väntar på Axels ja**. #1141 �
 - **S1.** `kommunnotis_ny` får en rad också för den som fick kommunens notis när den gick. Den som lämnar kommunen och kommer tillbaka
   samma dag får den därför inte igen. SMHI:s varning går till alla i kommunen, också den som redan fått halknotisen och i en halkperiod,
   och når den som kommer tillbaka efter att den gick. Bara en lika hög eller högre varning från SMHI samma dag stoppar en ny.
-- **S2.** Rutan vid ny kommun i halkperiod: *Under en halkperiod skickar vi bara halknotiser en gång i veckan, för att undvika brus.* Regeln
-  är oförändrad: tio halkdagar på 30, påminnelsen på måndagar, ny frysrisk och SMHI direkt.
+- **S2.** Rutan vid ny kommun i halkperiod: *Under en halkperiod skickar vi bara halknotiser en gång i veckan, för att undvika brus.* Rutan vid
+  frysrisk i en halkperiod säger också att halknotiserna går en gång i veckan. Regeln är oförändrad: tio halkdagar på 30, påminnelsen på måndagar, ny frysrisk och SMHI direkt.
 - **S3.** *Det har varit halt 9 av de senaste 30 dagarna i Lund.* i stället för *Halka är ovanligt i Lund*.
 - **S4.** *Nu får du en påminnelse i veckan i stället för varje dag.* står först när halkperioden börjar.
 
