@@ -1461,7 +1461,7 @@ Brytaren står i skugga: reglerna räknas och skrivs, men inga notiser skickas f
 - **Vem:** bara telefonerna som står i kommunen eller senast stod där. Kommuner där telefonen brukar vara räknas inte längre.
 - **När:** när som helst 06–21, direkt när halkan rapporteras. Det som rapporteras på natten går 06.00. Aldrig på natten.
 - **Högst en halknotis per kommun och dag**, också för den som lämnar kommunen och kommer tillbaka. SMHI:s varningar går alltid ut, också samma
-  dag som en halknotis och i en halkperiod; bara en lika hög eller högre varning från SMHI samma dag stoppar en ny (DECISIONS #1143, väntar på Axel).
+  dag som en halknotis och i en halkperiod; bara en lika hög eller högre varning från SMHI samma dag stoppar en ny (DECISIONS #1149).
 - **Steg 1, enstaka halka** (halt färre än 10 av de senaste 30 dagarna): *Halka i Lund* varje halkdag, och *Det kan frysa på i Lund*
   vid frysrisk som inte fanns i går.
 - **Steg 2, halkperiod** (den tionde halkdagen på 30 dagar): *Halkperioden har börjat i Lund*, med beskedet om påminnelsen i veckan först i texten. Sedan en påminnelse varje måndag från

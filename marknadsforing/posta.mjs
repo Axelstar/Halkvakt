@@ -1,5 +1,5 @@
 // Halkvakt live — inlägg till Facebook-sidan och Instagram (kort #281; DECISIONS #598, #599, #600).
-// Körs i halkvakt-live.yml tre gånger om dygnet (morgon, lunch, kväll) och i halkvakt-larm.yml var 30:e minut (DECISIONS #627):
+// Körs i halkvakt-live.yml två gånger om dygnet (morgonrapporten 05:50 och händelserna 11:30, DECISIONS #1142) och i halkvakt-larm.yml var 30:e minut (DECISIONS #627):
 //   node marknadsforing/posta.mjs bild    → väljer händelsen, skriver inlagg/DATUM-PASS.jpg + .json och live-historik.json,
 //                                           och lägger utkastet i social_utkast (DECISIONS #937): bild körs 30 min före passet
 //   node marknadsforing/posta.mjs koll    → finns ett larm att posta? (har=ja|nej i GITHUB_OUTPUT; ritar och skriver inget)
@@ -18,25 +18,27 @@
 //
 // Urvalet är larmdisciplinen i appen överförd till flödet: EN vinnare per körning, i prioritetsordning.
 // LARMEN (gula, DECISIONS #627): SMHI-varning > höstens första. De prövas var 30:e minut av halkvakt-larm.yml
-// (`bild --live`), postas när det händer och räknas inte mot dagens tre; högst fyra larm per dygn.
-// DAGSLÄGET: stor förändring > höstens kallaste > veckosummering > svepinlägget, morgon, lunch och kväll (DECISIONS #777).
-// Svepinlägget tar varje pass utan händelse; är vägarna fria blir det inget inlägg. Högst tre per dygn, minst fyra timmar
-// isär. Samma sorts inlägg för samma län (eller samma varning) högst en gång per 20 timmar, larm som dagsläge.
+// (`bild --live`), postas när det händer och räknas inte mot dagslägets inlägg; högst fyra larm per dygn.
+// DAGSLÄGET (DECISIONS #1142): 05:50 morgonrapporten, om något län har rapporterad halka. 11:30 en händelse, bara när det finns
+// en: stor förändring > höstens kallaste > veckan (söndagar). Högst ett inlägg per pass. Samma sorts inlägg för samma län (eller samma varning) högst en gång per 20 timmar, larm som dagsläge.
 import { readFileSync, writeFileSync, appendFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHmac, randomBytes } from "node:crypto";
-import { annons } from "./annonsstyrning.mjs";
-import { html, tipsHtml, bildtexter, BILDTEXT, MAX_LAN, LARMTYPER, minus, veckodag } from "./bildmall.mjs";
+import { vagText, stracka } from "./annonsstyrning.mjs";
+import { lanskarta } from "./lanskarta.mjs";
+import { html, tipsHtml, egenBild, bildtexter, BILDTEXT, MAX_LAN, LARMTYPER, minus, veckodag } from "./bildmall.mjs";
 import { TEXT, textmallar, fyll } from "./textmallar.mjs";
 import { instagram as reelInstagram, facebook as reelFacebook } from "./reels.mjs";
 import { FILMER } from "./filmer.mjs";
+import { smhiHtml, langdSmhi, stillTid, MAX_VARNINGAR } from "./smhifilm.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = process.env.HV_LAN_URL ?? "https://halkvakt.se/data/lan.json";
 const META = process.env.HV_META_URL ?? "https://halkvakt.se/data/meta.json";
 const STRACKOR = process.env.HV_STRACKOR_URL ?? "https://halkvakt.se/data/strackor.json";
+const VAGLAG = process.env.HV_VAGLAG_URL ?? "https://halkvakt.se/data/vaglag.geojson";
 const SVEPMALL = join(HERE, "svep-mall", "halkvakt-svep.html");
 const RAW = "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg";
 const GRAPH = "https://graph.facebook.com/v23.0";
@@ -45,8 +47,8 @@ const GRAPH = "https://graph.facebook.com/v23.0";
 // stationer visar vägbana på 0 °C eller kallare.
 const MIN_HALT = 1, MIN_KALLA = 3;
 // Spärrarna (DECISIONS #600). 20 h och inte 24 h för samma nyckel: pulsklockans morgon får inte fastna en minut för tidigt.
-const MAX_PER_DYGN = 3, MIN_MELLAN_H = 4, SAMMA_NYCKEL_H = 20;
-// Larmen (DECISIONS #627): utanför dagens tre, men högst fyra per dygn — en stormdag med tio SMHI-varningar ska inte
+const SAMMA_NYCKEL_H = 20;
+// Larmen (DECISIONS #627): utanför dagslägets inlägg, men högst fyra per dygn — en stormdag med tio SMHI-varningar ska inte
 // bli tio inlägg i rad. Varje SMHI-inlägg räknar redan upp varningarna som inte fick eget inlägg.
 const MAX_LARM_PER_DYGN = 4;
 // Stor förändring mot samma tid i går: halkan minst fördubblad och minst +10 vägavsnitt, eller minst två nya län.
@@ -79,11 +81,6 @@ export const raknas = l => l.halt >= MIN_HALT || l.kalla >= MIN_KALLA;
 
 export function valjLan(lan) {
   return lan.filter(raknas).sort((a, b) => b.halt - a.halt || b.kalla - a.kalla);
-}
-
-export function rubrik(iso) {
-  const h = timme(iso);
-  return h < 11 ? "Halt i morse" : h < 17 ? "Halt i dag" : "Halt i kväll";
 }
 
 export function rad(l) {
@@ -129,6 +126,12 @@ function kallastNu(lan, iso) {
   return k ? { yta: k.kallast.yta, namn: k.kallast.namn, kort: k.kort, tid: iso } : null;
 }
 
+// The coldest road surface in a saved snapshot; `lan` gives the county its name.
+function kallastI(b, lan) {
+  const [kod, l] = Object.entries(b.lan).filter(([, l]) => l.y !== null).sort((x, y) => x[1].y - y[1].y)[0] ?? [];
+  return l ? { yta: l.y, namn: l.n, kort: lan.find(x => String(x.kod) === kod)?.kort ?? "", tid: b.matt ?? b.tid } : null;
+}
+
 export function nyHistorik(iso, state, lan) {
   // Län som redan haft halka i höst (generatorns state.json) eller som räknas i dag är redan "sedda":
   // första körningen får aldrig påstå en första gång den inte själv har sett.
@@ -139,12 +142,13 @@ export function nyHistorik(iso, state, lan) {
 }
 
 export function lagg(historik, iso, lan) {
-  const bild = { tid: iso, lan: Object.fromEntries(lan.map(l => [l.kod, { h: l.halt, k: l.kalla, y: l.kallast?.yta ?? null, n: l.kallast?.namn ?? null }])) };
+  const bild = { tid: iso, lan: Object.fromEntries(lan.map(l => [l.kod, { h: l.halt, k: l.kalla, y: l.kallast?.yta ?? null, n: l.kallast?.namn ?? null }])), matt: lan.generatedAt };
   const bilder = [...historik.bilder, bild].filter(b => timmarMellan(b.tid, iso) <= HISTORIK_DYGN * 24);
   const forsta = { ...historik.forsta };
   for (const l of lan) if (raknas(l) && !forsta[l.kod]) forsta[l.kod] = dag(iso);
-  const nu = kallastNu(lan, iso);
-  const kallaste = nu && (!historik.kallaste || nu.yta < historik.kallaste.yta) ? nu : historik.kallaste;
+  // The morning's coldest waits for the event pass at 11:30, which compares it with the record before today (kallaste()).
+  const matt = pass(iso) === "morgon" ? [] : [...bilder.map(b => kallastI(b, lan)), kallastNu(lan, iso)];
+  const kallaste = [historik.kallaste, ...matt].filter(Boolean).sort((a, b) => a.yta - b.yta)[0] ?? null;
   return { ...historik, forsta, kallaste, bilder };
 }
 
@@ -168,14 +172,11 @@ const allaInlagg = postat => Object.values(postat).flatMap(somLista);
 
 export function sparr(postat, iso, larm = false) {
   // Ett inlägg om flera läns första gång har en kopia per län; kopiorna är inga egna inlägg.
-  // Larmen och dagsläget har var sin räkning: ett larm tar aldrig en av dagens tre platser (DECISIONS #627).
+  // Larmen och dagsläget har var sin räkning: ett larm tar aldrig en av dagslägets platser (DECISIONS #627).
   // Tipsen (DECISIONS #1082) har sin egen räkning, tipsDags(), och tar ingen av dagslägets eller larmens platser.
   const egna = p => !p.kopia && p.typ !== "tips" && LARMTYPER.has(p.typ) === larm;
   if (larm) return inlaggIdag(postat, iso).filter(egna).length >= MAX_LARM_PER_DYGN ? `redan ${MAX_LARM_PER_DYGN} larm i dag` : null;
-  if (inlaggIdag(postat, iso).filter(egna).length >= MAX_PER_DYGN) return `redan ${MAX_PER_DYGN} inlägg i dag`;
-  const senast = allaInlagg(postat).filter(egna).map(p => p.tid).sort().at(-1);
-  if (senast && timmarMellan(senast, iso) < MIN_MELLAN_H) return `senaste inlägget ${tid(senast)}, mindre än ${MIN_MELLAN_H} h sedan`;
-  return null;
+  return inlaggIdag(postat, iso).filter(egna).some(p => (p.pass ?? pass(p.tid)) === pass(iso)) ? `redan ett inlägg i passet ${pass(iso)} i dag` : null;
 }
 
 const nyligen = (postat, iso, nyckel) =>
@@ -191,6 +192,8 @@ function smhi(nu, lan, meta, historik, postat) {
   const nyckel = v => `smhi:${v.event}:${v.omrade}:${v.niva_kod}`;
   const ny = varningar.find(v => !nyligen(postat, nu, nyckel(v)));
   if (!ny) return null;
+  // The reel shows every warning in force, the new one first, so a receipt is written for each of them (DECISIONS #1147).
+  const visade = [ny, ...varningar.filter(v => v !== ny)].slice(0, MAX_VARNINGAR);
   const valda = valjLan(lan);
   const fler = varningar.length - 1;
   const forsta = mallrad("smhi.forsta", { niva: ny.niva.toLowerCase(), handelse: ny.event.toLowerCase(), omrade: ny.omrade }) +
@@ -201,15 +204,16 @@ function smhi(nu, lan, meta, historik, postat) {
     ...svans(kanal, "SMHI och Trafikverkets öppna data", valda.slice(0, MAX_LAN)),
   ].join("\n");
   return {
-    typ: "smhi", nyckel: nyckel(ny),
-    etikett: T["smhi.etikett"], rubrik: T["smhi.rubrik"], underrad: `Halkläget kl. ${tid(lan.generatedAt)}`,
-    varning: { niva: `${ny.niva} varning`, event: ny.event, omrade: ny.omrade, fler },
+    typ: "smhi", nyckel: nyckel(ny), alla: visade.map(nyckel), film: "smhi", varningar: visade,
+    rubrik: `${ny.niva} varning: ${ny.event}`, underrad: ny.omrade + (fler ? ` och ${fler} till` : ""),
     lan: valda, text: text("facebook"), textIg: text("instagram"),
   };
 }
 
 function forstaGangen(nu, lan, meta, historik, postat) {
-  const nya = valjLan(lan).filter(l => !historik.forsta[l.kod] && !nyligen(postat, nu, `forsta:${l.kod}`));
+  // The history is written twice a day since DECISIONS #1142, so the receipts also say which counties have had their first this season.
+  const larmade = new Set(allaInlagg(postat).filter(p => p.typ === "forsta" && sasong(p.tid) === sasong(nu)).map(p => p.nyckel));
+  const nya = valjLan(lan).filter(l => !historik.forsta[l.kod] && !larmade.has(`forsta:${l.kod}`));
   if (!nya.length) return null;
   const nar = { morgon: "I natt", lunch: "I dag", kvall: "I kväll" }[pass(nu)];
   const vad = nya.every(l => l.halt) ? "halka" : nya.every(l => !l.halt) ? "minusgrader på vägbanan" : "halka och minusgrader";
@@ -264,22 +268,27 @@ function forandring(nu, lan, meta, historik, postat) {
 }
 
 function kallaste(nu, lan, meta, historik, postat) {
-  const k = kallastNu(lan, nu), forr = historik.kallaste;
+  // The night's coldest is measured by the morning pass, so today's snapshots count too, against the record before today.
+  const idag = historik.bilder.filter(b => dag(b.tid) === dag(nu)).map(b => kallastI(b, lan));
+  const tidigare = historik.bilder.filter(b => dag(b.tid) !== dag(nu)).map(b => kallastI(b, lan));
+  const lagst = alla => alla.filter(Boolean).sort((a, b) => a.yta - b.yta)[0];
+  const nuKall = kallastNu(lan, lan.generatedAt), k = lagst([nuKall, ...idag]), forr = historik.kallaste && lagst([historik.kallaste, ...tidigare]);
   if (!k || !forr || k.yta > REKORD_TAK || k.yta > forr.yta - REKORD_STEG || nyligen(postat, nu, "kallaste")) return null;
   const l = lan.find(x => x.kort === k.kort);
   // En punktkälla: stationen och länet, aldrig ett avstånd (CLAUDE.md).
   const text = kanal => [
-    mallrad("kallaste.forsta", { yta: minus(k.yta), station: k.namn, lan: k.kort, tid: tid(lan.generatedAt) }),
+    mallrad("kallaste.forsta", { yta: minus(k.yta), station: k.namn, lan: k.kort, tid: tid(k.tid) }),
     mallrad("kallaste.andra", { forra: minus(forr.yta), forra_station: forr.namn }),
     "",
+    ...(k === nuKall ? [] : [mallrad("smhi.lage", { tid: tid(lan.generatedAt) })]),   // the county's line is the situation now
     rad(l),
     ...svans(kanal, "Trafikverkets öppna data", [l]),
   ].join("\n");
   return {
     typ: "kallaste", nyckel: "kallaste",
-    etikett: T["kallaste.etikett"], rubrik: T["kallaste.rubrik"], underrad: `${k.namn}, ${k.kort} · kl. ${tid(lan.generatedAt)}`,
+    etikett: T["kallaste.etikett"], rubrik: T["kallaste.rubrik"], underrad: `${k.namn}, ${k.kort} · kl. ${tid(k.tid)}`,
     lyft: { stort: `${minus(k.yta)}°`, liten: "på vägbanan", fot: `Förra lägsta: ${minus(forr.yta)} °C vid ${forr.namn}` },
-    lan: [l], text: text("facebook"), textIg: text("instagram"),
+    lan: k === nuKall ? [l] : [], text: text("facebook"), textIg: text("instagram"),
   };
 }
 
@@ -292,12 +301,12 @@ export function veckan(historik, nu) {
       if (l.y !== null && (!v.kallast || l.y < v.kallast.yta)) v.kallast = { yta: l.y, namn: l.n, kod };
     dagar.set(d, v);
   }
-  return [...dagar.values()].sort((a, b) => a.dag.localeCompare(b.dag));
+  return [...dagar.values()].sort((a, b) => a.dag.localeCompare(b.dag)).slice(-7);
 }
 
 function vecka(nu, lan, meta, historik, postat) {
   const sondag = new Date(nu).toLocaleDateString("en-US", { timeZone: TZ, weekday: "short" }) === "Sun";
-  if (pass(nu) !== "kvall" || !sondag || nyligen(postat, nu, "vecka")) return null;
+  if (!sondag || nyligen(postat, nu, "vecka")) return null;
   const dagar = veckan(historik, nu);
   if (dagar.length < 5) return null;
   const halka = dagar.filter(d => d.halt > 0);
@@ -319,39 +328,38 @@ function vecka(nu, lan, meta, historik, postat) {
   };
 }
 
-// Svepinlägget (Axel 2/11, DECISIONS #777): omslaget med länen och deras bildnummer, ett gult kort per län och appen sist.
-// Morgon, lunch och kväll när inget större har hänt, ett per pass. Ersätter morgonlistan (#600) och dagsläget för ett län (#663).
-// Omslaget + 8 län + appen är 10 bilder, det säkra taket för ett karusellinlägg på Instagram och Facebook.
-const MAX_SVEP = 8;
-function svep(nu, lan, meta, historik, postat) {
-  const nyckel = `svep:${pass(nu)}`;
-  if (inlaggIdag(postat, nu).some(p => p.nyckel === nyckel)) return null;
-  const valda = valjLan(lan);
-  if (!valda.length) return null;
-  const visas = valda.slice(0, MAX_SVEP), fler = valda.length - visas.length;
-  const hala = valda.filter(l => l.halt), halt = hala.reduce((s, l) => s + l.halt, 0);
-  const lage = halt ? `halka på ${halt} vägavsnitt i ${hala.length} län` : `vägbanan under noll i ${valda.length} län`;
+// Morgonrapporten (Malin 17/12, DECISIONS #1142, D5 på designytan): ett svepinlägg, 05:50, i stället för svepinlägget
+// i tre pass (#777). Bara län där Trafikverket rapporterar halka räknas, i bokstavsordning, och antalet avgör formen (svepBilder):
+// ett län ⇒ länet på omslaget; 2–8 ⇒ en bild per län; fler ⇒ tre län per bild. Alltid högst 10 bilder, taket för en karusell.
+const MAX_SVEP = 8, PER_BILD = 3;
+function svep(nu, lan) {
+  const hala = valjLan(lan).filter(l => l.halt);   // most slippery first, as the text lists them
+  if (!hala.length) return null;
+  const halt = hala.reduce((s, l) => s + l.halt, 0), visas = hala.slice(0, MAX_SVEP), fler = hala.length - visas.length;
+  const ett = hala.length === 1;
+  const lage = `halka på ${halt} vägavsnitt i ${ett ? hala[0].kort : `${hala.length} län`}`;
   const text = kanal => [
-    mallrad("svep.forsta", { tid: tid(lan.generatedAt), datum: datumText(nu), lage }),
+    mallrad(ett ? "svep.ett" : "svep.forsta", { tid: tid(lan.generatedAt), datum: datumText(nu), lage }),
     "",
     ...visas.map(rad),
-    ...(fler ? [mallrad("fler", { antal: fler })] : []),
+    ...(fler ? [mallrad("svep.fler", { antal: fler })] : []),
     ...svans(kanal, "Trafikverkets öppna data", visas.slice(0, MAX_LAN)),
   ].join("\n");
   return {
-    typ: "svep", nyckel,
-    etikett: `Halkläget kl. ${tid(lan.generatedAt)}`, rubrik: rubrik(lan.generatedAt), underrad: lage.charAt(0).toUpperCase() + lage.slice(1) + ".",
-    lan: visas, fler, text: text("facebook"), textIg: text("instagram"),
+    typ: "svep", nyckel: "svep:morgon",
+    etikett: T["rapport.etikett"], rubrik: T["rapport.rubrik"], underrad: lage.charAt(0).toUpperCase() + lage.slice(1) + ".",
+    lan: [...hala].sort((a, b) => a.kort.localeCompare(b.kort, "sv")), text: text("facebook"), textIg: text("instagram"),
   };
 }
 
 const LARM = [smhi, forstaGangen];
-const ORDNING = [forandring, kallaste, vecka, svep];
+// The morning is always the morning report; the events have their own pass at 11:30 (DECISIONS #1142).
+const ORDNING = { morgon: [svep], lunch: [forandring, kallaste, vecka], kvall: [] };
 
 /** Ren funktion: körningens vinnare eller null. `lan` bär `generatedAt` som egenskap. `larm` prövar bara larmen (#627). */
 export function valjHandelse(nu, lan, meta, historik, postat, larm = false) {
   if (sparr(postat, nu, larm)) return null;
-  for (const f of larm ? LARM : ORDNING) {
+  for (const f of larm ? LARM : ORDNING[pass(nu)]) {
     const h = f(nu, lan, meta, historik, postat);
     if (h) return { ...h, pass: larm ? "live" : pass(nu) };
   }
@@ -373,8 +381,8 @@ export function attPosta(inlagg, rad) {
   return rad ? { text: rad.text, textIg: rad.text_ig } : { text: inlagg.text, textIg: inlagg.textIg ?? inlagg.text };
 }
 
-// Passet går på minut 50 i samma timme som bild (pulsklockan: utkast :20, live :50).
-export const postasKl = nu => { const d = new Date(nu); d.setUTCMinutes(50, 0, 0); return d.toISOString(); };
+// Passet går i samma timme som bild (pulsklockan): morgonen ritas :20 och postas :50, händelserna ritas :03 och postas :30.
+export const postasKl = nu => { const d = new Date(nu); d.setUTCMinutes(pass(nu) === "morgon" ? 50 : 30, 0, 0); return d.toISOString(); };
 
 async function databas(fn) {
   if (!process.env.DATABASE_URL) return undefined;
@@ -439,7 +447,7 @@ async function tips(bara_koll) {
   ({ T, X } = await lasOrd());
   // The photo bank (sql/175, DECISIONS #1088): a tip with a theme gets the theme's active photo used longest ago, or never, and the
   // photo is marked as used now, so that the same photo does not come back until the others in the theme have had their turn.
-  if (rad.tema && rad.visa_bild !== false) await databas(async db => {
+  if (rad.tema && rad.visa_bild !== false && !egenBild(rad)) await databas(async db => {
     const b = (await db.query("SELECT id, url, fotograf FROM social_bilder WHERE tema = $1 AND aktiv ORDER BY senast_anvand NULLS FIRST, id LIMIT 1", [rad.tema])).rows[0];
     if (!b) return console.log(`Temat ${rad.tema} har inget aktivt foto; tipset behåller sitt eget.`);
     await db.query("UPDATE social_bilder SET senast_anvand = now() WHERE id = $1", [b.id]);
@@ -483,15 +491,52 @@ const utdata = (nyckel, varde) => { if (process.env.GITHUB_OUTPUT) appendFileSyn
 export const svepNamn = (namn, i) => `${namn}-${String(i + 1).padStart(2, "0")}`;
 const bildNamn = (namn, inlagg) => inlagg.antal ? Array.from({ length: inlagg.antal }, (_, i) => svepNamn(namn, i)) : [namn];
 
-/** The swipe post's slides: the cover with each county's slide number, one card per county, the app last. */
-export function svepBilder(h, lan, str, nu) {
-  const av = h.lan.length + 2, datum = dag(nu);
-  return [
-    { bild: "omslag", nr: 1, av, rubrik: h.rubrik, under: h.underrad, tid: tid(lan.generatedAt), date: datum, fler: h.fler,
-      lan: h.lan.map((l, i) => ({ nr: i + 2, kort: l.kort, halt: l.halt, vagavsnitt: l.vagavsnitt, kalla: l.kalla })) },
-    ...h.lan.map((l, i) => ({ ...annons(l, str.lan.find(x => x.kort === l.kort), lan.generatedAt, datum).data, bild: "lan", nr: i + 2, av })),
-    { bild: "appen", nr: av, av },
+const lanNamn = l => l.kort.replace(/s? län$/, "");
+const vagNr = v => Number(/\d+/.exec(v)?.[0] ?? Infinity);
+
+// The section's name as the image has room for it: without the note in brackets and stray quotes in Trafikverket's text.
+const platsnamn = p => stracka(p).replace(/\s*\([^)]*\)/g, "").replace(/["”]/g, "").trim();
+
+/** A county's three roads: the E roads first, then the lowest road numbers, one slippery section per road (the shortest name). */
+export function treVagar(sl) {
+  return (sl?.vagar ?? []).map(v => ({ vag: vagText(v.vag), plats: v.strackor.filter(s => s.halt).map(s => platsnamn(s.plats)).sort((a, b) => a.length - b.length)[0] }))
+    .filter(v => v.plats)
+    .sort((a, b) => /^E\d/.test(b.vag) - /^E\d/.test(a.vag) || vagNr(a.vag) - vagNr(b.vag))
+    .filter((v, i, alla) => alla.findIndex(x => x.vag === v.vag) === i)
+    .slice(0, 3).map(v => ({ road: v.vag.charAt(0).toUpperCase() + v.vag.slice(1), stretch: v.plats }));
+}
+
+/** Groups of at most three, as even as possible, so that no image has a single county (10 ⇒ 3, 3, 2, 2). */
+export function grupper(lista, per = PER_BILD) {
+  const n = Math.ceil(lista.length / per), ut = [];
+  for (let i = 0, fran = 0; i < n; i++) { const antal = Math.ceil((lista.length - fran) / (n - i)); ut.push(lista.slice(fran, fran += antal)); }
+  return ut;
+}
+
+/** The morning report's images (D5): the cover, the counties one by one or three by three, the app last. */
+export function svepBilder(h, lan, str, vaglag, konturer, nu) {
+  const gemensamt = { tid: tid(lan.generatedAt), date: dag(nu) };
+  const kort = (l, b, hojd) => ({ namn: lanNamn(l), kort: l.kort, halt: l.halt, vagavsnitt: l.vagavsnitt,
+    roads: treVagar(str.lan.find(x => x.slug === l.slug)), karta: lanskarta(l.kod, konturer, vaglag, b, hojd) });
+  const ett = h.lan.length === 1;
+  const inne = ett ? [] : h.lan.length <= MAX_SVEP ? h.lan.map(l => ({ bild: "lan", ...kort(l, 540, 338) }))
+    : grupper(h.lan).map(g => ({ bild: "trelan", lan: g.map(l => kort(l, 300, g.length === 3 ? 238 : 350)) }));
+  const bilder = [
+    { bild: "omslag", lan: ett ? [kort(h.lan[0], 510, 386)] : h.lan.map(l => ({ namn: lanNamn(l), halt: l.halt, vagavsnitt: l.vagavsnitt })) },
+    ...inne, { bild: "appen" },
   ];
+  return bilder.map((b, i) => ({ ...b, ...gemensamt, nr: i + 1, av: bilder.length }));
+}
+
+/** SMHI's road warnings in force now, with their area and times, which meta.json does not carry (nor more than three of them). */
+async function lasVarningar(nu) {
+  const rader = await databas(async db => (await db.query(
+    `SELECT event_sv AS event, level_sv AS niva, level_code AS niva_kod, area_name AS omrade, approx_start AS start, approx_end AS slut,
+       ST_AsGeoJSON(ST_SimplifyPreserveTopology(geom, 0.005), 3)::json AS geo
+     FROM smhi_warnings WHERE level_code IN ('RED', 'ORANGE', 'YELLOW') AND (approx_end IS NULL OR approx_end > $1)
+     ORDER BY array_position(ARRAY['RED', 'ORANGE', 'YELLOW'], level_code), approx_start NULLS FIRST, area_id`, [nu])).rows);
+  if (!rader) throw new Error("SMHI-reelen kräver DATABASE_URL: området och tiderna står bara i databasen");
+  return rader.map(r => ({ ...r, start: r.start?.toISOString() ?? null, slut: r.slut?.toISOString() ?? null }));
 }
 
 async function bild(larm, bara_koll) {
@@ -507,22 +552,26 @@ async function bild(larm, bara_koll) {
   let historik = lasJson(historikPath, null);
   // Första körningen (eller ny säsong) sår historiken; då kan bara det som inte kräver historik vinna.
   if (!historik || historik.sasong !== sasong(nu)) historik = nyHistorik(nu, lasJson(join(HERE, "state.json"), null), lan);
-  const h = valjHandelse(nu, lan, meta, historik, postat, larm);
+  let h = valjHandelse(nu, lan, meta, historik, postat, larm);
   // Historiken är en ögonblicksbild per dagslägespass; larmkollen var 30:e minut skriver ingen (den skulle bli 48 om dygnet).
   if (!larm) writeFileSync(historikPath, JSON.stringify(lagg(historik, nu, lan)) + "\n");
 
   utdata("har", h ? "ja" : "nej");
   if (!h) return console.log(`${larm ? "larm" : pass(nu)} ${dag(nu)}: inget inlägg (${sparr(postat, nu, larm) ?? "ingen händelse"}).`);
   if (bara_koll) return console.log(`Larm att posta: ${h.typ} (${h.nyckel}).`);
+  if (h.typ === "smhi") {
+    h = smhi(nu, lan, { smhi_vinter: await lasVarningar(nu) }, historik, postat);
+    if (h) h.pass = "live";
+    else return console.log("SMHI-varningen gäller inte längre, eller är redan postad: inget inlägg.");
+  }
   const { chromium } = await import("playwright");
   const browser = await chromium.launch(process.env.HV_CHROMIUM ? { executablePath: process.env.HV_CHROMIUM } : {});
   mkdirSync(dir, { recursive: true });
   const namn = filnamn(nu, larm);
   utdata("namn", namn);
   if (h.typ === "svep") {
-    // Länskorten är Meta-annonsens kort (annonsstyrning.mjs annons()), med samma vägar och samma ord ur Trafikverkets text.
-    const str = await (await fetch(STRACKOR, { cache: "no-store" })).json();
-    h.bilder = svepBilder(h, lan, str, nu);
+    const [str, vaglag] = await Promise.all([STRACKOR, VAGLAG].map(async u => (await fetch(u, { cache: "no-store" })).json()));
+    h.bilder = svepBilder(h, lan, str, vaglag, lasJson(join(HERE, "svep-mall", "lanskonturer.json")), nu);
     for (const [i, data] of h.bilder.entries()) {
       const page = await browser.newPage({ viewport: { width: 1080, height: 1350 } });
       await page.addInitScript(x => { window.HALKVAKT_SVEP = x; }, { ...data, texter: T });
@@ -531,6 +580,19 @@ async function bild(larm, bara_koll) {
       await page.locator("#bild").screenshot({ path: join(dir, `${svepNamn(namn, i)}.jpg`), type: "jpeg", quality: 85 });
       await page.close();
     }
+  } else if (h.typ === "smhi") {
+    // The film for Facebook and Instagram, and a still per warning for X, which also stand in if the film is gone (ikapp).
+    const n = h.varningar.length, konturer = lasJson(join(HERE, "svep-mall", "lanskonturer.json"));
+    const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
+    await page.setContent(smhiHtml(h.varningar, konturer, T), { waitUntil: "networkidle" });
+    await page.evaluate(() => window.redo);
+    await (await import("./tipsfilm.mjs")).spelaIn(page, langdSmhi(n), stillTid(n, 0), filmFil(namn));
+    if (n > 1) h.antal = n;
+    await page.setViewportSize({ width: 1200, height: 1920 });   // a yellow margin, so that the still is 4:5 as Instagram requires
+    for (const [i, fil] of bildNamn(namn, h).entries()) {
+      await page.evaluate(t => window.seek(t), stillTid(n, i));
+      await page.screenshot({ path: join(dir, `${fil}.jpg`), type: "jpeg", quality: 90, clip: { x: 0, y: 141, width: 1200, height: 1500 } });
+    }
   } else {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1350 } });
     await page.setContent(html(h, T), { waitUntil: "networkidle" });
@@ -538,7 +600,7 @@ async function bild(larm, bara_koll) {
     await page.screenshot({ path: join(dir, `${namn}.jpg`), type: "jpeg", quality: 90 });
   }
   await browser.close();
-  const { lan: valda, staplar, bilder, ...resten } = h;
+  const { lan: valda, staplar, bilder, varningar, ...resten } = h;
   writeFileSync(join(dir, `${namn}.json`), JSON.stringify({ ...resten, ...(bilder ? { antal: bilder.length } : {}),
     datum: dag(nu), generated_at: d.generated_at, lan: valda.map(l => l.slug) }, null, 2) + "\n");
   if (!larm) {
@@ -758,7 +820,7 @@ async function skicka() {
   if (!page || !token) return console.log(`TORRKÖRNING (META_PAGE_ID/META_PAGE_TOKEN saknas). Skulle posta ${urls.join(", ")}:\n\n${inlagg.text}`);
 
   const kvitto = { pass: inlagg.pass, namn, typ: inlagg.typ, nyckel: inlagg.nyckel, tid: new Date().toISOString(), bild: url };
-  const film = ettTips && inlagg.film && existsSync(filmFil(namn)) ? readFileSync(filmFil(namn)) : null;
+  const film = inlagg.film && existsSync(filmFil(namn)) ? readFileSync(filmFil(namn)) : null;
   const omslag = film && existsSync(filmFil(namn).replace(/\.mp4$/, "-omslag.jpg")) ? readFileSync(filmFil(namn).replace(/\.mp4$/, "-omslag.jpg")) : null;
   if (film) { kvitto.film = inlagg.film; kvitto.facebook = await reelFacebook(page, token, film, inlagg.text, omslag); }
   else if (inlagg.antal) kvitto.facebook = await postaFbSvep(page, urls, inlagg.text, token);
@@ -773,7 +835,7 @@ async function skicka() {
   };
   const x = ["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET"].every(n => process.env[n]);
   try {
-    if (ig) kvitto.instagram = film ? await reelInstagram(ig, token, film, inlagg.textIg ?? inlagg.text, Math.round((FILMER[inlagg.film]?.omslagTid ?? 0) * 1000))
+    if (ig) kvitto.instagram = film ? await reelInstagram(ig, token, film, inlagg.textIg ?? inlagg.text, Math.round((inlagg.film === "smhi" ? stillTid(inlagg.antal ?? 1, 0) : FILMER[inlagg.film]?.omslagTid ?? 0) * 1000))
       : inlagg.antal ? await postaIgSvep(ig, urls, inlagg.textIg ?? inlagg.text, token)
       : await postaIg(ig, url, inlagg.textIg ?? inlagg.text, token);
     const tx = ettTips ? textXTips(inlagg.textIg ?? inlagg.text) : textX(inlagg.textIg ?? inlagg.text);

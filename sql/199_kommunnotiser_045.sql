@@ -1,4 +1,4 @@
--- 199: KOMMUNNOTISERNA FÖRE 0.4.5 (Malin 17/12, S1-S4 i förslaget Kommunnotiserna 0.4.5, DECISIONS #1143). Idempotent. Kräver sql/183.
+-- 199: KOMMUNNOTISERNA FÖRE 0.4.5 (Malin 17/12, S1-S4 i förslaget Kommunnotiserna 0.4.5, DECISIONS #1149). Idempotent. Kräver sql/183.
 --
 -- Skriver om sex funktioner ur sql/183; allt annat i dem är oförändrat:
 --   S1  kommunnotis_ny får en rad också för den som fick kommunens notis när den gick, inte bara vid ny kommun. Den som lämnar
@@ -119,7 +119,7 @@ BEGIN
     IF p_lage = 'torr' THEN
       SELECT count(*) INTO t FROM kommunvarning_mottagare(r.nr);
     ELSE
-      -- Vem som fick kommunens notis i dag, så att den som lämnar kommunen och kommer tillbaka inte får den igen (DECISIONS #1143).
+      -- Vem som fick kommunens notis i dag, så att den som lämnar kommunen och kommer tillbaka inte får den igen (DECISIONS #1149).
       INSERT INTO kommunnotis_ny (enhet, dag, lage, kommun, nr) SELECT m.id, d, p_lage, r.kommun, r.nr FROM kommunvarning_mottagare(r.nr) m
         ON CONFLICT (enhet, dag, lage, kommun) DO UPDATE SET nr = EXCLUDED.nr;
       GET DIAGNOSTICS t = ROW_COUNT;

@@ -6,7 +6,7 @@
 // The voice and notification texts are the app's own: engine/src/texts.ts and the title of the municipality notice (sql/161).
 // `las` shows the phone's lock screen at that time instead of a screenshot, for a notice that comes while the app is closed.
 // `dolj` covers the screenshot from that fraction down (the iPhone keyboard's English hint in ios-1050-sok-are).
-// The film ends with SLUT seconds of the mark and where to get the app.
+// The film ends with SLUT seconds of the mark and where to get the app, or `slut` seconds: 0 for a film with its own last scene.
 // The first scene is the cover (`omslag`, Malin 9/12): Instagram and Facebook show the film's first frame in the feed, so it is a
 // finished picture — a headline over the app's start page, and for some films a list beside it — never a black frame. The feed
 // shows the frame at `omslagTid` seconds (0 if not set): for a list that comes in row by row, the moment the whole list is in.
@@ -31,11 +31,13 @@ export const FILMER = {
   varningar: {
     namn: "Du väljer varningarna",
     omslagTid: 3.2,
+    slut: 0,
     scener: [
       { omslag: true, dc: "varningar-0", tid: 4.2, rubrik: "Du väljer vad Halkvakt varnar för" },
       { dc: "varningar-1", tid: 3.2, text: "Under Inställningar väljer du vad Halkvakt varnar för." },
       { dc: "varningar-2", tid: 3.8, text: "Alla varningar är på för första körningen, stäng av om du vill begränsa" },
       { dc: "varningar-3", tid: 3.6, text: "Du väljer även hur tidigt rösten säger till: 400 m, 800 m eller 1,2 km före." },
+      { dc: "varningar-slut", tid: 5.0, text: "Dela med någon du bryr dig om" },
     ],
   },
   planera: {
@@ -50,15 +52,17 @@ export const FILMER = {
   },
   kommun: {
     namn: "Varningar inom kommunen",
+    slut: 0,
     scener: [
-      { omslag: true, dc: "kommun-0", tid: 3.0, rubrik: "Nu varnar Halkvakt innan du kör" },
-      { dc: "kommun-1a", tid: 4.0, text: "En notis när det är risk för halka i din kommun, också när du inte kör." },
-      { dc: "kommun-1b", tid: 4.0, text: "Varna för halka där du är? Dela kommun, aldrig din exakta position." },
-      { dc: "kommun-1", tid: 3.5, text: "För att slå på: godkänn att kommunen delas." },
-      { dc: "kommun-2", tid: 3.0, text: "Eller slå på Varningar inom kommunen under Inställningar." },
+      { omslag: true, dc: "kommun-0", tid: 3.2, rubrik: "Nu varnar Halkvakt innan du kör" },
+      { dc: "kommun-1a", tid: 5.0, text: "En notis när det är risk för halka i din kommun, också när du inte kör." },
+      { dc: "kommun-1b", tid: 4.5, text: "Varna för halka där du är? Dela kommun, aldrig din exakta position." },
+      { dc: "kommun-1", tid: 4.0, text: "För att slå på: godkänn att kommunen delas." },
+      { dc: "kommun-2", tid: 3.8, text: "Eller slå på Varningar inom kommunen under Inställningar." },
+      { dc: "varningar-slut", tid: 5.0, text: "Dela med någon du bryr dig om" },   // the same end picture as in the canvas's 23.6
     ],
   },
 };
 
 /** The film's length in seconds. */
-export const langd = f => f.scener.reduce((s, x) => s + x.tid, 0) + SLUT;
+export const langd = f => f.scener.reduce((s, x) => s + x.tid, 0) + (f.slut ?? SLUT);

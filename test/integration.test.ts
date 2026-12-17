@@ -785,6 +785,57 @@ test("uppspelningen: varje variant ändrar en sak, utfallet är blindat, värden
   } finally { await pool.end(); }
 });
 
+// FÖRSPRÅNGETS DOM (scripts/forsprangets-dom.ts, kort #153, DECISIONS #664, #1144): frågorna mot loggen på en påhittad dag med känt svar,
+// och blindningen: underlagslägets utskrift är densamma när allt som en andel räknas ur ändras.
+test("försprångets dom: frågorna, länen och blindningen på en påhittad dag", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const { lasUnderlag, lasUtfall, skrivUnderlag, fsA1, fsB, fsC } = await import("../scripts/forsprangets-dom.ts");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const q = async (s: string, p: unknown[] = []) => (await pool.query(s, p)).rows as any[];
+  await q(readFileSync(new URL("../sql/037_forsprang.sql", import.meta.url), "utf8"));
+  const FRAN = "2024-12-02T10:00:00Z", TILL = "2024-12-02T14:00:00Z";
+  const stad = async () => {
+    await q("DELETE FROM forsprang_log WHERE route LIKE 'FSDOM_%'"); await q("DELETE FROM weather_latest WHERE station_id LIKE 'FSDOM_%'");
+    for (const t of ["road_condition_history", "road_conditions"]) await q(`DELETE FROM ${t} WHERE segment_id LIKE 'FSDOM_%'`);
+  };
+  try {
+    await stad();
+    await q(`INSERT INTO road_conditions (segment_id, condition_code, condition_text, county_nos, road_number, geom, modified_time)
+      VALUES ('FSDOM_S', 4, 'Is- och snövägbana', '{23,22}', '84', ST_SetSRID(ST_MakeLine(ST_MakePoint(13, 62.1), ST_MakePoint(13.02, 62.1)), 4326), now())`);
+    await q(`INSERT INTO road_condition_history (segment_id, condition_code, condition_text, modified_time) VALUES ('FSDOM_S', 4, 'Is- och snövägbana', '2024-12-02T09:00:00Z')`);
+    await q(`INSERT INTO weather_latest (station_id, name, geom, sample_time) VALUES ('FSDOM_W', 'W', ST_SetSRID(ST_MakePoint(13.01, 62.11), 4326), now()), ('FSDOM_L', 'L', ST_SetSRID(ST_MakePoint(5, 75), 4326), now())`);
+    const a = (t: number, id: string, kind: string, niva: number | null, mer = {}) => ({ t, id, kind, distanceM: 700, niva, ...mer });
+    const S = (t: number, niva = 2) => a(t, "seg:FSDOM_S", "slippery_segment", niva), W = (t: number, niva = 2) => a(t, "wx:FSDOM_W", "icing_point", niva), L = (t: number) => a(t, "wx:FSDOM_L", "icing_point", 2);
+    const kam = a(300, "cam:1", "camera", null), bro = a(200, "bro:1", "icing_point", 1), beta = a(210, "wx:FSDOM_B", "icing_point", 1, { beta: true });
+    const rad = (tid: string, svep: number, niva2: number, bas: unknown[], variant: unknown[], nytt: unknown[] = []) => q(`INSERT INTO forsprang_log (run_at, route, svep_s, niva2, bas, variant, nytt)
+      VALUES ($1, 'FSDOM_r', $2, $3, $4, $5, $6)`, [`2024-12-02T${tid}Z`, svep, niva2, JSON.stringify(bas), JSON.stringify(variant), JSON.stringify(nytt)]);
+    await rad("09:59", 45, 1, [S(100)], [S(80)]);                                                 // före T0
+    await rad("10:12", 45, 2, [S(100), bro, beta, kam], [S(80), W(120), bro, beta], [{ id: "wx:FSDOM_W", kind: "icing_point", niva: 2, kvarKm: 3 }]);
+    await rad("10:42", 60, 3, [S(100), W(140), L(250), kam], [S(70), W(110), kam]);                 // L talade bara i basen
+    await rad("11:12", 90, 0, [S(100, 1), bro], []);                                              // nämnarraden bryter S:s episod
+    await rad("11:42", 45, 2, [S(100), kam], [S(85), L(400), kam], [{ id: "wx:FSDOM_L", kind: "icing_point", niva: 2, kvarKm: 0 }]);
+    await rad("14:00", 45, 1, [S(100)], [S(80)]);                                                 // efter fönstret
+
+    await q("BEGIN READ ONLY");
+    const u = await lasUnderlag(q, FRAN, TILL), d = await lasUtfall(q, FRAN, TILL);
+    await q("ROLLBACK");
+    assert.deepEqual([u.dygn, u.efter, u.fore >= 1, u.kod34 >= 1], [[{ dag: "2024-12-02", rader: 4 }], 4, true, true]);
+    assert.deepEqual([u.lan.get("seg:FSDOM_S"), u.lan.get("wx:FSDOM_W"), u.lan.get("wx:FSDOM_L")], [23, 23, undefined], "sträckans eget län, stationens via sträckan, ingen sträcka inom 20 km");
+    // 45 s: S 10.12, W 10.12, S 11.42 (ny episod efter nivå 1) och L 11.42. 60 s: S och W; L talade bara i basen. 90 s: inga.
+    assert.deepEqual(fsC(u).map((c) => [c.svep, c.a1, c.a2, c.perioder, c.lan, c.utanLan]), [[45, 2, 2, 1, 1, 1], [60, 1, 1, 1, 1, 0], [90, 0, 0, 0, 0, 0]]);
+    const b = fsB(u, d, 45);
+    assert.deepEqual([b.korningar, b.par, b.b1, b.b2.n, b.b2.av, b.b4.n, b.b4.av, b.slut], [2, 2, 17.5, 1, 6, 1, 6, 1], "vinsten 20 och 15 s, kameran saknas i 10.12, W ny, L där spåret tog slut");
+    // Basens episoder: S 10.12–10.42, S 11.12 på nivå 1, S 11.42, W och L 10.42 och bron 10.12–11.12. Betavarningen räknas inte.
+    assert.deepEqual([fsA1(u, d).n, fsA1(u, d).av], [4, 6]);
+
+    const fore = skrivUnderlag(u).join("\n");
+    await q(`UPDATE forsprang_log SET nytt = '[]', variant = (SELECT jsonb_agg(jsonb_set(x, '{t}', '999')) FROM jsonb_array_elements(variant) x),
+      bas = bas || '[{"t": 5, "id": "acc:9", "kind": "accident", "niva": null}, {"t": 6, "id": "seg:FSDOM_annan", "kind": "slippery_segment", "niva": 1}]' WHERE route = 'FSDOM_r' AND niva2 > 0`);
+    assert.equal(skrivUnderlag(await lasUnderlag(q, FRAN, TILL)).join("\n"), fore, "underlagsläget avslöjar inget om basen, tiderna eller de nya varningarna");
+    assert.notDeepEqual(fsB(await lasUnderlag(q, FRAN, TILL), await lasUtfall(q, FRAN, TILL), 45).b1, b.b1, "ändringen syns i domen");
+  } finally { await stad(); await pool.end(); }
+});
+
 // EFTERHALKANS DOM (scripts/efterhalkans-dom.ts, kort #722, DECISIONS #1124): hela vägen från arkivets rader till domens tabell, på
 // natten 2/12 2024 med påhittade stationer och känt svar. Perioden är testets egen, så andra provs rader ligger utanför.
 test("efterhalkans dom: fyrningarna, räckvidden, dagens regel och varianten med snö på en påhittad natt", { skip: !url }, async () => {
@@ -7373,13 +7424,13 @@ test("#1067 kommunvarningarna efter röstens regel: fönstren, raden per kommun 
   }
 });
 
-// DECISIONS #1143 (Malin 17/12): kommunnotiserna före 0.4.5 (sql/199), ovanpå notisflödet (sql/183).
+// DECISIONS #1149 (Malin 17/12): kommunnotiserna före 0.4.5 (sql/199), ovanpå notisflödet (sql/183).
 //   KF1  halka i Göteborg går till telefonen där; den kör till Stockholm och tillbaka: ingen andra notis. En ny telefon får den.
 //   KF2  SMHI:s gula går till alla i kommunen fast halknotisen gått samma dag; en andra lika hög går inte, en orange gör det
 //   KF3  SMHI:s varning når den som kommer tillbaka efter att den gick, en gång, också i en halkperiod, och med SMHI:s text
 //   KF4  halka efter SMHI samma dag når ingen, och nästa dag går halkan igen
 //   KF5  texterna i S2, S3 och S4, och torrkörningen
-test("#1143 kommunnotiserna före 0.4.5: ingen andra halknotis vid återkomst, SMHI går alltid, och texterna", { skip: !url }, async () => {
+test("#1149 kommunnotiserna före 0.4.5: ingen andra halknotis vid återkomst, SMHI går alltid, och texterna", { skip: !url }, async () => {
   const pg = (await import("pg")).default;
   const pool = new pg.Pool({ connectionString: url, max: 1 });
   const q = (s: string, p: unknown[] = []) => pool.query(s, p);
