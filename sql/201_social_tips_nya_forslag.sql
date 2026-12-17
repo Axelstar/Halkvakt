@@ -8,32 +8,15 @@ UPDATE social_tips SET bakgrund = 'https://raw.githubusercontent.com/Axelstar/ha
 WHERE id = 4 AND rubrik = 'Tyck till!' AND status = 'forslag';
 UPDATE social_tips SET status = 'slangd' WHERE id = 14 AND rubrik = 'Inget konto, ingen inloggning' AND status = 'forslag';
 
+-- Julförslagen 27, 28 och 29 finns redan i admin. De får ytans färdiga bild, och 29 de sex svepbilderna. Texterna står kvar.
+UPDATE social_tips t SET bakgrund = 'https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/foton/' || v.fil, bakgrund_av = v.av, film = v.film, tema = NULL
+FROM (VALUES (27, 'En gratis julklapp till någon du bryr dig om', 'n3-fardig.jpg', 'Maxim Shklyaev / Pexels', NULL),
+             (28, 'Vem vill du ska komma hem säkert?', 'n2-fardig.jpg', 'Thirdman / Pexels', NULL),
+             (29, 'Kolla Halkvakt innan du åker hem till jul', 'j1-fardig.jpg', 'Erik Mclean / Pexels', 'j1')) AS v (id, rubrik, fil, av, film)
+WHERE t.id = v.id AND t.rubrik = v.rubrik AND t.status = 'forslag';
+
 INSERT INTO social_tips (kategori, rubrik, text, text_ig, bakgrund, bakgrund_av, film, kalla, kalla_url, foreslagen_av)
 SELECT v.*, 'Malin' FROM (VALUES
-  ($t$appen$t$, $t$Kolla Halkvakt innan du åker hem till jul$t$, $t$Ska du köra hem till jul? Kolla Halkvakt innan du åker. Sök upp platsen där du ska fira i Planera resa, så ser du halka och andra varningar som är rapporterade längs vägen. Starta sedan vakten, så säger rösten till medan du kör.
-Ge dig gott om tid och kom fram säkert till julen.
-Ladda ner Halkvakt gratis:
-iPhone: https://apps.apple.com/se/app/halkvakt/id6806939784
-Android: https://play.google.com/store/apps/details?id=se.halkvakt.app
-#jul #halka #väglag #halkvakt$t$, $t$Ska du köra hem till jul? Kolla Halkvakt innan du åker. Sök upp platsen där du ska fira i Planera resa, så ser du halka och andra varningar som är rapporterade längs vägen. Starta sedan vakten, så säger rösten till medan du kör.
-Ge dig gott om tid och kom fram säkert till julen. Gratis för iPhone och Android, länken finns i profilen.
-#jul #halka #väglag #halkvakt$t$, $t$https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/foton/j1-fardig.jpg$t$, $t$Erik Mclean / Pexels$t$, $t$j1$t$, NULL, NULL),
-  ($t$dela$t$, $t$Vem vill du ska komma hem säkert?$t$, $t$Vem vill du ska komma hem säkert? Tänk på någon som kör mycket i vinter och dela det här med den personen.
-Halkvakt säger till om halka och andra varningar längs vägen.
-Ladda ner Halkvakt gratis:
-iPhone: https://apps.apple.com/se/app/halkvakt/id6806939784
-Android: https://play.google.com/store/apps/details?id=se.halkvakt.app
-#halka #väglag #vinterväg #halkvakt$t$, $t$Vem vill du ska komma hem säkert? Tänk på någon som kör mycket i vinter och dela det här med den personen.
-Halkvakt säger till om halka och andra varningar längs vägen. Gratis för iPhone och Android, länken finns i profilen.
-#halka #väglag #vinterväg #halkvakt$t$, $t$https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/foton/n2-fardig.jpg$t$, $t$Thirdman / Pexels$t$, NULL, NULL, NULL),
-  ($t$dela$t$, $t$En gratis julklapp till någon du bryr dig om$t$, $t$Saknar du en julklapp till någon du bryr dig om? Tipsa om Halkvakt. Appen är gratis och säger till med rösten när det finns halka, frysrisk, olyckor, vilt eller fartkameror på vägen framför.
-Skicka det här inlägget till den som ska köra i jul.
-Ladda ner Halkvakt gratis:
-iPhone: https://apps.apple.com/se/app/halkvakt/id6806939784
-Android: https://play.google.com/store/apps/details?id=se.halkvakt.app
-#jul #halkvakt$t$, $t$Saknar du en julklapp till någon du bryr dig om? Tipsa om Halkvakt. Appen är gratis och säger till med rösten när det finns halka, frysrisk, olyckor, vilt eller fartkameror på vägen framför.
-Skicka det här inlägget till den som ska köra i jul. Halkvakt är gratis för iPhone och Android. Länken finns i vår profil.
-#jul #halkvakt$t$, $t$https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/foton/n3-fardig.jpg$t$, $t$Maxim Shklyaev / Pexels$t$, NULL, NULL, NULL),
   ($t$sakerhet$t$, $t$Nästan 3 000 skadas varje jul- och nyårshelg$t$, $t$Mellan den 20 december och 12 januari skadas nästan 3 000 personer i trafiken och i genomsnitt 10 omkommer. Många olyckor sker på isiga eller snöiga vägar, och en stor del av de skadade är fotgängare som har halkat.
 Kolla läget i Halkvakt innan du åker och låt rösten säga till längs vägen.
 Källa: https://www.transportstyrelsen.se/sv/om-oss/pressrum/nyhetsarkiv/2025/ta-det-lugnt-i-jul--och-nyarstrafiken/
@@ -67,11 +50,9 @@ Halkvakt säger till med rösten innan du är framme vid halkan, så att du hinn
 Källor: Folksam och VTI
 Halkvakt är gratis för iPhone och Android. Länken finns i vår profil.
 #halkvakt$t$, $t$https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/foton/r2-fardig.jpg$t$, NULL, $t$r2$t$, $t$Folksam och VTI$t$, $t$https://www.dackavisen.se/vinterdacken-har-blivit-battre-de-senaste-fem-aren-visar-granskning-av-folksam/$t$),
-  ($t$sakerhet$t$, $t$Reel: Kan det bli halt fast det är plusgrader?$t$, $t$Kan det bli halt fast det är plusgrader? Ja. Fukt på vägbanan kan frysa till is fast det är plusgrader i luften.
-
-Fyra sorters halka:
+  ($t$sakerhet$t$, $t$Reel: Hur många olika sorters halka finns det?$t$, $t$Hur många olika sorters halka finns det? Det finns fyra:
 • Frosthalka: vanligast tidigt på morgonen efter en kall och klar natt, eller när det är dimma.
-• Ishalka, även kallad blixthalka eller svarthalka: kommer snabbt, ofta efter regn när det klarnar upp. Vägen ser våt ut, inte hal.
+• Ishalka, även kallad blixthalka eller svarthalka: kommer snabbt, ofta efter regn när det klarnar upp. Vägen ser våt ut, inte hal, och det kan vara plusgrader i luften.
 • Fläckvis halka: pölar som har frusit under natten, eller rester av gammal is och packad snö.
 • Packad snö: kan bli ett hårt lager av is.
 
@@ -89,11 +70,9 @@ Källa: Trafikverket, https://www.trafikverket.se/om-oss/nyheter/lansnyheter/sto
 Ladda ner Halkvakt gratis:
 iPhone: https://apps.apple.com/se/app/halkvakt/id6806939784
 Android: https://play.google.com/store/apps/details?id=se.halkvakt.app
-#halkvakt$t$, $t$Kan det bli halt fast det är plusgrader? Ja. Fukt på vägbanan kan frysa till is fast det är plusgrader i luften.
-
-Fyra sorters halka:
+#halkvakt$t$, $t$Hur många olika sorters halka finns det? Det finns fyra:
 • Frosthalka: vanligast tidigt på morgonen efter en kall och klar natt, eller när det är dimma.
-• Ishalka, även kallad blixthalka eller svarthalka: kommer snabbt, ofta efter regn när det klarnar upp. Vägen ser våt ut, inte hal.
+• Ishalka, även kallad blixthalka eller svarthalka: kommer snabbt, ofta efter regn när det klarnar upp. Vägen ser våt ut, inte hal, och det kan vara plusgrader i luften.
 • Fläckvis halka: pölar som har frusit under natten, eller rester av gammal is och packad snö.
 • Packad snö: kan bli ett hårt lager av is.
 
