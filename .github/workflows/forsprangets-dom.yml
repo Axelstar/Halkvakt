@@ -1,0 +1,39 @@
+# Försprångets dom (kort #153 beslut 1, TROSKLAR-FORSPRANG §5, DECISIONS #664, #1144). Läsande knapp i en READ ONLY-transaktion mot
+# driften: forsprang_log gallras inte och är liten. Utan dom skrivs bara de antal som §5:s blindning tillåter. dom = ja läser utfallet,
+# tidigast 1/3 2027 och bara på Bengts ord, och bara för svepvärden där FS-C är uppfyllt. Skriptet vägrar annars, också när §2–§5 i
+# tröskeldokumentet inte längre är den frysta texten.
+name: forsprangets-dom
+on:
+  workflow_dispatch:
+    inputs:
+      dom:
+        description: "nej = underlagsläge (bara antal). ja = DOMLÄGE, läser utfallet — bara på Bengts ord, tidigast 1/3 2027."
+        type: choice
+        default: nej
+        options: [nej, ja]
+# Domlarmet (DECISIONS #649) skriver ärenden; inget annat behöver token.
+permissions:
+  contents: read
+  issues: write
+jobs:
+  forsprangets-dom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node --experimental-strip-types scripts/forsprangets-dom.ts --sjalvtest
+      # shell: bash ger pipefail — annars äter tee exit-koden (läxan i DECISIONS #26).
+      - shell: bash
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          node --experimental-strip-types scripts/forsprangets-dom.ts ${{ inputs.dom == 'ja' && '--dom' || '' }} | tee -a "$GITHUB_STEP_SUMMARY" "$RUNNER_TEMP/utskrift.txt"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
+      # Domlarmet (DECISIONS #649): domraden i utskriften blir ett ärende med etiketten dom när utfallet ändras.
+      - name: Domlarmet (#649)
+        if: ${{ !cancelled() }}
+        run: node --experimental-strip-types scripts/domlarm.ts "$RUNNER_TEMP/utskrift.txt"
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
