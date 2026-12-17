@@ -25624,3 +25624,28 @@ för lågt, eftersom telefonens kö bär högst 50 händelser mellan två sändn
 Bengts ord, en ny appversion och ny integritetstext. Malin valde bort det 17/12.
 
 **Stomdokument:** inga — adminpanelens innehåll, ingen del av appen, motorn eller mätningarna
+
+
+## #1154 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): kartan är med i svepet Hem till jul
+
+**Beställt** 17/12 20.33 av Malin: *"behåll kartan i hem till jul"*, efter att ha fått veta att kartan visar resan från Malmö. Tips 29 har nu
+sju bilder, med kartan som bild 4, som på designytan. Det ändrar #1148 för den bilden.
+
+**Så.** Telefonen är inzoomad så att bilden slutar under kartan. Listan med orter och klockslag är inte med i bilden, och
+skärmbilden i original läggs inte i repot. Startprickens läge i Skåne syns på kartan. De andra bilderna är Göteborgs (#1127).
+
+**Alternativ:** ytans bild rakt av, med orten och tiderna läsbara. Avvalt: nästa bild visar resan från Göteborg, och repot är publikt.
+
+**Stomdokument:** inga — ett svep får en bild till och flödet är oförändrat
+
+## #1155 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): reelerna får lugnare röst, samma bakgrund och mer lästid, och tips 33 slängs
+
+**Beställt** 17/12 20.37–20.50 av Malin i kommentarer på designytan och i chatten. (1) Röststaplarna rör sig ungefär hälften så fort, och
+*Rösten varnar innan du är där* syns från sidans första bildruta: tips 39, 38, 34 och 31. (2) Sista sidan i tips 34 och 31 har samma foto som resten av
+reelen. (3) Tips 39 är 50 sekunder i stället för 37,8, så att texten hinner läsas. (4) Sökbilden i svepet i tips 29 har en och samma bakgrund i
+telefonen. (5) Tips 33, *Nästan 3 000 skadas*, slängs (`sql/205`): hon tycker att siffran kan missförstås. Filmerna 38, 34 och 31 är samtidigt
+ytans nya versioner (20 sekunder), med Malins ändrade text på sida 2 i 31.
+
+**Alternativ:** att bara sakta ner staplarna i 39 och 34. Avvalt: de tre myterna och inforeelen har samma sida.
+
+**Stomdokument:** inga — tipsens innehåll byts och flödet är oförändrat
