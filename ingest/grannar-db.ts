@@ -55,6 +55,11 @@ export async function writeFi(client: Client, latest: FiRow[], archive: FiRow[])
   }
 }
 
+/** The latest archived surface temperature per station, one index lookup each. `DISTINCT ON` read the whole table every hour, and with a
+ *  winter in it (sql/203) that is 570 MB (full-scale run 17/12). weather_latest holds every station that has ever been archived. */
+export const FI_SENASTE = `SELECT l.station_id, o.surface_temp_c FROM fi.weather_latest l CROSS JOIN LATERAL
+    (SELECT w.surface_temp_c FROM fi.weather_observations w WHERE w.station_id = l.station_id ORDER BY w.sample_time DESC LIMIT 1) o`;
+
 // ---------- Norge ----------
 export type NoRow = {
   id: string; name: string; lon: number; lat: number; t: string;

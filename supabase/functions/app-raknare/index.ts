@@ -21,6 +21,8 @@ const kors = (...delar: string[][]): string[] =>
 // smavag: småvägsrösten (DECISIONS #828, tillägg 15/11), sist så att installning:s fem egna reglage inte ändras
 const FAROR = ["accident", "slippery_segment", "icing_point", "wildlife", "camera", "kandidat", "smavag"];
 const INTROVERSIONER = Array.from({ length: 20 }, (_, i) => String(i + 1));
+// Kommunnotisens slag (DECISIONS #1141), samma lista som NOTISORD i app-push/regler.ts.
+const NOTISORD = ["halka", "frysrisk", "period_start", "paminnelse", "period_slut", "smhi", "ny_kommun"];
 const HANDELSER: Record<string, Set<string>> = {
   // 1 · vägen in (en gång per enhet och värde)
   onboarding_klar: new Set([""]),
@@ -49,7 +51,10 @@ const HANDELSER: Record<string, Set<string>> = {
   banner: new Set(["visad", "tyst"]),
   // 5 · inställningarna föraren ändrar
   installning: new Set([...kors(FAROR.slice(0, 5), ["pa", "av"]), ...kors(["forvarning"], ["400", "800", "1200"]),
-    ...kors(["autostart"], ["pa", "av"])]),
+    ...kors(["autostart", "kommunvarning"], ["pa", "av"])]),
+  // kommunnotisen (DECISIONS #1141): visad, öppnad (rutan visades), hållen medan vakten gick (Android), och vakten startad inom två
+  // timmar efter att rutan öppnades. Bara slaget, aldrig kommunen.
+  kommunnotis: new Set([...kors(["visad", "oppnad", "vakt_efter"], NOTISORD), "hallen"]),
   // 6 · det som går fel, en gång per vaktpass och sort; start_nekad (Android, DECISIONS #999) en gång per nekat startförsök
   fel: new Set(["plats_borta", "gammal_data", "hamtning_fel", "start_nekad"]),
 };

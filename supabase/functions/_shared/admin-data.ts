@@ -152,8 +152,9 @@ export function rensaSantfalskt(d: Record<string, unknown>, ny: boolean): { fel:
 }
 const SFFALT = "id,pastaende,sant,forklaring,kalla,kalla_url,tema,visa_bild,bakgrund,status,foreslagen_av,skapad,andrad,andrad_av,godkand,godkand_av,postad,postad_av";
 
-export const FILMER = ["rosten", "varningar", "planera", "kommun"];
-export const FOTO = /^https:\/\/images\.(unsplash|pexels)\.com\/[^\s"'<>]+$/;
+export const FILMER = ["rosten", "varningar", "planera", "kommun", "i1", "m1r", "m2r", "m3r", "r2", "j1"];
+// Our own edited photos live in marknadsforing/foton (DECISIONS #1146).
+export const FOTO = /^https:\/\/(images\.(unsplash|pexels)\.com|raw\.githubusercontent\.com\/Axelstar\/halkvakt\/main\/marknadsforing\/foton)\/[^\s"'<>]+$/;
 
 /** Prövar och rensar ett tips. `ny` kräver kategori, rubrik och båda texterna. Gränserna är tabellens (sql/168). */
 export function rensaTips(d: Record<string, unknown>, ny: boolean): { fel: string } | { tips: TipsIn } {

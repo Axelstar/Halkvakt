@@ -50,7 +50,7 @@ object Ord {
     fun mestrader(platsdelning: Boolean) = listOfNotNull(
         MEST_PLATSEN to "Vakten startar själv, du behöver aldrig komma ihåg den.",
         MEST_NOTISER to if (platsdelning) "Se varningen på skärmen, även före resan." else "Se varningen på skärmen medan du kör.",
-        (MEST_KOMMUN to "Få veta när det är halt där du bor, innan du åker.").takeIf { platsdelning },
+        (MEST_KOMMUN to "Få veta när det är halt i kommunen där telefonen står, innan du åker.").takeIf { platsdelning },
         MEST_LJUDET to "Så att du hör varningen medan du kör.",
     )
     fun mestIngress(antal: Int) = "${if (antal == 3) "Tre" else "Fyra"} saker som gör stor skillnad."
@@ -77,7 +77,7 @@ object Ord {
     const val FRAGA_RUBRIK = "När det är halt i din kommun säger Halkvakt till"
     const val EXEMPEL_PA_NOTIS = "Exempel på notis"
     const val FRAGA_EXEMPEL = "Gul varning för blixthalka i Göteborg"
-    const val FRAGA_SPARAS = "Vi sparar kommunerna där telefonen har stått de senaste 12 månaderna, kopplade till ett slumpat nummer. Halka är säsongsbunden, så listan följer med från en vinter till nästa. Aldrig din exakta position, och vi vet inte vem du är. Tas bort när du vill under Integritet."
+    const val FRAGA_SPARAS = "Vi sparar kommunen där telefonen är när du öppnar appen och när vakten stannar, kopplat till ett slumpat nummer. Aldrig din exakta position. Halka är säsongsbunden, så kommunerna sparas från en vinter till nästa. Läs mer eller ta bort delning när du vill under Integritet."
     /** Why the list is kept 12 months (Axel 4/12, DECISIONS #1044): in the sheet; the question says it in its box (#1052). */
     const val VARFOR_12_MANADER = "Halka är säsongsbunden. Med 90 dagar töms listan under sommaren, och nästa vinter vet appen inte längre var du brukar köra. Med 12 månader följer listan med från en vinter till nästa."
     const val VARFOR_12_MANADER_RUBRIK = "Därför 12 månader."
@@ -117,10 +117,10 @@ object Ord {
     fun varnarNagra(antal: Int) = "Varnar för $antal av 5 slags faror"
     const val VARNAR_NAGRA_TEXT = "Du väljer vilka under Inställningar."
     const val KOMMUN_PA = "Varningar inom kommunen"
-    const val KOMMUN_PA_TEXT = "Notiser om större varningar inom kommunen, inte bara när du kör."
+    const val KOMMUN_PA_TEXT = "En notis när det är halt i kommunen, inte bara när du kör."
     const val KOMMUN_AV = "Inga varningar inom kommunen"
     const val KOMMUN_AV_NOTISER = "Du har godkänt kommundata, men notiserna är av. Slå på dem så får du varningarna."
-    const val KOMMUN_AV_KOMMUN = "Godkänn att vi använder din kommun, så får du notiser om större varningar där."
+    const val KOMMUN_AV_KOMMUN = "Godkänn att vi använder din kommun, så får du en notis när det är halt där."
     const val KOMMUN_AV_BADA = "Godkänn att vi använder din kommun och slå på notiser, för varningar inom kommunen och under körningen."
     /** Not on the board: the introduction shown again after the driver has turned the toggle off. */
     const val KOMMUN_AV_REGLAGET = "Du har stängt av dem. Slå på Varningar inom kommunen under Inställningar."
@@ -160,8 +160,8 @@ object Ord {
     const val STANG = "Stäng"
     const val BLAD_KOMMUN = "Varningar inom din kommun"
     val BLAD_KOMMUN_STYCKEN = listOf(
-        "Därför är det bra." to "Du får veta om större varningar där du bor och kör, till exempel gul varning för blixthalka i Göteborg, även när vakten inte är på.",
-        "Det här sparar vi." to "Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Aldrig din exakta position.",
+        "Därför är det bra." to "Du får veta när det är halt i kommunen där telefonen står eller senast stod, även när vakten inte är på. Högst en notis om dagen, och när SMHI varnar.",
+        "Det här sparar vi." to FRAGA_SPARAS,
         "Så skyddas det." to "Inget konto och inget namn. Uppgifterna raderas om du inte använder appen på 12 månader, och du kan radera dem själv under Integritet.",
         VARFOR_12_MANADER_RUBRIK to VARFOR_12_MANADER,
     )
@@ -173,7 +173,7 @@ object Ord {
     const val NASTA_STEG_INSTALLNINGAR = "Nästa steg öppnar telefonens inställningar. Där slår du på notiser."
     const val BLAD_NOTISER = "Två sorters notiser"
     val BLAD_NOTISER_1 = "1. Under resans gång." to "Varningar på vägen framför dig när vakten är på, alltså nära dig och inte i hela kommunen. Som notis utöver rösten. Kräver bara att notiserna är på."
-    val BLAD_NOTISER_2 = "2. Inom din kommun." to "En notis om större varningar i kommunen, även när du inte kör. Till exempel gul varning för blixthalka i Göteborg."
+    val BLAD_NOTISER_2 = "2. Inom din kommun." to "En notis när det är halt i kommunen där telefonen står eller senast stod, även när du inte kör. Högst en om dagen, och när SMHI varnar."
     const val BLAD_NOTISER_3 = "När du inte kör vet appen inte var du är. För att skicka rätt varning sparar vi din kommun, kopplat till ett slumpat nummer. Aldrig din exakta position."
     const val BLAD_SJALVSTART = "Vakten startar själv"
     // The board's second paragraph says that iPhone wakes Halkvakt and that the guard starts above 30 km/h. Android wakes the
@@ -186,10 +186,10 @@ object Ord {
     const val BLAD_SJALVSTART_OCH_NOTISER = "Självstart och notiser"
     val BLAD_SN_SJALVSTART = "Självstart." to "Med platsen på Alltid känner Halkvakt av när du börjar köra och startar vakten själv. Telefonen väcker appen när den märker att du åker bil, eller när bilens Bluetooth kopplas."
     val BLAD_SN_NOTISER = "Notiser under körningen." to "Varningar på vägen framför dig kommer som notis, utöver rösten i bilen. De gäller det som är nära dig, inte hela kommunen."
-    val BLAD_SN_KOMMUN = "Notiser inom kommunen." to "Större varningar i din kommun, även när du inte kör. Till exempel gul varning för blixthalka i Göteborg. Appen vet inte var du är när du inte kör, så därför behöver du också slå på delning av kommundata."
+    val BLAD_SN_KOMMUN = "Notiser inom kommunen." to "En notis när det är halt i din kommun, även när du inte kör. Högst en om dagen, och när SMHI varnar. Appen vet inte var du är när du inte kör, så därför behöver du också slå på delning av kommundata."
     const val BLAD_SN_FOT = "Vi byggde det här för att det är lätt att glömma att starta vakten innan man kör. Nu kan du fokusera på körningen och har mindre att komma ihåg."
     const val BLAD_SJALVSTART_OCH_KOMMUN = "Självstart och kommundata"
-    val BLAD_SK_KOMMUN = "Kommundata." to "Godkänn att vi använder din kommun, så får du notiser om större varningar inom kommunen, även när du inte kör. Till exempel gul varning för blixthalka i Göteborg. Appen vet inte var du är när du inte kör, så kommunen behövs för att rätt varning ska nå dig."
+    val BLAD_SK_KOMMUN = "Kommundata." to "Godkänn att vi använder din kommun, så får du en notis när det är halt där, även när du inte kör. Högst en om dagen, och när SMHI varnar. Appen vet inte var du är när du inte kör, så kommunen behövs för att rätt varning ska nå dig."
 
     // Without the location (S10 on the board).
     const val PLATSEN_AV = "Platsen är avstängd för Halkvakt"
@@ -220,7 +220,7 @@ object Ord {
     const val REGLAGE_RESAN_UTAN_PLATS = "Aktiveras när du delar platsen."
     const val NOTISER = "Notiser"
     const val REGLAGE_KOMMUN = "Varningar inom kommunen"
-    const val REGLAGE_PA = "Notiser om större varningar inom kommunen."
+    const val REGLAGE_PA = "En notis när det är halt i kommunen, högst en om dagen, och vid varningar från SMHI."
     const val REGLAGE_AV = "Av. Din kommun delas fortfarande, ändra under Integritet."
     const val REGLAGE_KRAVER = "Kräver att du delar din kommun. Tryck för att läsa mer och godkänna."
     const val AV_I_TELEFONEN = "Av i telefonens inställningar. Reglaget öppnar inställningar."
@@ -233,10 +233,12 @@ object Ord {
     // Betatestet är borttaget (DECISIONS #1044): platsdelningen är det enda undantaget.
     const val LOFTET_UNDANTAG = "All matchning mot vägdata sker lokalt i appen. Inget konto. Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken kommun du är i."
     const val LOFTET_UTAN_UNDANTAG = "All matchning mot vägdata sker lokalt i appen. Inget konto."
-    const val RAKNAREN = "Appen räknar anonymt hur många som går igenom introduktionen, vilka behörigheter som väljs, hur ofta och ungefär hur länge vakten är på, vilka varningar som sägs, vilka inställningar som ändras och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du kör eller vem du är."
+    const val RAKNAREN = "Appen räknar anonymt hur många som går igenom introduktionen, vilka behörigheter som väljs, hur ofta och ungefär hur länge vakten är på, vilka varningar som sägs, vilka inställningar som ändras, om notiserna om kommunen visas och öppnas och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du kör eller vem du är."
     const val KOMMUNDATA = "Kommundata"
     const val DELA_MIN_KOMMUN = "Dela min kommun"
-    const val DELA_TEXT = "Kommun sparas när vakten startar, samt kommuner man kör mellan, kopplat till ett slumpat nummer. Ger notiser om större varningar i din kommun."
+    const val DELA_TEXT = "Vi sparar kommunen där telefonen är när du öppnar appen och när vakten stannar, kopplat till ett slumpat nummer. Ger en notis när det är halt i din kommun och när SMHI varnar."
+    /** The yellow box in KommunRuta, on every kommun notice (DECISIONS #1152). */
+    const val RUTA_IGANG = "Se till att Halkvakt är igång under körningar, så får du varningar längs vägen med röst och notiser."
     const val DIN_DATA = "Din data"
     const val DELAR_INTE = "Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss."
     const val KOMMUN = "Kommun"

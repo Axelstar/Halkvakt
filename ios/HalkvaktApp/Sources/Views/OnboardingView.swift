@@ -282,14 +282,17 @@ struct OnboardingView: View {
     @ViewBuilder private var kommunRad: some View {
         let ingen = "Inga varningar inom kommunen"
         if kommunPa {
-            StegRad(bock: true, titel: "Varningar inom kommunen", text: "Notiser om större varningar inom kommunen, inte bara när du kör.")
+            StegRad(bock: true, titel: "Varningar inom kommunen", text: "En notis när det är halt i kommunen, inte bara när du kör.")
         } else if plats.svar == .ja && !notiserPa {
             StegRad(bock: false, titel: ingen, text: "Du har godkänt kommundata, men notiserna är av. Slå på dem så får du varningarna.",
                     lank: "Slå på notiser", lankAction: { slaPaNotiser() })
         } else if plats.svar == .ja {
-            StegRad(bock: false, titel: ingen, text: Foreresanord.reglageAv, lank: "Slå på varningarna", lankAction: { plats.kommunvarningar = true })
+            StegRad(bock: false, titel: ingen, text: Foreresanord.reglageAv, lank: "Slå på varningarna", lankAction: {
+                plats.kommunvarningar = true
+                Raknare.installning("kommunvarning:pa")   // #1141
+            })
         } else if notiserPa {
-            StegRad(bock: false, titel: ingen, text: "Godkänn att vi använder din kommun, så får du notiser om större varningar där.",
+            StegRad(bock: false, titel: ingen, text: "Godkänn att vi använder din kommun, så får du en notis när det är halt där.",
                     lank: Foreresanord.godkann, lankAction: { ga(till: .fragan) })
         } else {
             StegRad(bock: false, titel: ingen, text: "Godkänn att vi använder din kommun och slå på notiser, för varningar inom kommunen och under körningen.",
@@ -368,7 +371,7 @@ struct OnboardingView: View {
                     // Raden om kommunen står bara där frågan om kommunen ställs.
                     if Platsdelning.tillaten {
                         DashedDivider()
-                        StegRad(bock: false, titel: "Varningar inom kommunen", text: "Notiser om större varningar inom kommunen, inte bara när du kör.", divider: false)
+                        StegRad(bock: false, titel: "Varningar inom kommunen", text: "En notis när det är halt i kommunen, inte bara när du kör.", divider: false)
                     }
                 }
             }

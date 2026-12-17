@@ -12,7 +12,7 @@
 // Skrivningen är BATCHAD (kort #85): 526 × 2 enradiga INSERT tog 2 min 51 s per körning.
 import pg from "pg";
 import { readFileSync } from "node:fs";
-import { writeFi, type FiRow } from "./grannar-db.ts";
+import { writeFi, FI_SENASTE, type FiRow } from "./grannar-db.ts";
 import { aktiva } from "./fi-aktiva.ts";
 
 const UA = { "Digitraffic-User": "Halkvakt/0.3 (axelstar.github.io/halkvakt-karta)" };
@@ -43,8 +43,7 @@ try {
 
   const data = await get<any>("/weather/v2/stations/data");
   const lastTemps = new Map<string, number | null>();
-  const lt = await client.query(`SELECT DISTINCT ON (station_id) station_id, surface_temp_c
-                                 FROM fi.weather_observations ORDER BY station_id, sample_time DESC`);
+  const lt = await client.query(FI_SENASTE);
   for (const r of lt.rows) lastTemps.set(r.station_id, r.surface_temp_c === null ? null : Number(r.surface_temp_c));
 
   let dagg = 0, fukt = 0, frostN = 0, siktN = 0, vindN = 0;

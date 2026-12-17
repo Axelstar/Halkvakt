@@ -233,7 +233,7 @@ private struct MestBild: View {
                 text: Platsdelning.tillaten ? "Se varningen på skärmen, även före resan." : "Se varningen på skärmen medan du kör."),
         ]
         if Platsdelning.tillaten {
-            r.append(Rad(symbol: "house.fill", titel: "Din kommun", text: "Få veta när det är halt där du bor, innan du åker."))
+            r.append(Rad(symbol: "house.fill", titel: "Din kommun", text: "Få veta när det är halt i kommunen där telefonen står, innan du åker."))
         }
         r.append(Rad(symbol: "speaker.wave.2.fill", titel: "Ljudet på", text: "Så att du hör varningen medan du kör."))
         return r

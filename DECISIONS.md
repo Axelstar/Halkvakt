@@ -25326,6 +25326,264 @@ syntes först efter Bengts ja, och det godkända måttet är strängare; ett byt
 
 **Stomdokument:** BED §4.2
 
+## #1142 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): dagsläget blir Halkvakts morgonrapport 05:50, och händelserna får ett eget pass 11:30
+
+**Beställt** 17/12 av Malin: i stället för tre dagslägen (05:50, 11:50 och 16:50) ska det gå ett inlägg 05:50, med formatet
+Morgonrapporten, D5, på designytan (https://claude.ai/artifact/B4zBueUmFsdmWTBXUf3ooH). Om händelserna samma dag: *"De ska vara kvar och om det finns en händelse
+att rapportera ska det gå ut kl 11:30"*.
+
+**Så gäller det.**
+1. **Två pass.** Morgonrapporten går 04:50 UTC (05:50 vintertid, 06:50 sommartid) och händelserna 10:30 UTC (11:30 och 12:30). Utkasten ritas
+   04:20 och 10:03 UTC. Kvällens två pulsjobb avvecklas, och golvet i vakthunden går från 41 till 39. Högst ett inlägg per pass, så
+   fyratimmarsspärren och taket på tre behövs inte.
+2. **Bara rapporterad halka.** Ett län är med när Trafikverket rapporterar halka på minst ett vägavsnitt. Stationer under noll räcker inte
+   längre. Har inget län halka blir det ingen morgonrapport.
+3. **Antalet län avgör formen.** Ett län: länet på omslaget, sedan appen (D5C). 2–8 län: omslaget, en bild per län och appen (D5A). Fler än 8:
+   omslaget, två eller tre län per bild och appen (D5B). Högst 10 bilder, och varje län med halka finns med. Länen står i bokstavsordning.
+4. **Tre vägar per län:** E-vägarna först, sedan de lägsta vägnumren, ett vägavsnitt per väg. Har vägen flera hala avsnitt visas det med kortast
+   namn, så att det får plats.
+5. **Kartan** ritas ur `vaglag.geojson` (samma regel för halka som `lan.json`) på länens konturer ur `data/kommuner/kommuner.json`.
+6. **Händelserna 11:30**, bara när det finns en, i samma ordning som förut: *Halkan sprider sig* > *Höstens kallaste* > *Veckan på vägarna*.
+   Gränserna är oförändrade. Veckan går på söndagar, nu i det här passet i stället för på kvällen. *Höstens kallaste* räknar också nattens
+   mätning från morgonpasset, med dess klockslag, mot rekordet före dagen: kallast är det nästan alltid på natten, och utan det hade
+   händelsen i praktiken försvunnit.
+7. **Oförändrat:** larmen (SMHI-varning, höstens första) var 30:e minut, tipsen, reels, och utkastet som går att ändra eller slänga i admin
+   fram till passet.
+
+**Rättat i samma ändring.** Historiken över vilka län som haft höstens första halka skrivs av dagslägets pass, nu två gånger om dygnet i stället för tre. Ett
+län vars halka kom och gick mellan två pass hade kunnat få larmet två gånger. Larmet läser därför också kvittona i `postat.json` för säsongen.
+
+**Alternativ.** Händelserna i morgonens pass (inte valt: morgonen är alltid morgonrapporten); passen i svensk
+tid året om (inte byggt: pulsklockan går i UTC, som Meta-annonserna, och halksäsongen är vintertid så när som på oktober och april);
+D5:s rad om 9 län på fyra länsbilder (9 län ryms på tre).
+
+**Driftsättning, i ordning:** sammanslagning, `vakthund` (golvet 39 före klockan, annars larmar den), sedan pulsklockan i skarpt läge.
+
+**Stomdokument:** APP, SYS
+
+## #1143 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): tips 22 är som på designytan, med egen bild och egen slutbild i filmen
+
+**Beställt** 17/12 av Malin: tips 22, *Du väljer vad Halkvakt varnar för*, ska vara som 22 och 22.1–22.5 på designytan *Videos about
+Halkvakt*.
+
+**Så.** (1) **Bilden till X:** de fem varningarna bredvid appens startsida i stället för ett foto. Den hör till filmen *Du väljer
+varningarna* (`egenBild` i `bildmall.mjs`), så ett tips med den filmen får bilden. Rubriken skrivs fortfarande i admin; den korta texten och
+fotot visas inte i den. (2) **Filmen:** scen 2 visar sidan *Varna för* med alla fem varningar påslagna, och slutbilden är *Dela med någon du
+bryr dig om* i fem sekunder i stället för den gemensamma (`slut: 0` i `filmer.mjs`). Filmen är 19,8 sekunder. (3) `konvertera.py` kan
+göra om bara de scener som namnges.
+
+**Göteborg i stället för Malmö** gäller också här och på morgonrapportens sista bild (#1142): ytans startsida visar Malins egen position, och
+repot är publikt (#1127). Det är den enda avsiktliga skillnaden mot ytan.
+
+**Oförändrat:** texterna till inlägget och tipsets status. Ett tips postas bara när det är godkänt.
+
+**Stomdokument:** SYS (tipsens bilder och filmer)
+
+## #1144 (17/12 2026) Försprångets domknapp är byggd, och räkneregeln är fryst med sha256 (kort #153, fristen fs-domknappen)
+
+**Beslut.** Bengt 21/10: *"Bygg nu, 15/12"* (#661, åtgärdslistan B4-51 och B4-55). Knappen är flödet `forsprangets-dom` med `scripts/forsprangets-dom.ts`. Den
+läser `forsprang_log` i driften i en READ ONLY-transaktion. Två lägen:
+- **Underlagsläget** är standard och skriver bara de antal som TROSKLAR-FORSPRANG §5:s blindning tillåter. Frågorna hämtar inte resten: basens antal,
+  sekunderna, de saknade och de nya varningarna lämnar aldrig databasen.
+- **Domläget** (`dom = ja`) vägras före 1/3 2027 (fristen `mars-domar`). Det skriver FS-A1 och FS-B1–B4 bara för svepvärden där FS-C är uppfyllt. Vill Bengt läsa
+  tidigare, vilket §5 tillåter på hans uttryckliga beställning, ändras datumet i skriptet i en egen PR.
+
+**Den frysta regeln.** sha256 för §2–§5 i `docs/TROSKLAR-FORSPRANG.md`, med radslut LF:
+`a5da609d73079a8406f73d8c815239978b4fd004550e3caa66c019dc8be9a46f`. Ändras texten vägrar knappen, och ci fäller. En ändring kräver båda signaturerna (§8) och
+ett nytt beslut, och efter första lästa andel ändras inget före domen.
+
+**Räknesätten som dokumentet lämnar öppna,** valda av Claude innan någon andel är läst:
+- En varning på nivå 1 mellan två på nivå 2 bryter episoden (R1:s *annan nivå*), också när den är efterhalkans betavarning.
+- FS-A2 räknar hela `road_condition_history`.
+- Bruset redovisas men avgör inte (FS-C3). Ett mått vars avstånd till gränsen är mindre än bruset märks *inom bruset*.
+- Talen rundas till sex decimaler före jämförelsen med gränsen.
+- Domraden är LÄS, inte KLARAR eller FALLER, eftersom §6 säger att Axel fäller domslutet. Texten säger vad talen ger. OAVGJORT betyder för lite underlag.
+
+**Beviset.** Självtestet i ci prövar varje regel och gräns för sig på en påhittad vinter. Databasprovet går från loggens rader till domen på en påhittad dag, och
+visar att underlagslägets utskrift är densamma när basens varningar, tiderna och de nya varningarna ändras. 27 motprov mot självtestet och 7 mot databasfrågorna
+fäller proven när en regel i taget förstörs. Två luckor i proven hittades så och är täppta. Tidsprovet med 187 200 påhittade rader, en hel vinter: underlagsläget
+12 s och domläget 44 s i en lokal databas.
+
+**Kvar.** Underlagskörningen mot driften, som bokförs i STATUS, och sedan 1/1 och 1/2 (fristerna `fs-underlag-1-1` och `fs-underlag-1-2`).
+
+**Alternativ.** Den tillfälliga databasen som efterhalkans dom (inte valt: loggen gallras inte och är liten). KLARAR och FALLER i domraden (inte valt: §6).
+
+**Tillbaka.** Ta bort flödet och skriptet; inget i driften ändras.
+
+**Stomdokument:** MAT 8.1 försprångets domknapp och den frysta räkneregeln
+
+## #1145 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): tips 23 har designytans slutbild och tider i filmen
+
+**Beställt** 17/12 av Malin: reel 23, *Nu varnar Halkvakt innan du kör*, ska uppdateras på adminsidan.
+
+**Så.** Filmen *Varningar inom kommunen* slutar med *Dela med någon du bryr dig om*, samma slutbild som tips 22 (#1143), och varje scen har
+ytans tid. Filmen är 25,5 sekunder. Gränsen på 20 sekunder i #1127 var vår egen; den är nu 26. Två skrivfel på ytan rättas när scenerna
+görs om (*inställnignar* och ett mellanslag före punkten).
+
+**Alternativ:** att korta scenerna till 20 sekunder, som 14/12. Då hinner texterna om hur man slår på notiserna inte läsas.
+
+**Stomdokument:** SYS (tipsens filmer)
+
+## #1146 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): tips 19 får designytans foto, och gul kant har bara Om appen
+
+**Beställt** 17/12 av Malin: *Nytt körkort i familjen?* ska uppdateras på adminsidan efter designytan.
+
+**Så.** (1) Fotot är den röda bilen med övningskörningsskylt (Efrem Efre / Pexels). Skylten är tillagd och registreringsnumret borttaget,
+och bilden säger *montage* vid fotografens namn. (2) Ett redigerat foto finns inte hos Unsplash eller Pexels, så egna foton får ligga i
+`marknadsforing/foton/`. Admin, databasens villkor (`sql/200`) och `posta.mjs` godtar den mappen utöver de två. (3) Temat tas bort från
+tipset, annars väljer bildbanken ett annat foto när det postas. (4) Den gula kanten har bara kategorin *Om appen*, som på ytan.
+
+**Alternativ:** Supabase Storage för egna foton. Inte nu: det gäller ett enda foto.
+
+**Stomdokument:** SYS (tipsens bilder)
+
+## #1147 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): SMHI-varningen är en reel på Facebook och Instagram
+
+**Beställt** 17/12 16.47 av Malin: de SMHI-inlägg som går ut i dag ersätts av den nya reelen på designytan (L1R för en varning, L1S för
+flera). Svepinlägget (L1J och L1K) är på paus.
+
+**Så.** `marknadsforing/smhifilm.mjs` ritar filmen: en varning visar varningen på kartan, ett råd och appen (15,8 s); flera visar en
+varning var tredje sekund och appen sist (högst åtta, 31 s). Områdets form och tiderna läses ur `smhi_warnings`, eftersom `meta.json` inte
+har dem. Kartan är länens konturer (#1142), och orterna väljs efter området. `posta.mjs` spelar in filmen i larmjobbet och postar den som
+reel. **X** tar inte filmen; där går en stillbild per varning, högst fyra. När, hur ofta och vilka varningar är oförändrat (#627), utom
+att alla gällande varningar får kvitto när de visats i samma film, så att fem varningar inte blir fyra inlägg i rad.
+
+**Rådet** står på ytan bara för ishalka (*Regn kan frysa direkt på vägen*). För snö är det *Snö kan göra vägen hal* och för annan halka
+*Vägen kan vara hal*. Alla ord kan ändras i admin under Mallar.
+
+**Alternativ:** svepinlägg, som går snabbare att läsa och inte visas i flera dagar efter att varningen gått ut (Claudes rekommendation).
+Malin valde reelen. Datum och sluttid står därför stort i bild.
+
+**Stomdokument:** SYS (Halkvakt live)
+
+## #1148 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): designytans nya förslag ligger i admin, med färdiga bilder, filmer och svep
+
+**Beställt** 17/12 17.05 av Malin: *"uppdatera så att alla nya förslag och ändringar reflekteras i admin"*.
+
+**Så.** (1) Tio nya förslag (`sql/201`): S1, S2, R2, I1, M1–M3 och M1R–M3R, med ytans
+texter och källor. N3, N2 och J1 fanns redan (27, 28 och 29) och får ytans färdiga bilder. Allt är förslag,
+och inget postas utan godkännande. N1 (blixthalkan 15/12) är inaktuell och läggs inte in. (2) **En färdig bild** (`foton/…-fardig.jpg`)
+är hela inlägget och ritas inte om, så rubriken i admin är bara namnet i listan. (3) **En färdig film** (`fil` i `filmer.mjs`) postas som
+den är, och **ett svep** (`bilder`) går till Facebook och Instagram medan X får tipsets egen bild. (4) Tyck till! har ytans nya foto, och
+*Inget konto, ingen inloggning* är slängt, som på ytan.
+
+**Göteborg i stället för Malmö** (#1127): svepet J1 har Göteborgs startsida, och kartbilden Malmö–Åre är inte med (sex bilder, inte sju).
+
+**Alternativ:** rita om varje ny form som en mall. Det ger text som kan ändras i admin, men varje ny design kräver då kod.
+
+**Stomdokument:** SYS (tipsens bilder och filmer)
+
+## #1149 (17/12 2026) BESLUTAT (Axels ja genom Malin): kommunnotiserna på servern före 0.4.5: ingen andra halknotis vid återkomst, SMHI går alltid, och tre texter
+
+**Beställning (Malin 17/12):** S1–S4 i förslaget Kommunnotiserna 0.4.5 på adminsidan Releaser, och *"ja"* till att bygga dem före appen.
+Reglerna och driften är Axels (#1116, #1132). **Axels ja 17/12, genom Malin i chatten.** #1141 är PR #2314 och #1148 är PR #2325.
+
+**Ändringen, `sql/199`** (sex funktioner ur sql/183 skrivs om, ingen ny tabell):
+- **S1.** `kommunnotis_ny` får en rad också för den som fick kommunens notis när den gick. Den som lämnar kommunen och kommer tillbaka
+  samma dag får den därför inte igen. SMHI:s varning går till alla i kommunen, också den som redan fått halknotisen och i en halkperiod,
+  och når den som kommer tillbaka efter att den gick. Bara en lika hög eller högre varning från SMHI samma dag stoppar en ny.
+- **S2.** Rutan vid ny kommun i halkperiod: *Under en halkperiod skickar vi bara halknotiser en gång i veckan, för att undvika brus.* Rutan vid
+  frysrisk i en halkperiod säger också att halknotiserna går en gång i veckan. Regeln är oförändrad: tio halkdagar på 30, påminnelsen på måndagar, ny frysrisk och SMHI direkt.
+- **S3.** *Det har varit halt 9 av de senaste 30 dagarna i Lund.* i stället för *Halka är ovanligt i Lund*.
+- **S4.** *Nu får du en påminnelse i veckan i stället för varje dag.* står först när halkperioden börjar.
+
+**Det som sparas.** Tabellen bär samma uppgifter som förut (slumpat id, dag, kommun) i två dygn, men för varje telefon som får
+kommunens notis och inte bara vid ny kommun. Appen skickar inget nytt. Integritetssidan säger i dag att en ny varning kan komma när
+föraren *kommer tillbaka till en kommun samma dag*; det rättas i en PR i halkvakt-karta.
+
+**Oförändrat, att känna till.** Har SMHI varnat först går ingen halknotis samma dag i kommunen. SMHI:s varningar väntar på natten, 22 till 06.
+
+**Prövat:** `#1149` i `test/integration.test.ts` mot PostGIS: återkomsten, den nya telefonen, gul, en andra gul, orange, halkperioden och
+torrkörningen. Utan sql/199 faller provet på återkomsten. Inte prövat i driften.
+
+**Driftsättningen:** sql/199 med DB-knappen, sedan integritetssidan. Beviset är nästa dags rader i `push_utskick`. **Tillbaka:** kör sql/183 igen.
+
+**Alternativ.** (1) Att låta app-push skriva vem som fick notisen: avvalt, steget vet det redan och provet kan pröva det. (2) Att
+jämföra med när telefonen senast kom till kommunen: går inte, den tiden skrivs över vid återkomsten.
+
+**Stomdokument:** SYS, APP
+
+## #1141 (17/12 2026) BESLUTAT (Axels ja genom Malin): räknaren får ordet kommunnotis, så att det går att se om notiserna visas, öppnas och leder till att vakten startar
+
+**Beställning (Malin 17/12):** A6 i förslaget Kommunnotiserna 0.4.5 på adminsidan Releaser ska med i 0.4.5, och byggas nu. Ändringen
+rör vad appen skickar. **Axels ja 17/12, genom Malin i chatten.** #1140 är upptaget av PR #2308.
+
+**Vad som tillkommer, som räknarord utan id, tid, plats eller kommun:**
+- `kommunnotis` med `visad:<slag>`, `oppnad:<slag>` (rutan visades), `vakt_efter:<slag>` (vakten startad inom två timmar efter att rutan
+  öppnades) och `hallen` (Android: notisen kom medan vakten gick). Slagen: halka, frysrisk, period_start, paminnelse, period_slut, smhi
+  och ny_kommun.
+- `installning` med `kommunvarning:pa` och `kommunvarning:av`, när föraren ändrar reglaget *Varningar inom kommunen*.
+- `app-push` skickar med slaget (`ord`) i notisen, ur kommunvarningens rad. Ingen ny tabell och ingen ny sql. Äldre appar bortser från det.
+- Meningen om räknaren under Integritet i båda apparna får *om notiserna om kommunen visas och öppnas*.
+
+**Så läses talen.** iOS visar notisen själv när appen ligger i bakgrunden, och appen får då inte veta det. `visad` på iPhone räknas
+när appen är framme, när notisen ligger kvar i notiscentret när appen öppnas, eller när föraren trycker. En notis som sveps bort utan
+att appen öppnas syns inte. Andelen öppnade på iPhone räknas därför mot skickade (`push_utskick.skickade`), inte mot `visad`: det
+senare ger ett för högt tal. Orden skickas när appen öppnas eller vakten har stannat, och räknas på den dagen.
+
+**Alternativ.** (1) Ett tillägg i iPhone-appen som räknar varje notis när den kommer: inte valt här, det hör ihop med kort #697.
+(2) Slaget läst ur rubriken i telefonen: avvalt, det brister när en text ändras.
+
+**Driftsättningen:** `app-raknare` och sedan `app-push` deployas före bygget, annars kastas orden (svar 400). Integritetssidan ligger i
+en PR i halkvakt-karta som slås ihop när versionen går ut. **Tillbaka:** återställ PR:en.
+
+**Stomdokument:** APP, SYS
+
+## #1150 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): inforeelen om halka heter "Halka som halka, eller?"
+
+**Beställt** 17/12 17.39 av Malin: *"lägg ut halka som halka i admin"*. Tips 39 får ytans nya film (37,8 sekunder), bild, rubrik och text
+(`sql/202`). Det är fortfarande ett förslag som väntar på godkännande. Filmen ersätter versionen från #1148.
+
+**Alternativ:** ett nytt förslag bredvid det gamla. Avvalt: det är samma reel i ny version.
+
+**Stomdokument:** inga — ett tips byter innehåll och flödet är oförändrat
+
+## #1151 (17/12 2026) Den finska vintern sparas hel: kalla rader i 270 dygn i stället för 60 (kort #355)
+
+**Beslut.** Bengt 17/12: *"Ja, förbered den"* och samma kväll *"Ja, spara vintern"*, på Claudes frågor om de finska mätningarna ska sparas hela vintern. `sql/203_finska_vintern.sql` byter 60 dygn mot 270 i
+`gallra_arkiv`, så att en rad från oktober finns kvar till i juli.
+
+**Skälet.** Finland ska prövas efter domen i mars (kort #355), och våra regler behöver en hel vinter att prövas mot. De kalla raderna raderades efter 60 dygn, och
+`fi.weather_observations` exporteras inte till hinken. I mars hade november och december varit borta. Det som redan är raderat, allt före 18/10, kommer inte tillbaka.
+Vintern går inte heller att hämta i efterhand: Digitraffics historik för vägstationerna är högst 24 timmar (provat 17/12 mot januari 2024, januari 2026, 10/12 och 15/12: tomma svar).
+
+**Vad det kostar.** Fullskaleprov 17/12 i en lokal databas, 2,3 miljoner påhittade rader: 263 byte per rad och 2,9 MB per vinterdygn, alltså omkring 580 MB för 200 kalla
+dygn mot omkring 175 MB med 60 dygn. Databasen var 14/12 1,8 av 8 GB och larmar vid 7,4. Nattjobbet tog 1,6 s.
+
+**En följd som rättas i samma ändring.** `ingest/fi.ts` läste hela tabellen varje timme för att hitta stationernas senaste sparade yttemperatur. Med en hel vinter är det
+570 MB i timmen. `FI_SENASTE` slår upp en rad per station i stället: 13 MB, och samma svar för alla 521 stationer i provet.
+
+**Vad som inte ändras.** Finlands varma och ytlösa rader gallras efter sju dygn, Norge och Danmark som förut, och raderade trafikmeddelanden efter 30 dygn i alla länder.
+De finska olycksmeddelandena sparas alltså inte över vintern.
+
+**Beviset.** Provet *#1151* i `test/integration.test.ts`: kalla rader på 70 och 269 dygn står kvar, en på 271 går, resten av funktionen är ordagrant sql/031, och den nya
+läsningen svarar som den gamla. Fyra motprov fäller det.
+
+**Alternativ.** Export till hinken som de svenska raderna (inte valt: mer att bygga, och vintern ryms). Ingen gräns alls (inte valt: tabellen växer utan slut).
+
+**Tillbaka.** Kör om `sql/031_gallring_dk_gravstenar_tid.sql`; nästa natt raderas allt över 60 dygn.
+
+**Stomdokument:** SYS databasen under taket och Finlands 270 dygn
+
+## #1152 (17/12 2026) BESLUTAT (Axels ja genom Malin): apparnas ord om kommunnotiserna säger vad som kommer och vad som sparas, och den gula rutan finns i appen
+
+**Beställning (Malin 17/12):** A1–A4 i förslaget Kommunnotiserna 0.4.5 på adminsidan Releaser, beslutade och beställda samma dag.
+**Axels ja 17/12, genom Malin i chatten**, också till texten om vad som sparas (A3), som ersätter hans ord från 4/12 (#1049 punkt 7).
+
+**Ändringen, på iPhone och Android:**
+- **A1.** Bladet, introduktionens rad *Din kommun* och iPhones notis efter resan lovade *där du bor* och *där du brukar köra*. Sedan #1116
+  räknas kommunen där telefonen står eller senast stod, och det står nu.
+- **A2.** *Större varningar* är borta ur reglaget, introduktionen och bladen. I stället: en notis när det är halt, högst en om dagen, och
+  när SMHI varnar.
+- **A3.** En text om vad som sparas, samma i bladet och på frågan i båda apparna. Läst mot koden: kommunen läses när appen öppnas och när
+  vakten stannar, aldrig under körning. Androids blad sade fortfarande *när vakten startar, samt kommuner man kör mellan*.
+- **A4.** Rutan som en kommunnotis öppnar slutar med en ruta med gul kant om att Halkvakt ska vara igång under körningen.
+
+**Det som föll bort.** *De senaste 12 månaderna* och *vi vet inte vem du är* står inte längre på introduktionens fråga. Tolv månader står kvar
+i bladet och i integritetspolicyn, som frågan länkar till. Appen skickar samma uppgifter som förut.
+
+**Stomdokument:** APP
+
 ## #1140 (16/12 2026) FÖRSLAG: Planera resa på iPhone visar inget sökfel i en tom sökruta, och skyller bara på nätet när det är nätet
 
 **Beställning (Malin 16/12).** Hennes skärmbild 12.16 visar *"Sökningen gick inte. Kontrollera nätet och försök igen."* med 5G och en tom

@@ -2821,5 +2821,41 @@
       "instagram": "18150271675584669",
       "x": "2133263034395099588"
     }
+  ],
+  "2026-12-17": [
+    {
+      "pass": "morgon",
+      "namn": "2026-12-17-morgon",
+      "typ": "svep",
+      "nyckel": "svep:morgon",
+      "tid": "2026-12-17T04:50:21.700Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-17-morgon-01.jpg",
+      "facebook": "1312515671952967_122120452713516187",
+      "instagram": "17942784585128020",
+      "x": "2133424896520679711"
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-12-17-lunch",
+      "typ": "svep",
+      "nyckel": "svep:lunch",
+      "tid": "2026-12-17T10:50:28.085Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-17-lunch-01.jpg",
+      "facebook": "1312515671952967_122120498559516187",
+      "instagram": "18084290954766737",
+      "x": "2133515621564617015"
+    },
+    {
+      "pass": "tips",
+      "namn": "2026-12-17-tips",
+      "typ": "tips",
+      "nyckel": "tips:22",
+      "tid": "2026-12-17T17:08:53.520Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-17-tips.jpg",
+      "film": "varningar",
+      "facebook": "1566407645535377",
+      "instagram": "18083697629428275",
+      "x": "2133610620033409110"
+    }
   ]
 }

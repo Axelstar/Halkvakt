@@ -11,7 +11,7 @@ appId: se.halkvakt.app
 - runFlow:
     when: { true: "${BLAD == 'sjalvKommun'}" }
     commands:
-      - assertVisible: "Kommundata. Godkänn att vi använder din kommun, så får du notiser om större varningar inom kommunen.*så kommunen behövs för att rätt varning ska nå dig."
+      - assertVisible: "Kommundata. Godkänn att vi använder din kommun, så får du en notis när det är halt där.*så kommunen behövs för att rätt varning ska nå dig."
 - runFlow:
     when: { true: "${BLAD == 'sjalvNotiser2' || BLAD == 'sjalvNotiser3'}" }
     commands:
@@ -30,7 +30,7 @@ appId: se.halkvakt.app
     when: { true: "${BLAD == 'tvaSorters'}" }
     commands:
       - assertVisible: "1. Under resans gång. Varningar på vägen framför dig när vakten är på.*Kräver bara att notiserna är på."
-      - assertVisible: "2. Inom din kommun. En notis om större varningar i kommunen, även när du inte kör.*"
+      - assertVisible: "2. Inom din kommun. En notis när det är halt i kommunen där telefonen står.*även när du inte kör.*"
       - assertVisible: "När du inte kör vet appen inte var du är.*Aldrig din exakta position."
 - runFlow:
     when: { true: "${BLAD == 'platsen'}" }

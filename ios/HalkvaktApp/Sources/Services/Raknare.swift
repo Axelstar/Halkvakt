@@ -12,8 +12,11 @@
 //   3 vaktpasset     vakt_startad (hand | sjalv) och resa_slut start:längd:slut — sjalv|knapp|intent, längd i fyra hinkar
 //                    (okand när appen dog mitt i), parkerad|hand|avbruten. Aldrig sträcka.
 //   4 varningarna    varning fara:avstånd i hinkar, varning_ersatt (faran vars kort byttes ut), banner (visad | tyst)
-//   5 inställningar  installning fara:pa|av, forvarning:400|800|1200, autostart:pa|av
+//   5 inställningar  installning fara:pa|av, forvarning:400|800|1200, autostart:pa|av, kommunvarning:pa|av
 //   6 fel            plats_borta, gammal_data, hamtning_fel — en gång per vaktpass och sort
+//   7 kommunnotisen  kommunnotis visad:<slag> | oppnad:<slag> | vakt_efter:<slag> (DECISIONS #1141). Aldrig vilken kommun. iOS visar
+//                    notisen själv: visad räknas när appen är framme, när notisen ligger kvar i notiscentret när appen öppnas, eller
+//                    när föraren trycker på den. En notis som sveps bort utan att appen öppnas räknas inte.
 // En gång per enhet och värde för område 1; resten räknas när det händer.
 // Skickas när vakten inte kör — introduktionen, behörighetsrutan, appen öppnas — och annars när vakten stannar: aldrig under
 // körning, inga timers (samma disciplin som facitsvaren hade). Nätet borta ⇒ kön står kvar till nästa tillfälle.
@@ -88,6 +91,10 @@ enum Raknare {
         p.raknarePass = "\(metod.rawValue)|\(Date.now.timeIntervalSince1970)"
         felIPasset = []
         lagg("vakt_startad", metod == .sjalv ? "sjalv" : "hand")
+        if let oppnad = p.raknareNotisOppnad {
+            p.raknareNotisOppnad = nil
+            if let ord = vaktEfter(oppnad, nu: Date.now.timeIntervalSince1970) { lagg("kommunnotis", "vakt_efter:\(ord)") }
+        }
         raknaEnGang("forsta_starten")
         let dag = Self.dagFormat.string(from: .now)
         if p.raknareAktivDag != dag {
@@ -117,7 +124,42 @@ enum Raknare {
 
     @MainActor static func banner(visad: Bool) { lagg("banner", visad ? "visad" : "tyst") }
 
-    /// Föraren ändrade en inställning (#787): fara:pa|av, forvarning:400|800|1200, autostart:pa|av.
+    /// En kommunnotis visades (DECISIONS #1141). id är Apples id på notisen och stannar i telefonen, så att den räknas en gång.
+    @MainActor static func notisVisad(id: String, ord: String?) {
+        let p = Prefs.shared
+        guard aktiv, let ord, !p.raknareNotiser.contains(id) else { return }
+        p.raknareNotiser = Array((p.raknareNotiser + [id]).suffix(maxKo))
+        lagg("kommunnotis", "visad:\(ord)")
+    }
+
+    /// Rutan öppnades ur en kommunnotis (DECISIONS #1141). Tiden sparas i telefonen för vakt_efter.
+    @MainActor static func notisOppnad(id: String, ord: String?) {
+        guard aktiv, let ord else { return }
+        notisVisad(id: id, ord: ord)
+        lagg("kommunnotis", "oppnad:\(ord)")
+        Prefs.shared.raknareNotisOppnad = "\(ord)|\(Date.now.timeIntervalSince1970)"
+    }
+
+    /// Kommunnotiserna som ligger kvar i notiscentret när appen öppnas: iOS visade dem medan appen låg i bakgrunden.
+    @MainActor static func notiserICentret() async {
+        guard aktiv else { return }
+        for n in await levererade() { notisVisad(id: n.id, ord: n.ord) }
+    }
+    private nonisolated static func levererade() async -> [(id: String, ord: String)] {
+        await UNUserNotificationCenter.current().deliveredNotifications().compactMap { n in
+            guard n.request.content.userInfo["slag"] as? String == "varning", let ord = n.request.content.userInfo["ord"] as? String else { return nil }
+            return (id: n.request.identifier, ord: ord)
+        }
+    }
+
+    /// Slaget i "slag|tid" om notisen öppnades för högst två timmar sedan.
+    static func vaktEfter(_ oppnad: String, nu: TimeInterval) -> String? {
+        let delar = oppnad.split(separator: "|")
+        guard delar.count == 2, let t = Double(delar[1]), nu >= t, nu - t <= 7200 else { return nil }
+        return String(delar[0])
+    }
+
+    /// Föraren ändrade en inställning (#787): fara:pa|av, forvarning:400|800|1200, autostart:pa|av, kommunvarning:pa|av (#1141).
     @MainActor static func installning(_ v: String) { lagg("installning", v) }
 
     /// Något gick fel under passet (#787): plats_borta | gammal_data | hamtning_fel. En gång per pass och sort.
