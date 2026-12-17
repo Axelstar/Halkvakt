@@ -25378,3 +25378,36 @@ repot är publikt (#1127). Det är den enda avsiktliga skillnaden mot ytan.
 **Oförändrat:** texterna till inlägget och tipsets status. Ett tips postas bara när det är godkänt.
 
 **Stomdokument:** SYS (tipsens bilder och filmer)
+
+## #1144 (17/12 2026) Försprångets domknapp är byggd, och räkneregeln är fryst med sha256 (kort #153, fristen fs-domknappen)
+
+**Beslut.** Bengt 21/10: *"Bygg nu, 15/12"* (#661, åtgärdslistan B4-51 och B4-55). Knappen är flödet `forsprangets-dom` med `scripts/forsprangets-dom.ts`. Den
+läser `forsprang_log` i driften i en READ ONLY-transaktion. Två lägen:
+- **Underlagsläget** är standard och skriver bara de antal som TROSKLAR-FORSPRANG §5:s blindning tillåter. Frågorna hämtar inte resten: basens antal,
+  sekunderna, de saknade och de nya varningarna lämnar aldrig databasen.
+- **Domläget** (`dom = ja`) vägras före 1/3 2027 (fristen `mars-domar`). Det skriver FS-A1 och FS-B1–B4 bara för svepvärden där FS-C är uppfyllt. Vill Bengt läsa
+  tidigare, vilket §5 tillåter på hans uttryckliga beställning, ändras datumet i skriptet i en egen PR.
+
+**Den frysta regeln.** sha256 för §2–§5 i `docs/TROSKLAR-FORSPRANG.md`, med radslut LF:
+`a5da609d73079a8406f73d8c815239978b4fd004550e3caa66c019dc8be9a46f`. Ändras texten vägrar knappen, och ci fäller. En ändring kräver båda signaturerna (§8) och
+ett nytt beslut, och efter första lästa andel ändras inget före domen.
+
+**Räknesätten som dokumentet lämnar öppna,** valda av Claude innan någon andel är läst:
+- En varning på nivå 1 mellan två på nivå 2 bryter episoden (R1:s *annan nivå*), också när den är efterhalkans betavarning.
+- FS-A2 räknar hela `road_condition_history`.
+- Bruset redovisas men avgör inte (FS-C3). Ett mått vars avstånd till gränsen är mindre än bruset märks *inom bruset*.
+- Talen rundas till sex decimaler före jämförelsen med gränsen.
+- Domraden är LÄS, inte KLARAR eller FALLER, eftersom §6 säger att Axel fäller domslutet. Texten säger vad talen ger. OAVGJORT betyder för lite underlag.
+
+**Beviset.** Självtestet i ci prövar varje regel och gräns för sig på en påhittad vinter. Databasprovet går från loggens rader till domen på en påhittad dag, och
+visar att underlagslägets utskrift är densamma när basens varningar, tiderna och de nya varningarna ändras. 27 motprov mot självtestet och 7 mot databasfrågorna
+fäller proven när en regel i taget förstörs. Två luckor i proven hittades så och är täppta. Tidsprovet med 187 200 påhittade rader, en hel vinter: underlagsläget
+12 s och domläget 44 s i en lokal databas.
+
+**Kvar.** Underlagskörningen mot driften, som bokförs i STATUS, och sedan 1/1 och 1/2 (fristerna `fs-underlag-1-1` och `fs-underlag-1-2`).
+
+**Alternativ.** Den tillfälliga databasen som efterhalkans dom (inte valt: loggen gallras inte och är liten). KLARAR och FALLER i domraden (inte valt: §6).
+
+**Tillbaka.** Ta bort flödet och skriptet; inget i driften ändras.
+
+**Stomdokument:** MAT 8.1 försprångets domknapp och den frysta räkneregeln
