@@ -25326,6 +25326,59 @@ syntes först efter Bengts ja, och det godkända måttet är strängare; ett byt
 
 **Stomdokument:** BED §4.2
 
+## #1142 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): dagsläget blir Halkvakts morgonrapport 05:50, och händelserna får ett eget pass 11:30
+
+**Beställt** 17/12 av Malin: i stället för tre dagslägen (05:50, 11:50 och 16:50) ska det gå ett inlägg 05:50, med formatet
+Morgonrapporten, D5, på designytan (https://claude.ai/artifact/B4zBueUmFsdmWTBXUf3ooH). Om händelserna samma dag: *"De ska vara kvar och om det finns en händelse
+att rapportera ska det gå ut kl 11:30"*.
+
+**Så gäller det.**
+1. **Två pass.** Morgonrapporten går 04:50 UTC (05:50 vintertid, 06:50 sommartid) och händelserna 10:30 UTC (11:30 och 12:30). Utkasten ritas
+   04:20 och 10:03 UTC. Kvällens två pulsjobb avvecklas, och golvet i vakthunden går från 41 till 39. Högst ett inlägg per pass, så
+   fyratimmarsspärren och taket på tre behövs inte.
+2. **Bara rapporterad halka.** Ett län är med när Trafikverket rapporterar halka på minst ett vägavsnitt. Stationer under noll räcker inte
+   längre. Har inget län halka blir det ingen morgonrapport.
+3. **Antalet län avgör formen.** Ett län: länet på omslaget, sedan appen (D5C). 2–8 län: omslaget, en bild per län och appen (D5A). Fler än 8:
+   omslaget, två eller tre län per bild och appen (D5B). Högst 10 bilder, och varje län med halka finns med. Länen står i bokstavsordning.
+4. **Tre vägar per län:** E-vägarna först, sedan de lägsta vägnumren, ett vägavsnitt per väg. Har vägen flera hala avsnitt visas det med kortast
+   namn, så att det får plats.
+5. **Kartan** ritas ur `vaglag.geojson` (samma regel för halka som `lan.json`) på länens konturer ur `data/kommuner/kommuner.json`.
+6. **Händelserna 11:30**, bara när det finns en, i samma ordning som förut: *Halkan sprider sig* > *Höstens kallaste* > *Veckan på vägarna*.
+   Gränserna är oförändrade. Veckan går på söndagar, nu i det här passet i stället för på kvällen. *Höstens kallaste* räknar också nattens
+   mätning från morgonpasset, med dess klockslag, mot rekordet före dagen: kallast är det nästan alltid på natten, och utan det hade
+   händelsen i praktiken försvunnit.
+7. **Oförändrat:** larmen (SMHI-varning, höstens första) var 30:e minut, tipsen, reels, och utkastet som går att ändra eller slänga i admin
+   fram till passet.
+
+**Rättat i samma ändring.** Historiken över vilka län som haft höstens första halka skrivs av dagslägets pass, nu två gånger om dygnet i stället för tre. Ett
+län vars halka kom och gick mellan två pass hade kunnat få larmet två gånger. Larmet läser därför också kvittona i `postat.json` för säsongen.
+
+**Alternativ.** Händelserna i morgonens pass (inte valt: morgonen är alltid morgonrapporten); passen i svensk
+tid året om (inte byggt: pulsklockan går i UTC, som Meta-annonserna, och halksäsongen är vintertid så när som på oktober och april);
+D5:s rad om 9 län på fyra länsbilder (9 län ryms på tre).
+
+**Driftsättning, i ordning:** sammanslagning, `vakthund` (golvet 39 före klockan, annars larmar den), sedan pulsklockan i skarpt läge.
+
+**Stomdokument:** APP, SYS
+
+## #1143 (17/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): tips 22 är som på designytan, med egen bild och egen slutbild i filmen
+
+**Beställt** 17/12 av Malin: tips 22, *Du väljer vad Halkvakt varnar för*, ska vara som 22 och 22.1–22.5 på designytan *Videos about
+Halkvakt*.
+
+**Så.** (1) **Bilden till X:** de fem varningarna bredvid appens startsida i stället för ett foto. Den hör till filmen *Du väljer
+varningarna* (`egenBild` i `bildmall.mjs`), så ett tips med den filmen får bilden. Rubriken skrivs fortfarande i admin; den korta texten och
+fotot visas inte i den. (2) **Filmen:** scen 2 visar sidan *Varna för* med alla fem varningar påslagna, och slutbilden är *Dela med någon du
+bryr dig om* i fem sekunder i stället för den gemensamma (`slut: 0` i `filmer.mjs`). Filmen är 19,8 sekunder. (3) `konvertera.py` kan
+göra om bara de scener som namnges.
+
+**Göteborg i stället för Malmö** gäller också här och på morgonrapportens sista bild (#1142): ytans startsida visar Malins egen position, och
+repot är publikt (#1127). Det är den enda avsiktliga skillnaden mot ytan.
+
+**Oförändrat:** texterna till inlägget och tipsets status. Ett tips postas bara när det är godkänt.
+
+**Stomdokument:** SYS (tipsens bilder och filmer)
+
 ## #1144 (17/12 2026) Försprångets domknapp är byggd, och räkneregeln är fryst med sha256 (kort #153, fristen fs-domknappen)
 
 **Beslut.** Bengt 21/10: *"Bygg nu, 15/12"* (#661, åtgärdslistan B4-51 och B4-55). Knappen är flödet `forsprangets-dom` med `scripts/forsprangets-dom.ts`. Den

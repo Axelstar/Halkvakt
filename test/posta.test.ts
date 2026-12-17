@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-ignore — .mjs utan typer
-import { valjLan, rad, bildtext, rubrik, html, attPosta, postasKl } from "../marknadsforing/posta.mjs";
+import { valjLan, rad, bildtext, html, attPosta, postasKl } from "../marknadsforing/posta.mjs";
 
 const l = (kort: string, halt: number, kalla: number, extra = {}) =>
   ({ kort, slug: kort.toLowerCase(), halt, vagavsnitt: 40, kalla, kallast: null, olyckor: 0, ...extra });
@@ -28,11 +28,6 @@ test("texten visar högst fem län och räknar resten", () => {
   assert.ok(!t.includes("F: halka"));
 });
 
-test("rubriken följer svensk tid", () => {
-  assert.equal(rubrik("2026-11-12T05:30:00Z"), "Halt i morse");
-  assert.equal(rubrik("2026-11-12T20:30:00Z"), "Halt i kväll");
-});
-
 test("Facebook får klickbar adress, Instagram hänvisar till profilen", () => {
   const alla = [l("A", 1, 0)];
   assert.match(bildtext(alla, "2026-11-12T05:30:00Z"), /https:\/\/halkvakt\.se\/lan/);
@@ -43,13 +38,13 @@ test("Facebook får klickbar adress, Instagram hänvisar till profilen", () => {
 
 // ---------- Händelserna (DECISIONS #600) ----------
 // @ts-ignore — .mjs utan typer
-import { valjHandelse, nyHistorik, lagg, sparr, pass, svepBilder, svepNamn } from "../marknadsforing/posta.mjs";
+import { valjHandelse, nyHistorik, lagg, sparr, pass, svepBilder, svepNamn, treVagar, grupper } from "../marknadsforing/posta.mjs";
 
 const L = (kod: number, kort: string, halt: number, kalla: number, yta: number | null = null) =>
   ({ kod, kort, slug: kort.toLowerCase(), halt, vagavsnitt: 40, kalla, kallast: yta === null ? null : { namn: "Station " + kort, yta }, olyckor: 0 });
 const lanVid = (nu: string, lan: any[]) => Object.assign(lan, { generatedAt: nu });
 const sedda = (h: any, ...kod: number[]) => ({ ...h, forsta: Object.fromEntries(kod.map(k => [k, "2026-10-09"])) });
-const MORGON = "2026-11-12T05:50:00Z", LUNCH = "2026-11-12T11:50:00Z", KVALL = "2026-11-12T16:50:00Z";
+const MORGON = "2026-11-12T05:50:00Z", LUNCH = "2026-11-12T10:30:00Z", KVALL = "2026-11-12T16:50:00Z";
 const bas = (nu: string) => lanVid(nu, [L(25, "Norrbotten", 5, 4, -2), L(1, "Stockholms län", 0, 0)]);
 const hist = (nu: string) => sedda(nyHistorik(nu, null, bas(nu)), 25);
 const snofall = { smhi_vinter: [{ event: "Snöfall", niva: "Gul", niva_kod: "YELLOW", omrade: "Norrbottens län" }] };
@@ -58,46 +53,93 @@ test("passen följer svensk tid", () => {
   assert.deepEqual([MORGON, LUNCH, KVALL].map(pass), ["morgon", "lunch", "kvall"]);
 });
 
-test("varje pass utan händelse ger svepinlägget, eller inget när vägarna är fria (DECISIONS #777)", () => {
-  assert.equal(valjHandelse(MORGON, bas(MORGON), null, hist(MORGON), {})?.nyckel, "svep:morgon");
-  const lunch = valjHandelse(LUNCH, bas(LUNCH), null, hist(LUNCH), {});
-  assert.equal(lunch?.nyckel, "svep:lunch");
-  assert.match(lunch.text, /^Halkläget kl\. \d\d:\d\d, .+: halka på 5 vägavsnitt i 1 län\. Svep för att se ditt län\.\n\nNorrbotten: halka på 5 av 40 vägavsnitt/);
-  assert.match(textX(lunch.textIg), /^Halkläget kl\. \d\d:\d\d, .+: halka på 5 vägavsnitt i 1 län\./, "X behåller siffrorna");
-  assert.ok(!lunch.text.includes("—") && !lunch.text.includes("!"));
-  const fritt = lanVid(KVALL, [L(25, "Norrbotten", 0, 2), L(1, "Stockholms län", 0, 0)]);
-  assert.equal(valjHandelse(KVALL, fritt, null, hist(KVALL), {}), null);
+// Morgonrapporten (DECISIONS #1142): ett inlägg om dygnet, på morgonen, bara med län som har rapporterad halka.
+test("morgonrapporten: bara på morgonen, ett per dag, och inget när inget län har rapporterad halka", () => {
+  const h = valjHandelse(MORGON, bas(MORGON), null, hist(MORGON), {});
+  assert.equal(h?.nyckel, "svep:morgon");
+  assert.match(h.text, /^Halkläget kl\. \d\d:\d\d, .+: halka på 5 vägavsnitt i Norrbotten\. Inget annat län har rapporterad halka\.\n\nNorrbotten: halka på 5 av 40 vägavsnitt/);
+  assert.match(textX(h.textIg), /^Halkläget kl\. \d\d:\d\d, .+: halka på 5 vägavsnitt i Norrbotten\./, "X behåller siffrorna");
+  assert.ok(!h.text.includes("—") && !h.text.includes("!"));
+  assert.equal(valjHandelse(LUNCH, bas(LUNCH), null, hist(LUNCH), {}), null);
+  assert.equal(valjHandelse(KVALL, bas(KVALL), null, hist(KVALL), {}), null);
+  const postad = { "2026-11-12": [{ tid: "2026-11-12T04:50:00Z", nyckel: "svep:morgon", typ: "svep" }] };
+  assert.equal(valjHandelse(MORGON, bas(MORGON), null, hist(MORGON), postad), null);
+  const igarKvall = { "2026-11-11": [{ tid: "2026-11-11T21:14:00Z", nyckel: "svep:kvall", typ: "svep" }] };
+  assert.equal(valjHandelse(MORGON, bas(MORGON), null, hist(MORGON), igarKvall)?.typ, "svep", "gårdagens inlägg spärrar inte");
+  const frost = lanVid(MORGON, [L(25, "Norrbotten", 0, 9, -2)]);
+  assert.equal(valjHandelse(MORGON, frost, null, hist(MORGON), {}), null, "stationer under noll är ingen rapporterad halka");
 });
 
-test("svepinlägget: ett per pass och dag, högst åtta län, resten räknas (DECISIONS #777)", () => {
-  const tva = (nu: string) => lanVid(nu, [L(25, "Norrbotten", 5, 4, -2), L(23, "Jämtland", 2, 3, -1)]);
-  const lunchen = { "2026-11-12": [{ tid: LUNCH, nyckel: "svep:lunch", typ: "svep" }] };
-  assert.equal(valjHandelse(KVALL, tva(KVALL), null, hist(KVALL), lunchen)?.nyckel, "svep:kvall");
-  const igarKvall = { "2026-11-11": [{ tid: "2026-11-11T16:50:00Z", nyckel: "svep:kvall", typ: "svep" }] };
-  assert.equal(valjHandelse(KVALL, tva(KVALL), null, hist(KVALL), igarKvall)?.nyckel, "svep:kvall", "i går kväll spärrar inte i kväll");
-  const kvallen = { "2026-11-12": [{ tid: "2026-11-12T12:40:00Z", nyckel: "svep:kvall", typ: "svep" }] };
-  assert.equal(valjHandelse(KVALL, tva(KVALL), null, hist(KVALL), kvallen), null);
-  const tio = lanVid(MORGON, Array.from({ length: 10 }, (_, i) => L(i + 1, "Län " + i, 10 - i, 0)));
-  const h = valjHandelse(MORGON, tio, null, sedda(hist(MORGON), ...tio.map((l: any) => l.kod)), {});
-  assert.equal(h.lan.length, 8);
-  assert.equal(h.fler, 2);
-  assert.match(h.text, /halka på 55 vägavsnitt i 10 län/);
-  assert.match(h.text, /Halka eller minusgrader även i 2 län till\./);
-  const frost = lanVid(MORGON, [L(25, "Norrbotten", 0, 4, -2)]);
-  assert.match(valjHandelse(MORGON, frost, null, hist(MORGON), {}).underrad, /^Vägbanan under noll i 1 län\.$/);
+test("passen: morgonen är alltid morgonrapporten, 11:30 bara en händelse, och de spärrar inte varandra", () => {
+  const h = { ...hist(MORGON), kallaste: { yta: -4, namn: "Allejaur", kort: "Norrbotten" } };
+  const kall = (nu: string) => lanVid(nu, [L(25, "Norrbotten", 5, 4, -9)]);
+  assert.equal(valjHandelse(MORGON, kall(MORGON), null, h, {})?.typ, "svep");
+  const morgonen = { "2026-11-12": [{ tid: MORGON, nyckel: "svep:morgon", typ: "svep", pass: "morgon" }] };
+  assert.equal(valjHandelse(LUNCH, kall(LUNCH), null, h, morgonen)?.typ, "kallaste");
+  const bada = { "2026-11-12": [...morgonen["2026-11-12"], { tid: LUNCH, nyckel: "forandring", typ: "forandring", pass: "lunch" }] };
+  assert.equal(valjHandelse(LUNCH, kall(LUNCH), null, h, bada), null);
+  assert.equal(valjHandelse(KVALL, kall(KVALL), null, h, {}), null, "kvällen har inget pass");
 });
 
-test("svepinlägget: omslaget numrerar länen, ett kort per län, appen sist", () => {
-  const lan = lanVid(MORGON, [L(25, "Norrbotten", 5, 4, -2.4), L(23, "Jämtland", 0, 3, -1)]);
-  const h = valjHandelse(MORGON, lan, null, sedda(hist(MORGON), 25, 23), {});
-  const str = { lan: [{ kort: "Norrbotten", vagar: [{ vag: "E 10", strackor: [{ plats: "Kiruna - Abisko", halt: true, text: "Mycket besvärligt", info: ["Is"] }] }] }] };
-  const b = svepBilder(h, lan, str, MORGON);
-  assert.deepEqual(b.map((x: any) => [x.bild, x.nr, x.av]), [["omslag", 1, 4], ["lan", 2, 4], ["lan", 3, 4], ["appen", 4, 4]]);
-  assert.deepEqual(b[0].lan.map((l: any) => [l.nr, l.kort]), [[2, "Norrbotten"], [3, "Jämtland"]]);
-  assert.equal(b[1].hazard, "Halka");
-  assert.deepEqual(b[1].roads, [{ road: "E10", stretch: "Kiruna–Abisko" }]);
-  assert.equal(b[2].hazard, "Frysrisk", "bara stationer under noll: aldrig halka");
+const KONTUR = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [i + 1, [[[15, 60], [17, 60], [17, 61], [15, 61], [15, 60]]]]));
+const VAGLAG = { features: [
+  { properties: { lan: 25, code: 2 }, geometry: { type: "LineString", coordinates: [[15.2, 60.2], [16, 60.5]] } },
+  { properties: { lan: 25, code: 1 }, geometry: { type: "LineString", coordinates: [[15.2, 60.8], [16, 60.8]] } },
+  { properties: { lan: 1, code: 2 }, geometry: { type: "LineString", coordinates: [[16, 60.1], [16.5, 60.1]] } },
+] };
+const rapport = (n: number) => {
+  const lan = lanVid(MORGON, Array.from({ length: n }, (_, i) => L(i + 1, "Län " + String.fromCharCode(65 + i), n - i, 0)));
+  const h = valjHandelse(MORGON, lan, null, hist(MORGON), {});
+  return { h, b: svepBilder(h, lan, { lan: [] }, VAGLAG, KONTUR, MORGON) };
+};
+
+test("morgonrapporten: antalet län avgör formen, och aldrig fler än 10 bilder", () => {
+  const form = (n: number) => rapport(n).b.map((x: any) => x.bild === "trelan" ? x.lan.length : x.bild);
+  assert.deepEqual(form(1), ["omslag", "appen"]);
+  assert.deepEqual(form(2), ["omslag", "lan", "lan", "appen"]);
+  assert.deepEqual(form(8), ["omslag", ...Array(8).fill("lan"), "appen"]);
+  assert.deepEqual(form(9), ["omslag", 3, 3, 3, "appen"]);
+  assert.deepEqual(form(10), ["omslag", 3, 3, 2, 2, "appen"]);
+  assert.deepEqual(form(21), ["omslag", 3, 3, 3, 3, 3, 3, 3, "appen"]);
+  for (let n = 1; n <= 21; n++) {
+    const { b } = rapport(n);
+    assert.ok(b.length <= 10, `${n} län: ${b.length} bilder`);
+    assert.deepEqual(b.map((x: any) => [x.nr, x.av]), b.map((_: any, i: number) => [i + 1, b.length]));
+    const med = n === 1 ? b[0].lan : b.filter((x: any) => x.bild !== "omslag").flatMap((x: any) => x.lan ?? (x.namn ? [x] : []));
+    assert.equal(med.length, n, "varje län finns med en gång");
+  }
+  assert.deepEqual(grupper([1, 2, 3, 4], 3), [[1, 2], [3, 4]]);
+  const { h } = rapport(21);
+  assert.match(h.text, /halka på 231 vägavsnitt i 21 län\. Svep för att se ditt län\./);
+  assert.match(h.text, /Halka även i 13 län till\./);
+});
+
+test("morgonrapporten: länen i bokstavsordning, kartan skiljer halka från övriga vägar", () => {
+  const lan = lanVid(MORGON, [L(25, "Norrbotten", 5, 4), L(1, "Stockholms län", 2, 0), L(18, "Örebro län", 9, 0), L(8, "Kalmar län", 0, 9)]);
+  const h = valjHandelse(MORGON, lan, null, hist(MORGON), {});
+  const b = svepBilder(h, lan, { lan: [] }, VAGLAG, KONTUR, MORGON);
+  assert.deepEqual(b[0].lan.map((l: any) => l.namn), ["Norrbotten", "Stockholm", "Örebro"], "Kalmar har ingen rapporterad halka");
+  const k = b[1].karta;
+  assert.equal((k.halka.match(/M/g) ?? []).length, 1);
+  assert.equal((k.vagar.match(/M/g) ?? []).length, 1);
+  assert.ok(k.w <= 540 && k.h <= 338);
+  assert.equal(b[2].karta.vagar, "");
   assert.equal(svepNamn("2026-11-12-morgon", 0), "2026-11-12-morgon-01");
+});
+
+test("de tre vägarna: E-vägar först, sedan lägst vägnummer, en sträcka per väg, bara hala", () => {
+  const s = (plats: string, halt = true) => ({ plats, halt });
+  assert.deepEqual(treVagar({ vagar: [
+    { vag: "Väg 55", strackor: [s("C - D")] }, { vag: "E 45", strackor: [s("Porjus - Jokkmokk (Norge)"), s("Porjus - Gällivare bortre")] },
+    { vag: "E 4", strackor: [s("A - B", false)] }, { vag: "Väg 9", strackor: [s("E - F")] }, { vag: "Storgatan", strackor: [s("G - H")] }, { vag: "E 10", strackor: [s("I - J")] },
+  ] }), [{ road: "E10", stretch: "I–J" }, { road: "E45", stretch: "Porjus–Jokkmokk" }, { road: "Väg 9", stretch: "E–F" }]);
+  assert.deepEqual(treVagar(undefined), []);
+});
+
+test("svepmallens exempel: ett av varje bild, med de fält mallen läser", () => {
+  const ex = JSON.parse(readFileSync(new URL("../marknadsforing/svep-mall/exempel.json", import.meta.url), "utf8"));
+  for (const bild of ["omslag", "lan", "trelan", "appen"]) assert.equal(ex[bild].bild, bild);
+  for (const l of [ex.lan, ...ex.trelan.lan]) assert.ok(l.namn && l.halt && l.roads.length && l.karta.kontur);
 });
 
 test("SMHI-varning för snö vinner över höstens första; vind till havs räknas inte", () => {
@@ -108,18 +150,18 @@ test("SMHI-varning för snö vinner över höstens första; vind till havs räkn
 });
 
 // Larmen (DECISIONS #627): prövas bara i larmkollen, räknas inte mot dagens tre, högst fyra per dygn.
-test("larmen: bara i larmkollen, utanför dagens tre, högst fyra per dygn", () => {
+test("larmen: bara i larmkollen, utanför dagslägets inlägg, högst fyra per dygn", () => {
   const lan = lanVid(LUNCH, [L(23, "Jämtland", 3, 0), ...bas(LUNCH)]);
   const p = (tid: string, typ: string, nyckel = typ + tid) => ({ tid, nyckel, typ });
-  assert.equal(valjHandelse(LUNCH, lan, snofall, hist(LUNCH), {})?.typ, "svep", "dagslägets pass tar inga larm");
-  const tre = { "2026-11-12": [p("2026-11-12T00:10:00Z", "svep"), p("2026-11-12T05:20:00Z", "forandring"), p("2026-11-12T11:30:00Z", "kallaste")] };
-  const v = valjHandelse(LUNCH, lan, snofall, hist(LUNCH), tre, true);
-  assert.equal(v?.typ, "smhi", "dagens tre stoppar inte ett larm");
+  assert.equal(valjHandelse(MORGON, lanVid(MORGON, [...lan]), snofall, hist(MORGON), {})?.typ, "svep", "dagslägets pass tar inga larm");
+  const morgonen = { "2026-11-12": [p("2026-11-12T04:50:00Z", "svep")] };
+  const v = valjHandelse(LUNCH, lan, snofall, hist(LUNCH), morgonen, true);
+  assert.equal(v?.typ, "smhi", "morgonrapporten stoppar inte ett larm");
   assert.equal(v?.pass, "live");
   const fyra = { "2026-11-12": ["00", "03", "06", "09"].map(h => p(`2026-11-12T${h}:00:00Z`, "smhi")) };
   assert.match(sparr(fyra, LUNCH, true), /redan 4 larm/);
   assert.equal(valjHandelse(LUNCH, lan, snofall, hist(LUNCH), fyra, true), null);
-  assert.equal(sparr(fyra, LUNCH), null, "larmen tar ingen av dagslägets platser och startar inte fyratimmarsspärren");
+  assert.equal(sparr(fyra, LUNCH), null, "larmen tar inte dagslägets plats");
   const sammaVarning = { "2026-11-12": [p("2026-11-12T08:00:00Z", "smhi", "smhi:Snöfall:Norrbottens län:YELLOW")] };
   assert.equal(valjHandelse(LUNCH, bas(LUNCH), snofall, hist(LUNCH), sammaVarning, true), null, "samma varning inom 20 h");
 });
@@ -133,17 +175,25 @@ test("höstens första: bara län som inte setts, och första körningen påstå
   assert.equal(valjHandelse(MORGON, lan, null, hist(MORGON), {})?.typ, "svep", "morgonens pass tar svepinlägget, larmet tar larmkollen");
 });
 
+test("höstens första: ett län vars larm gått i höst larmas inte igen, fast historiken bara skrivs på morgonen (DECISIONS #1142)", () => {
+  const lan = lanVid(LUNCH, [L(23, "Jämtland", 3, 0), ...bas(LUNCH)]);
+  const gatt = (dag: string) => ({ [dag]: [{ tid: `${dag}T10:07:00Z`, nyckel: "forsta:23", typ: "forsta" }] });
+  assert.equal(valjHandelse(LUNCH, lan, null, hist(LUNCH), gatt("2026-11-06"), true), null);
+  assert.equal(valjHandelse(LUNCH, lan, null, hist(LUNCH), gatt("2026-02-06"), true)?.typ, "forsta", "förra säsongens räknas inte");
+});
+
+// Händelserna, passet 11:30 (DECISIONS #1142).
 test("stor förändring: fördubbling med minst +10, eller två nya län; samma tid i går krävs", () => {
-  const igar = "2026-11-11T11:50:00Z";
+  const igar = "2026-11-11T10:30:00Z";
   const h = lagg(hist(igar), igar, lanVid(igar, [L(25, "Norrbotten", 6, 4, -2), L(24, "Västerbotten", 0, 0), L(22, "Västernorrland", 0, 0)]));
   const h2 = sedda(h, 25, 24, 22);
   const vaxt = lanVid(LUNCH, [L(25, "Norrbotten", 17, 9, -2)]);
   assert.equal(valjHandelse(LUNCH, vaxt, null, h2, {})?.typ, "forandring");
   const lite = lanVid(LUNCH, [L(25, "Norrbotten", 15, 9, -2)]);   // 15 < 2 × 6 + … : fördubblat men bara +9
-  assert.equal(valjHandelse(LUNCH, lite, null, h2, {})?.typ, "svep");
+  assert.equal(valjHandelse(LUNCH, lite, null, h2, {}), null);
   const nya = lanVid(LUNCH, [L(25, "Norrbotten", 6, 4, -2), L(24, "Västerbotten", 1, 0), L(22, "Västernorrland", 1, 0)]);
   assert.equal(valjHandelse(LUNCH, nya, null, h2, {})?.typ, "forandring");
-  assert.equal(valjHandelse(LUNCH, vaxt, null, sedda(hist(LUNCH), 25), {})?.typ, "svep");   // ingen bild från i går
+  assert.equal(valjHandelse(LUNCH, vaxt, null, sedda(hist(LUNCH), 25), {}), null);   // ingen bild från i går
 });
 
 test("höstens kallaste: minst 0,5 °C under förra lägsta och högst −3 °C, utan avstånd i texten", () => {
@@ -152,35 +202,47 @@ test("höstens kallaste: minst 0,5 °C under förra lägsta och högst −3 °C,
   const v = valjHandelse(LUNCH, kall, null, h, {});
   assert.equal(v?.typ, "kallaste");
   assert.ok(!/\bkm\b|\bmeter\b|framför|längre fram/.test(v.text));
-  assert.equal(valjHandelse(LUNCH, lanVid(LUNCH, [L(25, "Norrbotten", 5, 4, -4.4)]), null, h, {})?.typ, "svep");
+  assert.equal(valjHandelse(LUNCH, lanVid(LUNCH, [L(25, "Norrbotten", 5, 4, -4.4)]), null, h, {}), null);
   const mild = { ...h, kallaste: { yta: -2, namn: "X", kort: "Norrbotten" } };
-  assert.equal(valjHandelse(LUNCH, lanVid(LUNCH, [L(25, "Norrbotten", 5, 4, -2.8)]), null, mild, {})?.typ, "svep");
+  assert.equal(valjHandelse(LUNCH, lanVid(LUNCH, [L(25, "Norrbotten", 5, 4, -2.8)]), null, mild, {}), null);
 });
 
-test("veckan: söndag kväll med minst fem dagars historik", () => {
-  const sondag = "2026-11-15T16:50:00Z";
-  let h = hist("2026-11-09T16:50:00Z");
+test("höstens kallaste 11:30 räknar nattens mätning från morgonpasset, med dess klockslag, mot rekordet före dagen", () => {
+  const h0 = { ...hist("2026-11-11T10:30:00Z"), kallaste: { yta: -4, namn: "Allejaur", kort: "Norrbotten" } };
+  const natt = Object.assign([L(25, "Norrbotten", 5, 4, -9)], { generatedAt: "2026-11-12T04:00:00Z" });
+  const h = lagg(h0, "2026-11-12T04:20:00Z", natt);
+  assert.equal(h.kallaste.yta, -4, "morgonen flyttar inte rekordet");
+  const dagen = Object.assign([L(25, "Norrbotten", 5, 4, -3)], { generatedAt: "2026-11-12T10:00:00Z" });
+  const v = valjHandelse(LUNCH, dagen, null, h, {});
+  assert.equal(v?.typ, "kallaste");
+  assert.match(v.text, /^−9,0 °C på vägbanan vid Station Norrbotten i Norrbotten kl\. 05:00\.\n.*Förra lägsta var −4,0 °C vid Allejaur\.\n\nHalkläget kl\. 11:00:\nNorrbotten: .*kallast −3,0/);
+  assert.deepEqual(v.lan, [], "bilden visar inte dagens tal bredvid nattens");
+  const efter = lagg(h, LUNCH, dagen);
+  assert.equal(efter.kallaste.yta, -9);
+  assert.equal(valjHandelse("2026-11-13T10:30:00Z", lanVid("2026-11-13T10:30:00Z", [L(25, "Norrbotten", 5, 4, -8)]), null, efter, {}), null);
+});
+
+test("veckan: söndag 11:30 med minst fem dagars historik", () => {
+  const sondag = "2026-11-15T10:30:00Z";
+  let h = hist("2026-11-09T10:30:00Z");
   for (let i = 0; i < 6; i++) {
-    const t = new Date(Date.parse("2026-11-09T16:50:00Z") + i * 864e5).toISOString();
+    const t = new Date(Date.parse("2026-11-09T10:30:00Z") + i * 864e5).toISOString();
     h = lagg(h, t, lanVid(t, [L(25, "Norrbotten", i * 3, 2, -1 - i)]));
   }
   const tyst = lanVid(sondag, [L(25, "Norrbotten", 0, 0)]);
   assert.equal(valjHandelse(sondag, tyst, null, h, {})?.typ, "vecka");
-  assert.equal(valjHandelse("2026-11-14T16:50:00Z", tyst, null, h, {}), null);   // lördag
+  assert.equal(valjHandelse("2026-11-14T10:30:00Z", tyst, null, h, {}), null);   // lördag
 });
 
-test("spärrarna: tre per dygn, fyra timmar isär, samma nyckel inte inom 20 h", () => {
+test("spärrarna: ett dagsläge per pass och dygn, samma nyckel inte inom 20 h", () => {
   const p = (tid: string, nyckel = "x") => ({ tid, nyckel, typ: "x" });
-  assert.match(sparr({ "2026-11-12": [p("2026-11-12T00:10:00Z"), p("2026-11-12T04:20:00Z"), p("2026-11-12T08:30:00Z")] }, "2026-11-12T13:00:00Z"), /redan 3/);
-  assert.match(sparr({ "2026-11-12": [p("2026-11-12T08:30:00Z")] }, LUNCH), /mindre än 4 h/);
-  assert.equal(sparr({ "2026-11-12": [p("2026-11-12T05:50:00Z")] }, LUNCH), null);
-  const lan = lanVid(LUNCH, [L(23, "Jämtland", 3, 0), ...bas(LUNCH)]);
-  const igar = { "2026-11-11": [{ tid: "2026-11-11T20:00:00Z", nyckel: "forsta:23", typ: "forsta" }] };
-  assert.equal(valjHandelse(LUNCH, lan, null, hist(LUNCH), igar, true), null);
-  // 16/10 skrevs ett enda kvitto per dag, inte en lista; det läses fortfarande och räknas mot fyratimmarsspärren
+  assert.match(sparr({ "2026-11-12": [p("2026-11-12T10:20:00Z")] }, LUNCH), /redan ett inlägg i passet lunch/);
+  assert.equal(sparr({ "2026-11-12": [p("2026-11-12T04:50:00Z")] }, LUNCH), null, "morgonen spärrar inte 11:30");
+  assert.equal(sparr({ "2026-11-11": [p("2026-11-11T21:50:00Z")] }, MORGON), null);
+  // 16/10 skrevs ett enda kvitto per dag, inte en lista; det läses fortfarande.
   assert.equal(valjHandelse(MORGON, bas(MORGON), null, hist(MORGON), { "2026-11-12": { tid: "2026-11-12T03:30:00Z" } }), null);
-  // 17/10: gårdagens kvällsinlägg kl. 22 tystade morgonlistan. Morgonens svepinlägg spärras bara av ett samma morgon.
-  assert.equal(valjHandelse(MORGON, bas(MORGON), null, hist(MORGON), { "2026-11-11": { tid: "2026-11-11T21:14:00Z" } })?.typ, "svep");
+  const varningen = { "2026-11-11": [{ tid: "2026-11-11T20:00:00Z", nyckel: "smhi:Snöfall:Norrbottens län:YELLOW", typ: "smhi" }] };
+  assert.equal(valjHandelse(LUNCH, bas(LUNCH), snofall, hist(LUNCH), varningen, true), null);
 });
 
 test("App Store-länken står i Facebook-texten, inte i Instagram-texten", () => {
@@ -276,8 +338,9 @@ test("utkastet: slängt postas inte, ändrad text vinner, utan rad gäller filen
   assert.deepEqual(attPosta({ text: "fb" }, null), { text: "fb", textIg: "fb" });
 });
 
-test("utkastet postas på minut 50 i samma timme som det ritades", () => {
+test("utkastet postas i samma timme som det ritades: morgonen minut 50, händelserna minut 30", () => {
   assert.equal(postasKl("2026-11-20T04:20:31.000Z"), "2026-11-20T04:50:00.000Z");
+  assert.equal(postasKl("2026-11-20T10:03:40.000Z"), "2026-11-20T10:30:00.000Z");
 });
 
 // ---------- Bildernas ord och tipsen (DECISIONS #1082) ----------
@@ -300,7 +363,7 @@ test("bildens ord: ett ändrat ord står i bilden, ett okänt, tomt eller för l
 test("bildens ord: svepmallens egna ord är desamma som standardorden i bildmall.mjs", () => {
   const mall = readFileSync(new URL("../marknadsforing/svep-mall/halkvakt-svep.html", import.meta.url), "utf8");
   const iMallen = [...mall.matchAll(/ord\(d, '([^']+)', '([^']+)'\)/g)];
-  assert.ok(iMallen.length >= 7);
+  assert.equal(iMallen.length, 8);
   for (const [, nyckel, standard] of iMallen) assert.equal(standard, BILDTEXT[nyckel], nyckel);
   // Löftet ändras bara med appens och policyns ord, aldrig här.
   assert.ok(!BILDTEXTER.some((b: any) => /skickas aldrig/.test(b.text)));
@@ -332,7 +395,7 @@ test("tipsen: av, före klockslaget, efter 22, ett om dagen och varannan dag", (
   assert.equal(tipsDags("2026-12-10T17:07:00Z", varannan, igar), null);
 });
 
-test("tipsen tar ingen av dagslägets tre platser och inget larm", () => {
+test("tipsen tar inte dagslägets plats och inget larm", () => {
   const t = { typ: "tips", nyckel: "tips:1", pass: "tips", tid: "2026-11-12T05:00:00Z" };
   const postat = { "2026-11-12": [t, { ...t, tid: "2026-11-12T06:00:00Z" }, { ...t, tid: "2026-11-12T07:00:00Z" }] };
   assert.equal(sparr(postat, "2026-11-12T08:00:00Z"), null);
@@ -383,4 +446,13 @@ test("tipsets bild: fotot bara från bildbankerna, talet med sin källa, fotogra
   const fel = tipsHtml({ kategori: "sakerhet", rubrik: "r", underrad: "u", bakgrund: "https://example.com/x.jpg" });
   assert.ok(!fel.includes("example.com"), "en okänd värd ritas aldrig");
   assert.ok(!b.includes("—"));
+});
+
+test("tipset med filmen Du väljer varningarna har sin egen bild: de fem varningarna och telefonen, inget foto (DECISIONS #1143)", () => {
+  const foto = "https://images.unsplash.com/photo-1518203441944-e9578e4b1635?w=1080&h=1350&fit=crop&q=80";
+  const t = { kategori: "appen", rubrik: "Du väljer vad <Halkvakt> varnar för", underrad: "Kort text", bakgrund: foto, bakgrund_av: "K G / Unsplash" };
+  const b = tipsHtml({ ...t, film: "varningar" });
+  for (const ord of ["Du väljer vad &lt;Halkvakt&gt; varnar för", "Olyckor och hinder", "Halt väglag", "Frysrisk", "Vilt", "Fartkameror", "goteborg-start.png"]) assert.ok(b.includes(ord), ord);
+  assert.ok(!b.includes("unsplash") && !b.includes("Kort text") && !b.includes("Unsplash"));
+  assert.ok(tipsHtml({ ...t, film: "rosten" }).includes("unsplash"), "andra filmer behåller fotot");
 });
