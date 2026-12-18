@@ -2889,6 +2889,16 @@
       "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-18-lunch.jpg",
       "facebook": "1312515671952967_122120675511516187",
       "instagram": "18124325954055137"
+    },
+    {
+      "pass": "tips",
+      "namn": "2026-12-18-tips",
+      "typ": "tips",
+      "nyckel": "tips:26",
+      "tid": "2026-12-18T17:08:55.290Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-18-tips.jpg",
+      "facebook": "1312515671952967_122120743425516187",
+      "instagram": "17991748250948303"
     }
   ]
 }
