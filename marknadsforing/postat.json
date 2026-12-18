@@ -2879,6 +2879,16 @@
       "film": "smhi",
       "facebook": "1979963260079832",
       "instagram": "17982206667168408"
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-12-18-lunch",
+      "typ": "forandring",
+      "nyckel": "forandring",
+      "tid": "2026-12-18T10:30:44.601Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-18-lunch.jpg",
+      "facebook": "1312515671952967_122120675511516187",
+      "instagram": "18124325954055137"
     }
   ]
 }
