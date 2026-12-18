@@ -552,9 +552,10 @@ rad_E3() {   # bara När du använder appen, sedan bortsvept: sidan om Alltid ig
   dump; [ -z "$(find_xy "Planera resa")" ] || { echo "MISSING E3: startsidan visades i stället för introduktionen"; FEL=$((FEL+1)); }
 }
 rad_E4() {   # en förare som redan fastnat: platsen Alltid, introduktionen klar, fysisk aktivitet aldrig frågad. Vippan frågar direkt.
-  nyrad E4; adb shell am force-stop $PKG
+  # The location is given before the app is first opened: an opened app has started its introduction, and goes on with it
+  RAD=E4; echo "=== rad E4"; adb shell pm clear $PKG >/dev/null
   for b in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION; do adb shell pm grant $PKG android.permission.$b; done
-  oppna; ser "Planera resa"; shot E4-startsidan
+  oppna; slang; ser "Planera resa"; shot E4-startsidan
   tap "INSTÄLLNINGAR"; tap "Start"; ser "Vakten kan inte starta själv. Det här saknas i telefonens inställningar för Halkvakt: Fysisk aktivitet."
   ser "Slå på självstart"; shot E4-start-gra; tap "Slå på självstart"
   vanta_system "fysisk aktivitet"; systemtext E4-aktivitet; tap_any "Tillåt" "Allow"; sleep 2; vanta_system "enheter i närheten"; tap_any "Tillåt inte" "Don’t allow" "Don't allow"; sleep 3
