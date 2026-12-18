@@ -1,0 +1,29 @@
+{
+  "typ": "smhi",
+  "nyckel": "smhi:Isbeläggning:Mellersta Norrlandskusten:YELLOW",
+  "alla": [
+    "smhi:Isbeläggning:Mellersta Norrlandskusten:YELLOW"
+  ],
+  "film": "smhi",
+  "rubrik": "Gul varning: Isbeläggning",
+  "underrad": "Mellersta Norrlandskusten",
+  "text": "SMHI har utfärdat en gul varning för isbeläggning i Mellersta Norrlandskusten.\n\nHalkläget kl. 10:30:\nNorrbotten: halka på 58 av 59 vägavsnitt, 57 stationer under noll, kallast −17,9 °C vid Vittangi.\nVästerbotten: halka på 46 av 46 vägavsnitt, 46 stationer under noll, kallast −15,7 °C vid Kattisavan.\nDalarna: halka på 37 av 38 vägavsnitt, 20 stationer under noll, kallast −12,4 °C vid Storbo/Idre.\nVärmland: halka på 30 av 53 vägavsnitt, 16 stationer under noll, kallast −1,9 °C vid Storberget.\nGävleborg: halka på 22 av 27 vägavsnitt, 25 stationer under noll, kallast −12,9 °C vid Färila.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Dalarna #Värmland #Gävleborg #halkvakt",
+  "textIg": "SMHI har utfärdat en gul varning för isbeläggning i Mellersta Norrlandskusten.\n\nHalkläget kl. 10:30:\nNorrbotten: halka på 58 av 59 vägavsnitt, 57 stationer under noll, kallast −17,9 °C vid Vittangi.\nVästerbotten: halka på 46 av 46 vägavsnitt, 46 stationer under noll, kallast −15,7 °C vid Kattisavan.\nDalarna: halka på 37 av 38 vägavsnitt, 20 stationer under noll, kallast −12,4 °C vid Storbo/Idre.\nVärmland: halka på 30 av 53 vägavsnitt, 16 stationer under noll, kallast −1,9 °C vid Storberget.\nGävleborg: halka på 22 av 27 vägavsnitt, 25 stationer under noll, kallast −12,9 °C vid Färila.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Dalarna #Värmland #Gävleborg #halkvakt",
+  "pass": "live",
+  "datum": "2026-12-18",
+  "generated_at": "2026-12-18T09:30:09.189Z",
+  "lan": [
+    "norrbotten",
+    "vasterbotten",
+    "dalarna",
+    "varmland",
+    "gavleborg",
+    "vasternorrland",
+    "jamtland",
+    "vastra-gotaland",
+    "ostergotland",
+    "halland",
+    "skane",
+    "uppsala"
+  ]
+}
