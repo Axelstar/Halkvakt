@@ -1,0 +1,31 @@
+{
+  "typ": "svep",
+  "nyckel": "svep:morgon",
+  "etikett": "Halkvakts morgonrapport",
+  "rubrik": "Så hala är vägarna",
+  "underrad": "Halka på 373 vägavsnitt i 16 län.",
+  "text": "Halkläget kl. 05:00, fredag 18 december: halka på 373 vägavsnitt i 16 län. Svep för att se ditt län.\n\nNorrbotten: halka på 58 av 59 vägavsnitt, 57 stationer under noll, kallast −17,6 °C vid Vittangi.\nVästerbotten: halka på 46 av 46 vägavsnitt, 46 stationer under noll, kallast −15,4 °C vid Kattisavan.\nVärmland: halka på 43 av 53 vägavsnitt, 25 stationer under noll, kallast −3,3 °C vid Kindsjön.\nVästra Götaland: halka på 43 av 133 vägavsnitt.\nDalarna: halka på 38 av 38 vägavsnitt, 27 stationer under noll, kallast −13,1 °C vid Storbo/Idre.\nSkåne: halka på 36 av 88 vägavsnitt, 12 stationer under noll, kallast −0,8 °C vid Linderöd.\nGävleborg: halka på 22 av 27 vägavsnitt, 27 stationer under noll, kallast −13,0 °C vid Färila.\nVästernorrland: halka på 21 av 23 vägavsnitt, 41 stationer under noll, kallast −14,7 °C vid Okenberget.\nHalka även i 8 län till.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Värmland #VästraGötaland #Dalarna #halkvakt",
+  "textIg": "Halkläget kl. 05:00, fredag 18 december: halka på 373 vägavsnitt i 16 län. Svep för att se ditt län.\n\nNorrbotten: halka på 58 av 59 vägavsnitt, 57 stationer under noll, kallast −17,6 °C vid Vittangi.\nVästerbotten: halka på 46 av 46 vägavsnitt, 46 stationer under noll, kallast −15,4 °C vid Kattisavan.\nVärmland: halka på 43 av 53 vägavsnitt, 25 stationer under noll, kallast −3,3 °C vid Kindsjön.\nVästra Götaland: halka på 43 av 133 vägavsnitt.\nDalarna: halka på 38 av 38 vägavsnitt, 27 stationer under noll, kallast −13,1 °C vid Storbo/Idre.\nSkåne: halka på 36 av 88 vägavsnitt, 12 stationer under noll, kallast −0,8 °C vid Linderöd.\nGävleborg: halka på 22 av 27 vägavsnitt, 27 stationer under noll, kallast −13,0 °C vid Färila.\nVästernorrland: halka på 21 av 23 vägavsnitt, 41 stationer under noll, kallast −14,7 °C vid Okenberget.\nHalka även i 8 län till.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Värmland #VästraGötaland #Dalarna #halkvakt",
+  "pass": "morgon",
+  "antal": 8,
+  "datum": "2026-12-18",
+  "generated_at": "2026-12-18T04:00:07.366Z",
+  "lan": [
+    "dalarna",
+    "gavleborg",
+    "jamtland",
+    "jonkoping",
+    "kalmar",
+    "norrbotten",
+    "skane",
+    "stockholm",
+    "uppsala",
+    "varmland",
+    "vasterbotten",
+    "vasternorrland",
+    "vastmanland",
+    "vastra-gotaland",
+    "orebro",
+    "ostergotland"
+  ]
+}
