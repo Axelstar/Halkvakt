@@ -25735,3 +25735,20 @@ och GuardService prövas av android-flödet. Inte prövat i bil: ett Bluetooth-g
 av när den kopplas. Att stänga direkt bara för bilradio: en bils egen enhet kan också glappa.
 
 **Stomdokument:** APP — självstarten på Android
+
+## #1163 (18/12 2026) BESLUTAT (Malin): sidan App visar andelen telefoner igång ett vanligt dygn, efter hur länge de haft appen
+
+**Beställt** 18/12 av Malin: grafer som mäter retention. Av tre förslag valde hon att bygga det som går med dagens räknare, och att
+fråga Axel och Bengt om det som kräver ett nytt räknarord. Adminsidans innehåll, som #1126.
+
+**Så.** Grafen *Kvar i användning*, en per plattform, med en linje var för dag 1–7, dag 8–30 och över 30 dagar. Andelen är `aktiv_dag` med
+åldern delat med de telefoner som startade vakten första gången (`forsta_starten`) för så länge sedan, över sju hela dygn. `sql/208` ger
+`admin_app()` fältet `kvar`. Under 50 möjliga telefoner per dygn visas inget värde. Inget nytt lämnar telefonen.
+
+**Det grafen inte svarar på:** hur många som har slutat. Den som kör två dagar i veckan är inte igång varje dygn. Talen är ungefärliga:
+åldern räknas från när telefonen började räkna och `forsta_starten` från första vaktpasset, och en ominstallation räknas igen.
+
+**Alternativ:** kurvan vecka för vecka per startvecka. Den kräver ett nytt räknarord (hur många veckor telefonen haft appen, en gång i
+veckan, utan id), en ny appversion, ny integritetstext och Axels eller Bengts ord. Frågan ligger på tavlan i adminpanelen.
+
+**Stomdokument:** inga — adminpanelens innehåll, ingen del av appen, motorn eller mätningarna
