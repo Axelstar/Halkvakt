@@ -30,10 +30,15 @@ const HANDELSER: Record<string, Set<string>> = {
   notiser: new Set(["pa", "nekad"]),
   forsta_starten: new Set([""]),
   forsta_varningen: new Set([""]),
+  // självstarten på och allt den behöver givet, en gång per telefon, som Alltid (Android, DECISIONS #1162)
+  sjalvstart_pa: new Set([""]),
   // introduktionen i steg (DECISIONS #1081): introversion:steg när steget visas, och introversion:val när den gås igenom första
   // gången — platsen, notiserna och svaret om kommundata just då. Introversionen är ett tal i appen som höjs när introduktionen
   // byggs om, så att två versioner kan jämföras.
-  intro_steg: new Set(kors(INTROVERSIONER, ["valkommen", "platsen", "fragan", "notiser", "klar"])),
+  // Sedan DECISIONS #1162 (Android): hoppad (överhoppad för att platsen redan fanns), tillbaka (från telefonens inställningar)
+  // och svaren i Androids rutor om fysisk aktivitet och enheter i närheten.
+  intro_steg: new Set(kors(INTROVERSIONER, ["valkommen", "platsen", "fragan", "notiser", "klar", "hoppad", "tillbaka",
+    "aktivitet_ja", "aktivitet_nej", "enheter_ja", "enheter_nej"])),
   intro_val: new Set(kors(INTROVERSIONER, ["plats_alltid", "plats_nar", "plats_ungefar", "plats_ingen", "notiser_pa", "notiser_av",
     "kommun_ja", "kommun_nej", "kommun_ingen"])),
   // 2 · aktiva förare: en gång per dygn som vakten gick, med dagar sedan telefonen började räkna

@@ -40,7 +40,9 @@ Define success criteria. Loop until verified.
   guard ran, so that different phones can be counted without an id;
   since DECISIONS #1141 (Axel 17/12) also `kommunnotis`: that a kommun notice was shown, opened, held while the guard
   ran (Android) or followed by a guard start within two hours, with the kind of notice and never the kommun, and the switch
-  *Varningar inom kommunen* among the settings),
+  *Varningar inom kommunen* among the settings;
+  since DECISIONS #1162 (Axel 18/12, Android) the way in also carries `intro_steg` hoppad | tillbaka | aktivitet_ja|nej |
+  enheter_ja|nej and `sjalvstart_pa` once per phone),
   counted as one row per day, app, app version, cohort (new or existing install), event and value — no id, no time finer
   than the day, no position and no distance: a guard session is only its start method, its length in four buckets and how
   it ended. Always on and stated in integritet.html (variant A). One exception since 14/11 (Axel, DECISIONS

@@ -44,6 +44,29 @@ class IntroTest {
         assertFalse(Intro.visasVidStart(introKlar = true, harPlats = false))
     }
 
+    /** Bengt 18/12 (DECISIONS #1162): stängd efter platsfrågan, med Alltid eller bara När du använder appen. Platsen finns,
+     *  men introduktionen var påbörjad: den visas igen och fortsätter där föraren slutade. */
+    @Test fun enPaborjadIntroduktionFortsatterDarForarenSlutade() {
+        assertTrue(Intro.visasVidStart(introKlar = false, harPlats = true, paborjad = true), "stängd efter platsfrågan")
+        assertTrue(Intro.visasVidStart(introKlar = false, harPlats = false, paborjad = true))
+        assertFalse(Intro.visasVidStart(introKlar = true, harPlats = true, paborjad = true), "genomgången är genomgången")
+        assertEquals(Intro.Steg.PLATSEN, Intro.startSteg("PLATSEN"))
+        assertEquals(Intro.Steg.NOTISER, Intro.startSteg("NOTISER"))
+        assertEquals(Intro.Steg.VALKOMMEN, Intro.startSteg(null), "inget sparat steg: från början")
+        assertEquals(Intro.Steg.VALKOMMEN, Intro.startSteg("OKANT"), "ett steg som inte finns längre: från början")
+    }
+
+    /** Tillbaka på sidan före Alltid med Alltid redan valt (Android stängde appen bakom systemets sida): vidare direkt, en gång. */
+    @Test fun alltidRedanValtGarVidareSjalvEnGang() {
+        val S = Intro.Steg.PLATSEN; val F = Intro.Sjalv.FRAGA
+        assertTrue(Intro.gaVidareSjalv(S, exakt = true, bakgrund = true, sjalv = F, redanBegard = false))
+        assertFalse(Intro.gaVidareSjalv(S, exakt = true, bakgrund = true, sjalv = F, redanBegard = true), "rutorna begärs inte två gånger")
+        assertFalse(Intro.gaVidareSjalv(S, exakt = true, bakgrund = false, sjalv = F, redanBegard = false), "bara När du använder appen: sidan står kvar")
+        assertFalse(Intro.gaVidareSjalv(S, exakt = false, bakgrund = true, sjalv = F, redanBegard = false))
+        assertFalse(Intro.gaVidareSjalv(S, exakt = true, bakgrund = true, sjalv = Intro.Sjalv.STARTAR_SJALV, redanBegard = false), "ett nej i rutorna står kvar")
+        assertFalse(Intro.gaVidareSjalv(Intro.Steg.NOTISER, exakt = true, bakgrund = true, sjalv = F, redanBegard = false))
+    }
+
     @Test fun fraganOmKommunenKommerBaraMedExaktPlats() {
         assertEquals(Intro.Steg.FRAGAN, Intro.efterPlatsen(exakt = true, fragas = true))
         assertEquals(Intro.Steg.NOTISER, Intro.efterPlatsen(exakt = false, fragas = true), "utan exakt plats kan telefonen inte räkna ut kommunen")

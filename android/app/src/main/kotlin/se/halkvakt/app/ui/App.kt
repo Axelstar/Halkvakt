@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
 import se.halkvakt.app.AppEvents
 import se.halkvakt.app.GuardService
 import se.halkvakt.app.MainActivity
@@ -98,11 +99,16 @@ fun HalkvaktApp(activity: MainActivity) {
         val ctxIntro = LocalContext.current
         val introKlar by remember { Prefs.introKlar(ctxIntro) }.collectAsStateWithLifecycle(initialValue = null)
         var visaIntro by rememberSaveable { mutableStateOf(false) }
+        var introStart by rememberSaveable { mutableStateOf(0) }
         val fotoIntro by activity.fotostudioIntro.collectAsStateWithLifecycle()
         LaunchedEffect(introKlar) {
             val klar = introKlar ?: return@LaunchedEffect
-            if (se.halkvakt.app.Intro.visasVidStart(klar, activity.platsLage() != MainActivity.Plats.INGEN)) visaIntro = true
-            else if (!klar) withContext(Dispatchers.IO) { runCatching { Prefs.setIntroKlar(ctxIntro) } }
+            // DECISIONS #1162: a started introduction goes on where the driver stopped, also when the location came from it.
+            val sparat = if (klar) null else withContext(Dispatchers.IO) { runCatching { Prefs.introSteg(ctxIntro).first() }.getOrNull() }
+            if (se.halkvakt.app.Intro.visasVidStart(klar, activity.platsLage() != MainActivity.Plats.INGEN, paborjad = sparat != null)) {
+                introStart = se.halkvakt.app.Intro.startSteg(sparat).ordinal; visaIntro = true
+            } else if (!klar) withContext(Dispatchers.IO) { runCatching {
+                Prefs.setIntroKlar(ctxIntro); se.halkvakt.app.Raknare.introSteg(ctxIntro, "hoppad") } }   // #1162: skipped, the location was there
         }
         // Favoriter 2a (#817): notisen och raden på Redo öppnar fliken med dagens resor överst.
         val visaFavoriter by se.halkvakt.app.Favoriter.visaFliken.collectAsStateWithLifecycle()
@@ -122,7 +128,8 @@ fun HalkvaktApp(activity: MainActivity) {
         }
         if (introKlar == null) { Box(Modifier.fillMaxSize().background(Natt)); return@MaterialTheme }
         if ((visaIntro || fotoIntro != null) && !running) {
-            IntroScreen(activity, startSteg = fotoIntro ?: 0) { visaIntro = false; activity.fotostudioIntro.value = null }
+            // The photo studio's walk is not a started introduction: only the real one saves its step (#1162).
+            IntroScreen(activity, startSteg = fotoIntro ?: introStart, sparaSteg = fotoIntro == null) { visaIntro = false; introStart = 0; activity.fotostudioIntro.value = null }
             return@MaterialTheme
         }
         ruta?.takeIf { !running }?.let { KommunRuta(it) { se.halkvakt.app.Kommunnotis.ruta.value = null } }

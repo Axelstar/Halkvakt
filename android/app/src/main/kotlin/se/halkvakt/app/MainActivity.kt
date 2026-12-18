@@ -360,10 +360,11 @@ class MainActivity : ComponentActivity() {
     fun alltidEtikett(): String =
         if (Build.VERSION.SDK_INT >= 30) packageManager.backgroundPermissionOptionLabel.toString() else "Tillåt alltid"
 
-    /** Rörelseigenkänningen och bilens Bluetooth: det självstarten behöver utöver platsen. */
+    /** Rörelseigenkänningen: det självstarten behöver utöver platsen. Bilens Bluetooth (Enheter i närheten) är en extra väg
+     *  och inget krav sedan DECISIONS #1162: vakten startar på rörelsen ensam, och ett nej till Bluetooth stoppade självstarten helt
+     *  (Bengt 18/12). Bluetooth-mottagaren tål redan att tillståndet saknas (AutostartManager, SecurityException). */
     fun sjalvstartBehorigheter(): Boolean =
-        (Build.VERSION.SDK_INT < 29 || checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED) &&
-        (Build.VERSION.SDK_INT < 31 || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED)
+        Build.VERSION.SDK_INT < 29 || checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
 
     /** What the self-start needs that the phone has not given, in the words of Android's own pages; empty when the guard can
      *  start by itself. The start page, Inställningar and the page Start all read this (Axel 4/12 19.04, DECISIONS #1051). */
@@ -372,9 +373,46 @@ class MainActivity : ComponentActivity() {
         if (!bakgrundOk()) add("Plats: ${alltidEtikett()}")
         if (Build.VERSION.SDK_INT >= 29 && checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED)
             add("Fysisk aktivitet")
-        if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED)
-            add("Enheter i närheten")
     }
+
+    /** #1162: the answers in Android's dialogs about movement and Bluetooth, as the counter's words (only what this Android asks). */
+    fun sjalvstartSvar(): List<String> = buildList {
+        if (Build.VERSION.SDK_INT >= 29) add(if (checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED) "aktivitet_ja" else "aktivitet_nej")
+        if (Build.VERSION.SDK_INT >= 31) add(if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) "enheter_ja" else "enheter_nej")
+    }
+
+    /** DECISIONS #1162: with the location on Alltid, the permissions for movement and Bluetooth that are missing and that Android
+     *  will still ask about in its own dialog: never asked, or asked once and refused (Android then asks one more time). After a
+     *  second no Android shows nothing, and the way goes through the phone's settings. Empty when the location is not Alltid:
+     *  that is chosen on Android's own page. */
+    fun sjalvstartKanFragas(): List<String> {
+        if (platsLage() != Plats.EXAKT || !bakgrundOk()) return emptyList()
+        val fragad = getSharedPreferences("behorighet", 0)
+        return buildList {
+            if (Build.VERSION.SDK_INT >= 29) add(Manifest.permission.ACTIVITY_RECOGNITION)
+            if (Build.VERSION.SDK_INT >= 31) add(Manifest.permission.BLUETOOTH_CONNECT)
+        }.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED &&
+            (!fragad.getBoolean("fragad_$it", false) || shouldShowRequestPermissionRationale(it)) }
+            // Only Bluetooth missing: the self-start already works, and the toggle is not grey. Nothing to ask for here.
+            .takeIf { Manifest.permission.ACTIVITY_RECOGNITION in it } ?: emptyList()
+    }
+
+    /** The toggle on the page Start, and the box För bästa upplevelse with its sheets (DECISIONS #1162, takes back the part of
+     *  #1051 that always sent the driver to the phone's settings): Android's own dialog where it still shows one, as the toggle
+     *  did before 4/12, otherwise the phone's page for the app. With a yes the self-start turns on. */
+    fun sjalvstartAtgard() {
+        // The phone has given everything (a no to Bluetooth alone stopped the self-start before #1162): just turn it on.
+        if (sjalvstartSaknas().isEmpty() && !AutostartManager.isEnabled(this)) { introSlaPaSjalvstart(); behorighetLage.value++; return }
+        val fraga = sjalvstartKanFragas()
+        if (fraga.isEmpty()) { openAppSettings(); return }
+        sjalvstartFragadMs = android.os.SystemClock.elapsedRealtime()
+        requestPermissions(fraga.toTypedArray(), 15)
+    }
+    private var sjalvstartFragadMs = 0L
+    /** true when sjalvstartAtgard turns the self-start on or shows Android's dialog, rather than opening the phone's settings:
+     *  the button then says Slå på självstart. */
+    fun sjalvstartDirekt(): Boolean =
+        (sjalvstartSaknas().isEmpty() && !AutostartManager.isEnabled(this)) || sjalvstartKanFragas().isNotEmpty()
 
     fun notiserOk(): Boolean = notificationsOk()
     fun notiserFragas(): Boolean = Build.VERSION.SDK_INT >= 33
@@ -422,9 +460,7 @@ class MainActivity : ComponentActivity() {
         checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     /** Notifications are optional for autostart's step 2 (a denial there must not block the climb). */
-    private fun hasAllAutostart(): Boolean = hasPermissions() &&
-        (Build.VERSION.SDK_INT < 29 || checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED) &&
-        (Build.VERSION.SDK_INT < 31 || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED)
+    private fun hasAllAutostart(): Boolean = hasPermissions() && sjalvstartBehorigheter()   // Bluetooth is not required (#1162)
 
     private companion object {
         /** Android 12+ ignores a FINE request without COARSE (targetSdk 31+). */
@@ -445,6 +481,11 @@ class MainActivity : ComponentActivity() {
         if (Manifest.permission.ACCESS_FINE_LOCATION in perms && !hasPermissions())
             lifecycleScope.launch(Dispatchers.IO) { runCatching { Raknare.behorighet(this@MainActivity, nekad = true) } }
         if (Manifest.permission.POST_NOTIFICATIONS in perms) getSharedPreferences("behorighet", 0).edit().putBoolean("notiser_fragad", true).apply()
+        // #1162: which of the self-start's permissions Android has asked about, so that sjalvstartKanFragas knows a second no.
+        getSharedPreferences("behorighet", 0).edit().apply {
+            perms.filter { it == Manifest.permission.ACTIVITY_RECOGNITION || it == Manifest.permission.BLUETOOTH_CONNECT }
+                .forEach { putBoolean("fragad_$it", true) }
+        }.apply()
         if (Manifest.permission.ACCESS_FINE_LOCATION in perms) {
             getSharedPreferences("behorighet", 0).edit().putBoolean("plats_nekad", platsLage() == Plats.INGEN).apply()
             behorighetLage.value++
@@ -457,11 +498,18 @@ class MainActivity : ComponentActivity() {
             4 -> onToggle()   // starts with or without notifications; asked once per app session
             // Climb on only when this step was granted — re-asking after a denial looped (and reopened Settings forever).
             2 -> if (granted || hasAllAutostart()) onAutostartToggle()
-                 else notice.value = "Autostart är av: den behöver plats, rörelseigenkänning, Bluetooth och notiser. Slå på dem i appens inställningar."
+                 else notice.value = "Autostart är av: den behöver platsen och fysisk aktivitet. Slå på dem i appens inställningar."
             3 -> if (granted) onAutostartToggle()
                  else notice.value = "Vakten kan inte starta själv: platsen står inte på ${alltidEtikett()}. Tryck Öppna inställningar, " +
                      "sedan Behörigheter och Plats, välj ${alltidEtikett()} och slå på vippan igen."
             10, 11, 12, 13 -> introSvarade(code)   // introduktionens rutor: skärmen läser läget och går vidare
+            // #1162: the toggle's own dialog. A yes turns the self-start on. A no that came back at once means Android showed
+            // nothing (refused twice before this build counted), so the phone's page for the app opens instead.
+            15 -> {
+                behorighetLage.value++
+                if (sjalvstartBehorigheter()) introSlaPaSjalvstart()
+                else if (android.os.SystemClock.elapsedRealtime() - sjalvstartFragadMs < 400) openAppSettings()
+            }
         }
     }
 
@@ -474,9 +522,12 @@ class MainActivity : ComponentActivity() {
         // #772: behörigheten som den ser ut nu (en gång per enhet och värde), och räknarens kö går iväg — appen är öppen, bilen står.
         // #787: kohorten låses först (en ny telefon har inga spår än), sedan notiserna som de ser ut nu.
         val notisPa = notificationsOk(); val notisFragat = askedNotifications
+        val sjalvstartPa = autostartOn.value && sjalvstartSaknas().isEmpty()
         lifecycleScope.launch(Dispatchers.IO) { runCatching {
             Prefs.raknareKohort(this@MainActivity)
-            Raknare.behorighet(this@MainActivity); Raknare.notiser(this@MainActivity, notisPa, notisFragat); Raknare.flush(this@MainActivity) } }
+            Raknare.behorighet(this@MainActivity); Raknare.notiser(this@MainActivity, notisPa, notisFragat)
+            if (sjalvstartPa) Raknare.sjalvstartPa(this@MainActivity)   // #1162: once per phone, as Alltid
+            Raknare.flush(this@MainActivity) } }
         platsdelningUppdatera()
         if (hasPermissions() && !fotostudioNara) {
             val fused = LocationServices.getFusedLocationProviderClient(this)

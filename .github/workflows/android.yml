@@ -159,6 +159,7 @@ jobs:
           - { del: b, api: 34 }
           - { del: c, api: 34 }
           - { del: d, api: 34 }
+          - { del: e, api: 34 }   # introduktionen avbruten (DECISIONS #1162)
           - { del: aldre, api: 32 }
     steps:
       - uses: actions/checkout@v4
