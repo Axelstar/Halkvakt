@@ -318,8 +318,8 @@ class GuardService : Service() {
             .setMinUpdateIntervalMillis(intervalMs)
             .build()
         try {
-            fused.requestLocationUpdates(req, callback, Looper.getMainLooper()).addOnFailureListener { if (running) startRefused() }
-        } catch (e: SecurityException) { startRefused() }
+            fused.requestLocationUpdates(req, callback, Looper.getMainLooper()).addOnFailureListener { if (running) startRefused(it) }
+        } catch (e: SecurityException) { startRefused(e) }
     }
 
     /** Battery: far from every hazard → sparse GPS; near → full 1 Hz. Tiers proven in CadencePolicyTest. */
