@@ -54,6 +54,10 @@ const HANDELSER: Record<string, Set<string>> = {
   start_nej: new Set(kors(["overgang", "avlasning", "bluetooth", "ring"], ["sparr", "plats", "annat"]).map((x) => x.replace(":", "_"))),
   efter_nej: new Set(["under1", "1-5", "5-30", "ingen"]),
   ring: new Set(["lagd", "kom", "fel"]),
+  // vilan (Android, DECISIONS #1167): vid dygnets första självstart tillverkaren i två klasser och dygnen sedan appen syntes i fyra
+  // hinkar, och om Androids vila är av, på eller inte går att läsa
+  oppnad_sedan: new Set(kors(["samsung", "annan"], ["0-3", "4-16", "17-90", "over90"]).map((x) => x.replace(":", "_"))),
+  vila: new Set(["av", "pa", "saknas"]),
   resa_slut: new Set(kors(["sjalv", "knapp", "intent"], ["under3", "3-15", "15-45", "over45", "okand"],
     ["parkerad", "sjalv", "hand", "avbruten"])),
   // 4 · varningarna: fara och avstånd när rösten talade, ett kort som ersattes, och om bannern kom fram

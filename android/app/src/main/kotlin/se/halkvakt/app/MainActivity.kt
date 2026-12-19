@@ -520,6 +520,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        Raknare.appenSyns(this)   // DECISIONS #1167: när appen senast syntes, stannar i telefonen
         autostartOn.value = AutostartManager.isEnabled(this)
         behorighetLage.value++   // föraren kan ha ändrat en behörighet i systemets inställningar
         laddaLaget()

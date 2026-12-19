@@ -53,6 +53,8 @@ object Raknare {
         if (BuildConfig.DEBUG) return
         if (vag != null) lagg(ctx, "start_vag", vag)   // DECISIONS #1165: inte vid en ren handstart
         startEfterNej(ctx)
+        if (sjalv) vilaPerDygn(ctx, SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("Europe/Stockholm") }
+            .format(System.currentTimeMillis()))   // DECISIONS #1167
         val metod = if (sjalv) "sjalv" else "knapp"
         Prefs.raknareBytPass(ctx, "$metod|${System.currentTimeMillis()}")?.substringBefore('|')?.let { lagg(ctx, "resa_slut", "$it:okand:avbruten") }
         felIPasset.clear()
@@ -149,6 +151,44 @@ object Raknare {
         lagg(ctx, "efter_nej", efterNejHink(System.currentTimeMillis() - t))
     }
     private const val NEJ_PREFS = "raknare_nej"
+
+    // VILAN (DECISIONS #1167, Bengts förslag 19/12): Android söver en app som inte syns på några månader, och Samsung lägger den
+    // i djup sömn efter omkring 16 dygn. En gång per dygn, vid dygnets första självstart: tillverkaren i två klasser och dygnen sedan
+    // appen syntes i fyra hinkar (oppnad_sedan), och Androids vila av | pa | saknas (vila). Klockslaget stannar i telefonen.
+    private const val VILA_PREFS = "raknare_vila"
+
+    fun appenSyns(ctx: Context) {
+        ctx.getSharedPreferences(VILA_PREFS, 0).edit().putLong("senast_visad", System.currentTimeMillis()).apply()
+    }
+
+    /** Gränserna är Samsungs 3 och 16 dygn och Androids 90. */
+    fun oppnadHink(dygn: Long): String = when {
+        dygn <= 3 -> "0-3"
+        dygn <= 16 -> "4-16"
+        dygn <= 90 -> "17-90"
+        else -> "over90"
+    }
+
+    /** PackageManagerCompat.getUnusedAppRestrictionsStatus: avslagen, på (tre sorter) eller inte att läsa. */
+    fun vilaOrd(status: Int): String = when (status) {
+        androidx.core.content.UnusedAppRestrictionsConstants.DISABLED -> "av"
+        androidx.core.content.UnusedAppRestrictionsConstants.API_30_BACKPORT,
+        androidx.core.content.UnusedAppRestrictionsConstants.API_30,
+        androidx.core.content.UnusedAppRestrictionsConstants.API_31 -> "pa"
+        else -> "saknas"
+    }
+
+    private suspend fun vilaPerDygn(ctx: Context, dag: String) {
+        val p = ctx.getSharedPreferences(VILA_PREFS, 0)
+        if (p.getString("dag", null) == dag) return
+        p.edit().putString("dag", dag).apply()
+        val sedan = p.getLong("senast_visad", 0L).takeIf { it > 0L }
+            ?: runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime }.getOrDefault(System.currentTimeMillis())
+        val tillverkare = if (android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)) "samsung" else "annan"
+        lagg(ctx, "oppnad_sedan", "${tillverkare}_${oppnadHink((System.currentTimeMillis() - sedan) / 86_400_000L)}")
+        val status = runCatching { androidx.core.content.PackageManagerCompat.getUnusedAppRestrictionsStatus(ctx).get() }.getOrNull()
+        lagg(ctx, "vila", status?.let { vilaOrd(it) } ?: "saknas")
+    }
     private const val NEJ_TID = "forsta"
 
     /** Kalenderveckan (ISO, måndag först) och månaden i svensk tid, som nycklar i telefonen: ("2026-W51", "2026-12"). */

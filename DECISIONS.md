@@ -25834,3 +25834,29 @@ inget nytt syns för föraren.
 **Alternativ.** Ordet `sjalvstart` (källa och utfall), som byggdes först: visade varför men inte om ett nej kostar en resa.
 
 **Stomdokument:** APP — räknaren och självstarten på Android
+
+## #1167 (19/12 2026) BESLUTAT (Axel, på Bengts förslag om vilan 19/12, punkt 3): räknaren säger hur länge sedan appen syntes och om Androids vila är på
+
+**Bakgrund.** Android söver en app som föraren inte har använt på några månader och tar tillbaka behörigheterna; en vakt som går räknas
+inte som användning (Bengts läsning av Android 14:s källkod, provad i emulatorn 19/12). Samsung lägger en app som inte använts på omkring
+3 dygn och belastar telefonen i sovläge, och en app som inte använts på omkring 16 dygn i djup sömn, där den bara körs när den öppnas. Den
+förare som har det som vi vill, vakten startar själv och appen öppnas aldrig, är alltså den som söves. Axel: *"Ja jag tycker det"* på
+Claudes förslag att ta räknarorden i samma bygge som DECISIONS #1165, så att integritetstexterna ändras en gång, och raden och notisen
+(punkt 1 och 2) i nästa bygge före slutet av januari.
+
+1. **`oppnad_sedan`** (Android), vid dygnets första självstart: tillverkaren i två klasser (samsung | annan) och dygnen sedan appen senast
+   syntes i hinkarna 0-3 | 4-16 | 17-90 | over90, till exempel `samsung_4-16`. Gränserna är Samsungs 3 och 16 dygn och Androids 90.
+   När appen syntes sparas i telefonen i `MainActivity.onResume` och skickas aldrig; saknas det gäller uppdateringens tid.
+2. **`vila`** (Android), samma tillfälle: av | pa | saknas ur `PackageManagerCompat.getUnusedAppRestrictionsStatus`.
+3. **Vad talen svarar på efter tre veckor.** Hur många självstartande telefoner som inte har öppnat appen (hur många som söves i februari);
+   om raden i nästa bygge får förare att slå av vilan; och om Samsungs djupa sömn stoppar vakten: finns det självstarter på Samsung i 17-90
+   gör den det inte, saknas de där men finns hos annan gör den det.
+4. **Integriteten.** Tillverkaren i två klasser är ett nytt slag av uppgift. Inget id, ingen position. CLAUDE.md, Data Safety-filen och
+   integritet.html (kartrepots PR #67) ändras samtidigt, och `app-raknare` driftsätts före släppet. Produktboken ändras inte: inget syns.
+
+**Prov.** `VilanTest` (2) för hinkarna och statusen.
+
+**Alternativ.** Googles vilohink begränsad behöver inte räknas: den gäller inte appar som har Alltid (Bengt). Förslag 9 ersätts av
+Bengts förslag om vilan.
+
+**Stomdokument:** APP — räknaren och självstarten på Android
