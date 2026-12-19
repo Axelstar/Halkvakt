@@ -103,6 +103,8 @@ class GuardService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        // DECISIONS #1164 (Bengt's proposal 6): "Kör du?" asked for a start that has now happened; it stood up to ten minutes.
+        getSystemService(NotificationManager::class.java).cancel(42)
         audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         audio.registerAudioDeviceCallback(ljudenheter, null)
         fused = LocationServices.getFusedLocationProviderClient(this)
@@ -130,13 +132,20 @@ class GuardService : Service() {
         })
     }
 
+    /** The way behind the current pass (DECISIONS #1165), for a refusal that comes after the start. */
+    private var passVag: String? = null
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Android 12+ refuses a foreground service from the background (a sticky restart), and 14+ refuses the location
         // type without the location permission the start needs (an autostart without "Allow all the time").
-        try { startForeground(NOTIF_ID, buildNotification(IDLE_TEXT)) } catch (e: Exception) { startRefused(); return START_NOT_STICKY }
+        // DECISIONS #1165: the way behind this start; a sticky restart (no intent) is omstart, a start by hand has none.
+        passVag = if (intent == null) "omstart" else nastaVag
+        nastaVag = null
+        try { startForeground(NOTIF_ID, buildNotification(IDLE_TEXT)) } catch (e: Exception) { startRefused(e); return START_NOT_STICKY }
         running = true
         val sjalv = AutostartManager.controller(this).isAutoStarted()
-        scope.launch { Raknare.vaktStartad(this@GuardService, sjalv) }   // #772: ett ord i kön, skickas vid nästa stopp
+        val vag = passVag
+        scope.launch { Raknare.vaktStartad(this@GuardService, sjalv, vag) }   // #772: ett ord i kön, skickas vid nästa stopp
         prevLon = Double.NaN; prevLat = Double.NaN
         session.value = Session(startedAt = System.currentTimeMillis())
         // Resans start: Redo.-kvittot visar turens varningar ur historiken (DECISIONS #444).
@@ -152,9 +161,9 @@ class GuardService : Service() {
     }
 
     /** No foreground service or no location means no guard: stop instead of crashing, and ask the driver as the autostart does. */
-    private fun startRefused() {
+    private fun startRefused(e: Exception) {
         AutostartManager.clearAutoStarted(this)   // nothing runs: a later start by hand is not the autostart's to stop
-        AutostartManager.raknaNekad(this)
+        AutostartManager.raknaNekad(this, passVag, AutostartManager.nekSkal(e))
         AutostartManager.tapToStartNotification(this)
         stopSelf()
     }
@@ -313,8 +322,8 @@ class GuardService : Service() {
             .setMinUpdateIntervalMillis(intervalMs)
             .build()
         try {
-            fused.requestLocationUpdates(req, callback, Looper.getMainLooper()).addOnFailureListener { if (running) startRefused() }
-        } catch (e: SecurityException) { startRefused() }
+            fused.requestLocationUpdates(req, callback, Looper.getMainLooper()).addOnFailureListener { if (running) startRefused(it) }
+        } catch (e: SecurityException) { startRefused(e) }
     }
 
     /** Battery: far from every hazard → sparse GPS; near → full 1 Hz. Tiers proven in CadencePolicyTest. */
@@ -452,6 +461,8 @@ class GuardService : Service() {
         @Volatile var stoppOrsak = "hand"
         /** DECISIONS #1161: set when the learned car's Bluetooth goes away during a self-started drive; null otherwise. */
         @Volatile var bilBorta: CarGone? = null
+        /** DECISIONS #1165: set right before a start that is not a plain hand start; onStartCommand takes and clears it. */
+        @Volatile var nastaVag: String? = null
         private const val NOTIF_ID = 1
         private const val HEADS_UP_CH = "heads_up"
         private const val HEADS_UP_ID = 2

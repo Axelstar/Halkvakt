@@ -615,6 +615,9 @@ private enum class Sida { VARNA_FOR, FORVARNING, START, ROSTEN, INTEGRITET, OM }
 fun SettingsScreen(activity: MainActivity, onIntro: (() -> Unit)? = null) {
     var sida by rememberSaveable { mutableStateOf<String?>(null) }
     androidx.activity.compose.BackHandler(enabled = sida != null) { sida = null }
+    // DECISIONS #1164: the self-start notice lands on the page Start, where the toggle asks directly (#1162).
+    val visaStart by se.halkvakt.app.SjalvstartNotis.visaStart.collectAsStateWithLifecycle()
+    LaunchedEffect(visaStart) { if (visaStart) { sida = Sida.START.name; se.halkvakt.app.SjalvstartNotis.visaStart.value = false } }
     AnimatedContent(sida, transitionSpec = {
         val e = CubicBezierEasing(.2f, .8f, .2f, 1f)
         if (targetState != null) slideInHorizontally(tween(420, easing = e)) { it } togetherWith fadeOut(tween(420))

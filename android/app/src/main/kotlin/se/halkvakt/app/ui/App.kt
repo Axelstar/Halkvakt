@@ -119,6 +119,9 @@ fun HalkvaktApp(activity: MainActivity) {
         // Kommunnotisens ruta (DECISIONS #1116): startsidan med rutan över.
         val ruta by se.halkvakt.app.Kommunnotis.ruta.collectAsStateWithLifecycle()
         LaunchedEffect(ruta) { if (ruta != null) tab = 0 }
+        // Självstartsnotisen (DECISIONS #1164): Inställningar, där sidan Start öppnas och flaggan nollas.
+        val visaStart by se.halkvakt.app.SjalvstartNotis.visaStart.collectAsStateWithLifecycle()
+        LaunchedEffect(visaStart) { if (visaStart) tab = 2 }
         val warning by GuardService.currentWarning.collectAsStateWithLifecycle()
         val running by GuardService.runningFlow.collectAsStateWithLifecycle()
         DisposableEffect(running) {

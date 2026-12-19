@@ -25770,3 +25770,93 @@ med den gamla regeln och utan spärren för en andra begäran föll två prov. S
 står kvar, eftersom deras introduktion är klar.
 
 **Stomdokument:** APP — introduktionen och självstarten på Android
+
+## #1164 (19/12 2026) BESLUTAT (Axel, på Bengts förslag 3 och 6): en engångsnotis efter uppdateringen när självstarten är av, Alltid prövas före en start i bakgrunden, och *Kör du?* tas bort när vakten startar
+
+**Bakgrund.** Bengts genomgång av Play Console och räknaren 19/12: minst 450 av de 1 302 telefoner som har appen kvar har aldrig slagit på
+självstarten, och de varnas bara när föraren öppnar appen och trycker på start. De flesta har 0.4.3 eller 0.4.4 och nås av nästa uppdatering.
+Axel: *"bör vi inte göra allt han ber om?"* och *"Okej vi börjar"*.
+
+1. **Notisen (förslag 3).** Efter en uppdatering från Play (`MY_PACKAGE_REPLACED`, `BootReceiver`) visar en telefon vars självstart är av en
+   notis en gång: *Halkvakt startar inte av sig själv hos dig. Tryck för att slå på.* (`SjalvstartNotis`, kanalen *Självstart*, id 8). Trycket
+   öppnar *Inställningar → Start*, där vippan frågar direkt (DECISIONS #1162). Ingen notis när föraren själv har slagit av självstarten (vippan
+   är det enda som skriver av), och ingen när notiserna är avslagna: då står chansen kvar till nästa uppdatering. Telefonen avgör det själv;
+   ingenting skickas och ingenting räknas. Notisen når inte de 215 telefoner som har sagt nej till notiser.
+2. **Alltid före en start i bakgrunden (förslag 6a).** `safeStartGuard` prövar exakt plats och *Tillåt alltid* innan vakten startas
+   (`AutostartManager.bakgrundsplatsOk`). Saknas de räknas starten som nekad och föraren får *Kör du?*, som förut vid ett nej från Android,
+   i stället för att tjänsten kastar när den ber om platsen (0.4.0: 110 krascher hos 15 förare).
+3. **Kör du? tas bort (förslag 6b).** `GuardService.onCreate` tar bort notis 42. Förut stod den kvar upp till tio minuter efter att vakten
+   startat (DECISIONS #1003).
+
+**Prov.** `SjalvstartNotisTest` (5) prövar regeln. Notisen, trycket och sidan prövas på en telefon efter en uppdatering ur Play; emulatorn
+kan inte ge `MY_PACKAGE_REPLACED` från Play, men `adb install -r` ger samma sändning.
+
+**Ovisst.** Hur mycket 2 och 3 ändrar syns först med förslag 4 (signalen som startade vakten och Androids skäl till ett nej), som Bengt säger.
+
+**Alternativ.** En notis vid varje uppdatering: tjatigt, och en förare som inte vill ha självstarten får inget sätt att slippa den utom att
+slå av notiserna. En räknare för notisen (visad, tryckt): skulle visa verkan, men ändrar vad appen skickar; tas med förslag 4 om Axel och Bengt vill.
+
+**Stomdokument:** APP — självstarten och notiserna på Android
+
+## #1165 (19/12 2026) BESLUTAT (Axel, på Bengts förslag 4 i hans utformning 19/12): räknaren säger vilken väg som startade vakten, varför Android sa nej och hur länge ett nej varade
+
+**Bakgrund.** Bengts genomgång 19/12: 18/12 nekades 1 559 starter på 0.4.4, mot 2 435 lyckade självstarter, och 95 % av telefonerna
+(1 237 av 1 302) har Android 12 eller senare, där spärren gäller. Googles undantag från spärren gäller övergången i aktivitetsigenkänningen
+och geofence-händelser, inte avläsningarna var 30:e sekund (0.4.2). Bengts andra förslag samma dag gav räknaren den här formen; Axel:
+*"Räkningen är nog så att den säkert ska med"* och *"Ja vi gör det"*. Ersätter ordet `sjalvstart` som byggdes tidigare samma dag på grenen
+och aldrig släpptes.
+
+| Ord | Värden | När |
+|---|---|---|
+| `vakt_startad` | hand, sjalv | oförändrat, så att serien i admin står kvar |
+| `start_vag` | overgang, avlasning, bluetooth, ring, omstart, notis | en gång per start som inte är en ren handstart; omstart = Android startade om tjänsten (intent == null), notis = tryck på *Kör du?* (räknas fortfarande som hand i `vakt_startad`) |
+| `start_nej` | väg_skäl, väg overgang, avlasning, bluetooth eller ring, skäl sparr, plats eller annat | en gång per nekat försök; sparr = bakgrundsspärren (`ForegroundServiceStartNotAllowedException`), plats = Alltid eller exakt plats saknas, också när appen prövar det före försöket (DECISIONS #1164) och när tjänsten faller i `startRefused` |
+| `efter_nej` | under1, 1-5, 5-30, ingen | tiden från det första nejet i en följd till att vakten startar, på vilket sätt som helst; ingen = ingen start inom 30 minuter |
+| `ring` | lagd, kom, fel | startringen (eget beslut när den byggs); servern tar emot ordet redan nu |
+| `fel` | start_nekad | oförändrat |
+
+**Hur efter_nej räknas.** Vid ett nej sparar telefonen klockslaget, om inget redan är sparat (`raknare_nej`). Klockslaget stannar i
+telefonen och skickas aldrig. När vakten startar läggs hinken och klockslaget tas bort. Är det sparade nejet 30 minuter eller äldre vid nästa
+nej, nästa start eller när kön skickas, läggs *ingen*. Vägen följer starten till tjänsten (`GuardService.nastaVag`).
+
+**Vad talen svarar på efter en vecka.** Om ett nej betyder en resa utan vakt eller bara en fördröjning (`efter_nej`); om det är
+avläsningarna som nekas (`start_nej` avlasning_sparr mot overgang_sparr och bluetooth_sparr); hur många nej som beror på att Alltid tagits
+bort (`_plats`); och om avläsningarna gör nytta (`start_vag` avlasning mot overgang, förslag 10).
+
+**Integriteten.** Bara orden, som räknarens övriga: inget id, ingen tid finare än dygnet, ingen plats. `efter_nej` är en tid i fyra hinkar,
+som passets längd. CLAUDE.md, Data Safety-filen och integritet.html i kartrepot (PR #67 där) ändras samtidigt. Produktboken ändras inte:
+inget nytt syns för föraren.
+
+**Ordningen vid släpp.** `app-raknare` med de nya orden deployas från main innan appen släpps, annars kastas orden med 400.
+
+**Prov.** `EfterNejTest` (2) för hinkarna och vägarna som kan nekas, `NekSkalTest` (2) för skälet.
+
+**Alternativ.** Ordet `sjalvstart` (källa och utfall), som byggdes först: visade varför men inte om ett nej kostar en resa.
+
+**Stomdokument:** APP — räknaren och självstarten på Android
+
+## #1167 (19/12 2026) BESLUTAT (Axel, på Bengts förslag om vilan 19/12, punkt 3): räknaren säger hur länge sedan appen syntes och om Androids vila är på
+
+**Bakgrund.** Android söver en app som föraren inte har använt på några månader och tar tillbaka behörigheterna; en vakt som går räknas
+inte som användning (Bengts läsning av Android 14:s källkod, provad i emulatorn 19/12). Samsung lägger en app som inte använts på omkring
+3 dygn och belastar telefonen i sovläge, och en app som inte använts på omkring 16 dygn i djup sömn, där den bara körs när den öppnas. Den
+förare som har det som vi vill, vakten startar själv och appen öppnas aldrig, är alltså den som söves. Axel: *"Ja jag tycker det"* på
+Claudes förslag att ta räknarorden i samma bygge som DECISIONS #1165, så att integritetstexterna ändras en gång, och raden och notisen
+(punkt 1 och 2) i nästa bygge före slutet av januari.
+
+1. **`oppnad_sedan`** (Android), vid dygnets första självstart: tillverkaren i två klasser (samsung | annan) och dygnen sedan appen senast
+   syntes i hinkarna 0-3 | 4-16 | 17-90 | over90, till exempel `samsung_4-16`. Gränserna är Samsungs 3 och 16 dygn och Androids 90.
+   När appen syntes sparas i telefonen i `MainActivity.onResume` och skickas aldrig; saknas det gäller uppdateringens tid.
+2. **`vila`** (Android), samma tillfälle: av | pa | saknas ur `PackageManagerCompat.getUnusedAppRestrictionsStatus`.
+3. **Vad talen svarar på efter tre veckor.** Hur många självstartande telefoner som inte har öppnat appen (hur många som söves i februari);
+   om raden i nästa bygge får förare att slå av vilan; och om Samsungs djupa sömn stoppar vakten: finns det självstarter på Samsung i 17-90
+   gör den det inte, saknas de där men finns hos annan gör den det.
+4. **Integriteten.** Tillverkaren i två klasser är ett nytt slag av uppgift. Inget id, ingen position. CLAUDE.md, Data Safety-filen och
+   integritet.html (kartrepots PR #67) ändras samtidigt, och `app-raknare` driftsätts före släppet. Produktboken ändras inte: inget syns.
+
+**Prov.** `VilanTest` (2) för hinkarna och statusen.
+
+**Alternativ.** Googles vilohink begränsad behöver inte räknas: den gäller inte appar som har Alltid (Bengt). Förslag 9 ersätts av
+Bengts förslag om vilan.
+
+**Stomdokument:** APP — räknaren och självstarten på Android

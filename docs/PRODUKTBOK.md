@@ -476,6 +476,11 @@ självstart* när platsen är *Alltid* men fysisk aktivitet saknas, och den visa
 öppnas bara när Android inte längre visar rutan. *Enheter i närheten* är inget krav längre: vakten startar själv på rörelsen,
 och bilens Bluetooth är en extra väg. Skärmbilderna följer med nästa körning av fotostudion.
 
+**Från nästa Android-version (DECISIONS #1164): notisen om självstarten.** Efter uppdateringen får en telefon vars självstart är
+av en notis en gång: *Halkvakt startar inte av sig själv hos dig. Tryck för att slå på.* Trycket öppnar *Inställningar → Start*.
+Ingen notis när föraren själv har slagit av självstarten. Notisen *Kör du?* försvinner när vakten startar, och den visas i stället
+för en start när platsen inte längre står på *Tillåt alltid*. Ingen skärmbild: notisen kommer bara efter en uppdatering.
+
 **Från Android 0.4.3 (87) (DECISIONS #1005): självstarten hemma.** Vakten startar inte längre av sig själv när appen öppnas
 efter en resa, och efter varje stopp, för hand eller inte, väntar självstarten fem minuter innan den får starta vakten igen.
 Bilens Bluetooth startar den direkt som förut. Ingenting nytt syns på skärmen.

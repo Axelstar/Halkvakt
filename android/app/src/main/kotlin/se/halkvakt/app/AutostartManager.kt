@@ -43,6 +43,18 @@ object AutostartManager {
     fun isEnabled(ctx: Context): Boolean =
         ctx.getSharedPreferences(PREFS, 0).getBoolean(KEY_ENABLED, false)
 
+    /** The switch was on once and the driver turned it off (only the toggle writes false): SjalvstartNotis stays away. */
+    fun avslagenForHand(ctx: Context): Boolean = ctx.getSharedPreferences(PREFS, 0).let { it.contains(KEY_ENABLED) && !it.getBoolean(KEY_ENABLED, false) }
+
+    /** DECISIONS #1164 (Bengt's proposal 6): a guard started in the background needs the exact location and Alltid. Without them
+     *  Android throws when the service asks for the location (0.4.0: 110 crashes, 15 drivers), and Alltid can be taken away
+     *  afterwards in the phone's settings. Checked before the start is tried. */
+    fun bakgrundsplatsOk(ctx: Context): Boolean {
+        val ok = { perm: String -> ctx.checkSelfPermission(perm) == android.content.pm.PackageManager.PERMISSION_GRANTED }
+        return ok(android.Manifest.permission.ACCESS_FINE_LOCATION) &&
+            (android.os.Build.VERSION.SDK_INT < 29 || ok(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION))
+    }
+
     fun setEnabled(ctx: Context, on: Boolean) {
         ctx.getSharedPreferences(PREFS, 0).edit().putBoolean(KEY_ENABLED, on).apply()
         if (on) registerTransitions(ctx) else unregisterTransitions(ctx)
@@ -85,7 +97,7 @@ object AutostartManager {
         if (!arMayStartNow(ctx)) return false
         p.edit().putLong(KEY_SAMPLE_TRY, now).apply()
         val c = controller(ctx)
-        execute(ctx, c.onVehicleEnter(GuardService.running), c)
+        execute(ctx, c.onVehicleEnter(GuardService.running), c, "avlasning")
         return true
     }
 
@@ -109,12 +121,14 @@ object AutostartManager {
         ctx.getSharedPreferences(PREFS, 0).edit().putStringSet(KEY_CARS, c.learnedCars()).apply()
     }
 
-    fun execute(ctx: Context, cmd: AutoCmd, c: AutostartController) {
+    /** [vag] is the way behind a start (DECISIONS #1165): overgang (the AR transition), avlasning (the sampled reading),
+     *  bluetooth (the car's ACL). It follows the start to GuardService, which counts it. */
+    fun execute(ctx: Context, cmd: AutoCmd, c: AutostartController, vag: String) {
         ctx.getSharedPreferences(PREFS, 0).edit().putBoolean(KEY_AUTO, c.isAutoStarted()).apply()
         when (cmd) {
             AutoCmd.START -> {
                 GuardService.bilBorta = null   // DECISIONS #1161: the car is back (or the vehicle is), the pending stop is off
-                if (!safeStartGuard(ctx)) clearAutoStarted(ctx)   // nothing started: a later hand start is not ours to stop
+                if (!safeStartGuard(ctx, vag)) clearAutoStarted(ctx)   // nothing started: a later hand start is not ours to stop
             }
             AutoCmd.CAR_GONE -> GuardService.bilBorta = CarGone(System.currentTimeMillis())   // the guard stops when the car stands still
             AutoCmd.FORGET -> persistCars(ctx, c)   // DECISIONS #1161: not a car
@@ -167,23 +181,42 @@ object AutostartManager {
     )
 
     /** false = the start was refused and the driver got the notification instead. */
-    private fun safeStartGuard(ctx: Context): Boolean {
+    private fun safeStartGuard(ctx: Context, vag: String): Boolean {
         if (GuardService.running) return true
+        if (!bakgrundsplatsOk(ctx)) {   // #1164: no try without Alltid; the driver can still start by hand from the notice
+            raknaNekad(ctx, vag, "plats")
+            tapToStartNotification(ctx)
+            return false
+        }
         return try {
+            GuardService.nastaVag = vag   // DECISIONS #1165: the guard counts start_vag when it starts
             ctx.startForegroundService(Intent(ctx, GuardService::class.java))
             true
         } catch (e: Exception) {
-            raknaNekad(ctx)
+            GuardService.nastaVag = null
+            raknaNekad(ctx, vag, nekSkal(e))
             tapToStartNotification(ctx)
             false
         }
     }
 
     /** En nekad start räknas (DECISIONS #999): förut syntes den bara som notisen "Kör du?", och ingen visste hur vanlig den är. */
-    fun raknaNekad(ctx: Context) {
+    /** [vag] is null for a start by hand or a restart: then only fel:start_nekad is counted, as before. */
+    fun raknaNekad(ctx: Context, vag: String?, skal: String) {
         val app = ctx.applicationContext
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { runCatching { Raknare.startNekad(app) } }
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching { Raknare.startNekad(app) }
+            if (vag in Raknare.NEJ_VAGAR) runCatching { Raknare.startNej(app, vag!!, skal) }   // DECISIONS #1165
+        }
     }
+
+    /** Android's reason for a no (DECISIONS #1165): sparr = a foreground service may not start from the background
+     *  (Android 12+), plats = the location permission the service type needs is missing, annat = anything else. */
+    fun nekSkal(e: Throwable): String = when {
+        android.os.Build.VERSION.SDK_INT >= 31 && e is android.app.ForegroundServiceStartNotAllowedException -> "sparr"
+        else -> nekSkalUtanSdk(e)
+    }
+    fun nekSkalUtanSdk(e: Throwable): String = if (e is SecurityException) "plats" else "annat"
 
     fun tapToStartNotification(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -227,7 +260,7 @@ class DrivingTransitionReceiver : BroadcastReceiver() {
                 ActivityTransition.ACTIVITY_TRANSITION_EXIT -> c.onVehicleExit()
                 else -> AutoCmd.NONE
             }
-            AutostartManager.execute(ctx, cmd, c)
+            AutostartManager.execute(ctx, cmd, c, "overgang")
         }
     }
 }
@@ -254,7 +287,7 @@ class BluetoothCarReceiver : BroadcastReceiver() {
             BluetoothDevice.ACTION_ACL_DISCONNECTED -> c.onAclDisconnected(address, GuardService.running, klass(device))
             else -> AutoCmd.NONE
         }
-        AutostartManager.execute(ctx, cmd, c)
+        AutostartManager.execute(ctx, cmd, c, "bluetooth")
     }
 
     private fun klass(device: BluetoothDevice): Int? = try { device.bluetoothClass?.deviceClass } catch (_: SecurityException) { null }
@@ -270,6 +303,8 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val armar = intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
         if (armar && AutostartManager.isEnabled(ctx)) AutostartManager.registerTransitions(ctx)
+        // DECISIONS #1164: once, after an update, a phone whose self-start is off is told so (SjalvstartNotis).
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) SjalvstartNotis.efterUppdatering(ctx)
         // Påminnelsen före en planerad resa (DECISIONS #983): ett larm försvinner när telefonen startas om.
         if (armar) {
             Resplan.ladda(ctx)

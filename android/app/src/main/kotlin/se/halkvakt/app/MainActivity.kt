@@ -103,6 +103,7 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra(FavoritNotis.EXTRA_FAVORITER, false) == true) Favoriter.visaFliken.value = true   // #817
         if (intent?.getBooleanExtra(AvreseNotis.EXTRA_RESAN, false) == true) AvreseNotis.visaResan.value = true   // #983: påminnelsens tryck
         Kommunnotis.tryckt(this, intent)   // #1116: kommunnotisens tryck öppnar rutan
+        SjalvstartNotis.tryckt(intent)   // #1164: självstartsnotisen öppnar sidan Start
         lifecycleScope.launch(Dispatchers.IO) { Resplan.ladda(this@MainActivity) }
         handleAutoStart(intent)
         // Betatestet är borttaget (DECISIONS #1044): det det lämnade i telefonen tas bort, och notiskanalen Efter resan likaså.
@@ -186,11 +187,15 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(FavoritNotis.EXTRA_FAVORITER, false)) Favoriter.visaFliken.value = true   // #817: notisens tryck
         if (intent.getBooleanExtra(AvreseNotis.EXTRA_RESAN, false)) AvreseNotis.visaResan.value = true   // #983: påminnelsens tryck
         Kommunnotis.tryckt(this, intent)   // #1116: kommunnotisens tryck öppnar rutan
+        SjalvstartNotis.tryckt(intent)   // #1164
         handleAutoStart(intent)   // the "Kör du?" notification while the app is already open
     }
 
     private fun handleAutoStart(i: android.content.Intent?) {
-        if (i?.getBooleanExtra("auto_start", false) == true && hasPermissions() && !GuardService.running) onToggle()
+        if (i?.getBooleanExtra("auto_start", false) == true && hasPermissions() && !GuardService.running) {
+            GuardService.nastaVag = "notis"   // DECISIONS #1165: a tap on Kör du?
+            onToggle()
+        }
     }
 
     /** iOS's long-press on "På vakt" (kort #280): a sample card for 8 s, no voice — App Review sees a warning without driving. */
@@ -515,6 +520,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        Raknare.appenSyns(this)   // DECISIONS #1167: när appen senast syntes, stannar i telefonen
         autostartOn.value = AutostartManager.isEnabled(this)
         behorighetLage.value++   // föraren kan ha ändrat en behörighet i systemets inställningar
         laddaLaget()
