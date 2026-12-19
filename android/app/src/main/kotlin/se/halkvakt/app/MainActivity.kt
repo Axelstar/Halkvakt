@@ -192,7 +192,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleAutoStart(i: android.content.Intent?) {
-        if (i?.getBooleanExtra("auto_start", false) == true && hasPermissions() && !GuardService.running) onToggle()
+        if (i?.getBooleanExtra("auto_start", false) == true && hasPermissions() && !GuardService.running) {
+            GuardService.nastaVag = "notis"   // DECISIONS #1165: a tap on Kör du?
+            onToggle()
+        }
     }
 
     /** iOS's long-press on "På vakt" (kort #280): a sample card for 8 s, no voice — App Review sees a warning without driving. */

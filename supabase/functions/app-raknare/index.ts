@@ -48,9 +48,12 @@ const HANDELSER: Record<string, Set<string>> = {
   aktiv_period: new Set(["vecka", "manad"]),
   // 3 · vaktpasset: varje start, och hur passet slutade (start:längd:slut)
   vakt_startad: new Set(["hand", "sjalv"]),
-  // självstartens signal och utfall, ett ord per försök (Android, DECISIONS #1165): vilken signal som startade vakten, och vid ett
-  // nej Androids skäl
-  sjalvstart: new Set(kors(["overgang", "avlasning", "bluetooth", "omstart"], ["startad", "nekad_plats", "nekad_bakgrund", "nekad_annat"])),
+  // självstartens väg och nej (Android, DECISIONS #1165, Bengts utformning): vägen bakom en start som inte är en ren handstart,
+  // ett nekat försök med väg och skäl, tiden från det första nejet till starten i fyra hinkar, och startringen
+  start_vag: new Set(["overgang", "avlasning", "bluetooth", "ring", "omstart", "notis"]),
+  start_nej: new Set(kors(["overgang", "avlasning", "bluetooth", "ring"], ["sparr", "plats", "annat"]).map((x) => x.replace(":", "_"))),
+  efter_nej: new Set(["under1", "1-5", "5-30", "ingen"]),
+  ring: new Set(["lagd", "kom", "fel"]),
   resa_slut: new Set(kors(["sjalv", "knapp", "intent"], ["under3", "3-15", "15-45", "over45", "okand"],
     ["parkerad", "sjalv", "hand", "avbruten"])),
   // 4 · varningarna: fara och avstånd när rösten talade, ett kort som ersattes, och om bannern kom fram

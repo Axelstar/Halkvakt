@@ -43,9 +43,10 @@ Define success criteria. Loop until verified.
   *Varningar inom kommunen* among the settings;
   since DECISIONS #1162 (Axel 18/12, Android) the way in also carries `intro_steg` hoppad | tillbaka | aktivitet_ja|nej |
   enheter_ja|nej and `sjalvstart_pa` once per phone;
-  since DECISIONS #1165 (Axel 19/12, Android) also `sjalvstart`: for each self-start attempt the signal behind it
-  (overgang | avlasning | bluetooth | omstart) and its outcome (startad, or Android's reason for a no: nekad_plats |
-  nekad_bakgrund | nekad_annat)),
+  since DECISIONS #1165 (Axel 19/12, Android) also `start_vag` (the way behind a start that is not a plain hand start:
+  overgang | avlasning | bluetooth | ring | omstart | notis), `start_nej` (a refused attempt: way_reason, reason sparr |
+  plats | annat), `efter_nej` (time from the first no to the next start in four buckets: under1 | 1-5 | 5-30 | ingen; the
+  time of the no stays on the phone) and `ring` (lagd | kom | fel)),
   counted as one row per day, app, app version, cohort (new or existing install), event and value — no id, no time finer
   than the day, no position and no distance: a guard session is only its start method, its length in four buckets and how
   it ended. Always on and stated in integritet.html (variant A). One exception since 14/11 (Axel, DECISIONS

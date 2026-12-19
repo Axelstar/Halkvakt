@@ -25798,28 +25798,39 @@ slå av notiserna. En räknare för notisen (visad, tryckt): skulle visa verkan,
 
 **Stomdokument:** APP — självstarten och notiserna på Android
 
-## #1165 (19/12 2026) BESLUTAT (Axel, på Bengts förslag 4): räknaren säger vilken signal som startade självstarten och Androids skäl till ett nej
+## #1165 (19/12 2026) BESLUTAT (Axel, på Bengts förslag 4 i hans utformning 19/12): räknaren säger vilken väg som startade vakten, varför Android sa nej och hur länge ett nej varade
 
-**Bakgrund.** Bengts genomgång 19/12: Android nekar 1 371–1 607 självstarter per vardag mot 2 608–2 894 lyckade, och ingen vet varför
-på 0.4.4. Avläsningarna var 30:e sekund (0.4.2) kom efter att Bengts J6 inte startade vakten; orsaken hittades aldrig, och ingen vet om
-de startar något eller är värda väckningarna (Google flaggar 16–21 % av sessionerna). Axel: *"bör vi inte göra allt han ber om?"*,
-*"Okej vi börjar"* och *"Yes då it"*.
+**Bakgrund.** Bengts genomgång 19/12: 18/12 nekades 1 559 starter på 0.4.4, mot 2 435 lyckade självstarter, och 95 % av telefonerna
+(1 237 av 1 302) har Android 12 eller senare, där spärren gäller. Googles undantag från spärren gäller övergången i aktivitetsigenkänningen
+och geofence-händelser, inte avläsningarna var 30:e sekund (0.4.2). Bengts andra förslag samma dag gav räknaren den här formen; Axel:
+*"Räkningen är nog så att den säkert ska med"* och *"Ja vi gör det"*. Ersätter ordet `sjalvstart` som byggdes tidigare samma dag på grenen
+och aldrig släpptes.
 
-1. **Ordet `sjalvstart`** (Android), ett per försök av självstarten: `kalla:utfall`. Källan är `overgang` (aktivitetsigenkänningens
-   övergång), `avlasning` (den avlästa aktiviteten), `bluetooth` (bilens Bluetooth) eller `omstart` (Android startade om tjänsten utan
-   avsikt, START_STICKY). Utfallet är `startad`, eller Androids skäl till ett nej: `nekad_plats` (platsen saknas eller är inte Alltid,
-   också när appen prövar det själv före starten, DECISIONS #1164), `nekad_bakgrund` (Android 12+ tillåter inte en förgrundstjänst ur
-   bakgrunden) eller `nekad_annat`. Källan sparas i telefonen när försöket görs (`AutostartManager.execute`), och ordet läggs när
-   vakten startar (`GuardService`) eller nekas (`raknaNekad`). `fel:start_nekad` räknas som förut, så att talen går att jämföra bakåt.
-2. **Vad det svarar på.** Varför starterna nekas, om avläsningarna startar något (andelen `avlasning:startad`), och om de är värda
-   väckningarna. Förslag 6 (DECISIONS #1164) mäts med samma ord.
-3. **Integriteten.** Bara ordet, som räknarens övriga: inget id, ingen tid finare än dygnet, ingen plats. Ändrar vad appen skickar, så
-   CLAUDE.md, Data Safety-filen och integritet.html i kartrepot ändras samtidigt (kartrepots PR följer).
-4. **Ordningen vid släpp.** `app-raknare` med det nya ordet deployas från main innan appen släpps, annars kastas orden med 400.
+| Ord | Värden | När |
+|---|---|---|
+| `vakt_startad` | hand, sjalv | oförändrat, så att serien i admin står kvar |
+| `start_vag` | overgang, avlasning, bluetooth, ring, omstart, notis | en gång per start som inte är en ren handstart; omstart = Android startade om tjänsten (intent == null), notis = tryck på *Kör du?* (räknas fortfarande som hand i `vakt_startad`) |
+| `start_nej` | väg_skäl, väg overgang, avlasning, bluetooth eller ring, skäl sparr, plats eller annat | en gång per nekat försök; sparr = bakgrundsspärren (`ForegroundServiceStartNotAllowedException`), plats = Alltid eller exakt plats saknas, också när appen prövar det före försöket (DECISIONS #1164) och när tjänsten faller i `startRefused` |
+| `efter_nej` | under1, 1-5, 5-30, ingen | tiden från det första nejet i en följd till att vakten startar, på vilket sätt som helst; ingen = ingen start inom 30 minuter |
+| `ring` | lagd, kom, fel | startringen (eget beslut när den byggs); servern tar emot ordet redan nu |
+| `fel` | start_nekad | oförändrat |
 
-**Prov.** `NekSkalTest` (2) för skälet. Ordet i en telefons kö prövas med en självstart i bil.
+**Hur efter_nej räknas.** Vid ett nej sparar telefonen klockslaget, om inget redan är sparat (`raknare_nej`). Klockslaget stannar i
+telefonen och skickas aldrig. När vakten startar läggs hinken och klockslaget tas bort. Är det sparade nejet 30 minuter eller äldre vid nästa
+nej, nästa start eller när kön skickas, läggs *ingen*. Vägen följer starten till tjänsten (`GuardService.nastaVag`).
 
-**Alternativ.** Bara skälet utan källan: svarar inte på om avläsningarna gör nytta. En logg per försök med klockslag: skulle visa mer,
-men bär tid och bryter räknarens form.
+**Vad talen svarar på efter en vecka.** Om ett nej betyder en resa utan vakt eller bara en fördröjning (`efter_nej`); om det är
+avläsningarna som nekas (`start_nej` avlasning_sparr mot overgang_sparr och bluetooth_sparr); hur många nej som beror på att Alltid tagits
+bort (`_plats`); och om avläsningarna gör nytta (`start_vag` avlasning mot overgang, förslag 10).
+
+**Integriteten.** Bara orden, som räknarens övriga: inget id, ingen tid finare än dygnet, ingen plats. `efter_nej` är en tid i fyra hinkar,
+som passets längd. CLAUDE.md, Data Safety-filen och integritet.html i kartrepot (PR #67 där) ändras samtidigt. Produktboken ändras inte:
+inget nytt syns för föraren.
+
+**Ordningen vid släpp.** `app-raknare` med de nya orden deployas från main innan appen släpps, annars kastas orden med 400.
+
+**Prov.** `EfterNejTest` (2) för hinkarna och vägarna som kan nekas, `NekSkalTest` (2) för skälet.
+
+**Alternativ.** Ordet `sjalvstart` (källa och utfall), som byggdes först: visade varför men inte om ett nej kostar en resa.
 
 **Stomdokument:** APP — räknaren och självstarten på Android

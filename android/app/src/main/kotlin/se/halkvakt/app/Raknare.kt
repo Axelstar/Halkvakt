@@ -49,8 +49,10 @@ object Raknare {
 
     /** Varje start räknas; sjalv = autostarten, hand = knappen. Ett pass som aldrig fick sitt slut (processen dog) räknas först,
      *  som avbrutet (#787); sedan dygnets aktiva dag och den första starten. */
-    suspend fun vaktStartad(ctx: Context, sjalv: Boolean) {
+    suspend fun vaktStartad(ctx: Context, sjalv: Boolean, vag: String? = null) {
         if (BuildConfig.DEBUG) return
+        if (vag != null) lagg(ctx, "start_vag", vag)   // DECISIONS #1165: inte vid en ren handstart
+        startEfterNej(ctx)
         val metod = if (sjalv) "sjalv" else "knapp"
         Prefs.raknareBytPass(ctx, "$metod|${System.currentTimeMillis()}")?.substringBefore('|')?.let { lagg(ctx, "resa_slut", "$it:okand:avbruten") }
         felIPasset.clear()
@@ -110,9 +112,44 @@ object Raknare {
     /** Android nekade att starta vakten i bakgrunden, eller platsen saknades (DECISIONS #999). Inget pass börjar, så ordet
      *  räknas en gång per försök; självstarten försöker högst var femte minut. */
     suspend fun startNekad(ctx: Context) = lagg(ctx, "fel", "start_nekad")
-    /** Självstartens signal och utfall (DECISIONS #1165): kalla = overgang | avlasning | bluetooth | omstart, utfall = startad |
-     *  nekad_plats | nekad_bakgrund | nekad_annat. Ett ord per försök; bara ordet, aldrig tid eller plats. */
-    suspend fun sjalvstart(ctx: Context, kalla: String, utfall: String) = lagg(ctx, "sjalvstart", "$kalla:$utfall")
+    /** Vägarna som kan nekas (DECISIONS #1165). omstart och notis har inget start_nej. */
+    val NEJ_VAGAR = setOf("overgang", "avlasning", "bluetooth", "ring")
+    private const val NEJ_FONSTER = 30 * 60_000L
+
+    /** efter_nej (DECISIONS #1165): tiden från det första nejet i en följd till starten, i fyra hinkar. */
+    fun efterNejHink(ms: Long): String = when {
+        ms < 60_000L -> "under1"
+        ms < 5 * 60_000L -> "1-5"
+        ms < NEJ_FONSTER -> "5-30"
+        else -> "ingen"
+    }
+
+    /** Ett nekat försök: väg och skäl (sparr | plats | annat). Det första nejet i en följd sparar sitt klockslag i telefonen;
+     *  klockslaget skickas aldrig, bara hinken i efter_nej. */
+    suspend fun startNej(ctx: Context, vag: String, skal: String) {
+        lagg(ctx, "start_nej", "${vag}_$skal")
+        val p = ctx.getSharedPreferences(NEJ_PREFS, 0)
+        val nu = System.currentTimeMillis()
+        nejForAldrat(ctx, nu)
+        if (p.getLong(NEJ_TID, 0L) == 0L) p.edit().putLong(NEJ_TID, nu).apply()
+    }
+
+    /** Ett sparat nej äldre än 30 minuter räknas som ingen start och glöms. */
+    private suspend fun nejForAldrat(ctx: Context, nu: Long) {
+        val p = ctx.getSharedPreferences(NEJ_PREFS, 0)
+        val t = p.getLong(NEJ_TID, 0L)
+        if (t != 0L && nu - t >= NEJ_FONSTER) { p.edit().remove(NEJ_TID).apply(); lagg(ctx, "efter_nej", "ingen") }
+    }
+
+    private suspend fun startEfterNej(ctx: Context) {
+        val p = ctx.getSharedPreferences(NEJ_PREFS, 0)
+        val t = p.getLong(NEJ_TID, 0L)
+        if (t == 0L) return
+        p.edit().remove(NEJ_TID).apply()
+        lagg(ctx, "efter_nej", efterNejHink(System.currentTimeMillis() - t))
+    }
+    private const val NEJ_PREFS = "raknare_nej"
+    private const val NEJ_TID = "forsta"
 
     /** Kalenderveckan (ISO, måndag först) och månaden i svensk tid, som nycklar i telefonen: ("2026-W51", "2026-12"). */
     fun perioder(ms: Long): Pair<String, String> {
@@ -165,6 +202,7 @@ object Raknare {
 
     /** Skickar kön, en händelse per anrop, och stannar vid första felet. Antalet som gick iväg. */
     suspend fun flush(ctx: Context): Int = lås.withLock {
+        nejForAldrat(ctx, System.currentTimeMillis())   // DECISIONS #1165: ett gammalt nej blir "ingen" innan kön går
         val ko = Prefs.raknareKo(ctx).first()
         val k = if (Prefs.raknareKohort(ctx).second) "befintlig" else "ny"
         var sent = 0
