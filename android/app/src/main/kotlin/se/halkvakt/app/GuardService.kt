@@ -135,10 +135,13 @@ class GuardService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Android 12+ refuses a foreground service from the background (a sticky restart), and 14+ refuses the location
         // type without the location permission the start needs (an autostart without "Allow all the time").
-        try { startForeground(NOTIF_ID, buildNotification(IDLE_TEXT)) } catch (e: Exception) { startRefused(); return START_NOT_STICKY }
+        try { startForeground(NOTIF_ID, buildNotification(IDLE_TEXT)) } catch (e: Exception) { startRefused(e); return START_NOT_STICKY }
         running = true
         val sjalv = AutostartManager.controller(this).isAutoStarted()
         scope.launch { Raknare.vaktStartad(this@GuardService, sjalv) }   // #772: ett ord i kön, skickas vid nästa stopp
+        // DECISIONS #1165: which signal started it; a sticky restart (no intent) is omstart.
+        if (sjalv) { val kalla = if (intent == null) "omstart" else AutostartManager.senasteKalla(this)
+            scope.launch { Raknare.sjalvstart(this@GuardService, kalla, "startad") } }
         prevLon = Double.NaN; prevLat = Double.NaN
         session.value = Session(startedAt = System.currentTimeMillis())
         // Resans start: Redo.-kvittot visar turens varningar ur historiken (DECISIONS #444).
@@ -154,9 +157,9 @@ class GuardService : Service() {
     }
 
     /** No foreground service or no location means no guard: stop instead of crashing, and ask the driver as the autostart does. */
-    private fun startRefused() {
+    private fun startRefused(e: Exception) {
         AutostartManager.clearAutoStarted(this)   // nothing runs: a later start by hand is not the autostart's to stop
-        AutostartManager.raknaNekad(this)
+        AutostartManager.raknaNekad(this, AutostartManager.nekSkal(e))
         AutostartManager.tapToStartNotification(this)
         stopSelf()
     }

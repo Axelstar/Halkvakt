@@ -42,7 +42,10 @@ Define success criteria. Loop until verified.
   ran (Android) or followed by a guard start within two hours, with the kind of notice and never the kommun, and the switch
   *Varningar inom kommunen* among the settings;
   since DECISIONS #1162 (Axel 18/12, Android) the way in also carries `intro_steg` hoppad | tillbaka | aktivitet_ja|nej |
-  enheter_ja|nej and `sjalvstart_pa` once per phone),
+  enheter_ja|nej and `sjalvstart_pa` once per phone;
+  since DECISIONS #1165 (Axel 19/12, Android) also `sjalvstart`: for each self-start attempt the signal behind it
+  (overgang | avlasning | bluetooth | omstart) and its outcome (startad, or Android's reason for a no: nekad_plats |
+  nekad_bakgrund | nekad_annat)),
   counted as one row per day, app, app version, cohort (new or existing install), event and value — no id, no time finer
   than the day, no position and no distance: a guard session is only its start method, its length in four buckets and how
   it ended. Always on and stated in integritet.html (variant A). One exception since 14/11 (Axel, DECISIONS

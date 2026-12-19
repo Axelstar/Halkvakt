@@ -110,6 +110,9 @@ object Raknare {
     /** Android nekade att starta vakten i bakgrunden, eller platsen saknades (DECISIONS #999). Inget pass börjar, så ordet
      *  räknas en gång per försök; självstarten försöker högst var femte minut. */
     suspend fun startNekad(ctx: Context) = lagg(ctx, "fel", "start_nekad")
+    /** Självstartens signal och utfall (DECISIONS #1165): kalla = overgang | avlasning | bluetooth | omstart, utfall = startad |
+     *  nekad_plats | nekad_bakgrund | nekad_annat. Ett ord per försök; bara ordet, aldrig tid eller plats. */
+    suspend fun sjalvstart(ctx: Context, kalla: String, utfall: String) = lagg(ctx, "sjalvstart", "$kalla:$utfall")
 
     /** Kalenderveckan (ISO, måndag först) och månaden i svensk tid, som nycklar i telefonen: ("2026-W51", "2026-12"). */
     fun perioder(ms: Long): Pair<String, String> {

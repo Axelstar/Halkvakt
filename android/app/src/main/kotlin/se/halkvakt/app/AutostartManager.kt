@@ -32,6 +32,7 @@ object AutostartManager {
     private const val KEY_ENABLED = "enabled"
     private const val KEY_CARS = "cars"
     private const val KEY_AUTO = "auto_started"   // #248: survives the per-event controller
+    private const val KEY_KALLA = "start_kalla"   // DECISIONS #1165: the signal behind the latest start attempt
     // 27/11: what the phone has told us, shown under the switch so a silent self-start can be read off the screen.
     private const val KEY_ARMED = "ar_armed"          // epoch ms: Play services accepted the registration
     private const val KEY_ARM_ERROR = "ar_error"      // why it did not, short
@@ -97,7 +98,7 @@ object AutostartManager {
         if (!arMayStartNow(ctx)) return false
         p.edit().putLong(KEY_SAMPLE_TRY, now).apply()
         val c = controller(ctx)
-        execute(ctx, c.onVehicleEnter(GuardService.running), c)
+        execute(ctx, c.onVehicleEnter(GuardService.running), c, "avlasning")
         return true
     }
 
@@ -121,11 +122,14 @@ object AutostartManager {
         ctx.getSharedPreferences(PREFS, 0).edit().putStringSet(KEY_CARS, c.learnedCars()).apply()
     }
 
-    fun execute(ctx: Context, cmd: AutoCmd, c: AutostartController) {
+    /** [kalla] is the signal behind a start (DECISIONS #1165): overgang (the AR transition), avlasning (the sampled reading),
+     *  bluetooth (the car's ACL). The guard counts it when it starts; a sticky restart counts as omstart. */
+    fun execute(ctx: Context, cmd: AutoCmd, c: AutostartController, kalla: String) {
         ctx.getSharedPreferences(PREFS, 0).edit().putBoolean(KEY_AUTO, c.isAutoStarted()).apply()
         when (cmd) {
             AutoCmd.START -> {
                 GuardService.bilBorta = null   // DECISIONS #1161: the car is back (or the vehicle is), the pending stop is off
+                ctx.getSharedPreferences(PREFS, 0).edit().putString(KEY_KALLA, kalla).apply()
                 if (!safeStartGuard(ctx)) clearAutoStarted(ctx)   // nothing started: a later hand start is not ours to stop
             }
             AutoCmd.CAR_GONE -> GuardService.bilBorta = CarGone(System.currentTimeMillis())   // the guard stops when the car stands still
@@ -182,7 +186,7 @@ object AutostartManager {
     private fun safeStartGuard(ctx: Context): Boolean {
         if (GuardService.running) return true
         if (!bakgrundsplatsOk(ctx)) {   // #1164: no try without Alltid; the driver can still start by hand from the notice
-            raknaNekad(ctx)
+            raknaNekad(ctx, "nekad_plats")
             tapToStartNotification(ctx)
             return false
         }
@@ -190,17 +194,31 @@ object AutostartManager {
             ctx.startForegroundService(Intent(ctx, GuardService::class.java))
             true
         } catch (e: Exception) {
-            raknaNekad(ctx)
+            raknaNekad(ctx, nekSkal(e))
             tapToStartNotification(ctx)
             false
         }
     }
 
     /** En nekad start räknas (DECISIONS #999): förut syntes den bara som notisen "Kör du?", och ingen visste hur vanlig den är. */
-    fun raknaNekad(ctx: Context) {
+    fun raknaNekad(ctx: Context, skal: String) {
         val app = ctx.applicationContext
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { runCatching { Raknare.startNekad(app) } }
+        val kalla = senasteKalla(ctx)
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching { Raknare.startNekad(app) }
+            runCatching { Raknare.sjalvstart(app, kalla, skal) }   // DECISIONS #1165
+        }
     }
+
+    fun senasteKalla(ctx: Context): String = ctx.getSharedPreferences(PREFS, 0).getString(KEY_KALLA, null) ?: "overgang"
+
+    /** Android's reason for a no (DECISIONS #1165): nekad_bakgrund = a foreground service may not start from the background
+     *  (Android 12+), nekad_plats = the location permission the service type needs is missing, nekad_annat = anything else. */
+    fun nekSkal(e: Throwable): String = when {
+        android.os.Build.VERSION.SDK_INT >= 31 && e is android.app.ForegroundServiceStartNotAllowedException -> "nekad_bakgrund"
+        else -> nekSkalUtanSdk(e)
+    }
+    fun nekSkalUtanSdk(e: Throwable): String = if (e is SecurityException) "nekad_plats" else "nekad_annat"
 
     fun tapToStartNotification(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -244,7 +262,7 @@ class DrivingTransitionReceiver : BroadcastReceiver() {
                 ActivityTransition.ACTIVITY_TRANSITION_EXIT -> c.onVehicleExit()
                 else -> AutoCmd.NONE
             }
-            AutostartManager.execute(ctx, cmd, c)
+            AutostartManager.execute(ctx, cmd, c, "overgang")
         }
     }
 }
@@ -271,7 +289,7 @@ class BluetoothCarReceiver : BroadcastReceiver() {
             BluetoothDevice.ACTION_ACL_DISCONNECTED -> c.onAclDisconnected(address, GuardService.running, klass(device))
             else -> AutoCmd.NONE
         }
-        AutostartManager.execute(ctx, cmd, c)
+        AutostartManager.execute(ctx, cmd, c, "bluetooth")
     }
 
     private fun klass(device: BluetoothDevice): Int? = try { device.bluetoothClass?.deviceClass } catch (_: SecurityException) { null }

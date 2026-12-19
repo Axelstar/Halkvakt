@@ -25797,3 +25797,29 @@ kan inte ge `MY_PACKAGE_REPLACED` från Play, men `adb install -r` ger samma sä
 slå av notiserna. En räknare för notisen (visad, tryckt): skulle visa verkan, men ändrar vad appen skickar; tas med förslag 4 om Axel och Bengt vill.
 
 **Stomdokument:** APP — självstarten och notiserna på Android
+
+## #1165 (19/12 2026) BESLUTAT (Axel, på Bengts förslag 4): räknaren säger vilken signal som startade självstarten och Androids skäl till ett nej
+
+**Bakgrund.** Bengts genomgång 19/12: Android nekar 1 371–1 607 självstarter per vardag mot 2 608–2 894 lyckade, och ingen vet varför
+på 0.4.4. Avläsningarna var 30:e sekund (0.4.2) kom efter att Bengts J6 inte startade vakten; orsaken hittades aldrig, och ingen vet om
+de startar något eller är värda väckningarna (Google flaggar 16–21 % av sessionerna). Axel: *"bör vi inte göra allt han ber om?"*,
+*"Okej vi börjar"* och *"Yes då it"*.
+
+1. **Ordet `sjalvstart`** (Android), ett per försök av självstarten: `kalla:utfall`. Källan är `overgang` (aktivitetsigenkänningens
+   övergång), `avlasning` (den avlästa aktiviteten), `bluetooth` (bilens Bluetooth) eller `omstart` (Android startade om tjänsten utan
+   avsikt, START_STICKY). Utfallet är `startad`, eller Androids skäl till ett nej: `nekad_plats` (platsen saknas eller är inte Alltid,
+   också när appen prövar det själv före starten, DECISIONS #1164), `nekad_bakgrund` (Android 12+ tillåter inte en förgrundstjänst ur
+   bakgrunden) eller `nekad_annat`. Källan sparas i telefonen när försöket görs (`AutostartManager.execute`), och ordet läggs när
+   vakten startar (`GuardService`) eller nekas (`raknaNekad`). `fel:start_nekad` räknas som förut, så att talen går att jämföra bakåt.
+2. **Vad det svarar på.** Varför starterna nekas, om avläsningarna startar något (andelen `avlasning:startad`), och om de är värda
+   väckningarna. Förslag 6 (DECISIONS #1164) mäts med samma ord.
+3. **Integriteten.** Bara ordet, som räknarens övriga: inget id, ingen tid finare än dygnet, ingen plats. Ändrar vad appen skickar, så
+   CLAUDE.md, Data Safety-filen och integritet.html i kartrepot ändras samtidigt (kartrepots PR följer).
+4. **Ordningen vid släpp.** `app-raknare` med det nya ordet deployas från main innan appen släpps, annars kastas orden med 400.
+
+**Prov.** `NekSkalTest` (2) för skälet. Ordet i en telefons kö prövas med en självstart i bil.
+
+**Alternativ.** Bara skälet utan källan: svarar inte på om avläsningarna gör nytta. En logg per försök med klockslag: skulle visa mer,
+men bär tid och bryter räknarens form.
+
+**Stomdokument:** APP — räknaren och självstarten på Android
