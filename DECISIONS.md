@@ -25860,3 +25860,30 @@ Claudes förslag att ta räknarorden i samma bygge som DECISIONS #1165, så att 
 Bengts förslag om vilan.
 
 **Stomdokument:** APP — räknaren och självstarten på Android
+## #1166 (19/12 2026) BESLUTAT (Axel, på Bengts förslag A 19/12): startringen byggs och provas, och släpps bara om provet på en telefon går igenom
+
+**Bakgrund.** Android 12+ tillåter en förgrundstjänst ur bakgrunden bara efter vissa händelser, bland dem en geofence-händelse och
+aktivitetsigenkänningens övergång, men inte avläsningarna. 18/12 nekades 1 559 starter på 0.4.4. Transistorsoft lägger sedan 4.14.1 en
+geofence runt nuvarande läge för att få starta en förgrundstjänst av typen location. Axel: *"Ja vi gör det"* på Claudes förslag: räkningen
+(DECISIONS #1165) i bygget, ringen i en egen PR som följer med bara om den klarar provet.
+
+1. **Ringen.** När en självstart nekas med bakgrundsspärren (`start_nej` …_sparr) och vägen inte är ringen läggs en geofence: mitt i
+   `lastLocation` (inget läge, ingen ring), radie 200 m, livstid 2 minuter, id `startring` (aldrig mer än en), ENTER och EXIT med initial
+   trigger på båda, så att en händelse kommer direkt var telefonen än är. Mottagarna hålls vid liv med `goAsync()` tills `addGeofences` har
+   svarat (`Startring.medMottagare`).
+2. **StartringReceiver** tar bort ringen och startar vakten i `onReceive` med vägen `ring`, om självstarten är på, vakten inte går och
+   `arMayStartNow` säger ja. Nekas den igen läggs ingen ny ring. Räknaren: `ring` lagd | kom | fel (DECISIONS #1165).
+3. **Provet** (debugbygget): `adb shell am broadcast -n se.halkvakt.app/.ProvAvlasning` låtsas en avläsning i bil med appen i bakgrunden.
+   Väntat i logcat: *Background started FGS: Disallowed*, ringen, *Background started FGS: Allowed*; sekunderna från nejet till starten
+   mäts. Sedan en körning på Axels Samsung med självstarten på och appen stängd.
+4. **Integriteten.** Ringen skickar ingenting till Halkvakt: läget lämnas till Googles platstjänst i telefonen, samma tjänst som redan ger
+   vakten positionen. Om ringen släpps läses integritet.html mot det i samma commit som släppet.
+
+**Det vi inte vet.** Hur fort ringhändelsen kommer till en app i bakgrunden, hur länge Android låter appen starta efter den, och hur många
+telefoner som har Googles platsnoggrannhet avslagen (där ger ringen `fel`). Google tar bort geofencing som godkänt användningsområde för
+förgrundstjänster från 27/1 2027; Halkvakts tjänst är anmäld för körning, men en geofence vars enda syfte är att öppna spärren kan bli ett
+kryphål som stängs.
+
+**Alternativ.** Att ta bort avläsningarna (förslag 10) om räkningen visar att det är de som nekas och sällan startar något.
+
+**Stomdokument:** APP — självstarten på Android

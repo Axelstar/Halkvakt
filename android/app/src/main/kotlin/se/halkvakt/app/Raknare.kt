@@ -189,6 +189,8 @@ object Raknare {
         val status = runCatching { androidx.core.content.PackageManagerCompat.getUnusedAppRestrictionsStatus(ctx).get() }.getOrNull()
         lagg(ctx, "vila", status?.let { vilaOrd(it) } ?: "saknas")
     }
+    /** Startringen (DECISIONS #1166): lagd | kom | fel. */
+    suspend fun ring(ctx: Context, v: String) = lagg(ctx, "ring", v)
     private const val NEJ_TID = "forsta"
 
     /** Kalenderveckan (ISO, måndag först) och månaden i svensk tid, som nycklar i telefonen: ("2026-W51", "2026-12"). */

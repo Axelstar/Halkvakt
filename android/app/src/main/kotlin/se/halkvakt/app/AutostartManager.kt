@@ -194,7 +194,9 @@ object AutostartManager {
             true
         } catch (e: Exception) {
             GuardService.nastaVag = null
-            raknaNekad(ctx, vag, nekSkal(e))
+            val skal = nekSkal(e)
+            raknaNekad(ctx, vag, skal)
+            if (Startring.skaLaggas(vag, skal)) Startring.lagg(ctx)   // DECISIONS #1166
             tapToStartNotification(ctx)
             false
         }
@@ -245,10 +247,11 @@ object AutostartManager {
 
 /** Target of the Activity Recognition PendingIntent (exempt background-start trigger). */
 class DrivingTransitionReceiver : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, intent: Intent) {
-        if (!AutostartManager.isEnabled(ctx)) return
-        if (!ActivityTransitionResult.hasResult(intent)) return
-        val result = ActivityTransitionResult.extractResult(intent) ?: return
+    // DECISIONS #1166: kept alive with goAsync() so that a start ring laid here can finish
+    override fun onReceive(ctx: Context, intent: Intent) = Startring.medMottagare(this) {
+        if (!AutostartManager.isEnabled(ctx)) return@medMottagare
+        if (!ActivityTransitionResult.hasResult(intent)) return@medMottagare
+        val result = ActivityTransitionResult.extractResult(intent) ?: return@medMottagare
         val c = AutostartManager.controller(ctx)
         for (ev in result.transitionEvents) {
             if (ev.activityType != DetectedActivity.IN_VEHICLE) continue
@@ -267,20 +270,22 @@ class DrivingTransitionReceiver : BroadcastReceiver() {
 
 /** Target of Activity Recognition's sampled readings: the second road to a start (sampleStarts in Autostart.kt). */
 class DrivingSampleReceiver : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, intent: Intent) {
-        if (!AutostartManager.isEnabled(ctx)) return
-        if (!ActivityRecognitionResult.hasResult(intent)) return
-        val a = ActivityRecognitionResult.extractResult(intent)?.mostProbableActivity ?: return
+    // DECISIONS #1166: kept alive with goAsync() so that a start ring laid here can finish
+    override fun onReceive(ctx: Context, intent: Intent) = Startring.medMottagare(this) {
+        if (!AutostartManager.isEnabled(ctx)) return@medMottagare
+        if (!ActivityRecognitionResult.hasResult(intent)) return@medMottagare
+        val a = ActivityRecognitionResult.extractResult(intent)?.mostProbableActivity ?: return@medMottagare
         AutostartManager.onSample(ctx, a.type == DetectedActivity.IN_VEHICLE, a.confidence)
     }
 }
 
 /** Manifest-registered ACL receiver (exempt from implicit-broadcast limits) — the turbo path. */
 class BluetoothCarReceiver : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, intent: Intent) {
-        if (!AutostartManager.isEnabled(ctx)) return
-        val device: BluetoothDevice = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE) ?: return
-        val address = try { device.address } catch (_: SecurityException) { return } ?: return
+    // DECISIONS #1166: kept alive with goAsync() so that a start ring laid here can finish
+    override fun onReceive(ctx: Context, intent: Intent) = Startring.medMottagare(this) {
+        if (!AutostartManager.isEnabled(ctx)) return@medMottagare
+        val device: BluetoothDevice = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE) ?: return@medMottagare
+        val address = try { device.address } catch (_: SecurityException) { return@medMottagare } ?: return@medMottagare
         val c = AutostartManager.controller(ctx)
         val cmd = when (intent.action) {
             BluetoothDevice.ACTION_ACL_CONNECTED -> c.onAclConnected(address, GuardService.running, klass(device))
