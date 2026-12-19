@@ -6,7 +6,8 @@
 // integritet.html och i appens Integritet. ver = versionName; k = ny | befintlig (hade telefonen appen när räknandet började).
 // Sex områden, som iOS (värdelistan bor i supabase/functions/app-raknare/index.ts; Android har introduktionen sedan kort #652 men inget intent):
 //   1 vägen in       behorighet (alltid | nar | nekad), notiser (pa | nekad), forsta_starten, forsta_varningen,
-//                    intro_steg introversion:steg och intro_val introversion:val (DECISIONS #1081)
+//                    intro_steg introversion:steg och intro_val introversion:val (DECISIONS #1081); sedan DECISIONS #1162 också
+//                    intro_steg hoppad | tillbaka | aktivitet_ja|nej | enheter_ja|nej, och sjalvstart_pa (självstarten på, en gång)
 //   2 aktiva förare  aktiv_dag: en gång per dygn som vakten gick (0 | 1-7 | 8-30 | over30 dagar sedan räknandet började);
 //                    aktiv_period (vecka | manad): en gång per kalendervecka och -månad som vakten gick (DECISIONS #1138)
 //   3 vaktpasset     vakt_startad (hand | sjalv) och resa_slut start:längd:slut — sjalv|knapp, fyra längdhinkar (okand när
@@ -123,9 +124,11 @@ object Raknare {
     suspend fun forstaVarningen(ctx: Context) = raknaEnGang(ctx, "forsta_varningen")
     /** Introduktionens version (DECISIONS #1081). Höjs när introduktionen byggs om, så att sidan App i adminpanelen kan jämföra
      *  hur många som tar sig igenom och vad de väljer i två versioner. */
-    const val INTROVERSION = "1"
+    const val INTROVERSION = "2"   // 2: introduktionen fortsätter där föraren slutade (DECISIONS #1162)
 
-    /** Ett steg i introduktionen visades: valkommen | platsen | fragan | notiser | klar. En gång per enhet och steg. */
+    /** Ett steg i introduktionen visades: valkommen | platsen | fragan | notiser | klar. En gång per enhet och steg. Sedan
+     *  DECISIONS #1162 också: hoppad (överhoppad för att platsen redan fanns), tillbaka (tillbaka från telefonens inställningar)
+     *  och svaren i Androids rutor om rörelse och Bluetooth: aktivitet_ja | aktivitet_nej | enheter_ja | enheter_nej. */
     suspend fun introSteg(ctx: Context, steg: String) = raknaEnGang(ctx, "intro_steg", "$INTROVERSION:$steg")
 
     /** Introduktionen genomgången eller överhoppad (kort #652), en gång per installation, som iOS. Den första gången också valen
@@ -137,6 +140,10 @@ object Raknare {
         lagg(ctx, "intro_val", "$INTROVERSION:notiser_${if (notiserPa) "pa" else "av"}")
         lagg(ctx, "intro_val", "$INTROVERSION:kommun_$kommun")
     }
+
+    /** Självstarten är på och telefonen har gett det den behöver (DECISIONS #1162): en gång per telefon, som Alltid i behorighet.
+     *  Ersätter inte installning autostart:pa, som räknas varje gång vippan slås på. */
+    suspend fun sjalvstartPa(ctx: Context) = raknaEnGang(ctx, "sjalvstart_pa")
 
     private suspend fun raknaEnGang(ctx: Context, h: String, v: String = "") {
         if (BuildConfig.DEBUG) return   // ett debugbygge får inte "minnas" ett ord det aldrig skickade

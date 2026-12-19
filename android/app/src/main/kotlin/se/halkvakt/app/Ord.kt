@@ -67,7 +67,7 @@ object Ord {
     fun startarSteg(alltid: String) = listOf("Tryck Öppna Inställningar", "Välj Behörigheter, sedan Plats", "Välj $alltid och gå tillbaka")
     /** The location is already on Alltid, but Android's two permissions for the self-start are missing. */
     const val STARTAR_KORT_TEXT_BEHORIGHETER = "Tillåt det självstarten behöver i telefonens inställningar:"
-    val STARTAR_STEG_BEHORIGHETER = listOf("Tryck Öppna Inställningar", "Välj Behörigheter", "Tillåt Fysisk aktivitet och Enheter i närheten och gå tillbaka")
+    val STARTAR_STEG_BEHORIGHETER = listOf("Tryck Öppna Inställningar", "Välj Behörigheter", "Tillåt Fysisk aktivitet och gå tillbaka")   // Enheter i närheten är inget krav sedan DECISIONS #1162
     const val OPPNA_INSTALLNINGAR = "Öppna Inställningar"
     const val FORTSATT_UTAN_ALLTID = "Fortsätt utan Alltid"
     const val FORTSATT_UTAN_SJALVSTART = "Fortsätt utan självstart"

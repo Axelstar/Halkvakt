@@ -72,13 +72,17 @@ private val PLATSTEXT =
     Platsdelning.lofte + " Appen hämtar samma vägdata till alla och jämför med var du är, i din telefon. Kartan på startsidan kommer från Google, som får veta ungefär vilket område den visar. Inget konto behövs."
 
 @Composable
-fun IntroScreen(activity: MainActivity, startSteg: Int = 0, onKlar: () -> Unit) {
+fun IntroScreen(activity: MainActivity, startSteg: Int = 0, sparaSteg: Boolean = false, onKlar: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var steg by rememberSaveable { mutableStateOf(Steg.entries[startSteg.coerceIn(0, Steg.entries.size - 1)]) }
     var sjalv by rememberSaveable { mutableStateOf(Sjalv.FRAGA) }
     var fragadPlats by rememberSaveable { mutableStateOf(false) }
     var vantarPaInstallningar by rememberSaveable { mutableStateOf(false) }
+    // DECISIONS #1162: the dialogs about movement and Bluetooth are asked for once per page. Not saveable on purpose: when
+    // Android closed the app behind its page about Alltid, the answer to the dialog never comes, and a new page asks again.
+    var vantarPaAlltid by remember { mutableStateOf(false) }
+    var begardSjalvstart by remember { mutableStateOf(false) }
     val lage by activity.behorighetLage.collectAsStateWithLifecycle()
     val svar by activity.introSvar.collectAsStateWithLifecycle()
     val autostart by activity.autostartOn.collectAsStateWithLifecycle()
@@ -111,8 +115,15 @@ fun IntroScreen(activity: MainActivity, startSteg: Int = 0, onKlar: () -> Unit) 
         when (svar.first) {
             10 -> fragadPlats = true
             // Alltid först, direkt efter sidan som förklarar den. Med ett ja frågar Android sedan om rörelse och Bluetooth.
-            12 -> { sjalv = Intro.efterHelaTiden(activity.bakgrundOk()); if (sjalv == Sjalv.FRAGA) activity.introBegarSjalvstart() }
+            12 -> {
+                vantarPaAlltid = false
+                sjalv = Intro.efterHelaTiden(activity.bakgrundOk())
+                if (sjalv == Sjalv.FRAGA) { begardSjalvstart = true; activity.introBegarSjalvstart() }
+            }
             11 -> {
+                // #1162: the answers about movement and Bluetooth, once per phone and value.
+                val svaren = activity.sjalvstartSvar()
+                withContext(Dispatchers.IO) { runCatching { svaren.forEach { Raknare.introSteg(ctx, it) } } }
                 sjalv = Intro.efterSjalvstartsrutorna(activity.sjalvstartBehorigheter(), activity.bakgrundOk())
                 // With the self-start on the introduction goes on to the question, as on iPhone after Ändra till Tillåt alltid.
                 // From the final screen's link it stays there, and the row turns green.
@@ -126,11 +137,23 @@ fun IntroScreen(activity: MainActivity, startSteg: Int = 0, onKlar: () -> Unit) 
     LaunchedEffect(lage) {
         if (!vantarPaInstallningar) return@LaunchedEffect
         vantarPaInstallningar = false
-        if (activity.platsLage() == Plats.EXAKT && activity.bakgrundOk()) activity.introBegarSjalvstart()
+        if (activity.platsLage() == Plats.EXAKT && activity.bakgrundOk()) { begardSjalvstart = true; activity.introBegarSjalvstart() }
+        withContext(Dispatchers.IO) { runCatching { Raknare.introSteg(ctx, "tillbaka") } }   // #1162
+    }
+    // DECISIONS #1162: on the page before Alltid with Alltid already chosen (Android closed the app behind its page, or the
+    // introduction went on after the driver closed the app), straight on to the dialogs about movement and Bluetooth.
+    LaunchedEffect(lage, steg, sjalv) {
+        if (Intro.gaVidareSjalv(steg, exakt = activity.platsLage() == Plats.EXAKT, bakgrund = activity.bakgrundOk(), sjalv = sjalv,
+                redanBegard = begardSjalvstart || vantarPaAlltid || vantarPaInstallningar)) {
+            begardSjalvstart = true; activity.introBegarSjalvstart()
+        }
     }
 
     // #1081: each step the driver reaches, once per phone, so the admin page can show where drivers stop.
-    LaunchedEffect(steg) { withContext(Dispatchers.IO) { runCatching { Raknare.introSteg(ctx, steg.name.lowercase()) } } }
+    // #1162: the step is saved, so that a started introduction goes on here when the app is opened again.
+    LaunchedEffect(steg) { withContext(Dispatchers.IO) { runCatching {
+        if (sparaSteg) Prefs.setIntroSteg(ctx, steg.name)
+        Raknare.introSteg(ctx, steg.name.lowercase()) } } }
 
     fun klar() {
         val platsVal = when { exakt && bakgrund -> "alltid"; exakt -> "nar"; plats == Plats.UNGEFARLIG -> "ungefar"; else -> "ingen" }
@@ -187,7 +210,7 @@ fun IntroScreen(activity: MainActivity, startSteg: Int = 0, onKlar: () -> Unit) 
                 }
                 // Platsen är exakt. Som på iPhone hör Alltid till samma steg: en sida före Androids sida, och ett läge per svar.
                 Intro.PlatsSkarm.KLAR -> when (if (sjalvPa) Sjalv.PA else if (sjalv == Sjalv.PA) Sjalv.STARTAR_SJALV else sjalv) {
-                    Sjalv.FRAGA -> Sida("Fortsätt", { activity.introBegarBakgrund() }) {
+                    Sjalv.FRAGA -> Sida("Fortsätt", { vantarPaAlltid = true; activity.introBegarBakgrund() }) {
                         Rubrik("Bra. En sida till: Alltid", "Med $alltid startar vakten själv när du kör. Du behöver inte öppna appen före resan.")
                         // Redogörelsen Play kräver, direkt före systemets sida: vad som läses, när och varför.
                         Brodtext("Halkvakt läser då platsen även när appen är stängd eller skärmen släckt, men bara medan vakten är på och notisen Halkvakt vaktar syns. Den jämförs med vägdata i telefonen och skickas aldrig till Halkvakt av sig själv.",

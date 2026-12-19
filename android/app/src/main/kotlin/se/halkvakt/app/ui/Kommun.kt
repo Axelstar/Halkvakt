@@ -103,7 +103,9 @@ private fun Bladet(rubrik: String, knapp: String, onKnapp: () -> Unit, lank: Str
 @Composable
 fun KommunBlad(blad: Blad, activity: MainActivity, onStang: () -> Unit, installningar: () -> Unit = {}, onGodkand: () -> Unit = {}) {
     @Composable fun info(rubrik: String, telefonen: Boolean = true, content: @Composable ColumnScope.() -> Unit) =
-        Bladet(rubrik, Ord.GA_TILL_INSTALLNINGAR, if (telefonen) ({ activity.openAppSettings(); Unit }) else installningar, Ord.STANG, onStang,
+        // #1162: sjalvstartAtgard shows Android's dialog where it still may, and otherwise opens the phone's page for the app.
+        Bladet(rubrik, if (telefonen && activity.sjalvstartDirekt()) Ord.SLA_PA_SJALVSTART else Ord.GA_TILL_INSTALLNINGAR,
+            if (telefonen) ({ activity.sjalvstartAtgard(); Unit }) else installningar, Ord.STANG, onStang,
             content = content)
     @Composable fun par(p: Pair<String, String>) = Stycke(p.first, p.second)
     when (blad) {
@@ -197,7 +199,8 @@ fun BastaUpplevelse(activity: MainActivity, sjalvstart: Boolean) {
         if (!ihop) {
             Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { saknas.forEach { Stycke(it.titel, it.text) } }
             // Only the kommun missing: its own sheet. Alltid or the notifications missing: the phone's page for the app (DECISIONS #1051).
-        MonoLink("${Kommunvarning.lank(saknas)} →") { if (visa == Blad.KOMMUN) blad = visa else activity.openAppSettings() }
+        val lank = if (visa != Blad.KOMMUN && activity.sjalvstartDirekt()) Ord.SLA_PA_SJALVSTART else Kommunvarning.lank(saknas)
+        MonoLink("$lank →") { if (visa == Blad.KOMMUN) blad = visa else activity.sjalvstartAtgard() }   // #1162
         }
     }
 }

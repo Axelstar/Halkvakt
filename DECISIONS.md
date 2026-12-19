@@ -25735,3 +25735,38 @@ och GuardService prövas av android-flödet. Inte prövat i bil: ett Bluetooth-g
 av när den kopplas. Att stänga direkt bara för bilradio: en bils egen enhet kan också glappa.
 
 **Stomdokument:** APP — självstarten på Android
+
+## #1162 (18/12 2026) BESLUTAT (Axel, på Bengts förslag): Android-introduktionen fortsätter där föraren slutade, vippan frågar direkt, och självstarten kräver inte Enheter i närheten
+
+**Bakgrund.** Bengt installerade 0.4.4 (101) från Google Play i en Android 14-emulator 18/12 och gick igenom introduktionen på sju sätt.
+Stängde föraren appen efter platsfrågan, efter *Tillåt alltid* eller bara *När du använder appen*, hoppade appen över resten nästa gång:
+`Intro.visasVidStart(klar, harPlats)` skrev introduktionen som klar när platsen fanns. Fysisk aktivitet, enheter i närheten och notiser
+frågades aldrig, självstarten förblev av, och vippan under *Inställningar → Start* skickade föraren till telefonens inställningar (DECISIONS #1051).
+Felet är lika gammalt som introduktionen (0.4.0, 13/11). Claude läste koden och fann det som Bengt beskrev. Axel: *"Jaaa kör"*.
+
+1. **Introduktionen fortsätter.** Steget sparas (`Prefs.introSteg`), och en påbörjad introduktion som inte är klar visas igen på samma steg
+   (`Intro.visasVidStart(..., paborjad)`, `Intro.startSteg`). Regeln för den som hade platsen före introduktionen står kvar. Fotostudions
+   genomgång sparar inget steg.
+2. **Vippan och rutan frågar direkt.** Med platsen på Alltid och fysisk aktivitet saknad visar knappen *Slå på självstart* Androids egen ruta
+   (`MainActivity.sjalvstartAtgard`, kod 15), som vippan gjorde före 4/12. Telefonens sida för appen öppnas bara när Android inte längre visar
+   rutan: efter två nej (appen minns att den frågat), eller när svaret kommer inom 400 ms. Med ett ja slås självstarten på. Gäller vippan,
+   rutan *För bästa upplevelse* och dess blad. Ersätter den del av #1051 som alltid skickade föraren till inställningarna.
+3. **Vidare av sig själv.** På sidan före *Tillåt alltid* med Alltid redan valt frågar appen direkt om rörelse och Bluetooth, en gång per sida
+   (`Intro.gaVidareSjalv`). Det täcker också när Android stängde appen medan systemets sida var öppen; då kom svaret på rutan aldrig.
+4. **Enheter i närheten är inget krav.** `sjalvstartBehorigheter` och `sjalvstartSaknas` kräver bara fysisk aktivitet: vakten startar på
+   rörelseigenkänningen, och bilens Bluetooth är en extra väg (mottagaren tål redan att tillståndet saknas). Appen frågar fortfarande om båda.
+   Bengt frågade om det; Claude läste koden och fann inget som behöver Bluetooth för en start på rörelsen. Inte prövat i bil.
+5. **Räknaren** (Axels och Bengts ja; Bengt föreslog, Axel sa ja): `intro_steg` hoppad, tillbaka, aktivitet_ja|nej och enheter_ja|nej, och
+   `sjalvstart_pa` en gång per telefon, som Alltid. Introduktionens version höjs till 2, så att admin kan jämföra före och efter. Värdena står i
+   `app-raknare`, som måste vara utrullad innan appen släpps (annars kastas orden med 400). integritet.html säger redan att appen räknar hur många
+   som går igenom introduktionen och vilka behörigheter som väljs; Data Safety och CLAUDE.md är rättade.
+6. **Introprovet** får delen `e`: bortsvept efter Tillåt alltid (`am stack remove`), Android stänger appen bakom sidan
+   (`cmd activity compat reset-all`), bara När du använder appen och sedan bortsvept, och en förare som redan fastnat där vippan frågar direkt.
+
+**Prov.** IntroTest (12) och AutostartControllerTest (35) gröna, körda fristående mot Intro.kt, Ord.kt, Autostart.kt och motorn. Motprov:
+med den gamla regeln och utan spärren för en andra begäran föll två prov. Skärmarna och rutorna prövas av introprovet i android-flödet.
+
+**Alternativ.** Bara vippan (punkt 2): når de som fastnat, men nya förare fastnar fortsatt. Bara introduktionen (punkt 1): de som redan fastnat
+står kvar, eftersom deras introduktion är klar.
+
+**Stomdokument:** APP — introduktionen och självstarten på Android

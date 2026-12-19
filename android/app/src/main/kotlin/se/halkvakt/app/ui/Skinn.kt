@@ -749,8 +749,10 @@ private fun Undersida(sida: Sida, activity: MainActivity, back: () -> Unit) {
                     "Startar när telefonen märker att du åker bil, direkt om bilens Bluetooth kopplas", autostart) { activity.onAutostartToggle() } }
                 else {
                     RowPanel { GreenToggleRow("Vaknar själv när du kör", Ord.sjalvstartSaknas(saknas), false, Brand.yellow, enabled = false) {} }
+                    // DECISIONS #1162: Android's own dialog where it still shows one (location Alltid, movement missing).
+                    val kanFragas = remember(behorighet) { activity.sjalvstartKanFragas().isNotEmpty() }
                     Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
-                        YellowPill(Ord.OPPNA_INSTALLNINGAR) { activity.openAppSettings() }
+                        YellowPill(if (kanFragas) Ord.SLA_PA_SJALVSTART else Ord.OPPNA_INSTALLNINGAR) { activity.sjalvstartAtgard() }
                     }
                 }
                 MonoLabel("Stoppar själv efter 15 min parkerad", Muted2, modifier = Modifier.padding(top = 16.dp, start = 4.dp))

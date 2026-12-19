@@ -68,6 +68,17 @@ object Intro {
     fun alltPa(sjalvstart: Boolean, notiser: Boolean, kommun: KommunRad?): Boolean =
         sjalvstart && notiser && (kommun == null || kommun == KommunRad.PA)
 
-    /** En installation som redan har gett platsen har använt appen före introduktionen och får inte den påtvingad. */
-    fun visasVidStart(introKlar: Boolean, harPlats: Boolean): Boolean = !introKlar && !harPlats
+    /** En installation som redan har gett platsen har använt appen före introduktionen och får inte den påtvingad. En
+     *  påbörjad introduktion (DECISIONS #1162) visas igen: platsen kom då ur introduktionen själv, och föraren stängde appen
+     *  före resten (Bengt 18/12: rörelse, Bluetooth och notiser frågades aldrig, och självstarten förblev av). */
+    fun visasVidStart(introKlar: Boolean, harPlats: Boolean, paborjad: Boolean = false): Boolean = !introKlar && (!harPlats || paborjad)
+
+    /** Steget en påbörjad introduktion fortsätter på: där föraren slutade. Utan sparat steg börjar den från början. */
+    fun startSteg(sparat: String?): Steg = Steg.entries.firstOrNull { it.name == sparat } ?: Steg.VALKOMMEN
+
+    /** DECISIONS #1162: tillbaka på sidan före "Tillåt alltid" när Alltid redan är valt går introduktionen vidare av sig själv,
+     *  också när Android stängde appen medan systemets sida var öppen (då kommer svaret på rutan aldrig). En gång per sida,
+     *  så att Androids rutor om rörelse och Bluetooth inte begärs två gånger. */
+    fun gaVidareSjalv(steg: Steg, exakt: Boolean, bakgrund: Boolean, sjalv: Sjalv, redanBegard: Boolean): Boolean =
+        steg == Steg.PLATSEN && exakt && bakgrund && sjalv == Sjalv.FRAGA && !redanBegard
 }

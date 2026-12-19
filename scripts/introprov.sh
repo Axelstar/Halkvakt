@@ -115,8 +115,8 @@ tap "Radera min data"; sleep 3; ser "Du delar inte din kommun. Inget om den här
 adb shell input keyevent 4; sleep 2; ser "Kräver att du delar din kommun. Tryck för att läsa mer och godkänna."
 # Inställningar, Start: vippan är av och grå, och raden säger vad som saknas (DECISIONS #1051)
 tap "Start"; shot K13-installningar-start
-# K has neither Alltid nor the two self-start dialogs: all three are named
-ser "Vakten kan inte starta själv. Det här saknas i telefonens inställningar för Halkvakt: Plats: Tillåt alltid, Fysisk aktivitet och Enheter i närheten."; ser "Öppna Inställningar"
+# K has neither Alltid nor the self-start dialogs. Enheter i närheten is no longer required (DECISIONS #1162): two are named
+ser "Vakten kan inte starta själv. Det här saknas i telefonens inställningar för Halkvakt: Plats: Tillåt alltid och Fysisk aktivitet."; ser "Öppna Inställningar"
 
 # L: backar från sidan utan att välja "Tillåt alltid". Öppna Inställningar på 1d leder till appens sida i telefonens
 # inställningar, och med "Tillåt alltid" vald där går introduktionen vidare till frågan när föraren är tillbaka.
@@ -523,6 +523,46 @@ rad_A2() { nyrad A2; tyst_till_1b; tryck "Fortsätt"; vanta_system "tillåt"; tr
   n3b "Inte nu"; tryck "Fortsätt"; slut 1 0 1 "Fortsätt"; tryck "Klar"; start 1 "kommun" "Klar"; kommun_fran_startsidan; }
 
 : > "$UT/steg.tsv"
+# ---------- Del e: introduktionen avbruten (Bengt 18/12, DECISIONS #1162) ----------
+# Each from a nulled app, to the page before Alltid (1b). The app is then closed in three ways, and the introduction must go on
+# where the driver stopped, never skip to the start page with the self-start off.
+uppgift() { adb shell am stack list 2>/dev/null | tr -d '\r' | grep "$PKG" | grep -o 'taskId=[0-9]*' | head -1 | cut -d= -f2; }
+svep_bort() { local t; t=$(uppgift); if [ -n "$t" ]; then echo "svep bort uppgift $t"; adb shell am stack remove "$t"; else echo "MISSING: ingen uppgift för $PKG"; FEL=$((FEL+1)); fi; sleep 3; }
+oppna() { adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 4; }
+till_1b() { nyrad "$1"; tap "Kom igång"; ser "Nu slår vi på vakten"; tap "Fortsätt"; sleep 2; exaktplats; }
+# Android's dialog about movement must come by itself, then the one about Bluetooth, then the kommun question
+rutorna_av_sig_sjalva() {
+  vanta_system "fysisk aktivitet"; systemtext "$1-aktivitet"; shot "$1-aktivitet"; tap_any "Tillåt" "Allow"; sleep 2
+  vanta_system "enheter i närheten"; tap_any "Tillåt" "Allow"
+  ser "När det är halt i din kommun säger Halkvakt till"; shot "$1-fragan"
+  adb shell dumpsys package $PKG | grep -q "ACTIVITY_RECOGNITION: granted=true" || { echo "MISSING $1: fysisk aktivitet frågades aldrig"; FEL=$((FEL+1)); }
+}
+rad_E1() {   # Tillåt alltid, sedan bortsvept innan föraren tryckt bakåt
+  till_1b E1; tap "Fortsätt"; sleep 3; alltid; shot E1-alltid; svep_bort; oppna
+  rutorna_av_sig_sjalva E1
+}
+rad_E2() {   # Tillåt alltid, och Android stänger appen i bakgrunden medan sidan är öppen (am kill biter inte, appen står som föregående)
+  till_1b E2; tap "Fortsätt"; sleep 3; alltid; adb shell cmd activity compat reset-all $PKG; sleep 3
+  adb shell pidof $PKG >/dev/null && echo "obs E2: processen lever fortfarande"
+  adb shell input keyevent 4; sleep 4; shot E2-tillbaka
+  rutorna_av_sig_sjalva E2
+}
+rad_E3() {   # bara När du använder appen, sedan bortsvept: sidan om Alltid igen, inte startsidan
+  till_1b E3; svep_bort; oppna; ser "Bra. En sida till: Alltid"; shot E3-igen
+  dump; [ -z "$(find_xy "Planera resa")" ] || { echo "MISSING E3: startsidan visades i stället för introduktionen"; FEL=$((FEL+1)); }
+}
+rad_E4() {   # en förare som redan fastnat: platsen Alltid, introduktionen klar, fysisk aktivitet aldrig frågad. Vippan frågar direkt.
+  # The location is given before the app is first opened: an opened app has started its introduction, and goes on with it
+  RAD=E4; echo "=== rad E4"; adb shell pm clear $PKG >/dev/null
+  for b in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION; do adb shell pm grant $PKG android.permission.$b; done
+  oppna; slang; ser "Planera resa"; shot E4-startsidan
+  tap "INSTÄLLNINGAR"; tap "Start"; ser "Vakten kan inte starta själv. Det här saknas i telefonens inställningar för Halkvakt: Fysisk aktivitet."
+  ser "Slå på självstart"; shot E4-start-gra; tap "Slå på självstart"
+  vanta_system "fysisk aktivitet"; systemtext E4-aktivitet; tap_any "Tillåt" "Allow"; sleep 2; vanta_system "enheter i närheten"; tap_any "Tillåt inte" "Don’t allow" "Don't allow"; sleep 3
+  dump; [ -n "$(ui has "reglage:Vaknar själv när du kör=på")" ] && { echo "MISSING E4: vippan är inte på efter Tillåt (utan Enheter i närheten)"; FEL=$((FEL+1)); }
+  shot E4-start-pa
+}
+
 # The screen as the dumps count it (not wm size: the emulators report 320x640 there, and the Android 14 one dumps 1080x1920,
 # the Android 12 one 640x1280). Sweeps and taps are counted in percent of it, and a screen that is not 1080 wide gets the
 # density that makes it 411 dp wide, like the Android 14 emulator's.
@@ -541,6 +581,7 @@ case "$DEL" in
   c) rad_V3; rad_V4; rad_V5;;
   d) rad_V6; rad_V7; rad_V8; rad_G8; rad_U;;
   aldre) rad_A1; rad_A2;;
+  e) rad_E1; rad_E2; rad_E3; rad_E4;;
   *) echo "okänd del: $DEL"; FEL=$((FEL+1));;
 esac
 grep -c . "$UT/steg.tsv" | sed 's/^/steg i steg.tsv: /'

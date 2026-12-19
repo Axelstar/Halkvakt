@@ -34,6 +34,10 @@ object Prefs {
     /** null tills lagret är läst, så att startskärmen inte blinkar förbi före introduktionen. */
     fun introKlar(ctx: Context): Flow<Boolean?> = ctx.dataStore.data.map { it[KEY_INTRO_KLAR] ?: false }
     suspend fun setIntroKlar(ctx: Context) { ctx.dataStore.edit { it[KEY_INTRO_KLAR] = true } }
+    /** DECISIONS #1162: steget introduktionen står på, så att en påbörjad introduktion fortsätter där föraren slutade. */
+    private val KEY_INTRO_STEG = stringPreferencesKey("intro_steg")
+    fun introSteg(ctx: Context): Flow<String?> = ctx.dataStore.data.map { it[KEY_INTRO_STEG] }
+    suspend fun setIntroSteg(ctx: Context, steg: String) { ctx.dataStore.edit { it[KEY_INTRO_STEG] = steg } }
 
     fun bastaIhop(ctx: Context): Flow<Boolean> = ctx.dataStore.data.map { it[KEY_BASTA_IHOP] ?: false }
     suspend fun setBastaIhop(ctx: Context, ihop: Boolean) { ctx.dataStore.edit { it[KEY_BASTA_IHOP] = ihop } }

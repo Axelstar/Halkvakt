@@ -467,6 +467,15 @@ saknas. Skärmbilderna i introprovets artefakt; inga är inlagda i produktboken 
 självstart låter nu en gång i stället för var femte minut, syns på låsskärmen och försvinner tio minuter efter det senaste
 försöket.
 
+**Från nästa Android-version (DECISIONS #1162): introduktionen fortsätter där föraren slutade, och vippan frågar direkt.**
+Stänger föraren appen efter platsfrågan, med *Tillåt alltid* eller bara *När du använder appen*, visas introduktionen igen
+nästa gång på samma steg, i stället för att hoppas över med självstarten av. Är *Tillåt alltid* redan valt (också när Android
+stängde appen medan sidan om platsen var öppen) frågar Android direkt om fysisk aktivitet och enheter i närheten, utan att
+föraren trycker *Fortsätt* igen. Under *Inställningar → Start* och i rutan *För bästa upplevelse* heter knappen *Slå på
+självstart* när platsen är *Alltid* men fysisk aktivitet saknas, och den visar Androids egen ruta. Telefonens inställningar
+öppnas bara när Android inte längre visar rutan. *Enheter i närheten* är inget krav längre: vakten startar själv på rörelsen,
+och bilens Bluetooth är en extra väg. Skärmbilderna följer med nästa körning av fotostudion.
+
 **Från Android 0.4.3 (87) (DECISIONS #1005): självstarten hemma.** Vakten startar inte längre av sig själv när appen öppnas
 efter en resa, och efter varje stopp, för hand eller inte, väntar självstarten fem minuter innan den får starta vakten igen.
 Bilens Bluetooth startar den direkt som förut. Ingenting nytt syns på skärmen.
