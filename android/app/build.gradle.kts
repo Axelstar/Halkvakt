@@ -60,6 +60,8 @@ android {
 dependencies {
     implementation(project(":engine"))
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    // DECISIONS #1167: PackageManagerCompat.getUnusedAppRestrictionsStatus returns a ListenableFuture (the interface only, no Guava)
+    implementation("com.google.guava:listenablefuture:1.0")
     implementation("com.google.android.play:app-update:2.1.0")   // Google Plays uppdateringsfråga (DECISIONS #998), gratis
     // Kommunvarningen från servern (Kommunnotis.kt; DECISIONS #941, #978). Bara meddelandetjänsten: inget Analytics. Gratis.
     implementation(platform("com.google.firebase:firebase-bom:33.5.1"))
