@@ -1,0 +1,25 @@
+{
+  "typ": "svep",
+  "nyckel": "svep:morgon",
+  "etikett": "Halkvakts morgonrapport",
+  "rubrik": "Så hala är vägarna",
+  "underrad": "Halka på 243 vägavsnitt i 10 län.",
+  "text": "Halkläget kl. 05:00, lördag 19 december: halka på 243 vägavsnitt i 10 län. Svep för att se ditt län.\n\nNorrbotten: halka på 58 av 59 vägavsnitt, 57 stationer under noll, kallast −17,5 °C vid Kiruna.\nVästerbotten: halka på 46 av 46 vägavsnitt, 44 stationer under noll, kallast −11,9 °C vid Gunnarn.\nVärmland: halka på 40 av 53 vägavsnitt, 16 stationer under noll, kallast −1,0 °C vid Storberget.\nDalarna: halka på 27 av 38 vägavsnitt, 15 stationer under noll, kallast −4,1 °C vid Storbo/Idre.\nVästernorrland: halka på 20 av 23 vägavsnitt, 39 stationer under noll, kallast −7,4 °C vid Nämforsen.\nGävleborg: halka på 19 av 27 vägavsnitt, 18 stationer under noll, kallast −3,2 °C vid Kårböle 2.\nJämtland: halka på 15 av 17 vägavsnitt, 31 stationer under noll, kallast −6,9 °C vid Lossendammen.\nVästra Götaland: halka på 10 av 133 vägavsnitt.\nHalka även i 2 län till.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Värmland #Dalarna #Västernorrland #halkvakt",
+  "textIg": "Halkläget kl. 05:00, lördag 19 december: halka på 243 vägavsnitt i 10 län. Svep för att se ditt län.\n\nNorrbotten: halka på 58 av 59 vägavsnitt, 57 stationer under noll, kallast −17,5 °C vid Kiruna.\nVästerbotten: halka på 46 av 46 vägavsnitt, 44 stationer under noll, kallast −11,9 °C vid Gunnarn.\nVärmland: halka på 40 av 53 vägavsnitt, 16 stationer under noll, kallast −1,0 °C vid Storberget.\nDalarna: halka på 27 av 38 vägavsnitt, 15 stationer under noll, kallast −4,1 °C vid Storbo/Idre.\nVästernorrland: halka på 20 av 23 vägavsnitt, 39 stationer under noll, kallast −7,4 °C vid Nämforsen.\nGävleborg: halka på 19 av 27 vägavsnitt, 18 stationer under noll, kallast −3,2 °C vid Kårböle 2.\nJämtland: halka på 15 av 17 vägavsnitt, 31 stationer under noll, kallast −6,9 °C vid Lossendammen.\nVästra Götaland: halka på 10 av 133 vägavsnitt.\nHalka även i 2 län till.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Värmland #Dalarna #Västernorrland #halkvakt",
+  "pass": "morgon",
+  "antal": 6,
+  "datum": "2026-12-19",
+  "generated_at": "2026-12-19T04:00:24.971Z",
+  "lan": [
+    "dalarna",
+    "gavleborg",
+    "jamtland",
+    "norrbotten",
+    "stockholm",
+    "varmland",
+    "vasterbotten",
+    "vasternorrland",
+    "vastra-gotaland",
+    "ostergotland"
+  ]
+}
