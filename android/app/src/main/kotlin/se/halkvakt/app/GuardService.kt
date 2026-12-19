@@ -103,6 +103,8 @@ class GuardService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        // DECISIONS #1164 (Bengt's proposal 6): "Kör du?" asked for a start that has now happened; it stood up to ten minutes.
+        getSystemService(NotificationManager::class.java).cancel(42)
         audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         audio.registerAudioDeviceCallback(ljudenheter, null)
         fused = LocationServices.getFusedLocationProviderClient(this)

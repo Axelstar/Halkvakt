@@ -43,6 +43,18 @@ object AutostartManager {
     fun isEnabled(ctx: Context): Boolean =
         ctx.getSharedPreferences(PREFS, 0).getBoolean(KEY_ENABLED, false)
 
+    /** The switch was on once and the driver turned it off (only the toggle writes false): SjalvstartNotis stays away. */
+    fun avslagenForHand(ctx: Context): Boolean = ctx.getSharedPreferences(PREFS, 0).let { it.contains(KEY_ENABLED) && !it.getBoolean(KEY_ENABLED, false) }
+
+    /** DECISIONS #1164 (Bengt's proposal 6): a guard started in the background needs the exact location and Alltid. Without them
+     *  Android throws when the service asks for the location (0.4.0: 110 crashes, 15 drivers), and Alltid can be taken away
+     *  afterwards in the phone's settings. Checked before the start is tried. */
+    fun bakgrundsplatsOk(ctx: Context): Boolean {
+        val ok = { perm: String -> ctx.checkSelfPermission(perm) == android.content.pm.PackageManager.PERMISSION_GRANTED }
+        return ok(android.Manifest.permission.ACCESS_FINE_LOCATION) &&
+            (android.os.Build.VERSION.SDK_INT < 29 || ok(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION))
+    }
+
     fun setEnabled(ctx: Context, on: Boolean) {
         ctx.getSharedPreferences(PREFS, 0).edit().putBoolean(KEY_ENABLED, on).apply()
         if (on) registerTransitions(ctx) else unregisterTransitions(ctx)
@@ -169,6 +181,11 @@ object AutostartManager {
     /** false = the start was refused and the driver got the notification instead. */
     private fun safeStartGuard(ctx: Context): Boolean {
         if (GuardService.running) return true
+        if (!bakgrundsplatsOk(ctx)) {   // #1164: no try without Alltid; the driver can still start by hand from the notice
+            raknaNekad(ctx)
+            tapToStartNotification(ctx)
+            return false
+        }
         return try {
             ctx.startForegroundService(Intent(ctx, GuardService::class.java))
             true
@@ -270,6 +287,8 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val armar = intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
         if (armar && AutostartManager.isEnabled(ctx)) AutostartManager.registerTransitions(ctx)
+        // DECISIONS #1164: once, after an update, a phone whose self-start is off is told so (SjalvstartNotis).
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) SjalvstartNotis.efterUppdatering(ctx)
         // Påminnelsen före en planerad resa (DECISIONS #983): ett larm försvinner när telefonen startas om.
         if (armar) {
             Resplan.ladda(ctx)

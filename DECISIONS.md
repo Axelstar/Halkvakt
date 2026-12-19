@@ -25770,3 +25770,30 @@ med den gamla regeln och utan spärren för en andra begäran föll två prov. S
 står kvar, eftersom deras introduktion är klar.
 
 **Stomdokument:** APP — introduktionen och självstarten på Android
+
+## #1164 (19/12 2026) BESLUTAT (Axel, på Bengts förslag 3 och 6): en engångsnotis efter uppdateringen när självstarten är av, Alltid prövas före en start i bakgrunden, och *Kör du?* tas bort när vakten startar
+
+**Bakgrund.** Bengts genomgång av Play Console och räknaren 19/12: minst 450 av de 1 302 telefoner som har appen kvar har aldrig slagit på
+självstarten, och de varnas bara när föraren öppnar appen och trycker på start. De flesta har 0.4.3 eller 0.4.4 och nås av nästa uppdatering.
+Axel: *"bör vi inte göra allt han ber om?"* och *"Okej vi börjar"*.
+
+1. **Notisen (förslag 3).** Efter en uppdatering från Play (`MY_PACKAGE_REPLACED`, `BootReceiver`) visar en telefon vars självstart är av en
+   notis en gång: *Halkvakt startar inte av sig själv hos dig. Tryck för att slå på.* (`SjalvstartNotis`, kanalen *Självstart*, id 8). Trycket
+   öppnar *Inställningar → Start*, där vippan frågar direkt (DECISIONS #1162). Ingen notis när föraren själv har slagit av självstarten (vippan
+   är det enda som skriver av), och ingen när notiserna är avslagna: då står chansen kvar till nästa uppdatering. Telefonen avgör det själv;
+   ingenting skickas och ingenting räknas. Notisen når inte de 215 telefoner som har sagt nej till notiser.
+2. **Alltid före en start i bakgrunden (förslag 6a).** `safeStartGuard` prövar exakt plats och *Tillåt alltid* innan vakten startas
+   (`AutostartManager.bakgrundsplatsOk`). Saknas de räknas starten som nekad och föraren får *Kör du?*, som förut vid ett nej från Android,
+   i stället för att tjänsten kastar när den ber om platsen (0.4.0: 110 krascher hos 15 förare).
+3. **Kör du? tas bort (förslag 6b).** `GuardService.onCreate` tar bort notis 42. Förut stod den kvar upp till tio minuter efter att vakten
+   startat (DECISIONS #1003).
+
+**Prov.** `SjalvstartNotisTest` (5) prövar regeln. Notisen, trycket och sidan prövas på en telefon efter en uppdatering ur Play; emulatorn
+kan inte ge `MY_PACKAGE_REPLACED` från Play, men `adb install -r` ger samma sändning.
+
+**Ovisst.** Hur mycket 2 och 3 ändrar syns först med förslag 4 (signalen som startade vakten och Androids skäl till ett nej), som Bengt säger.
+
+**Alternativ.** En notis vid varje uppdatering: tjatigt, och en förare som inte vill ha självstarten får inget sätt att slippa den utom att
+slå av notiserna. En räknare för notisen (visad, tryckt): skulle visa verkan, men ändrar vad appen skickar; tas med förslag 4 om Axel och Bengt vill.
+
+**Stomdokument:** APP — självstarten och notiserna på Android
