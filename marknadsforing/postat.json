@@ -2911,6 +2911,17 @@
       "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-19-morgon-01.jpg",
       "facebook": "1312515671952967_122120821347516187",
       "instagram": "18199717567396784"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-19-live-0708",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Mellersta Norrlandskusten:YELLOW",
+      "tid": "2026-12-19T06:08:53.284Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-19-live-0708.jpg",
+      "film": "smhi",
+      "facebook": "28843132002026335",
+      "instagram": "18124305886975789"
     }
   ]
 }
