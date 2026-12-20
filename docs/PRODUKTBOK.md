@@ -494,6 +494,12 @@ två minuter av lägen som kan vara en bil. En replik som fått vänta mer än t
 *Felsökning* (borttagen 4/12, DECISIONS #1041): för de tjugo senaste varningarna farten, höjden, noggrannheten, lägets ålder och hur länge rösten dröjde. Ingen
 position, och inget skickas. Ingen skärmbild än.
 
+**Från 0.4.3, på Android (DECISIONS #987, #988, #991): ej bil och flygbanorna.** Samma två regler som på
+iPhone står framför motorn i Androids vakt: efter två lägen i rad som inte kan vara en bil tiger rösten tills telefonen gett två
+minuter av lägen som kan vara det, och inom 60 m från en flygbanas mittlinje talar den inte. Självstarten på Android bygger på
+telefonens aktivitetsigenkänning och rörs inte: ett taxande plan kan starta vakten, men den tiger på banan och i luften.
+Ingenting syns på skärmen.
+
 **Från 0.4.3, efter (81) (DECISIONS #985): en sökt resa går att spara.** Under en planerad resa står knappen *Spara resan*. Ett
 tryck öppnar en ruta med namnet (adressen är förvald) och raden *Adressen sparas i telefonen. Vägen hämtas från Apple varje gång
 du öppnar resan.* Sparad resa visar *Sparad under Resor*. I fliken *Resor* står listan *Sökta resor*, högst fem, med namnet och
