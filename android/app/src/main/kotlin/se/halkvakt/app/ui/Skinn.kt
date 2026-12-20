@@ -638,7 +638,8 @@ private fun SettingsRoot(activity: MainActivity, onIntro: (() -> Unit)?, open: (
     val behorighet by activity.behorighetLage.collectAsStateWithLifecycle()
     val harPlats = remember(behorighet) { activity.platsLage() == MainActivity.Plats.EXAKT }
     // The same test as the start page (DECISIONS #1051), so the two always agree.
-    val vaknar = autostart && remember(behorighet) { activity.sjalvstartSaknas().isEmpty() }
+    val kanVakna = remember(behorighet) { activity.sjalvstartSaknas().isEmpty() }   // #1170
+    val vaknar = autostart && kanVakna
     val delar = platsdelningLage().delar
     var ingenMejl by remember { mutableStateOf(false) }
     val urklipp = LocalClipboardManager.current
