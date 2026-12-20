@@ -189,6 +189,8 @@ object Raknare {
         val status = runCatching { androidx.core.content.PackageManagerCompat.getUnusedAppRestrictionsStatus(ctx).get() }.getOrNull()
         lagg(ctx, "vila", status?.let { vilaOrd(it) } ?: "saknas")
     }
+    /** Startringen (DECISIONS #1166): lagd | kom | fel. */
+    suspend fun ring(ctx: Context, v: String) = lagg(ctx, "ring", v)
     private const val NEJ_TID = "forsta"
 
     /** Kalenderveckan (ISO, måndag först) och månaden i svensk tid, som nycklar i telefonen: ("2026-W51", "2026-12"). */
@@ -236,6 +238,7 @@ object Raknare {
      *  och vakten startad, och gav tre rader innan någon telefon hade 0.3.15 (1/11). Butiksbygget är release. */
     private suspend fun lagg(ctx: Context, h: String, v: String) {
         if (BuildConfig.DEBUG) return
+        if (h in Brytare.raknareAv(ctx)) return   // DECISIONS #1168: the word is switched off
         Prefs.raknareKohort(ctx)   // #787: kohorten låses vid första händelsen, innan passet hinner skriva en resa
         Prefs.raknareLagg(ctx, "$h $v", MAX_KO)
     }

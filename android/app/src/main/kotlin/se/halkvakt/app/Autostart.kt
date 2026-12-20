@@ -31,7 +31,8 @@ enum class AutoCmd { START, CAR_GONE, LEARN, FORGET, NONE }
 // #248 (24/9): the glue builds a NEW controller for every system event, so `autoStarted` must come in from
 // persistence and go back out after each command — otherwise every STOP event met a fresh `false` and the
 // guard never stopped. The flag is state, not a field of one object's lifetime.
-class AutostartController(learnedCars: Set<String> = emptySet(), autoStarted: Boolean = false) {
+/** [glom] false: switch bt_glom off (DECISIONS #1168), learned devices are never forgotten, as before #1161. */
+class AutostartController(learnedCars: Set<String> = emptySet(), autoStarted: Boolean = false, private val glom: Boolean = true) {
     private val cars = learnedCars.toMutableSet()
     private var autoStarted = autoStarted
 
@@ -72,7 +73,7 @@ class AutostartController(learnedCars: Set<String> = emptySet(), autoStarted: Bo
     /** DECISIONS #1161: a learned device that says what it is, and is not a car, leaves the list. A class that cannot be read
      *  (null) keeps it: the device is not known to be wrong. */
     private fun forgets(address: String, deviceClass: Int?): Boolean {
-        if (address !in cars || deviceClass == null || isCarClass(deviceClass)) return false
+        if (!glom || address !in cars || deviceClass == null || isCarClass(deviceClass)) return false
         cars.remove(address)
         return true
     }

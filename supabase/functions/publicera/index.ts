@@ -194,6 +194,24 @@ export const GIVARFEL_GAP_C = 8;
 /** KARANTÄNEN (kort #234): en station med ≥ 3 brott mot #75 de senaste 7 dygnen får inte tala alls. De stationer som
  *  läcker förbi #75 är samma som andra stunder visar −46…−50 °C (urkopplad givare): de har själva bevisat att de är
  *  trasiga. Tre brott, inte ett — en enstaka studs (Vassijaure, 1 rad på 29 dygn) ska inte tysta en frisk fjällstation. */
+/** APPENS BRYTARE (DECISIONS #1168): namnen och standardlägena. Samma lista står i android/.../Brytare.kt (NAMN);
+ *  test/appbrytare.test.ts fäller när de skiljer sig. Allt på (Axel 20/12: "slå på allt även cirkeln"). */
+export const APP_BRYTARE: Record<string, boolean> = {
+  bt_tre_min: true, bt_glom: true, intro_fortsatt: true, vippan_fragar: true, intro_vidare: true, enheter_ej_krav: true,
+  sjalvstart_notis: true, alltid_fore_start: true, kor_du_bort: true, ring: true, avlasning: true, insomning_notis: true,
+};
+/** Räknarens ord som kan stängas av (brytare nr 11). Ett ord här köas aldrig i appen (Raknare.lagg). */
+export const APP_RAKNARORD = ["start_vag", "start_nej", "efter_nej", "ring", "oppnad_sedan", "vila"] as const;
+
+/** Lägesfilens nyckel "android": standardlägena överskrivna av tabellens senaste tryck. Namnet raknare_av_<ord> i tabellen
+ *  stänger av ett räknarord. Ett okänt namn i tabellen tas inte med. */
+export function appBrytareLage(tryck: Record<string, unknown>): { [k: string]: boolean | string[] } {
+  const ut: { [k: string]: boolean | string[] } = {};
+  for (const [n, std] of Object.entries(APP_BRYTARE)) ut[n] = typeof tryck[n] === "boolean" ? (tryck[n] as boolean) : std;
+  ut.raknare_av = APP_RAKNARORD.filter((o) => tryck[`raknare_av_${o}`] === true);
+  return ut;
+}
+
 export const KARANTAN_DYGN = 7;
 export const KARANTAN_BROTT = 3;
 /** DEN LÅNGSAMMA VAKTEN (kort #236, DECISIONS #300). Regeln — ytan ≥ 6 ° under luften i ≥ 90 % av det senaste dygnets rader,
@@ -590,6 +608,14 @@ export async function buildSnapshot(qIn: Q, bridgesIn: Bridge[], now: Date = new
   // tyst timme ska inte se ut som en timme utan varningar.
   // BRYTAREN (NIVA2-LIVE steg 13, DECISIONS #562 punkt 5, #578): är kandidaten avstängd utelämnas nyckeln helt — inte tom — och
   // regeln frågas inte. Går brytaren inte att läsa utelämnas nyckeln också: tyst är det säkra hållet. Apparna tystnar på båda.
+  // APPENS BRYTARE (DECISIONS #1168): går tabellen inte att läsa utelämnas nyckeln, och appen behåller det den sparat.
+  let android: ReturnType<typeof appBrytareLage> | null = null;
+  try {
+    const [r] = await q(`SELECT app_brytare_lage() AS l`);
+    android = appBrytareLage((r?.l ?? {}) as Record<string, unknown>);
+  } catch (e) {
+    notes.push(`android: brytarna ej läsbara (${String((e as Error).message).slice(0, 80)}) — nyckeln utelämnas`);
+  }
   let kandidatPa = false;
   try {
     const [b] = await q(`SELECT kandidat_pa() AS pa`);
@@ -885,6 +911,8 @@ export async function buildSnapshot(qIn: Q, bridgesIn: Bridge[], now: Date = new
     // Regnsegmenten (#154): normalklassade segment med råradar ≥ utlösaren. Ingen port läser nyckeln.
     rain_segments: regnSegs.map(segRow),
     // Kandidatens varnande sträckor (#576): punkterna med fem decimaler, regelns timme. Saknas när brytaren är av (#578).
+    // Appens brytare (#1168): läses av Android från 0.4.6 (108). Saknas när tabellen inte gick att läsa.
+    ...(android ? { android } : {}),
     ...(kandidatPa ? { kandidat } : {}),
     // Småvägsröstens besked (#828, byggsteg 5b): bitarna mot punktfilen smavag.json. Saknas när båda brytarna är av.
     ...(smavag ? { smavag } : {}),

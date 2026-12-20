@@ -1,0 +1,41 @@
+name: appbrytaren
+# Appens brytare (DECISIONS #1168). Bengt eller Axel slår av eller på en ny funktion i Android-appen. Vem som trycker tas ur
+# GitHub-kontot (github.actor), aldrig ur ett fält — scripts/appbrytaren.ts avvisar andra konton. Ändras läget publiceras live.json
+# direkt; appen läser det nästa gång den hämtar lägesfilen. raknare_av_<ord>: av = ordet räknas inte, pa = ordet räknas igen.
+on:
+  workflow_dispatch:
+    inputs:
+      atgard:
+        description: "las = läs läget · av = slå av · pa = slå på"
+        type: choice
+        default: las
+        options: [las, av, pa]
+      namn:
+        description: "Brytaren (behövs inte för las)"
+        type: choice
+        default: ring
+        options: [bt_tre_min, bt_glom, intro_fortsatt, vippan_fragar, intro_vidare, enheter_ej_krav, sjalvstart_notis,
+                  alltid_fore_start, kor_du_bort, ring, avlasning, insomning_notis, raknare_av_start_vag, raknare_av_start_nej,
+                  raknare_av_efter_nej, raknare_av_ring, raknare_av_oppnad_sedan, raknare_av_vila]
+concurrency: { group: appbrytaren, cancel-in-progress: false }
+jobs:
+  brytaren:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - shell: bash
+        env:
+          DATABASE_URL: "${{ secrets.DATABASE_URL }}"
+          ATGARD: "${{ inputs.atgard }}"
+          NAMN: "${{ inputs.namn }}"
+          AKTOR: "${{ github.actor }}"
+        run: |
+          set -euo pipefail
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          node --experimental-strip-types scripts/appbrytaren.ts "$ATGARD" "$NAMN" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

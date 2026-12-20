@@ -428,7 +428,8 @@ fun RedoScreen(activity: MainActivity, planera: () -> Unit = {}, installningar: 
         Problemrader(activity)
         // Variant 2 (3/12): what is missing for the best experience, between the buttons and the map. Not without the location:
         // then the page already says what is missing.
-        if (!nekad) BastaUpplevelse(activity, vaknar)
+        if (!nekad) BastaUpplevelse(activity, vaknar, behorigheterOk = kanVakna)   // #1170
+        if (!nekad) VilaRader(activity)   // DECISIONS #1169
         // Nära dig, som på iPhone: kartan och listan byggs ur läget och platsen som sidan redan har. Inte utan plats, inte på
         // ett gammalt läge och inte medan vakten går (kartan hämtade annars bilder längs den körda vägen, DECISIONS #991).
         // Kartbilderna kommer från Google (DECISIONS #1000); listan hämtar ingenting. Utan något nära har rubriken redan sagt
@@ -637,7 +638,8 @@ private fun SettingsRoot(activity: MainActivity, onIntro: (() -> Unit)?, open: (
     val behorighet by activity.behorighetLage.collectAsStateWithLifecycle()
     val harPlats = remember(behorighet) { activity.platsLage() == MainActivity.Plats.EXAKT }
     // The same test as the start page (DECISIONS #1051), so the two always agree.
-    val vaknar = autostart && remember(behorighet) { activity.sjalvstartSaknas().isEmpty() }
+    val kanVakna = remember(behorighet) { activity.sjalvstartSaknas().isEmpty() }   // #1170
+    val vaknar = autostart && kanVakna
     val delar = platsdelningLage().delar
     var ingenMejl by remember { mutableStateOf(false) }
     val urklipp = LocalClipboardManager.current
@@ -658,7 +660,8 @@ private fun SettingsRoot(activity: MainActivity, onIntro: (() -> Unit)?, open: (
             NavRow("Förvarning", avstand(warn)) { open(Sida.FORVARNING) }
             if (!harPlats) NavRow("Start", Ord.START_UTAN_PLATS, divider = false, sub = Ord.START_AV_PLATSEN, subColor = Brand.yellow) { open(Sida.START) }
             else if (vaknar) NavRow("Start", Ord.START_AUTOMATISK, divider = false, sub = Ord.START_AUTOMATISK_TEXT) { open(Sida.START) }
-            else NavRow("Start", Ord.START_MANUELL, divider = false, sub = Ord.START_MANUELL_TEXT, subColor = Brand.yellow) { open(Sida.START) }
+            else NavRow("Start", Ord.START_MANUELL, divider = false,
+                sub = if (kanVakna) Ord.START_MANUELL_AV_TEXT else Ord.START_MANUELL_TEXT, subColor = Brand.yellow) { open(Sida.START) }   // #1170
         }
         // Axel 10/12 (förslag C, DECISIONS #1095): panelen Rösten med volymen och Testa rösten direkt under Inställningar;
         // raden Rösten är borta, och Fler val leder till sidan Rösten.
@@ -759,6 +762,7 @@ private fun Undersida(sida: Sida, activity: MainActivity, back: () -> Unit) {
                     }
                 }
                 MonoLabel("Stoppar själv efter 15 min parkerad", Muted2, modifier = Modifier.padding(top = 16.dp, start = 4.dp))
+                VilaRader(activity)   // DECISIONS #1169
                 // 27/11: what the phone has said, so a self-start that never comes can be read here (AutostartManager.status).
                 val sjalvstartLage = remember(autostart) { se.halkvakt.app.AutostartManager.status(ctx) }
                 if (sjalvstartLage != null) MonoLabel(sjalvstartLage, Muted2, modifier = Modifier.padding(top = 8.dp, start = 4.dp))

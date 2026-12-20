@@ -39,6 +39,7 @@ object SnapshotRepo {
         // en kontrollsumma som inte stämmer är OFÖRÄNDRAD, och takten kollar om efter 30 s (SnapshotSchedule).
         var docs = koll(ctx.filesDir, ::httpGet)
         if (docs.utfall == Utfall.FEL) docs = koll(ctx.filesDir, ::httpGet)
+        runCatching { Brytare.spara(ctx, docs.live) }   // DECISIONS #1168
         val gen = tid(docs.live, "generated_at") ?: 0L  // saknad tidsstämpel = maximalt gammal ⇒ vakten fäller
         val faror = toHazards(docs.stat, docs.live) + smavagFor(ctx.filesDir, docs.live, ::httpGet)
         return Snapshot(if (EFTERHALKAN) faror else utanEfterhalka(faror), gen, docs.utfall == Utfall.FEL,

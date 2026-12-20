@@ -25860,3 +25860,84 @@ Claudes förslag att ta räknarorden i samma bygge som DECISIONS #1165, så att 
 Bengts förslag om vilan.
 
 **Stomdokument:** APP — räknaren och självstarten på Android
+## #1166 (19/12 2026) BESLUTAT (Axel, på Bengts förslag A 19/12): startringen byggs och provas, och släpps bara om provet på en telefon går igenom
+
+**Bakgrund.** Android 12+ tillåter en förgrundstjänst ur bakgrunden bara efter vissa händelser, bland dem en geofence-händelse och
+aktivitetsigenkänningens övergång, men inte avläsningarna. 18/12 nekades 1 559 starter på 0.4.4. Transistorsoft lägger sedan 4.14.1 en
+geofence runt nuvarande läge för att få starta en förgrundstjänst av typen location. Axel: *"Ja vi gör det"* på Claudes förslag: räkningen
+(DECISIONS #1165) i bygget, ringen i en egen PR som följer med bara om den klarar provet.
+
+1. **Ringen.** När en självstart nekas med bakgrundsspärren (`start_nej` …_sparr) och vägen inte är ringen läggs en geofence: mitt i
+   `lastLocation` (inget läge, ingen ring), radie 200 m, livstid 2 minuter, id `startring` (aldrig mer än en), ENTER och EXIT med initial
+   trigger på båda, så att en händelse kommer direkt var telefonen än är. Mottagarna hålls vid liv med `goAsync()` tills `addGeofences` har
+   svarat (`Startring.medMottagare`).
+2. **StartringReceiver** tar bort ringen och startar vakten i `onReceive` med vägen `ring`, om självstarten är på, vakten inte går och
+   `arMayStartNow` säger ja. Nekas den igen läggs ingen ny ring. Räknaren: `ring` lagd | kom | fel (DECISIONS #1165).
+3. **Provet** (debugbygget): `adb shell am broadcast -n se.halkvakt.app/.ProvAvlasning` låtsas en avläsning i bil med appen i bakgrunden.
+   Väntat i logcat: *Background started FGS: Disallowed*, ringen, *Background started FGS: Allowed*; sekunderna från nejet till starten
+   mäts. Sedan en körning på Axels Samsung med självstarten på och appen stängd.
+4. **Integriteten.** Ringen skickar ingenting till Halkvakt: läget lämnas till Googles platstjänst i telefonen, samma tjänst som redan ger
+   vakten positionen. Om ringen släpps läses integritet.html mot det i samma commit som släppet.
+
+**Det vi inte vet.** Hur fort ringhändelsen kommer till en app i bakgrunden, hur länge Android låter appen starta efter den, och hur många
+telefoner som har Googles platsnoggrannhet avslagen (där ger ringen `fel`). Google tar bort geofencing som godkänt användningsområde för
+förgrundstjänster från 27/1 2027; Halkvakts tjänst är anmäld för körning, men en geofence vars enda syfte är att öppna spärren kan bli ett
+kryphål som stängs.
+
+**Alternativ.** Att ta bort avläsningarna (förslag 10) om räkningen visar att det är de som nekas och sällan startar något.
+
+**Stomdokument:** APP — självstarten på Android
+
+## #1168 (20/12 2026) BESLUTAT (Axel, på Bengts förslag 20/12): appens brytare — alla tretton, och allt på, startringen också
+
+**Bakgrund.** 0.4.5 och 0.4.6 bär många nya vägar i självstarten, och ingen av dem är prövad på en telefon med Android 12 eller senare.
+Bengt föreslog en brytare per funktion som han eller Axel kan slå av utan ett nytt bygge, med AV = appen gör som före ändringen. Axel:
+*"bygg och slå på allt även cirkeln"*, och på frågan: *"Alla 13 som pappa föreslog"*.
+
+1. **Tabellen** `app_brytare` (sql/208): ett tryck per rad (namn, läge, vem, körning); läget per namn är det senaste trycket. Låst dubbelt,
+   service_role i samma fil. `app_brytare_lage()` ger `{namn: läge}`.
+2. **Knappen** `appbrytaren.yml` (`scripts/appbrytaren.ts`): las | av | pa och namnet. Bara Bengt (895845) och Axel (Axelstar). Ändras
+   läget körs publiceringen direkt. Självtest i ci.
+3. **Lägesfilen.** Publiceringen skriver `android` i live.json: standardlägena (`APP_BRYTARE` i publish/snapshot-core.ts, allt på)
+   överskrivna av tabellen, och `raknare_av` (räknarorden som är avstängda). Går tabellen inte att läsa utelämnas nyckeln. Appen hämtar
+   redan live.json: inget nytt skickas.
+4. **Appen** (`Brytare.kt`) sparar nyckeln vid varje hämtning och läser den där funktionen körs. En live.json utan nyckeln ändrar
+   ingenting sparat. De tretton: `bt_tre_min` (#1161, av = stopp direkt), `bt_glom` (#1161), `intro_fortsatt`, `vippan_fragar`,
+   `intro_vidare`, `enheter_ej_krav` (#1162), `sjalvstart_notis`, `alltid_fore_start`, `kor_du_bort` (#1164), `ring` (#1166),
+   räknarorden (`raknare_av_<ord>` för start_vag, start_nej, efter_nej, ring, oppnad_sedan, vila; #1165, #1167), `avlasning` (av =
+   avläsningarna läses inte, övergångarna kvar) och `insomning_notis` (#1169). Raden om vilan har ingen brytare (Bengt).
+5. **Startringen på** (Axel 20/12): den följer med i 0.4.6 utan att provet i #1166 punkt 3 har gått på en telefon; brytaren `ring` är
+   skyddet. Ringen lämnar läget till Googles platstjänst i telefonen, samma som ger vakten positionen; inget går till Halkvakt.
+6. **Prov:** `test/appbrytare.test.ts` (namnen och standardlägena lika i appen och på servern, räknarorden finns i vitlistan),
+   `BrytareTest` (läsningen och `bt_glom` i båda lägena).
+
+**Alternativ.** Ringen av från start, som Bengt föreslog; Axel valde på. Brytare i Firebase Remote Config: en ny tjänst och ett nytt
+anrop från telefonen, mot integritetslöftet.
+
+**Stomdokument:** APP, SYS — brytarna i appen samt tabellen och knappen och lägesfilens nyckel
+
+## #1169 (20/12 2026) BESLUTAT (Axel 20/12, på Bengts förslag om vilan 19/12: *"super viktig"*): raden och notisen om appens vila
+
+**Bakgrund.** Android försätter en app som inte öppnats på länge i vila, och Samsung redan efter omkring 3 och 16 dygn. En app som vilar får
+inga signaler, och självstarten tystnar utan ett ord.
+
+1. **Raden** på startsidan (under För bästa upplevelse) och på sidan Start när Androids vila är på för appen (API_30_BACKPORT, API_30,
+   API_31): *Låt appen vara vaken.* med länken till Androids egen inställning (`createManageUnusedAppRestrictionsIntent`). Läget läses
+   om när appen kommer tillbaka.
+2. **Samsungraden** på en Samsung: länken till listan över appar som aldrig vilar (`com.samsung.android.lool`), annars appens sida, tills
+   föraren trycker *Klart*.
+3. **Notisen** efter en självstartad resa: när appen kan somna (vilan på, eller Samsungraden inte kvitterad), och det är första
+   självstartade resan efter en uppdatering eller appen inte syntes på 60 dygn, högst var 60:e dag, bara med notiser på. Egen kanal
+   *Appens vila*, id 9. Trycket öppnar sidan Start. Brytaren `insomning_notis` (#1168).
+4. Allt avgörs i telefonen; inget skickas och inget nytt räknas (räknarens `vila` och `oppnad_sedan` finns sedan #1167).
+
+**Stomdokument:** APP — vilan och självstarten på Android
+
+## #1170 (20/12 2026) BESLUTAT (Axel 20/12): textfelen när bara reglaget för självstarten är av
+
+Provet på Galaxy J6 19/12: med Alltid given och självstarten av sa rutan på startsidan *Plats: Alltid. Vakten startar själv.* och raden
+under Start *Välj Alltid för platsen så startar den själv*, fast Alltid redan var vald. Nu: rutan säger *Självstart på.* (nytt
+`Sak.SJALVSTART`, samma blad som Alltid) och raden *Starta vakten i appen före varje körning, eller slå på självstarten så startar den
+själv.* när telefonen gett allt och bara reglaget är av. Prov i KommunvarningTest.
+
+**Stomdokument:** APP — sidan Start och rutan För bästa upplevelse
