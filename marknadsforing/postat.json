@@ -2944,6 +2944,16 @@
       "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-20-morgon-01.jpg",
       "facebook": "1312515671952967_122121000711516187",
       "instagram": "17967593136253589"
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-12-20-lunch",
+      "typ": "vecka",
+      "nyckel": "vecka",
+      "tid": "2026-12-20T10:30:35.357Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-20-lunch.jpg",
+      "facebook": "1312515671952967_122121039675516187",
+      "instagram": "17918345364481762"
     }
   ]
 }
