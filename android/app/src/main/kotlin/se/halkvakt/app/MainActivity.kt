@@ -104,6 +104,7 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra(AvreseNotis.EXTRA_RESAN, false) == true) AvreseNotis.visaResan.value = true   // #983: påminnelsens tryck
         Kommunnotis.tryckt(this, intent)   // #1116: kommunnotisens tryck öppnar rutan
         SjalvstartNotis.tryckt(intent)   // #1164: självstartsnotisen öppnar sidan Start
+        Vilan.tryckt(intent)   // #1169: vilonotisen likaså
         lifecycleScope.launch(Dispatchers.IO) { Resplan.ladda(this@MainActivity) }
         handleAutoStart(intent)
         // Betatestet är borttaget (DECISIONS #1044): det det lämnade i telefonen tas bort, och notiskanalen Efter resan likaså.
@@ -188,6 +189,7 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(AvreseNotis.EXTRA_RESAN, false)) AvreseNotis.visaResan.value = true   // #983: påminnelsens tryck
         Kommunnotis.tryckt(this, intent)   // #1116: kommunnotisens tryck öppnar rutan
         SjalvstartNotis.tryckt(intent)   // #1164
+        Vilan.tryckt(intent)   // #1169
         handleAutoStart(intent)   // the "Kör du?" notification while the app is already open
     }
 
@@ -369,7 +371,11 @@ class MainActivity : ComponentActivity() {
      *  och inget krav sedan DECISIONS #1162: vakten startar på rörelsen ensam, och ett nej till Bluetooth stoppade självstarten helt
      *  (Bengt 18/12). Bluetooth-mottagaren tål redan att tillståndet saknas (AutostartManager, SecurityException). */
     fun sjalvstartBehorigheter(): Boolean =
-        Build.VERSION.SDK_INT < 29 || checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
+        (Build.VERSION.SDK_INT < 29 || checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED) &&
+        (!enheterKravs() || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED)
+
+    /** DECISIONS #1168: with the switch enheter_ej_krav off, Nearby devices is a requirement again, as before #1162. */
+    private fun enheterKravs(): Boolean = Build.VERSION.SDK_INT >= 31 && !Brytare.pa(this, "enheter_ej_krav")
 
     /** What the self-start needs that the phone has not given, in the words of Android's own pages; empty when the guard can
      *  start by itself. The start page, Inställningar and the page Start all read this (Axel 4/12 19.04, DECISIONS #1051). */
@@ -378,6 +384,8 @@ class MainActivity : ComponentActivity() {
         if (!bakgrundOk()) add("Plats: ${alltidEtikett()}")
         if (Build.VERSION.SDK_INT >= 29 && checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED)
             add("Fysisk aktivitet")
+        if (enheterKravs() && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED)
+            add("Enheter i närheten")   // #1168 switch off
     }
 
     /** #1162: the answers in Android's dialogs about movement and Bluetooth, as the counter's words (only what this Android asks). */
@@ -392,6 +400,7 @@ class MainActivity : ComponentActivity() {
      *  that is chosen on Android's own page. */
     fun sjalvstartKanFragas(): List<String> {
         if (platsLage() != Plats.EXAKT || !bakgrundOk()) return emptyList()
+        if (!Brytare.pa(this, "vippan_fragar")) return emptyList()   // #1168 off: the phone's settings, as before #1162
         val fragad = getSharedPreferences("behorighet", 0)
         return buildList {
             if (Build.VERSION.SDK_INT >= 29) add(Manifest.permission.ACTIVITY_RECOGNITION)
@@ -399,7 +408,7 @@ class MainActivity : ComponentActivity() {
         }.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED &&
             (!fragad.getBoolean("fragad_$it", false) || shouldShowRequestPermissionRationale(it)) }
             // Only Bluetooth missing: the self-start already works, and the toggle is not grey. Nothing to ask for here.
-            .takeIf { Manifest.permission.ACTIVITY_RECOGNITION in it } ?: emptyList()
+            .takeIf { Manifest.permission.ACTIVITY_RECOGNITION in it || (enheterKravs() && it.isNotEmpty()) } ?: emptyList()
     }
 
     /** The toggle on the page Start, and the box För bästa upplevelse with its sheets (DECISIONS #1162, takes back the part of
@@ -521,6 +530,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         Raknare.appenSyns(this)   // DECISIONS #1167: när appen senast syntes, stannar i telefonen
+        Vilan.lage.value++   // #1169: raderna läser vilan igen efter inställningssidan
         autostartOn.value = AutostartManager.isEnabled(this)
         behorighetLage.value++   // föraren kan ha ändrat en behörighet i systemets inställningar
         laddaLaget()

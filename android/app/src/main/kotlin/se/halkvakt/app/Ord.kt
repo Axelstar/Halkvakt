@@ -213,6 +213,8 @@ object Ord {
     const val START_AUTOMATISK_TEXT = "Vakten känner av när du kör och startar själv."
     const val START_MANUELL = "Manuell"
     const val START_MANUELL_TEXT = "Starta vakten i appen före varje körning. Välj Alltid för platsen så startar den själv."
+    /** DECISIONS #1170: the phone has given everything, and only the toggle is off; "Välj Alltid" was untrue then. */
+    const val START_MANUELL_AV_TEXT = "Starta vakten i appen före varje körning, eller slå på självstarten så startar den själv."
     // Without the location (I8 on the board): what the three rows say then.
     const val START_UTAN_PLATS = "Av"
     const val START_AV_PLATSEN = "Platsen är avstängd för Halkvakt. Vakten kan inte varna."

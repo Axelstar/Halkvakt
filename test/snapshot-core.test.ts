@@ -28,6 +28,10 @@ function fakeDb(rows: Partial<Record<string, any[]>>) {
     }
     if (text.includes("FROM smavag_punktfil")) return rows.smavagPunktfil ?? [];
     if (text.includes("JOIN smavag_talar()")) return rows.smavagTalar ?? [];
+    if (text.includes("app_brytare_lage()")) {   // #1168: appens brytare, inga tryck som standard
+      if (rows.appBrytareKastar) throw new Error("function app_brytare_lage() does not exist");
+      return [{ l: rows.appBrytare ?? {} }];
+    }
     if (text.includes("kandidat_pa()")) {   // #578: brytaren, på som standard
       if (rows.brytareKastar) throw new Error("relation \"kandidat_brytare\" does not exist");
       return rows.brytare ?? [{ pa: true }];
@@ -905,4 +909,17 @@ test("#1101 broarnas skugga: utan tabellen bro_egen_station talar ingen bro (gra
   const { liveDoc, notes, broarSkugga } = await buildSnapshot(q, bridges, NOW);
   assert.deepEqual(broarSkugga, []);
   assert.ok(notes.some((n) => n.startsWith("broarnas skugga: bro_egen_station ej läsbar") && n.endsWith("ingen bro talar")), notes.join("\n"));
+});
+
+test("#1168 appens brytare: standardlägena i lägesfilen, ett tryck vinner, och en oläslig tabell utelämnar nyckeln", async () => {
+  const pa = await buildSnapshot(fakeDb({}).q, [], NOW);
+  assert.equal(pa.liveDoc.android?.ring, true);
+  assert.deepEqual(pa.liveDoc.android?.raknare_av, []);
+  const av = await buildSnapshot(fakeDb({ appBrytare: { ring: false, raknare_av_vila: true } }).q, [], NOW);
+  assert.equal(av.liveDoc.android?.ring, false);
+  assert.equal(av.liveDoc.android?.avlasning, true);
+  assert.deepEqual(av.liveDoc.android?.raknare_av, ["vila"]);
+  const fel = await buildSnapshot(fakeDb({ appBrytareKastar: true }).q, [], NOW);
+  assert.ok(!("android" in fel.liveDoc));
+  assert.ok(fel.notes.some((n) => n.startsWith("android: brytarna ej läsbara")));
 });

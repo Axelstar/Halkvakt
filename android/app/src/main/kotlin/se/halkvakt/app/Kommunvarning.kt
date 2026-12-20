@@ -42,6 +42,8 @@ object Kommunvarning {
 
     enum class Sak(val titel: String, val text: String) {
         ALLTID("Plats: Alltid.", "Vakten startar själv."),
+        /** DECISIONS #1170: the phone has given everything and only the toggle is off; "Plats: Alltid." was untrue then. */
+        SJALVSTART("Självstart på.", "Vakten startar själv."),
         NOTISER("Notiser på.", "Varningar på skärmen."),
         KOMMUN("Dela din kommun.", "Varningar inom kommunen."),
     }
@@ -51,8 +53,8 @@ object Kommunvarning {
 
     /** One row per thing that is missing. delar = null where the build does not ask about the kommun. A driver who shares the
      *  kommun and has turned the toggle off has chosen that: nothing is missing. */
-    fun saknas(sjalvstart: Boolean, notiser: Boolean, delar: Boolean?): List<Sak> = buildList {
-        if (!sjalvstart) add(Sak.ALLTID)
+    fun saknas(sjalvstart: Boolean, notiser: Boolean, delar: Boolean?, behorigheterOk: Boolean = false): List<Sak> = buildList {
+        if (!sjalvstart) add(if (behorigheterOk) Sak.SJALVSTART else Sak.ALLTID)
         if (!notiser) add(Sak.NOTISER)
         if (delar == false) add(Sak.KOMMUN)
     }
@@ -62,7 +64,7 @@ object Kommunvarning {
     fun blad(saknas: List<Sak>): Blad? = when {
         saknas.isEmpty() -> null
         saknas == listOf(Sak.KOMMUN) -> Blad.KOMMUN
-        Sak.ALLTID !in saknas -> Blad.NOTISER
+        Sak.ALLTID !in saknas && Sak.SJALVSTART !in saknas -> Blad.NOTISER
         Sak.NOTISER in saknas -> if (Sak.KOMMUN in saknas) Blad.SJALVSTART_NOTISER_OCH_KOMMUN else Blad.SJALVSTART_OCH_NOTISER
         Sak.KOMMUN in saknas -> Blad.SJALVSTART_OCH_KOMMUN
         else -> Blad.SJALVSTART

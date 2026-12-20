@@ -62,7 +62,8 @@ object AutostartManager {
 
     fun controller(ctx: Context): AutostartController {
         val p = ctx.getSharedPreferences(PREFS, 0)
-        return AutostartController(p.getStringSet(KEY_CARS, emptySet()) ?: emptySet(), p.getBoolean(KEY_AUTO, false))
+        return AutostartController(p.getStringSet(KEY_CARS, emptySet()) ?: emptySet(), p.getBoolean(KEY_AUTO, false),
+            glom = Brytare.pa(ctx, "bt_glom"))   // DECISIONS #1168
     }
 
     /** Manual stop, or the guard stopping itself: the next STOP event must not act on an old start. */
@@ -130,7 +131,9 @@ object AutostartManager {
                 GuardService.bilBorta = null   // DECISIONS #1161: the car is back (or the vehicle is), the pending stop is off
                 if (!safeStartGuard(ctx, vag)) clearAutoStarted(ctx)   // nothing started: a later hand start is not ours to stop
             }
-            AutoCmd.CAR_GONE -> GuardService.bilBorta = CarGone(System.currentTimeMillis())   // the guard stops when the car stands still
+            AutoCmd.CAR_GONE ->
+                if (Brytare.pa(ctx, "bt_tre_min")) GuardService.bilBorta = CarGone(System.currentTimeMillis())   // the guard stops when the car stands still
+                else { clearAutoStarted(ctx); GuardService.stoppOrsak = "sjalv"; ctx.stopService(Intent(ctx, GuardService::class.java)) }   // #1168 off: as before #1161
             AutoCmd.FORGET -> persistCars(ctx, c)   // DECISIONS #1161: not a car
             AutoCmd.LEARN -> { persistCars(ctx, c); AlertBus.post("Bilens Bluetooth inlärd — vakten startar själv nästa gång.") }
             AutoCmd.NONE -> {}
@@ -183,7 +186,7 @@ object AutostartManager {
     /** false = the start was refused and the driver got the notification instead. */
     private fun safeStartGuard(ctx: Context, vag: String): Boolean {
         if (GuardService.running) return true
-        if (!bakgrundsplatsOk(ctx)) {   // #1164: no try without Alltid; the driver can still start by hand from the notice
+        if (Brytare.pa(ctx, "alltid_fore_start") && !bakgrundsplatsOk(ctx)) {   // #1168 switch; #1164: no try without Alltid; the driver can still start by hand from the notice
             raknaNekad(ctx, vag, "plats")
             tapToStartNotification(ctx)
             return false
@@ -196,7 +199,7 @@ object AutostartManager {
             GuardService.nastaVag = null
             val skal = nekSkal(e)
             raknaNekad(ctx, vag, skal)
-            if (Startring.skaLaggas(vag, skal)) Startring.lagg(ctx)   // DECISIONS #1166
+            if (Brytare.pa(ctx, "ring") && Startring.skaLaggas(vag, skal)) Startring.lagg(ctx)   // DECISIONS #1166, switch #1168
             tapToStartNotification(ctx)
             false
         }
@@ -273,6 +276,7 @@ class DrivingSampleReceiver : BroadcastReceiver() {
     // DECISIONS #1166: kept alive with goAsync() so that a start ring laid here can finish
     override fun onReceive(ctx: Context, intent: Intent) = Startring.medMottagare(this) {
         if (!AutostartManager.isEnabled(ctx)) return@medMottagare
+        if (!Brytare.pa(ctx, "avlasning")) return@medMottagare   // DECISIONS #1168: the readings are ignored, the transitions remain
         if (!ActivityRecognitionResult.hasResult(intent)) return@medMottagare
         val a = ActivityRecognitionResult.extractResult(intent)?.mostProbableActivity ?: return@medMottagare
         AutostartManager.onSample(ctx, a.type == DetectedActivity.IN_VEHICLE, a.confidence)

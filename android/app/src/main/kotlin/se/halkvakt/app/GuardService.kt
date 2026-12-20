@@ -104,7 +104,7 @@ class GuardService : Service() {
     override fun onCreate() {
         super.onCreate()
         // DECISIONS #1164 (Bengt's proposal 6): "Kör du?" asked for a start that has now happened; it stood up to ten minutes.
-        getSystemService(NotificationManager::class.java).cancel(42)
+        if (Brytare.pa(this, "kor_du_bort")) getSystemService(NotificationManager::class.java).cancel(42)   // #1164, switch #1168
         audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         audio.registerAudioDeviceCallback(ljudenheter, null)
         fused = LocationServices.getFusedLocationProviderClient(this)
@@ -134,6 +134,7 @@ class GuardService : Service() {
 
     /** The way behind the current pass (DECISIONS #1165), for a refusal that comes after the start. */
     private var passVag: String? = null
+    private var passSjalv = false   // DECISIONS #1169
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Android 12+ refuses a foreground service from the background (a sticky restart), and 14+ refuses the location
@@ -144,6 +145,7 @@ class GuardService : Service() {
         try { startForeground(NOTIF_ID, buildNotification(IDLE_TEXT)) } catch (e: Exception) { startRefused(e); return START_NOT_STICKY }
         running = true
         val sjalv = AutostartManager.controller(this).isAutoStarted()
+        passSjalv = sjalv   // DECISIONS #1169: the notice about the sleep comes after a self-started trip
         val vag = passVag
         scope.launch { Raknare.vaktStartad(this@GuardService, sjalv, vag) }   // #772: ett ord i kön, skickas vid nästa stopp
         prevLon = Double.NaN; prevLat = Double.NaN
@@ -427,6 +429,7 @@ class GuardService : Service() {
         bilBorta = null
         CoroutineScope(Dispatchers.IO).launch { runCatching { Raknare.vaktStoppad(app, orsak) } }
         CoroutineScope(Dispatchers.IO).launch { runCatching { Prefs.raknaVaktPass(app) } }   // #829: kortet Tipsa en vän
+        if (passSjalv) CoroutineScope(Dispatchers.IO).launch { runCatching { Vilan.efterSjalvstartadResa(app) } }   // #1169
         sparaTuren()
         favoritResanSlut(this)   // kort #357, #817: dagens resor och notisen, bara om insamlingen var på
         runCatching { Kommunnotis.visaHallen(app) }   // DECISIONS #1116: the kommun notice held during the drive

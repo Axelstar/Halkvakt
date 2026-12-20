@@ -35,6 +35,7 @@ object SjalvstartNotis {
         !sjalvstartPa && !avslagenForHand && !redanVisad && notiserOk
 
     fun efterUppdatering(ctx: Context) {
+        if (!Brytare.pa(ctx, "sjalvstart_notis")) return   // DECISIONS #1168
         val p = ctx.getSharedPreferences(PREFS, 0)
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (!skaVisas(AutostartManager.isEnabled(ctx), AutostartManager.avslagenForHand(ctx), p.getBoolean(VISAD, false),

@@ -157,9 +157,9 @@ fun PlatsenAv(activity: MainActivity, ungefarlig: Boolean, installningar: () -> 
 /** The start page's box: one row per thing that is missing, the ⓘ and a link. Nothing missing: no box. After a yes from
  *  here the box is gone and a receipt shows for a moment. */
 @Composable
-fun BastaUpplevelse(activity: MainActivity, sjalvstart: Boolean) {
+fun BastaUpplevelse(activity: MainActivity, sjalvstart: Boolean, behorigheterOk: Boolean = false) {
     val pd = platsdelningLage()
-    val saknas = Kommunvarning.saknas(sjalvstart, notiserPa(activity), pd.delar.takeIf { Platsdelning.tillaten })
+    val saknas = Kommunvarning.saknas(sjalvstart, notiserPa(activity), pd.delar.takeIf { Platsdelning.tillaten }, behorigheterOk)
     var blad by rememberSaveable { mutableStateOf<Blad?>(null) }
     var kvitto by remember { mutableStateOf(false) }
     LaunchedEffect(kvitto) { if (kvitto) { delay(4000); kvitto = false } }
@@ -201,6 +201,34 @@ fun BastaUpplevelse(activity: MainActivity, sjalvstart: Boolean) {
             // Only the kommun missing: its own sheet. Alltid or the notifications missing: the phone's page for the app (DECISIONS #1051).
         val lank = if (visa != Blad.KOMMUN && activity.sjalvstartDirekt()) Ord.SLA_PA_SJALVSTART else Kommunvarning.lank(saknas)
         MonoLink("$lank →") { if (visa == Blad.KOMMUN) blad = visa else activity.sjalvstartAtgard() }   // #1162
+        }
+    }
+}
+
+/** DECISIONS #1169: the rows about the app's sleep, on the start page under För bästa upplevelse and on the page Start. Android's
+ *  hibernation while it is on; on a Samsung its own list until the driver presses Klart. Nothing to say: no rows. */
+@Composable
+fun VilaRader(activity: MainActivity) {
+    val ctx = LocalContext.current
+    val lage by se.halkvakt.app.Vilan.lage.collectAsStateWithLifecycle()
+    // The status is a ListenableFuture: read off the main thread, again each time the app comes back (MainActivity.onResume).
+    val vilaPa by produceState<Boolean?>(null, lage) { value = withContext(Dispatchers.IO) { se.halkvakt.app.Vilan.vilaPa(se.halkvakt.app.Vilan.status(ctx)) } }
+    val samsung = remember(lage) { se.halkvakt.app.Vilan.samsungOkvitterad(ctx) }
+    if (vilaPa != true && !samsung) return
+    Column(Modifier.padding(top = 16.dp).fillMaxWidth().background(Brand.yellow.copy(alpha = .06f), RoundedCornerShape(18.dp))
+        .border(1.dp, Brand.yellow.copy(alpha = .6f), RoundedCornerShape(18.dp)).padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (vilaPa == true) {
+            Column(Modifier.padding(end = 12.dp)) { Stycke(se.halkvakt.app.Vilan.RAD_TITEL, se.halkvakt.app.Vilan.RAD_TEXT) }
+            MonoLink("${se.halkvakt.app.Vilan.RAD_KNAPP} →") { se.halkvakt.app.Vilan.oppnaVila(activity) }
+        }
+        if (samsung) {
+            Column(Modifier.padding(end = 12.dp)) { Stycke(se.halkvakt.app.Vilan.SAMSUNG_TITEL, se.halkvakt.app.Vilan.SAMSUNG_TEXT) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MonoLink("${se.halkvakt.app.Vilan.SAMSUNG_KNAPP} →") { se.halkvakt.app.Vilan.oppnaSamsung(activity) }
+                Spacer(Modifier.width(8.dp))
+                MonoLink(se.halkvakt.app.Vilan.KLART) { se.halkvakt.app.Vilan.samsungKlar(ctx) }
+            }
         }
     }
 }

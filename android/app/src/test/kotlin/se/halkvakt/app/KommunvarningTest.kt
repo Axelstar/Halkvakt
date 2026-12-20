@@ -73,4 +73,11 @@ class KommunvarningTest {
         assertEquals(Blad.SJALVSTART_NOTISER_OCH_KOMMUN, Kommunvarning.blad(listOf(Sak.ALLTID, Sak.NOTISER, Sak.KOMMUN)), "tre stycken")
         assertEquals("Gå till Inställningar", Kommunvarning.lank(listOf(Sak.NOTISER, Sak.KOMMUN)))
     }
+
+    // DECISIONS #1170: with everything given and only the toggle off the row says Självstart på, not Plats: Alltid.
+    @Test fun onlyTheToggleOffSaysSjalvstart() {
+        assertEquals(listOf(Sak.SJALVSTART), Kommunvarning.saknas(false, true, null, behorigheterOk = true))
+        assertEquals(Kommunvarning.Blad.SJALVSTART, Kommunvarning.blad(listOf(Sak.SJALVSTART)))
+        assertEquals(Kommunvarning.Blad.SJALVSTART_OCH_NOTISER, Kommunvarning.blad(listOf(Sak.SJALVSTART, Sak.NOTISER)))
+    }
 }

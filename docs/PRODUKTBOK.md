@@ -481,6 +481,20 @@ av en notis en gång: *Halkvakt startar inte av sig själv hos dig. Tryck för a
 Ingen notis när föraren själv har slagit av självstarten. Notisen *Kör du?* försvinner när vakten startar, och den visas i stället
 för en start när platsen inte längre står på *Tillåt alltid*. Ingen skärmbild: notisen kommer bara efter en uppdatering.
 
+**Från Android 0.4.6 (108) (DECISIONS #1169): appens vila.** När Android kan försätta appen i vila visas raden *Låt appen vara vaken.*
+under *För bästa upplevelse* på startsidan och på sidan *Start*, med länken *Stäng av Pausa appaktivitet →* till Androids egen
+inställning. På en Samsung visas *Samsung: låt appen vara vaken.* med *Öppna listan →* (Samsungs lista över appar som aldrig vilar)
+och *Klart*, som tar bort raden. Efter en självstartad resa, när appen kan somna och föraren inte påmints på 60 dygn, kommer notisen
+*Låt Halkvakt vara vaken. Annars kan telefonen söva appen, och då startar vakten inte själv. Tryck för att ändra.* Trycket öppnar
+*Inställningar → Start*. Ingen skärmbild ännu: fotostudions emulator har ingen vila på, och raden syns bara där.
+
+**Från Android 0.4.6 (108) (DECISIONS #1170): när bara reglaget är av.** Har telefonen gett allt och bara självstartens reglage är av
+säger rutan på startsidan *Självstart på. Vakten startar själv.* (förut *Plats: Alltid.*), och raden *Start* i Inställningar
+*Starta vakten i appen före varje körning, eller slå på självstarten så startar den själv.*
+
+**Från Android 0.4.6 (108) (DECISIONS #1168): brytarna.** Bengt och Axel kan slå av varje ny funktion i självstarten utan ett nytt
+bygge; föraren ser ingenting av brytarna. Allt är på.
+
 **Från Android 0.4.3 (87) (DECISIONS #1005): självstarten hemma.** Vakten startar inte längre av sig själv när appen öppnas
 efter en resa, och efter varje stopp, för hand eller inte, väntar självstarten fem minuter innan den får starta vakten igen.
 Bilens Bluetooth startar den direkt som förut. Ingenting nytt syns på skärmen.

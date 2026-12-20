@@ -105,7 +105,7 @@ fun HalkvaktApp(activity: MainActivity) {
             val klar = introKlar ?: return@LaunchedEffect
             // DECISIONS #1162: a started introduction goes on where the driver stopped, also when the location came from it.
             val sparat = if (klar) null else withContext(Dispatchers.IO) { runCatching { Prefs.introSteg(ctxIntro).first() }.getOrNull() }
-            if (se.halkvakt.app.Intro.visasVidStart(klar, activity.platsLage() != MainActivity.Plats.INGEN, paborjad = sparat != null)) {
+            if (se.halkvakt.app.Intro.visasVidStart(klar, activity.platsLage() != MainActivity.Plats.INGEN, paborjad = sparat != null && se.halkvakt.app.Brytare.pa(ctxIntro, "intro_fortsatt"))) {
                 introStart = se.halkvakt.app.Intro.startSteg(sparat).ordinal; visaIntro = true
             } else if (!klar) withContext(Dispatchers.IO) { runCatching {
                 Prefs.setIntroKlar(ctxIntro); se.halkvakt.app.Raknare.introSteg(ctxIntro, "hoppad") } }   // #1162: skipped, the location was there

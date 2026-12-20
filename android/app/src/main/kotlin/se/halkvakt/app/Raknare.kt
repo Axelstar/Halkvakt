@@ -238,6 +238,7 @@ object Raknare {
      *  och vakten startad, och gav tre rader innan någon telefon hade 0.3.15 (1/11). Butiksbygget är release. */
     private suspend fun lagg(ctx: Context, h: String, v: String) {
         if (BuildConfig.DEBUG) return
+        if (h in Brytare.raknareAv(ctx)) return   // DECISIONS #1168: the word is switched off
         Prefs.raknareKohort(ctx)   // #787: kohorten låses vid första händelsen, innan passet hinner skriva en resa
         Prefs.raknareLagg(ctx, "$h $v", MAX_KO)
     }

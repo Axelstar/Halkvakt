@@ -2121,6 +2121,29 @@ test("#578 brytaren: en tystar, båda startar — och publiceringen utelämnar n
   }
 });
 
+test("#1168 appens brytare: det senaste trycket per namn vinner, bara bengt och axel", { skip: !url }, async () => {
+  const { default: pg } = await import("pg");
+  const { readFileSync } = await import("node:fs");
+  const pool = new pg.Pool({ connectionString: url, max: 1 });
+  const q = (s: string, p: unknown[] = []) => pool.query(s, p);
+  const lage = async () => (await q("SELECT app_brytare_lage() AS l")).rows[0].l;
+  const tryck = (namn: string, l: boolean, vem: string) => q("INSERT INTO app_brytare (namn, lage, vem) VALUES ($1, $2, $3)", [namn, l, vem]);
+  try {
+    await q(readFileSync(new URL("../sql/208_app_brytare.sql", import.meta.url), "utf8"));
+    await q("DELETE FROM app_brytare");
+    assert.deepEqual(await lage(), {});
+    await tryck("ring", false, "axel");
+    await tryck("ring", true, "bengt");
+    await tryck("avlasning", false, "bengt");
+    assert.deepEqual(await lage(), { ring: true, avlasning: false });
+    await assert.rejects(tryck("ring", false, "claude"), "bara bengt och axel");
+    await assert.rejects(tryck("Ring Av", false, "axel"), "namnet är små bokstäver och understreck");
+  } finally {
+    await q("DELETE FROM app_brytare").catch(() => {});
+    await pool.end();
+  }
+});
+
 test("#579 bitar av vägen: en kilometer åt vardera hållet i meter, sammanslagna per sträcka, och en punkt utanför vägen ritas inte", { skip: !url }, async () => {
   const { default: pg } = await import("pg");
   const { KANDIDAT_BITAR_SQL } = await import("../publish/map-core.ts");

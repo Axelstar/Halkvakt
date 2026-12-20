@@ -143,7 +143,7 @@ fun IntroScreen(activity: MainActivity, startSteg: Int = 0, sparaSteg: Boolean =
     // DECISIONS #1162: on the page before Alltid with Alltid already chosen (Android closed the app behind its page, or the
     // introduction went on after the driver closed the app), straight on to the dialogs about movement and Bluetooth.
     LaunchedEffect(lage, steg, sjalv) {
-        if (Intro.gaVidareSjalv(steg, exakt = activity.platsLage() == Plats.EXAKT, bakgrund = activity.bakgrundOk(), sjalv = sjalv,
+        if (se.halkvakt.app.Brytare.pa(activity, "intro_vidare") && Intro.gaVidareSjalv(steg, exakt = activity.platsLage() == Plats.EXAKT, bakgrund = activity.bakgrundOk(), sjalv = sjalv,
                 redanBegard = begardSjalvstart || vantarPaAlltid || vantarPaInstallningar)) {
             begardSjalvstart = true; activity.introBegarSjalvstart()
         }
