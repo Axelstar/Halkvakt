@@ -25941,3 +25941,44 @@ under Start *Välj Alltid för platsen så startar den själv*, fast Alltid reda
 själv.* när telefonen gett allt och bara reglaget är av. Prov i KommunvarningTest.
 
 **Stomdokument:** APP — sidan Start och rutan För bästa upplevelse
+
+## #1171 (21/12 2026) BESLUTAT (Bengt 21/12): vägpunktsgrindens KLARAR 21/12 bokförs OAVGJORT, och #399 står
+
+**Bengts beslut 21/12** (*"Ja, OAVGJORT"*), på Claudes rekommendation, på domlarmets ärende #2365.
+
+**Domraden.** Måndagskörningen 21/12 07.00 UTC (hojd-prov 50747479208, startad av pulsklockan; 60 dygn, fönstret 15/10–21/12, 1 719 553
+punkter från 744 stationer efter snittet): RÅ A1 0,61 °C · A2 5,0 % · A3 0,2 % ⇒ KLARAR; INTERP 0,61 °C · 4,8 % · 0,2 % ⇒ KLARAR;
+RÅ+HÖJD 0,62 °C · 5,9 % · 0,2 % ⇒ FALLER. Domraden säger *Vägpunktsgrinden · KLARAR*. Den räknar felet som om varje punkt vore oberoende
+(±0,0 procentenheter). Samma körnings tabell med stationerna som grupper ger RÅ A2 5,0 % [4,8–5,1] ⇒ OAVGJORT.
+
+**Veckorna före** (samma flöde, 60 dygn; A2 = grova fel över 2 °C, krav högst 5 %):
+
+| Körning | Fönster | Varma hinkar (> 5 °C) | RÅ A2 | INTERP A2 | RÅ+HÖJD A2 | Domrad |
+| :-- | :-- | --: | --: | --: | --: | :-- |
+| 26/10 | 20/8–26/10 | 78,2 % | 9,0 % | 8,9 % | 8,6 % | FALLER |
+| 2/11 | 27/8–2/11 | 75,4 % | 8,0 % | 7,9 % | 8,0 % | FALLER |
+| 16/11 | 10/9–16/11 | 58,7 % | 6,8 % | 6,6 % | 7,0 % | FALLER |
+| 23/11 | 17/9–23/11 | 52,0 % | 6,0 % | 5,8 % | 6,3 % | FALLER |
+| 30/11 | 24/9–30/11 | 41,9 % | 6,0 % | 5,7 % | 6,5 % | FALLER |
+| 7/12 | 1/10–7/12 | 31,8 % | 5,6 % | 5,4 % | 6,3 % | FALLER |
+| 14/12 | 8/10–14/12 | 24,2 % | 5,3 % | 5,1 % | 6,1 % | FALLER |
+| 21/12 | 15/10–21/12 | 18,3 % | 5,0 % | 4,8 % | 5,9 % | KLARAR |
+
+**Varför OAVGJORT.**
+- A2 ligger på tröskeln, och intervallet med stationerna som grupper täcker den. Marginalvaktens binomialfel är en undre gräns för
+  osäkerheten, och vakten är minimikravet, inte ett tillräckligt bevis (TROSKLAR-SKUGGAN, DECISIONS #126).
+- A2 har sjunkit varje vecka sedan 26/10 i takt med att fönstrets varma hinkar gått från 78,2 till 18,3 %. Skriptet skriver själv att få
+  varma hinkar smickrar rå viktning, och #399 visade att de varma grannraderna bar skillnaden mellan 4,4 och 11,0 %. Samvariationen är
+  mätt; att den är orsaken är inte prövat.
+
+**Beslut.**
+1. Domraden 21/12 bokförs OAVGJORT. Vägpunktsgrinden är inte öppnad, och #399 punkt 1 står: rå avståndsviktning är inte godkänd.
+2. Inget annat ändras. Skuggan loggar som mätning, ingen byggtid läggs på prognoslagret, och grind B döms i mars med RÅ som kontroll och
+   reserv (#399, #547). Inga trösklar ändras och inget når föraren.
+
+**Att veta.** Domlarmet tiger när samma utfall kommer igen (#649): en ny KLARAR ger inget ärende, en FALLER ger ett nytt.
+
+**Alternativ som valdes bort.** Bokföra KLARAR: rå avståndsviktning godkänd från 21/12, vilket hade upphävt #399 punkt 1 på en
+punktskattning som ligger på tröskeln.
+
+**Stomdokument:** MAT — Prognoslagrets domsteg (vägpunktsgrinden)
