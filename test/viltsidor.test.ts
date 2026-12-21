@@ -312,13 +312,12 @@ test("viltsidorna: rådsidan säger vad föraren ska göra, vilka djur som måst
   assert.ok(!/—|!</.test(textAv(s)), "inga långa tankstreck och inga utropstecken");
 });
 
-test("viltsidorna: raden Vilt står i menyn på viltsidorna och ingen annanstans, och kommunsidan länkar uppåt och till råden", () => {
+test("viltsidorna: raden Vilt står i menyn på alla sidor och markeras på viltsidorna, och kommunsidan länkar uppåt och till råden", () => {
   const { sidor } = bygg();
   assert.ok(sidor["vilt/index.html"].includes('<a href="../vilt/" aria-current="page">Vilt</a>'));
   for (const vag of ["vilt/olycka/index.html", "vilt/sodertalje/index.html"]) assert.ok(sidor[vag].includes('<a href="../../vilt/" aria-current="page">Vilt</a>'), vag);
-  // Until the wildlife pages are published no other page links to them.
   const annan = (aktiv?: "lanen") => lsSkal({ titel: "t", beskrivning: "b", adress: "https://halkvakt.se/x/", rot: "../", innehall: "<h1>x</h1>", ct: "lan", aktiv });
-  assert.ok(!annan().includes("vilt/") && !annan("lanen").includes("vilt/"));
+  for (const s of [annan(), annan("lanen")]) assert.ok(s.includes('<a href="../vilt/">Vilt</a>') && s.indexOf(">Vägar</a>") < s.indexOf(">Vilt</a>"));
 
   const s = sidor["vilt/sodertalje/index.html"];
   assert.ok(s.includes('<p class="etikett"><a href="../">Viltolyckor</a> · kommun i Stockholms län</p>'));

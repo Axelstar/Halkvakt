@@ -60,6 +60,7 @@
 // GET  ?del=kort                        (menyval prioriteringar) → teamets tavla under Projektkartan (sql/159, DECISIONS #1060)
 // POST {del:"kort", gor:"skapa", rubrik, text?, kolumn?, omrade?, agare?}
 // POST {del:"kort", gor:"andra", id, …fälten som ändras} | {del:"kort", gor:"tabort", id}
+// GET  ?del=vilt&fran=&till=            (menyval statistik) → besöken på viltsidorna, hela landet och per kommun, ur vilt_besok() (sql/209, kort #687)
 // GET  ?del=kommuner                   (menyval statistik) → exakta tal per kommun och par ur admin_kommuner() (sql/187, DECISIONS #1128)
 // GET  ?del=kommunvarning              (menyval statistik) → {lage, andrad, rader}: brytaren och jobbets beslut i sju dygn (DECISIONS #1067)
 // POST {del:"kommunvarning", lage}      (menyval statistik och anvandare) → byter läge: av, skugga eller skarp
@@ -170,6 +171,16 @@ async function appen(u: URL) {
   if (!arDatum(fran) || !arDatum(till) || spann < 0 || spann > 400) return fel("fel datum", 400);
   const r = await fetch(`${SB}/rest/v1/rpc/admin_app`, { method: "POST", headers: H, body: JSON.stringify({ p_fran: fran, p_till: till }) });
   if (!r.ok) return fel("appens tal kunde inte läsas", 502);
+  return svar(await r.json());
+}
+
+// Viltsidorna (kort #687): visningar, dagsbesökare, besök in och klick till appen för hela landets sida, rådsidan och varje kommun, sql/209.
+async function viltet(u: URL) {
+  const fran = u.searchParams.get("fran") ?? "", till = u.searchParams.get("till") ?? "";
+  const spann = (Date.parse(till + "T00:00:00Z") - Date.parse(fran + "T00:00:00Z")) / 86400000;
+  if (!arDatum(fran) || !arDatum(till) || spann < 0 || spann > 400) return fel("fel datum", 400);
+  const r = await fetch(`${SB}/rest/v1/rpc/vilt_besok`, { method: "POST", headers: H, body: JSON.stringify({ p_fran: fran, p_till: till }) });
+  if (!r.ok) return fel("viltsidornas besök kunde inte läsas", 502);
   return svar(await r.json());
 }
 
@@ -678,7 +689,7 @@ Deno.serve(async (req) => {
     if (!jag) return fel("inte inloggad", 401);
     const del = req.method === "POST" ? String(d.del ?? "") : (u.searchParams.get("del") ?? "");
     if (del === "jag" && req.method === "GET") return svar({ epost: jag.epost, menyval: jag.menyval });
-    const meny = del === "oversikt" || del === "detaljer" || del === "kommunvarning" || del === "app" || del === "kommuner" ? "statistik"   // sql/159, DECISIONS #1060, #1067, #1081, #1111
+    const meny = del === "oversikt" || del === "detaljer" || del === "kommunvarning" || del === "app" || del === "vilt" || del === "kommuner" ? "statistik"   // sql/159, DECISIONS #1060, #1067, #1081, #1111
       : del === "kort" || del === "releaser" ? "prioriteringar" : del === "tips" || del === "bildtexter" || del === "trender" || del === "textmallar" || del === "bilder" || del === "santfalskt" ? "social" : del;   // sql/168–175, #1082–#1088
     if (!MENYVAL.includes(meny)) return fel("okänd del", 400);
     if (!jag.menyval.includes(meny)) return fel("saknar behörighet", 403);
@@ -694,6 +705,7 @@ Deno.serve(async (req) => {
     if (del === "kommunvarning") return req.method === "GET" ? await lasKommunvarning() : await andraKommunvarning(jag, d);
     if (del === "statistik" && req.method === "GET") return await statistik(u);
     if (del === "app" && req.method === "GET") return await appen(u);
+    if (del === "vilt" && req.method === "GET") return await viltet(u);
     if (del === "kommuner" && req.method === "GET") {   // bara internt, exakt (sql/187, DECISIONS #1128)
       const r = await fetch(`${SB}/rest/v1/rpc/admin_kommuner`, { method: "POST", headers: H, body: "{}" });
       if (!r.ok) return fel("kommunerna kunde inte läsas", 502);
