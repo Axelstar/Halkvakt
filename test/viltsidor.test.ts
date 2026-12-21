@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { byggViltsidor, kartsteg, takt, toppen, viltAdresser, FA, KORT_M, RUTNAT_MIN, TOPP } from "../publish/viltsidor.ts";
+import { viltIdag } from "../publish/vilt-idag.ts";
+import { byggViltsidor, glesa, kartsteg, takt, toppen, viltAdresser, FA, KORT_M, RUTNAT_MIN, TOPP } from "../publish/viltsidor.ts";
 import { lsSkal } from "../publish/lanssidor.ts";
 import { ARTER, type Aggregat, type Kommun, type Tal } from "../publish/vilt-aggregat.ts";
 import type { Hotspot, Lank, P, Strackfil } from "../publish/vilt-strackor.ts";
@@ -117,7 +118,7 @@ test("viltsidorna: en kommun med många olyckor får svaret, kartan, de tio str�
   assert.match(s, /<tr data-nr="1" tabindex="0"><td><span class="nrtag">1<\/span><\/td><td>E4<\/td><td>4,2 km<\/td><td>120<\/td><td>2,4<\/td><td class="v-text">rådjur 117, älg 2, vildsvin 1<\/td>/);
   assert.ok(s.includes("<td>Gamla vägen &lt;x&gt;</td>") && !s.includes("<x>"), "Trafikverkets text escapas");
   assert.ok(s.includes("Sträcka 3, väg 76: 100 olyckor 2020–2024 på 4,2 km"));
-  assert.ok(!s.includes("999") && !s.includes("<td>20</td>"), "grannkommunens sträcka och de två minsta är inte med");
+  assert.ok(!s.includes("<td>999</td>") && !s.includes("<td>20</td>"), "grannkommunens sträcka och de två minsta är inte med");
 
   // When: the grid, and the month and hour with most.
   assert.equal(antal(s, 'class="rutnat"'), 1);
@@ -133,7 +134,7 @@ test("viltsidorna: en kommun med många olyckor får svaret, kartan, de tio str�
 
   // Year by year: every full year in the data, and not the year the data end in.
   assert.ok(s.includes('data-tip="2019: 150 olyckor"') && s.includes('data-tip="2025: 220 olyckor"') && !s.includes("2026: "));
-  assert.equal(antal(s.slice(s.indexOf("<details>")).split("</details>")[0], "<tr><td>"), 7);
+  assert.equal(antal(s.slice(s.indexOf("<details><summary>Visa talen som tabell")).split("</details>")[0], "<tr><td>"), 7);
   assert.ok(s.includes("Uppgifterna börjar 2019."));
 });
 
@@ -150,7 +151,9 @@ test("viltsidorna: källan, datumet, appens ruta och sidans egna data står som 
   assert.deepEqual(ld.isBasedOn.map((d: { name: string }) => d.name), ["Nationella viltolycksrådets uppgifter om viltolyckor", "Trafikverkets viltolyckskartor 2020–2024"]);
   assert.ok(!s.includes("vägväderstationer"));
   assert.equal(ld.url, "https://halkvakt.se/vilt/sodertalje/");
-  assert.ok(ld.description.endsWith("Se var de har skett, vilka djur det gäller och när på året och dygnet de sker."));
+  assert.ok(ld.description.endsWith("Se dagens timmar med flest olyckor, var de har skett och vilka djur det gäller."));
+  // The source stands where the numbers begin too, with the day they reach (Bengt 21/12).
+  assert.ok(s.includes('</section>\n<script>') && s.includes('<p class="kalla">Källa: <a href="https://www.viltolycka.se">Nationella viltolycksrådet</a>, viltolycka.se. Uppgifterna når till och med 1 december 2026.</p>'));
   assert.ok(!/—|!</.test(s.slice(s.indexOf("<h1>"), s.indexOf('<div id="tip"'))), "inga långa tankstreck och inga utropstecken i sidans text");
 
   // Reports can arrive two months late: before 1 March the end of the window is said to be incomplete.
@@ -181,7 +184,7 @@ test("viltsidorna: få olyckor ger inget rutnät, och mycket få varken månader
   assert.ok(MELLAN().antal >= FA && MELLAN().antal < RUTNAT_MIN && LITEN().antal < FA);
   const { sidor } = bygg();
   const mellan = sidor["vilt/radjursnas/index.html"];
-  assert.ok(!mellan.includes('class="rutnat"') && mellan.includes("När sker olyckorna?"));
+  assert.ok(!mellan.includes('class="rutnat"') && mellan.includes("När på året och dygnet"));
   assert.equal(antal(mellan, '<svg class="staplar"'), 3, "månaderna, timmarna och åren");
   assert.ok(mellan.includes(`I kommunen sker flest i november, och över hela året är det vanligast kl.${NB}7–8.`));
   assert.ok(mellan.includes(`data-tip="November: 18 olyckor 2021–2025"`) && mellan.includes(`data-tip="Kl.${NB}7–8: 144 olyckor 2021–2025"`));
@@ -191,11 +194,11 @@ test("viltsidorna: få olyckor ger inget rutnät, och mycket få varken månader
 
   const liten = sidor["vilt/dovhjortso/index.html"];
   assert.ok(liten.includes("I kommunen anmäldes 30 viltolyckor på väg åren 2021–2025. Det är ungefär sex om året.</p>"));
-  assert.ok(!liten.includes("När sker olyckorna?") && !liten.includes("% gällde") && !liten.includes("<svg class=\"rutnat\""));
+  assert.ok(!liten.includes("När på året och dygnet") && !liten.includes("% gällde") && !liten.includes("<svg class=\"rutnat\""));
   assert.ok(liten.includes("<b>30</b><em>100 %</em>") && liten.includes("<b>0</b><em>0 %</em>"));
   // No road link in the municipality: no map, no stretches, and neither the footer nor the description promises them.
   assert.ok(!liten.includes("Var har olyckorna skett?") && !liten.includes("viltolyckskartor") && !liten.includes('class="karta"'));
-  assert.ok(liten.includes('content="30 viltolyckor på väg anmäldes i kommunen Dovhjortsö 2021–2025. Se vilka djur det gäller."'));
+  assert.ok(liten.includes('content="30 viltolyckor på väg anmäldes i kommunen Dovhjortsö 2021–2025. Se dagens timmar med flest olyckor och vilka djur det gäller."'));
 
   const en = sidor["vilt/kronvik/index.html"];
   assert.ok(en.includes("I kommunen anmäldes en viltolycka på väg åren 2021–2025.</p>") && en.includes("Kronhjort: 1 olycka 2021–2025"));
@@ -242,11 +245,18 @@ test("viltsidorna: sidan för hela landet bär svaret, månadens timmar, vägen 
   assert.ok(s.includes(`76${NB}% gällde rådjur. Olyckorna sker hela året: 50 % under april–oktober och 50 % under november–mars.`));
 
   // This month: twelve sentences, all hidden until the visitor's own calendar picks one. No sentence says a week or a day.
-  assert.ok(s.includes('<section id="nu" hidden><h2>Den här månaden</h2>'));
+  assert.ok(s.includes('<section id="nu" hidden><h2>Den här månaden</h2>') && s.includes('id="nu-staplar"'));
   assert.equal(antal(s, '<p data-m="'), 12);
   assert.equal(antal(s, '" hidden>I '), 12);
-  assert.ok(s.includes(`<p data-m="10" hidden>I november sker flest viltolyckor kl.${NB}16–17 och kl.${NB}0–1. November har 21 % av årets olyckor.</p>`));
-  assert.ok(s.includes("new Date().getMonth()"));
+  assert.ok(s.includes(`<p data-m="10" data-namn="November" hidden>I november sker flest viltolyckor kl.${NB}16–17 och kl.${NB}0–1. November har 21 % av årets olyckor.</p>`));
+  assert.ok(s.includes("timeZone:'Europe/Stockholm',month:'numeric'"), "månaden är Sveriges, inte besökarens klocka");
+
+  // This year so far beside the last full year, with the source and the day the numbers reach.
+  const aret = s.slice(s.indexOf('<section class="aret"')).split("</section>")[0];
+  assert.ok(aret.includes("<span>Hittills 2026</span><b>170</b>") && aret.includes("<span>Hela 2025</span><b>220</b>"));
+  assert.ok(aret.includes("från Nationella viltolycksrådet, till och med 1 december 2026.") && aret.includes("växer i efterhand"));
+  const helt = bygg(undefined, "2026-12-31").sidor["vilt/index.html"];
+  assert.ok(helt.includes("<span>Hela 2026</span><b>170</b>") && !helt.includes("Hittills"), "ett helt år heter inte hittills");
 
   // The grid of the whole country, the animals and the years.
   assert.equal(antal(s, 'class="rutnat"'), 1);
@@ -258,6 +268,10 @@ test("viltsidorna: sidan för hela landet bär svaret, månadens timmar, vägen 
   const lista = s.slice(s.indexOf('<ul class="hv-lankar" id="vkommuner">')).split("</ul>")[0];
   assert.ok(!s.includes("Tomtuna") && !lista.includes("Uppsala län") && antal(lista, "<li>") === 1, "ingen kommun utan sida och inget län utan kommun");
   assert.ok(s.includes('id="vsok"') && s.includes('id="vtraff" hidden'));
+  // The list to choose from holds the same municipalities as the links, under their counties.
+  const val = s.slice(s.indexOf('<select id="vvalj">')).split("</select>")[0];
+  assert.deepEqual([...val.matchAll(/<option value="([a-z-]*)">/g)].map((m) => m[1]), ["", "dovhjortso", "kronvik", "radjursnas", "sodertalje"]);
+  assert.equal(antal(val, "<optgroup "), 1);
   const tabell = s.slice(s.indexOf("<h2>Kommunerna med flest olyckor 2021–2025</h2>")).split("</table>")[0];
   assert.ok(tabell.includes(`<tbody><tr><td><a href="sodertalje/">Södertälje</a></td><td>Stockholms län</td><td>1${NB}000</td></tr><tr><td><a href="radjursnas/">Rådjursnäs</a></td>`));
   assert.ok(s.includes("Flest olyckor betyder inte störst risk."));
@@ -319,4 +333,91 @@ test("viltsidorna: en andel sägs aldrig som 100 % om den inte är alla", () => 
   assert.ok(nastan.includes("<b>999</b><em>över 99 %</em>") && nastan.includes("<b>1</b><em>under 1 %</em>"));
   const alla = bygg([talAv("0191", "Södertälje", 3, 136, { "rådjur": 1_000 }, ar)]).sidor["vilt/sodertalje/index.html"];
   assert.ok(alla.includes("Alla gällde rådjur, och") && alla.includes("<b>1 000</b><em>100 %</em>".replace(" 000", `${NB}000`)));
+});
+
+test("viltsidorna: dagens ruta visar kommunens egna timmar från hundra olyckor i månaden och annars länets, och säger vilket", () => {
+  const { sidor } = bygg();
+  const D = (slug: string) => JSON.parse(/window\.HV_VILT=(\{.*?\});\n/.exec(sidor[`vilt/${slug}/index.html`])![1]) as { lat: number; lon: number; M: number[][]; E: number[]; lan: string; ar: string };
+  // 72 accidents in every month but November, which has 208: only November is the municipality's own.
+  const stor = D("sodertalje");
+  assert.deepEqual(stor.E, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]);
+  assert.deepEqual(stor.M[10], STOR().rutnat[10]);
+  const alla = [STOR(), MELLAN(), LITEN(), EN(), INGEN()];
+  assert.deepEqual(stor.M[0], Array.from({ length: 24 }, (_, h) => alla.reduce((s, k) => s + k.rutnat[0][h], 0)), "januari är länets summa");
+  assert.deepEqual([stor.lan, stor.ar, stor.lat, stor.lon], ["Stockholms län", "2021–2025", 59.2, 17.6]);
+  assert.deepEqual(D("dovhjortso").E, Array(12).fill(0));
+  assert.deepEqual(D("dovhjortso").M, D("kronvik").M, "två små kommuner i samma län visar samma timmar");
+  // Without the script the page shows the general sentence and no empty clock times.
+  const s = sidor["vilt/sodertalje/index.html"];
+  assert.ok(s.includes('<div class="idag-rutor" id="idag-rutor" hidden>') && s.includes('<div id="idag-fig" hidden>'));
+  assert.ok(s.includes("Viltolyckor sker oftast runt soluppgången och de första timmarna efter solnedgången."));
+  assert.ok(s.indexOf('class="idag"') < s.indexOf("anmäldes 1") && s.indexOf('id="idag-staplar"') < s.indexOf("getElementById('tip')"), "rutan först, och staplarna före skriptet som ger dem sin ruta");
+  assert.ok(!sidor["vilt/index.html"].includes("HV_VILT") && !/provsid/i.test(Object.values(sidor).join("")));
+});
+
+test("viltsidorna: dagens tidsfönster följer solen, i svensk tid, över midnatt och där solen inte går upp", () => {
+  const M = Array.from({ length: 12 }, () => Array.from({ length: 24 }, (_, h) => (h === 8 ? 30 : h === 16 ? 50 : h === 17 ? 20 : 0)));
+  // Norrtälje, 21 December at 17.20: sunrise 08.45 and sunset 14.40.
+  const vinter = viltIdag(M, 59.8, 18.6, Date.UTC(2026, 11, 21, 16, 20));
+  assert.deepEqual(vinter.fonster, { morgon: "07.45–09.15", kvall: "14.40–18.40" });
+  assert.deepEqual([vinter.nuMorgon, vinter.nuKvall, vinter.andel], [false, true, 100]);
+  assert.deepEqual(vinter.inne.flatMap((x, h) => (x ? [h] : [])), [8, 15, 16, 17, 18]);
+  // Midsummer: the evening's window runs past midnight, and at 00.30 it is yesterday's that is open.
+  const natt = viltIdag(M, 59.8, 18.6, Date.UTC(2026, 5, 20, 22, 30));
+  assert.match(natt.fonster!.kvall, /^22\.\d\d–02\.\d\d$/);
+  assert.deepEqual([natt.manad, natt.nuKvall], [6, true]);
+  // The change to summer time moves the clock an hour in one night.
+  const fore = viltIdag(M, 59.8, 18.6, Date.UTC(2026, 2, 28, 12)).fonster!.morgon, efter = viltIdag(M, 59.8, 18.6, Date.UTC(2026, 2, 29, 12)).fonster!.morgon;
+  assert.equal(Number(efter.slice(0, 2)) - Number(fore.slice(0, 2)), 1);
+  // Kiruna at the winter solstice: no sunrise, so the month's two hours stand in for the windows.
+  const kiruna = viltIdag(M, 67.9, 20.2, Date.UTC(2026, 11, 21, 12));
+  assert.deepEqual([kiruna.fonster, kiruna.andel, kiruna.toppar], [null, null, [8, 16]]);
+  assert.equal(viltIdag(M.map((r) => r.map(() => 0)), 59.8, 18.6, Date.UTC(2026, 11, 21)).andel, null, "inga olyckor ger ingen andel");
+});
+
+test("viltsidorna: statistiken är hopfälld i ordning, kartan och råden står öppet, och utskriften öppnar allt", () => {
+  const { sidor } = bygg();
+  const rubriker = (s: string) => [...s.matchAll(/<details class="vik"><summary><h2>(.*?)<\/h2>/g)].map((m) => m[1]);
+  const s = sidor["vilt/sodertalje/index.html"];
+  assert.deepEqual(rubriker(s), ["När på året och dygnet", "Vilka djur gäller det?", "År för år", "Skriv ut eller hämta talen", "Så har vi räknat"]);
+  assert.deepEqual(rubriker(sidor["vilt/index.html"]), ["När på året och dygnet", "Vilka djur gäller det?", "År för år", "Så har vi räknat"]);
+  assert.deepEqual(rubriker(sidor["vilt/dovhjortso/index.html"]), ["Vilka djur gäller det?", "År för år", "Skriv ut eller hämta talen", "Så har vi räknat"], "utan månader och timmar ingen tom rad");
+  assert.ok(s.indexOf('class="karta"') < s.indexOf('class="vikgrupp"') && s.indexOf("Om du kör på ett djur") < s.indexOf('class="vikgrupp"'));
+  assert.equal(antal(s, "När sker olyckorna?"), 0, "avsnittets gamla rubrik står inte kvar i det hopfällda");
+  assert.ok(s.includes("addEventListener('beforeprint'"));
+});
+
+test("viltsidorna: djuren på vägen visas bara ur en färsk fil, aldrig som ett stillastående tal", async () => {
+  const s = bygg().sidor["vilt/sodertalje/index.html"];
+  assert.ok(s.includes('<div class="rutan" id="djurnu" hidden>') && s.includes("fetch('/data/djur.json'"));
+  const kod = /<script>(\(function\(\)\{if\(!window\.fetch\).*?)<\/script>/s.exec(s)![1];
+  const visar = async (svar: unknown, ok = true) => {
+    const el: Record<string, { hidden?: boolean; textContent?: string }> = { "djurnu": { hidden: true }, "djurnu-n": {}, "djurnu-t": {}, "djurnu-nar": {} };
+    const hamta = () => Promise.resolve({ ok, json: () => Promise.resolve(svar) });
+    new Function("window", "fetch", "document", kod)({ fetch: hamta }, hamta, { getElementById: (id: string) => el[id] });
+    await new Promise((r) => setTimeout(r, 5));
+    return el.djurnu.hidden ? null : `${el["djurnu-n"].textContent} ${el["djurnu-t"].textContent}`;
+  };
+  const for_ = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+  assert.equal(await visar({ tid: for_(5), antal: 14 }), "14 rapporter");
+  assert.equal(await visar({ tid: for_(5), antal: 1 }), "1 rapport");
+  assert.equal(await visar({ tid: for_(61), antal: 14 }), null, "äldre än en timme");
+  assert.equal(await visar({ tid: for_(5), antal: 0 }), null);
+  assert.equal(await visar({ antal: 14 }), null, "utan tid");
+  assert.equal(await visar({}, false), null, "filen saknas");
+});
+
+test("viltsidorna: kartans linjer glesas utan att lämna vägen", () => {
+  const linje: P[] = Array.from({ length: 400 }, (_, i) => [i, 40 * Math.sin(i / 25) + 0.1 * Math.sin(i)]);
+  const g = glesa(linje);
+  assert.ok(g.length < 80, `${g.length} punkter kvar av 400`);
+  assert.deepEqual([g[0], g[g.length - 1]], [linje[0], linje[399]]);
+  // Every point left out lies within 0.4 of the line that is drawn.
+  const avst = (p: P) => Math.min(...g.slice(1).map((b, i) => {
+    const a = g[i], dx = b[0] - a[0], dy = b[1] - a[1], u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(p[0] - a[0] - u * dx, p[1] - a[1] - u * dy);
+  }));
+  assert.ok(Math.max(...linje.map(avst)) <= 0.4 + 1e-9);
+  const ring: P[] = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]];
+  assert.deepEqual(glesa(ring), ring, "en ring behåller sina hörn");
 });
