@@ -158,6 +158,9 @@ Deno.serve(async (req) => {
     const minut = minutNu;
     const karta = new URL(req.url).searchParams.get("karta") === "1" || minut % 30 < PUBLICERA_TAKT_MIN;
     const github = githubNu;
+    // Rutan Djur på vägen just nu på viltsidorna (kort #687): bara antalet och tiden, bredvid lägesfilen den är räknad ur. Sidan döljer
+    // rutan när filen saknas eller är äldre än en timme.
+    files["data/djur.json"] = JSON.stringify({ tid: liveDoc.generated_at, antal: liveDoc.djur.length });
     // Kartrepot (reserven) får punktfilen i samma commit som manifestet som pekar på den, när den inte redan ligger där.
     const smavagTillGithub = github && !!pf && iHinken && pf.i_github !== pf.sha256 && smavagText !== null;
     if (smavagTillGithub) files["data/app/v1/smavag.json"] = smavagText!;

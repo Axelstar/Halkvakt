@@ -306,7 +306,8 @@ ${lsJsonLd(o)}${o.extra ?? ""}
       <a href="${o.rot}karta.html">Livekartan</a>
       <a href="${o.rot}#storstader">Storstäderna</a>
       <a href="${o.rot}lan/"${o.aktiv === "lanen" ? ' aria-current="page"' : ""}>Länen</a>
-      <a href="${o.rot}#vagar">Vägar</a>${o.aktiv === "vilt" ? `\n      <a href="${o.rot}vilt/" aria-current="page">Vilt</a>` : ""}
+      <a href="${o.rot}#vagar">Vägar</a>
+      <a href="${o.rot}vilt/"${o.aktiv === "vilt" ? ' aria-current="page"' : ""}>Vilt</a>
       <a href="${o.rot}#appen">Appen</a>
       <a href="${o.rot}om-halkvakt.html">Om Halkvakt</a>
     </nav>
