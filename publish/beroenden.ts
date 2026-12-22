@@ -320,7 +320,8 @@ export const KARTAN: Beroende[] = [
   { vard: "statistik.viltolycka.se", roll: "produktion",
     matar: "de senaste sju dygnens viltolyckor per kommun i rutor på kommunsidornas karta, och årets och förra årets tal på sidan för hela landet",
     brister: "nattflödet faller och behåller förra filen; efter tre dygn döljer sidorna veckan, och landets sida visar byggets tal",
-    bevakad: "", signal: "OKÄND" },
+    bevakad: "", signal: "OKÄND",
+    nyckelord: ["viltolycka", "viltolyckor", "viltolycksrådet", "excelrapport", "rådata"] },
 ];
 
 // Värdar som är vår EGEN infrastruktur eller allmän verktygsinfrastruktur — inte beroenden
