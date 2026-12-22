@@ -26083,3 +26083,35 @@ Lagerlöf Labs HB, inte en rättelse. (b) Våra IP-adresser i en hemlighet: tele
   migrationens bevis.
 
 **Stomdokument:** SYS (besöksräknaren)
+
+## #1175 (22/12 2026) Vad *V8 faller* betyder för småvägsröstens stationsfukt, skrivet före kontrolläsningen av V8 (kort #683, #715)
+
+**Beslutet.** Bengt 22/12: *"Ja, skriv in och kör"*, på frågan *"Ska jag skriva in att V8 faller när den behållna delen inte ligger
+klart över basen, och sedan köra kontrolläsningen av V8?"*. Skrivet och pushat före läsningen; inget av kontrollperiodens tal är läst
+med läsaren.
+
+**Skälet.** Avslaget för stationsfukten (#1079, #1080, halkvakt-kuvos F101 punkt 2) gäller om V8 *faller* i sin kontrolläsning och
+hänvisar till #1009 punkt 5 och #1068. Punkt 5 är bara kontrollen mot driften, och den har ingen tröskel och ingen följd (#1068 punkt 3).
+Domen står i #1009 punkt 6, som har två negativa utfall som pekar åt var sitt håll. Ordet måste därför ha en betydelse innan talen syns.
+
+**Betydelsen.**
+1. **V8 faller** när den behållna delen på *Normalt, Våt* inte ligger klart över basen: kvotens nedre 95 %-gräns är 1 eller lägre
+   (#1009 punkt 4 och 6, på regeln i drift). Varningarna bär då ingen visad förhöjd risk, och stationsfukten slås av med `sql/166`.
+2. **OAVGJORT går före:** med färre än 10 singelolyckor i den tystade delen är läsningen OAVGJORT (#1009 punkt 6), och V8 faller inte.
+   Tillägget står kvar till bokslutet senast 15/1 2027 (#1080).
+3. **Den tystade delen klart över basen** är inte att falla. V8 tystar då för mycket, och stationsfukten gör småvägsrösten vidare,
+   inte snävare. Claude föreslår en vidare variant, som #1009 punkt 6 säger.
+4. **Kontrollen (punkt 5, #1068) och tillägget (#1070)** har ingen följd här heller. De skrivs ut och läses som underlag.
+5. Läsningen ändrar fortfarande ingen regel i kandidaten. Bengt och Axel avgör V8 där, som #1009 säger.
+
+**Sett före läsningen** (#1070 punkt 6, #1080, halkvakt-kuvos F102):
+- Kuvösens mätningar av V8 på småvägspunkterna, som F102 räknar upp.
+- Det #1070 punkt 6 räknar upp: olycksfacits dygn 3/12, domloggens dygnssummor för 4/12 och adminpanelens sidor 7/12.
+- Sedan 7/12: olycksfacits dagliga ärenden (etiketten `olycka`) under perioden, med tysta halkolyckor per dygn, och avbrottskontrollens
+  domar för småvägsrösten. Inget av det visar den behållna eller den tystade delen, basen eller kvoterna. Listan är så fullständig som
+  sessionernas anteckningar räcker.
+
+**Alternativ.** (a) *Faller* som att V8 inte står kvar åt något håll i punkt 6. Det hade slagit av stationsfukten också när V8 tystar för
+mycket, alltså när en vidare fukt behövs. (b) Att läsa först och tolka sedan. Avvisat: en betydelse som väljs efter talen väger lätt.
+
+**Stomdokument:** MAT (kontrolläsningen av V8: vad som fäller stationsfukten), BED §4.2 (avstämningen 22/12)
