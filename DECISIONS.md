@@ -26051,3 +26051,35 @@ blint. Gränserna i #1139 fastställdes 16/12, innan filen öppnades, och de än
 viltrutan väntar).
 
 **Stomdokument:** KAR 4, BED §4.2
+
+## #1174 (22/12 2026) Våra egna besök på halkvakt.se räknas inte, och inget sparas i webbläsaren för det
+
+**Beslutet.** Bengt 22/12: *"du måste slå av så att våra interna sökningar på viltflikarna inte räknas in i statistiken över besök på
+sajten"*, och när han fick veta att spärren togs bort 18/11: *"men då får du bygga till den igen mina och axels besök ska inte räknas
+in i statistiken"*. Det ersätter följden i #900 (fråga 16) att Bengts och Axels egna besök räknas med. Svaret på fråga 16 står: sajten
+läser och skriver ingenting i besökarens webbläsare.
+- **Märket.** En visning av halkvakt.se/oss.html, och varje visning i Claude-appens webbläsare, skickas märkt som vår (`assets/besok.js`
+  i halkvakt-karta skickar `o: 1`; funktionen `besok` sparade redan kolumnen `oss`). Adminen laddar oss.html dold när någon har loggat in
+  (`assets/admin.js` i halkvakt-admin), så den som öppnar adminen behöver inte göra något mer.
+- **Dygnet.** Utlösaren `besok_oss_dygnet` (sql/210) märker dagsbesökarens alla rader, de tidigare och de som kommer. Dagsbesökaren är
+  hashen av dygnets salt, IP-adressen och webbläsaren, så märket gäller samma webbläsare på samma nät till midnatt. Filen märker också
+  det som redan stod. Ett tomt besokare sprider inget.
+- **Statistiken** ändras inte: `besok_stat` och `vilt_besok` räknar redan bort `oss`, och adminens rad *visningar från oss borträknade*
+  visar hur många.
+
+**Prövat.** `test/besok-oss.test.ts` mot en lokal databas: grönt, och provet fäller var och en av fyra ändringar i filen (utan spridning
+framåt, utan märkningen av det som stod, med tomma besokare, utan tvådygnsgränsen).
+
+**Alternativ.** (a) Markeringen från #745 i webbläsarens lagring: den gäller enheten för alltid utan att någon gör något, men sajten
+skulle läsa i varje besökares webbläsare, och integritetssidans löfte och svaret på fråga 16 skulle ändras. Det är ett beslut för
+Lagerlöf Labs HB, inte en rättelse. (b) Våra IP-adresser i en hemlighet: telefonernas adresser byts, och listan är personuppgifter.
+(c) Bara `?oss=1` i adressen: märket gäller en visning och försvinner vid nästa klick.
+
+**Reservationer.**
+- Besök före 22/12 går inte att räkna bort, eftersom dagsbesökaren får en ny hash varje dygn. Viltsidorna publicerades 22/12 17.49, så
+  deras besök hittills är dagens.
+- Ett nytt nät eller en ny webbläsare är en ny dagsbesökare: telefonen på mobilnätet märks först när oss.html eller adminen öppnas där.
+- `besok_stat_period`, som adminen använder för valda datum, finns i databasen men inte i repot. Om den räknar bort `oss` prövas i
+  migrationens bevis.
+
+**Stomdokument:** SYS (besöksräknaren)
