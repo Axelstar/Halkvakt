@@ -2987,5 +2987,17 @@
       "film": "i1",
       "facebook": "4551133208549855"
     }
+  ],
+  "2026-12-22": [
+    {
+      "pass": "morgon",
+      "namn": "2026-12-22-morgon",
+      "typ": "svep",
+      "nyckel": "svep:morgon",
+      "tid": "2026-12-22T04:50:28.054Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-22-morgon-01.jpg",
+      "facebook": "1312515671952967_122121375561516187",
+      "instagram": "18104528966425266"
+    }
   ]
 }
