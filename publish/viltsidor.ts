@@ -309,8 +309,9 @@ const M_RISK = "<li>Antalet olyckor säger var och när de har skett. Det säger
 /** Reports can take up to two months to arrive: until then the end of the window is not complete. */
 const mDatum = (a: Aggregat) => `<li>Uppgifterna är hämtade till och med ${datumText(a.sista_datum)}.${a.sista_datum < `${a.fonster[1] + 1}-03-01` ? ` En anmälan kan komma in upp till två månader efter olyckan, så talen för slutet av ${a.fonster[1]} kan öka.` : ""}</li>`;
 
-/** The source where the numbers begin, and the day they reach (Bengt 21/12): the page's foot and "Så har vi räknat" say it too. */
-const kallrad = (a: Aggregat) => `<p class="kalla">Källa: <a href="https://www.viltolycka.se">Nationella viltolycksrådet</a>, viltolycka.se. Uppgifterna når till och med ${datumText(a.sista_datum)}.</p>
+/** The source where the numbers begin, and the day they reach (Bengt 21/12): the page's foot and "Så har vi räknat" say it too.
+ *  A fresh week file moves the day forward (Bengt 22/12), so the line never stands weeks behind the week shown under it. */
+const kallrad = (a: Aggregat) => `<p class="kalla">Källa: <a href="https://www.viltolycka.se">Nationella viltolycksrådet</a>, viltolycka.se. Uppgifterna når till och med <span class="kalla-till">${datumText(a.sista_datum)}</span>.</p>
 `;
 
 /** A part of the page folded under its own heading. `block` begins with its <h2>. */
@@ -352,7 +353,8 @@ ${IDAG_SKRIPT}
 /** The week file (publish/vilt-vecka.ts), read in the browser: the same freshness rule for both pages, so a file the nightly flow
  *  failed to replace for days is not shown as the latest week. */
 const VECKA_HAMTA = `var MAX=${VECKA_MAX_DYGN},M=${JSON.stringify(MANADER)};function farsk(d){var a=d?Date.now()-Date.parse(d.hamtad):NaN;return a<MAX*864e5&&a>-864e5;}
-function vf(){return fetch('/data/vilt-vecka.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;});}`;
+function vf(){return fetch('/data/vilt-vecka.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;});}
+function dagen(d){var s=+d.till.slice(8,10)+' '+M[+d.till.slice(5,7)-1]+' '+d.till.slice(0,4);document.querySelectorAll('.aret-till,.kalla-till').forEach(function(e){e.textContent=s;});}`;
 
 /** The municipality's week: its squares on the map and the line above it. Hidden until the file has been read. */
 const VECKA_SKRIPT = `<script>(function(){var S=document.querySelector('svg.karta[data-proj]');if(!S||!window.fetch)return;${VECKA_HAMTA}
@@ -362,7 +364,7 @@ x.r.forEach(function(q){var xa=p[0]*q[0]*R.lon+p[1],xb=p[0]*(q[0]+1)*R.lon+p[1],
 h+='<rect'+(q[2]>1?' class="fler"':'')+' x="'+xa.toFixed(1)+'" y="'+ya.toFixed(1)+'" width="'+(xb-xa).toFixed(1)+'" height="'+(yb-ya).toFixed(1)+'"><title>'+(q[2]===1?'1 viltolycka':q[2]+' viltolyckor')+'</title></rect>';});
 S.querySelector('g.vecka').innerHTML=h;var f=d.vecka.fran,t=d.vecka.till,per=d1(f,f.slice(5,7)!==t.slice(5,7))+'–'+d1(t,true),r=document.getElementById('vecka-rad');
 r.textContent='Senaste veckan ('+per+'), hittills inrapporterade: '+(x.n?(x.n===1?'en viltolycka':x.n+' viltolyckor')+' i kommunen.':'ingen viltolycka i kommunen.');r.hidden=false;
-document.querySelectorAll('.vecka-forkl,.vecka-kalla').forEach(function(e){e.hidden=!x.n;});}).catch(function(){});})();</script>
+document.querySelectorAll('.vecka-forkl,.vecka-kalla').forEach(function(e){e.hidden=!x.n;});dagen(d);}).catch(function(){});})();</script>
 `;
 
 /** The country's year tiles, from the week file when it is fresh: this year so far and the whole of last year. */
@@ -370,7 +372,7 @@ const ARET_SKRIPT = `<script>(function(){var T=document.querySelectorAll('.aret 
 vf().then(function(d){if(!d||!d.per_ar||!farsk(d))return;var Y=Math.max.apply(null,Object.keys(d.per_ar).map(Number));
 if(!(d.per_ar[Y]>0&&d.per_ar[Y-1]>0))return;function satt(e,s,v){e.querySelector('span').textContent=s;e.querySelector('b').textContent=v.toLocaleString('sv-SE');}
 satt(T[0],(d.till.slice(5)==='12-31'?'Hela ':'Hittills ')+Y,d.per_ar[Y]);satt(T[1],'Hela '+(Y-1),d.per_ar[Y-1]);
-var s=document.querySelector('.aret-till');if(s)s.textContent=+d.till.slice(8,10)+' '+M[+d.till.slice(5,7)-1]+' '+d.till.slice(0,4);}).catch(function(){});})();</script>
+dagen(d);}).catch(function(){});})();</script>
 `;
 
 /** Trafikverket's reports of animals on the road right now. The number comes from /data/djur.json, which the publishing writes

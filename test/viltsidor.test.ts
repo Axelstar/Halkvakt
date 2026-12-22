@@ -153,7 +153,7 @@ test("viltsidorna: källan, datumet, appens ruta och sidans egna data står som 
   assert.equal(ld.url, "https://halkvakt.se/vilt/sodertalje/");
   assert.ok(ld.description.endsWith("Se dagens timmar med flest olyckor, var de har skett och vilka djur det gäller."));
   // The source stands where the numbers begin too, with the day they reach (Bengt 21/12).
-  assert.ok(s.includes('</section>\n<script>') && s.includes('<p class="kalla">Källa: <a href="https://www.viltolycka.se">Nationella viltolycksrådet</a>, viltolycka.se. Uppgifterna når till och med 1 december 2026.</p>'));
+  assert.ok(s.includes('</section>\n<script>') && s.includes('<p class="kalla">Källa: <a href="https://www.viltolycka.se">Nationella viltolycksrådet</a>, viltolycka.se. Uppgifterna når till och med <span class="kalla-till">1 december 2026</span>.</p>'));
   assert.ok(!/—|!</.test(s.slice(s.indexOf("<h1>"), s.indexOf('<div id="tip"'))), "inga långa tankstreck och inga utropstecken i sidans text");
 
   // Reports can arrive two months late: before 1 March the end of the window is said to be incomplete.
@@ -434,25 +434,26 @@ test("viltsidorna: veckans rutor hamnar där kartan ritar vägarna, och visas ba
 
   const kod = [...s.matchAll(/<script>(\(function\(\)\{var S=.*?)<\/script>/gs)][0][1];
   const visar = async (svar: unknown) => {
-    const g = { innerHTML: "" }, rad = { hidden: true, textContent: "" }, forkl = [{ hidden: true }, { hidden: true }];
+    const g = { innerHTML: "" }, rad = { hidden: true, textContent: "" }, forkl = [{ hidden: true }, { hidden: true }], dag = [{ textContent: "1 december 2026" }];
     const svg = { getAttribute: (n: string) => (n === "data-k" ? k : proj), querySelector: () => g };
     const hamta = () => Promise.resolve({ ok: svar !== null, json: () => Promise.resolve(svar) });
     new Function("window", "fetch", "document", kod)({ fetch: hamta }, hamta,
-      { querySelector: () => svg, getElementById: () => rad, querySelectorAll: () => forkl });
+      { querySelector: () => svg, getElementById: () => rad, querySelectorAll: (q: string) => (q.includes("kalla-till") ? dag : forkl) });
     await new Promise((r) => setTimeout(r, 5));
-    return { rad: rad.hidden ? null : rad.textContent, rutor: antal(g.innerHTML, "<rect"), fler: antal(g.innerHTML, 'class="fler"'), forkl: !forkl[0].hidden };
+    return { rad: rad.hidden ? null : rad.textContent, rutor: antal(g.innerHTML, "<rect"), fler: antal(g.innerHTML, 'class="fler"'), forkl: !forkl[0].hidden, dag: dag[0].textContent };
   };
   const fil = (dygn: number, kommuner: Record<string, unknown>) => ({ hamtad: new Date(Date.now() - dygn * 864e5).toISOString(),
-    vecka: { fran: "2026-12-14", till: "2026-12-20" }, kommuner });
+    till: "2026-12-21", vecka: { fran: "2026-12-14", till: "2026-12-20" }, kommuner });
+  // The source line's day follows a fresh file (Bengt 22/12): the day the data reach, not the week's last day.
   assert.deepEqual(await visar(fil(1, { "0191": { n: 3, r: [[876, 5912, 2], [877, 5913, 1]] } })),
-    { rad: "Senaste veckan (14–20 december), hittills inrapporterade: 3 viltolyckor i kommunen.", rutor: 2, fler: 1, forkl: true });
+    { rad: "Senaste veckan (14–20 december), hittills inrapporterade: 3 viltolyckor i kommunen.", rutor: 2, fler: 1, forkl: true, dag: "21 december 2026" });
   assert.equal((await visar(fil(1, { "0191": { n: 1, r: [[876, 5912, 1]] } }))).rad, "Senaste veckan (14–20 december), hittills inrapporterade: en viltolycka i kommunen.");
-  assert.deepEqual(await visar(fil(1, {})), { rad: "Senaste veckan (14–20 december), hittills inrapporterade: ingen viltolycka i kommunen.", rutor: 0, fler: 0, forkl: false });
+  assert.deepEqual(await visar(fil(1, {})), { rad: "Senaste veckan (14–20 december), hittills inrapporterade: ingen viltolycka i kommunen.", rutor: 0, fler: 0, forkl: false, dag: "21 december 2026" });
   const over = await visar({ ...fil(1, {}), vecka: { fran: "2026-12-26", till: "2027-01-01" } });
   assert.equal(over.rad, "Senaste veckan (26 december–1 januari), hittills inrapporterade: ingen viltolycka i kommunen.");
   assert.equal((await visar(fil(2.9, { "0191": { n: 3, r: [] } }))).rad?.slice(0, 15), "Senaste veckan ", "en missad natt visas");
-  assert.equal((await visar(fil(3.1, { "0191": { n: 3, r: [] } }))).rad, null, "äldre än tre dygn");
-  assert.equal((await visar(null)).rad, null, "filen saknas");
+  assert.deepEqual(await visar(fil(3.1, { "0191": { n: 3, r: [] } })).then((v) => [v.rad, v.dag]), [null, "1 december 2026"], "äldre än tre dygn");
+  assert.deepEqual(await visar(null).then((v) => [v.rad, v.dag]), [null, "1 december 2026"], "filen saknas");
 });
 
 test("viltsidorna: landets år tas ur en färsk veckofil, annars står sidans egna tal kvar", async () => {
@@ -460,11 +461,12 @@ test("viltsidorna: landets år tas ur en färsk veckofil, annars står sidans eg
   const kod = [...s.matchAll(/<script>(\(function\(\)\{var T=.*?)<\/script>/gs)][0][1];
   const visar = async (svar: unknown) => {
     const ruta = () => ({ span: { textContent: "gammal" }, b: { textContent: "gammal" } });
-    const T = [ruta(), ruta()], till = { textContent: "1 december 2026" };
+    const T = [ruta(), ruta()], till = { textContent: "1 december 2026" }, kalla = { textContent: "1 december 2026" };
     const el = T.map((t) => ({ querySelector: (q: string) => (q === "span" ? t.span : t.b) }));
     const hamta = () => Promise.resolve({ ok: svar !== null, json: () => Promise.resolve(svar) });
-    new Function("window", "fetch", "document", kod)({ fetch: hamta }, hamta, { querySelectorAll: () => el, querySelector: () => till });
+    new Function("window", "fetch", "document", kod)({ fetch: hamta }, hamta, { querySelectorAll: (q: string) => (q.includes("kalla-till") ? [till, kalla] : el) });
     await new Promise((r) => setTimeout(r, 5));
+    assert.equal(kalla.textContent, till.textContent, "källraden och årets rad säger samma dag");
     return [T[0].span.textContent, T[0].b.textContent, T[1].span.textContent, T[1].b.textContent, till.textContent].join(" | ");
   };
   const hamtad = new Date(Date.now() - 864e5).toISOString();
