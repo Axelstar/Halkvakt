@@ -26220,3 +26220,26 @@ räknad varje timme utan att få tala, är inte avgjort.
 **Alternativ.** Att låta tillägget stå på till våren, som #1178 sa. Bengt valde bort det efter läsningen.
 
 **Stomdokument:** MAT 5 (stationsfukten av och i skugga till våren), SYS 2 (brytaren av)
+
+## #1180 (22/12 2026) Småvägsröstens stationsfukt på igen: Bengt backar avslaget i #1179, och följden i #1178 gäller (kort #715, körlistan C23)
+
+**Beslutet.** Bengt 22/12 frågade om avslaget (#1179) hade sumpat möjligheten att mäta småvägarna. Svaret var att olyckorna räknas i
+efterhand, oavsett om brytaren står på eller av, och att det som går förlorat med brytaren av är förarnas facitsvar och hur förarna
+tar emot varningarna. Därefter sa Bengt: *"Jag vill att vi backar och slår på"* stationsfukten igen. Följden i #1178, som Bengt valde
+före läsningen, gäller igen: tillägget står kvar på till vårens läsning. Det är ett avsteg från #1064, som för en oavgjord ändring
+säger skugga.
+
+**Påslaget.** `sql/165` kördes med DB-knappen 22/12 kl. 21.32 UTC (51175225032). Beviset: brytaren `smavag_stationsbrytare` står på,
+skälet är *på med sql/165*, och stationsparen finns. Brytaren stod av 20.51–21.32 UTC. Från nästa publicering varnar småvägsrösten
+igen också där en station inom 15 km har haft regn eller snö de senaste sex timmarna.
+
+**Mätningen.** Vårens läsning tar perioden från 12/11, och driftens underlag bär stationsfukten igen. Timmarna med brytaren av räknas
+bakåt i halkvakt-kuvos, som delen före påslaget 9/12. Frågan i #1179 om en skugga i driften faller bort. Talen står i halkvakt-kuvos
+F111–F114, inte här (#768).
+
+**Kvar.** Axels ord är inte inhämtat för återpåslaget. Det första påslaget togs på Bengts och Axels ord (#1080), och återpåslaget
+återställer det läget. Vårens läsning har inget datum och ingen form än.
+
+**Alternativ.** Att låta tillägget stå av i skugga till våren, som #1179 sa. Bengt valde bort det.
+
+**Stomdokument:** MAT 5 (stationsfukten på igen och kvar till våren), SYS 2 (brytaren på)
