@@ -26157,3 +26157,18 @@ Förväntan (nära noll oeniga i den ogallrade delen) höll i storlek. Att 161 a
 - **Sett före läsningen:** det som #1175 räknar upp.
 
 **Stomdokument:** MAT (kontrolläsningen av V8 22/12: V8 står kvar och tillägget klart över basen), SYS (stationsfukten står på efter avstämningen 22/12), BED §4.2 (Bengts och Axels ord om V8 i kandidaten)
+
+## #1177 (22/12 2026) V8 står kvar i kandidatens regel efter kontrolläsningen (kort #683, körlistan C16)
+
+**Beslutet.** Bengt 22/12: *"Ja, V8 står kvar"*, på frågan *"Ska V8 stå kvar som regel i kandidaten?"* efter kontrolläsningen (#1176).
+Regeln i drift är oförändrad: Trafikverkets *Våt* räknas som fukt när radarn eller en väderstation inom 15 km har sett nederbörd de
+senaste sex timmarna (#1009, `sql/151`). Ingenting körs eller ändras.
+
+**Underlaget** (#1176, körning 51134729641): den behållna delen på *Normalt, Våt* ligger klart över basen och den tystade gör det inte,
+med 17 singelolyckor i vardera, och det V8 lägger till utöver V4 ligger klart över basen (#1070).
+
+**Axels ord** är inte inhämtat särskilt; #1009 säger att Bengt och Axel avgör.
+
+**Alternativ.** En vidare eller snävare variant (#1009 punkt 6). Ingen av dem pekades ut av läsningen.
+
+**Stomdokument:** MAT (V8 står kvar efter kontrolläsningen 22/12), BED §4.2 (ordet om V8 i kandidaten givet)
