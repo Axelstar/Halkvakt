@@ -26115,3 +26115,45 @@ Domen står i #1009 punkt 6, som har två negativa utfall som pekar åt var sitt
 mycket, alltså när en vidare fukt behövs. (b) Att läsa först och tolka sedan. Avvisat: en betydelse som väljs efter talen väger lätt.
 
 **Stomdokument:** MAT (kontrolläsningen av V8: vad som fäller stationsfukten), BED §4.2 (avstämningen 22/12)
+
+## #1176 (22/12 2026) Kontrolläsningen av V8 22/12: V8 står kvar, och småvägsröstens stationsfukt står på (kort #683, #715; körlistan C16, C23)
+
+**Läsningen** (Bengt 22/12: *"Ja, skriv in och kör"*). `vat-v8-kontroll` med perioden `kontroll`, körning 51134729641 på main, grön.
+Vad *V8 faller* betyder skrevs och pushades före körningen (#1175, af2340fa). Perioden är 1/12 08.00 UTC till 21/12 23.00 UTC, 472
+räknade timmar (#1009 punkt 1). Domloggen: 21 dygn ur hinken, med radantal och sha256 lika med bokföringen. 14 av dygnen fanns också i
+databasen och var lika rad för rad (64 387 rader). 364 singelolyckor inom 100 m från en sträcka, alla med K-lagrets timme.
+
+*Normalt, Våt* i G och jämförelserna (#1009 punkt 2–4):
+
+| Grupp | sträcktimmar | miljoner fordonskm | singelolyckor | per miljon fordonskm (95 %) | kvot mot basen (95 %) |
+|---|---|---|---|---|---|
+| Basen, *Normalt* utan G | 195 828 | 1 025,4 | 134 | 0,131 (0,109–0,155) | – |
+| Trafikverkets halka | 146 384 | 509,4 | 175 | 0,344 (0,295–0,398) | 2,63 (2,09–3,32) |
+| V8 i drift, behållen | 12 097 | 67,7 | 17 | 0,251 (0,146–0,402) | 1,92 (1,09–3,19) |
+| V8 i drift, tystad | 32 970 | 133,0 | 17 | 0,128 (0,074–0,205) | 0,98 (0,55–1,63) |
+| V4 i efterhand, behållen | 3 594 | 16,5 | 3 | 0,181 (0,037–0,530) | 1,39 (0,28–4,14) |
+| V4 i efterhand, tystad | 41 473 | 184,1 | 31 | 0,168 (0,114–0,239) | 1,29 (0,84–1,92) |
+
+**Domen (punkt 6): V8 står kvar.** Den behållna delen ligger klart över basen (nedre gränsen 1,09), och den tystade gör det inte. Den
+tystade delen har 17 singelolyckor, så läsningen är inte OAVGJORT. Förväntan i punkt 7 höll: den tystade nära basen, den behållna
+omkring två gånger basen.
+
+**Kontrollen (punkt 5, #1068).** 183 oeniga av 95 982 G-timmar (0,2 %): 22 där loggen varnar och efterhandsräkningen tiger, och 161
+tvärtom. Alla G-timmar är ogallrade, eftersom de sparade stationsraderna (#1069) bär hela perioden, så den gallrade delen är tom.
+Förväntan (nära noll oeniga i den ogallrade delen) höll i storlek. Att 161 av de 183 går åt samma håll är inte förklarat.
+
+**Tillägget (#1070).**
+- (a) Det V8 lägger till utöver V4: 8 586 sträcktimmar, 51,5 miljoner fordonskm, 14 singelolyckor, 0,272 per miljon fordonskm
+  (0,149–0,456), kvot mot basen 2,08 (1,11–3,61). Det ligger klart över basen: stationernas nederbörd bär egen förhöjd risk i perioden.
+  Claudes förväntan (omkring 1,5 och inte klart över) höll inte.
+- (b) Varnad trafik på *Normalt, Våt*, miljoner fordonskm: hela G 200,7, regeln i drift 67,7, V8 i efterhand 68,0 och V4 i efterhand
+  16,5. V8 varnar på 4,1 gånger V4:s trafik; förväntan var två till fyra gånger.
+
+**Följder.**
+- **Kandidaten.** Läsningen ändrar ingen regel. Bengt och Axel avgör V8 (#1009 punkt 6, körlistan C16).
+- **Småvägsröstens stationsfukt (#1080, #1175).** V8 faller inte, så tillägget står på. Avbrottskontrollen har inte gått över gränsen
+  sedan påslaget 9/12: alla körningar av `kuvos-smavag-avbrott` 9–22/12 gav nio domar *sju dygn under gränsen* i båda regionerna, fyra
+  *för få timmar* (14–17/12) och ingen över. Bokslutet i #1064:s form står kvar till senast 15/1 2027 (kort #715, körlistan C23).
+- **Sett före läsningen:** det som #1175 räknar upp.
+
+**Stomdokument:** MAT (kontrolläsningen av V8 22/12: V8 står kvar och tillägget klart över basen), SYS (stationsfukten står på efter avstämningen 22/12), BED §4.2 (Bengts och Axels ord om V8 i kandidaten)
