@@ -26013,3 +26013,41 @@ förregistrerad. Den står med för att visa vad december tillförde. Att inga t
 redan P mot singelolyckorna). Att stänga av mätningen (förkastat: den kostar lite, och slutläsningen efter vintern är förregistrerad).
 
 **Stomdokument:** MAT (var på sträckan och dess andra läsning)
+
+## #1173 (22/12 2026) Viltsidorna publicerade 22/12, med nyhetsrutan och veckans olyckor varje natt; viltrutan väntar (kort #687)
+
+**Beslutet.** Bengt 22/12: *"rätta datumet 1 december på sidorna och publicera på hemsidan allt (utom rutan som vi håller på ännu)"*.
+På frågan vilken ruta som väntar svarade han: viltrutan för jägarförbunden (den inbäddningsbara rutan med sin förslagssida). Nyhetsrutan
+på sajtens sidor går ut med sidorna. Beslutet ersätter datumet i #1028 (tidigast januari 2027). Tidigare 22/12 sade Bengt *"Ja"* till
+att hämta veckans olyckor varje natt i stället för en gång i veckan, med de sju dygnen till och med i förrgår.
+
+**Vad som gick ut 22/12** (UTC):
+- Halkvakt: PR #2374 sammanslagen 16.47 som 20d859ba, på grön ci på exakt huvudet (51111835767 på 11eae3c6). Migration 209 med
+  DB-knappen (51114237090; beviset: `vilt_besok` finns, SECURITY DEFINER). `publicera` utlagd (51114244991) och `admin` (51114493124).
+- halkvakt-karta: c98bd377, 16.49. Landets sida, rådsidan och 290 kommunsidor under `vilt/`, menyraden Vilt på de handbyggda sidorna,
+  menyn i två rader upp till 1120 punkter, sidkartan med 292 nya adresser, nyhetsrutan i `assets/besok.js` (borta från och med
+  5/1 2027) och flödet `vilt-vecka`. Flödet kördes för hand (51114668058) och skrev 04666a53: sju dygn 14–20/12, uppgifterna till
+  och med 21/12. Menyraden Vilt på läns- och ortssidorna kom med publiceringen 17.00 (cf64705d).
+- halkvakt-admin: 451db544, rutan Viltsidorna i statistiken.
+- Sidorna byggdes på Nationella viltolycksrådets filer hämtade 22/12, till och med 21/12 2026: 327 564 viltolyckor 2021–2025 i riket,
+  två fler än i filerna från 2/12. Siffrorna per kommun ligger inte i repot.
+- Källradens datum följer veckofilen (23a0748c): förut stod byggets sista dag, 1 december, under talen.
+
+**Prövat före och efter.** 58 prov i viltsidor, vilt-vecka, vilt-aggregat och lanssidor gröna lokalt, ci grön. Nyhetsrutans prov
+43 av 43 med publiceringsdagen 22/12. Veckolagret på alla 290 kommunsidor: en avvikelse, i Gagnef ligger en av tre rutor utanför
+kartans ram. På halkvakt.se: `/vilt/`, kommunsidorna, `/data/vilt-vecka.json` och `/data/djur.json` svarar, och viltrutans adresser
+ger 404.
+
+**Också gjort på Bengts ord 22/12, inte förut bokfört.** 2026 års fil från rådet är öppnad (Bengt: *"du kan ta bort det där låset /
+öppna 2026 års fil"*). Veckolagret och landets årstal bygger på den. Olycksprovet för stängselsluten (#1139) är därmed inte längre
+blint. Gränserna i #1139 fastställdes 16/12, innan filen öppnades, och de ändras inte.
+
+**Reservationer.**
+- Villkoret 21/12, ok från Malin och Axel före publiceringen, nämns inte i ordern 22/12.
+- Mejlet till Viltolycksrådet 3/12 frågade om automatisk hämtning en gång i veckan. Flödet hämtar varje natt, omkring 23 MB per gång.
+- Nyhetsrutan visas till och med 4/1 2027. Klicken läses på koden `nytt-ruta`, och blocket tas bort ur `assets/besok.js` därefter.
+
+**Alternativ.** Att vänta till januari som i #1028 (Bengt valde att publicera nu). Att hålla nyhetsrutan (Bengt valde att bara
+viltrutan väntar).
+
+**Stomdokument:** KAR 4, BED §4.2
