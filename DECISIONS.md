@@ -26196,3 +26196,27 @@ och ingen form än.
 att låta det stå på.
 
 **Stomdokument:** MAT 5 (stationsfuktens bokslut oavgjort och tillägget kvar till våren), SYS 2 (brytaren står på)
+
+## #1179 (22/12 2026) Småvägsröstens stationsfukt slås av efter det oavgjorda bokslutet och räknas i efterhand till vårens läsning (kort #715, körlistan C23)
+
+**Beslutet.** Bengt 22/12, efter läsningen (#1178) och Claudes rekommendation: *"Slå av o låt den gå i skugga fram till våren"*.
+Följden i #1178, som Bengt valde före läsningen, var att tillägget står kvar på. Den gäller inte längre. Nu gäller #1064:s
+grundregel för en oavgjord ändring: av, och i skugga. Ändringen görs efter läsningen och med kännedom om utfallet, och det står här.
+
+**Skälet.** Det som läggs till träffar singelolyckorna ungefär som varningar utlagda på måfå över samma trafik. I drift efter påslaget
+syns ingen förhöjd risk. Trafiken under varning ökar kraftigt. Det följer projektets regel *när du tvivlar, varna inte*. Talen står i
+halkvakt-kuvos F111 och F112, inte här (#768).
+
+**Avslaget.** `sql/166` kördes med DB-knappen 22/12 kl. 20.51 UTC (51166717722). Beviset: brytaren `smavag_stationsbrytare` står av,
+och `smavag_stationsfukt()` är tom. Från nästa publicering räknar småvägsrösten fukten som före påslaget: prognosen (N3) eller radarn
+(sql/105). Tillbaka går med `sql/165`.
+
+**Skuggan.** Med brytaren av räknas ingen stationsfukt i driften (sql/163), och underlagets kolumn `station` är 0. Till vårens läsning
+räknas tillägget därför i efterhand i halkvakt-kuvos, med bokslutets metod. Om en skugga i driften ska byggas, alltså stationsfukten
+räknad varje timme utan att få tala, är inte avgjort.
+
+**Kvar.** Axels ord är inte inhämtat; påslaget togs på Bengts och Axels ord (#1080). Vårens läsning har inget datum och ingen form än.
+
+**Alternativ.** Att låta tillägget stå på till våren, som #1178 sa. Bengt valde bort det efter läsningen.
+
+**Stomdokument:** MAT 5 (stationsfukten av och i skugga till våren), SYS 2 (brytaren av)
