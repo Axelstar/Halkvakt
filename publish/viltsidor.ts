@@ -16,6 +16,7 @@ import { ARTER, innanfor, type Aggregat, type Kommun, type Tal } from "./vilt-ag
 import { TRAPPA, mitt, type Hotspot, type Lank, type P, type Strackfil } from "./vilt-strackor.ts";
 import { vagForst, vagText } from "../supabase/functions/_shared/vagnamn.ts";
 import { IDAG_SKRIPT } from "./vilt-idag.ts";
+import { RUTA, VECKA_MAX_DYGN } from "./vilt-vecka.ts";
 
 /** The grid of month by hour is shown from this many accidents in the window. Under it most of its 288 squares hold 0 or 1,
  *  and the months and the hours are shown each on their own instead. */
@@ -162,6 +163,8 @@ function karta(kommun: Kommun, lankar: Lank[], topp: Hotspot[], period: string):
     if (delar.length) s += `<path class="v v${steg}" d="${d(delar)}"/>`;
   }
   topp.forEach((h, i) => { s += `<path class="hs" data-nr="${i + 1}" d="${d(h.g)}"/>`; });
+  // The week layer (publish/vilt-vecka.ts): empty here, drawn in the browser from /data/vilt-vecka.json, under the towns and numbers.
+  s += `<g class="vecka"></g>`;
   for (const o of ORTER) {
     if (!innanfor(kommun.p, o.lon, o.lat)) continue;
     const [x, y] = p([o.lon, o.lat]);
@@ -181,9 +184,11 @@ function karta(kommun: Kommun, lankar: Lank[], topp: Hotspot[], period: string):
   const kant2 = (v: number) => dec(v, Number.isInteger(v) ? 0 : 1);
   const forklaring = [`högst ${kant2(TRAPPA[0])}`, ...TRAPPA.slice(1).map((t, i) => `${kant2(TRAPPA[i])}–${kant2(t)}`), `över ${kant2(TRAPPA[TRAPPA.length - 1])} olyckor per km och år`]
     .map((text, i) => `<li><i style="height:${2 + i}px;background:var(--${i ? `s${i}` : "v0"})"></i>${text}</li>`).join("");
-  return `<div class="figur"><div class="rulla"><svg class="karta" viewBox="0 0 ${B} ${H}" role="img" aria-label="Karta över det statliga vägnätet i kommunen ${lsEsc(kommun.n)}. Vägarna är färgade efter antalet olyckor med klövvilt per kilometer och år ${period}.">${s}</svg></div>
-<ul class="forklaring" aria-label="Olyckor per kilometer och år">${forklaring}</ul>
-<p class="figtext">Källa: Trafikverkets viltolyckskartor ${period}. Kommunens gräns är förenklad.</p></div>`;
+  // The projection as four numbers, x = a·lon + b and y = c·lat + d, so that the week layer lands where p() would put it.
+  const proj = [kx * skala, ox + (kant - x0 * kx) * skala, -ky * skala, (y1 * ky + kant) * skala].map((v) => v.toFixed(6)).join(" ");
+  return `<div class="figur"><div class="rulla"><svg class="karta" viewBox="0 0 ${B} ${H}" data-k="${kommun.k}" data-proj="${proj}" role="img" aria-label="Karta över det statliga vägnätet i kommunen ${lsEsc(kommun.n)}. Vägarna är färgade efter antalet olyckor med klövvilt per kilometer och år ${period}.">${s}</svg></div>
+<ul class="forklaring" aria-label="Olyckor per kilometer och år">${forklaring}<li class="vecka-forkl" hidden><i></i>ruta på ungefär 1 km med viltolycka den senaste veckan</li></ul>
+<p class="figtext">Källa: Trafikverkets viltolyckskartor ${period}. Kommunens gräns är förenklad.<span class="vecka-kalla" hidden> Veckans olyckor: Nationella viltolycksrådet.</span></p></div>`;
 }
 
 // ── The page ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -202,6 +207,8 @@ const VS_STIL = `.figur{background:var(--panel);border:1px solid var(--kant);bor
 .karta .nr{cursor:default}.karta .skala path{stroke:var(--dampad);stroke-width:1.5;fill:none}.karta .skala text{font:500 11px var(--mono);fill:var(--dampad)}
 .forklaring{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--text2);margin:10px 2px 0;padding:0;list-style:none}
 .forklaring i{display:inline-block;width:26px;border-radius:2px;vertical-align:middle;margin-right:7px}
+svg.karta g.vecka rect{fill:#E8590C;fill-opacity:.85;stroke:#fff;stroke-width:1}svg.karta g.vecka rect.fler{fill-opacity:1}
+.forklaring li.vecka-forkl i{width:10px;height:10px;background:#E8590C}.vecka-rad{font-weight:600;margin:12px 0 0}
 .dok th,.dok td{padding:9px 10px;border-bottom:1px solid var(--kant);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .dok th:nth-child(-n+2),.dok td:nth-child(-n+2),.dok .v-text{text-align:left}.dok td.v-text{white-space:normal;color:var(--text2)}
 .dok tbody tr[data-nr]:hover,.dok tbody tr.pa{background:var(--upp)}
@@ -342,6 +349,30 @@ ${IDAG_SKRIPT}
 `;
 }
 
+/** The week file (publish/vilt-vecka.ts), read in the browser: the same freshness rule for both pages, so a file the weekly flow
+ *  failed to replace is never shown as last week's. */
+const VECKA_HAMTA = `var MAX=${VECKA_MAX_DYGN},M=${JSON.stringify(MANADER)};function farsk(d){var a=d?Date.now()-Date.parse(d.hamtad):NaN;return a<MAX*864e5&&a>-864e5;}
+function vf(){return fetch('/data/vilt-vecka.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;});}`;
+
+/** The municipality's week: its squares on the map and the line above it. Hidden until the file has been read. */
+const VECKA_SKRIPT = `<script>(function(){var S=document.querySelector('svg.karta[data-proj]');if(!S||!window.fetch)return;${VECKA_HAMTA}
+var R=${JSON.stringify(RUTA)};function d1(s,m){return +s.slice(8,10)+(m?' '+M[+s.slice(5,7)-1]:'');}
+vf().then(function(d){if(!d||!d.vecka||!farsk(d))return;var p=S.getAttribute('data-proj').split(' ').map(Number),x=d.kommuner[S.getAttribute('data-k')]||{n:0,r:[]},h='';
+x.r.forEach(function(q){var xa=p[0]*q[0]*R.lon+p[1],xb=p[0]*(q[0]+1)*R.lon+p[1],ya=p[2]*(q[1]+1)*R.lat+p[3],yb=p[2]*q[1]*R.lat+p[3];
+h+='<rect'+(q[2]>1?' class="fler"':'')+' x="'+xa.toFixed(1)+'" y="'+ya.toFixed(1)+'" width="'+(xb-xa).toFixed(1)+'" height="'+(yb-ya).toFixed(1)+'"><title>'+(q[2]===1?'1 viltolycka':q[2]+' viltolyckor')+'</title></rect>';});
+S.querySelector('g.vecka').innerHTML=h;var f=d.vecka.fran,t=d.vecka.till,per=d1(f,f.slice(5,7)!==t.slice(5,7))+'–'+d1(t,true),r=document.getElementById('vecka-rad');
+r.textContent='Senaste veckan ('+per+'), hittills inrapporterade: '+(x.n?(x.n===1?'en viltolycka':x.n+' viltolyckor')+' i kommunen.':'ingen viltolycka i kommunen.');r.hidden=false;
+document.querySelectorAll('.vecka-forkl,.vecka-kalla').forEach(function(e){e.hidden=!x.n;});}).catch(function(){});})();</script>
+`;
+
+/** The country's year tiles, from the week file when it is fresh: this year so far and the whole of last year. */
+const ARET_SKRIPT = `<script>(function(){var T=document.querySelectorAll('.aret .idag-ruta');if(!window.fetch||T.length<2)return;${VECKA_HAMTA}
+vf().then(function(d){if(!d||!d.per_ar||!farsk(d))return;var Y=Math.max.apply(null,Object.keys(d.per_ar).map(Number));
+if(!(d.per_ar[Y]>0&&d.per_ar[Y-1]>0))return;function satt(e,s,v){e.querySelector('span').textContent=s;e.querySelector('b').textContent=v.toLocaleString('sv-SE');}
+satt(T[0],(d.till.slice(5)==='12-31'?'Hela ':'Hittills ')+Y,d.per_ar[Y]);satt(T[1],'Hela '+(Y-1),d.per_ar[Y-1]);
+var s=document.querySelector('.aret-till');if(s)s.textContent=+d.till.slice(8,10)+' '+M[+d.till.slice(5,7)-1]+' '+d.till.slice(0,4);}).catch(function(){});})();</script>
+`;
+
 /** Trafikverket's reports of animals on the road right now. The number comes from /data/djur.json, which the publishing writes
  *  every ten minutes. The box stays hidden when the file is missing, holds nothing or is more than an hour old, so the page
  *  never shows an old number as today's. */
@@ -428,7 +459,8 @@ function kommunsida(o: { kommun: Kommun; t: Tal; lanet: number[][]; lankar: Lank
     var_ = `<h2>Var har olyckorna skett?</h2>
 <p>Kartan visar de statliga vägarna i kommunen. Ju ljusare och bredare en väg är ritad, desto fler olyckor med klövvilt har skett där
 per kilometer och år ${period}.${topp.length > 1 ? ` Siffrorna 1–${topp.length} är de sträckor där flest olyckor har skett.` : topp.length ? " Siffran 1 är den sträcka där flest olyckor har skett." : ""}</p>
-${kartan}
+<p class="vecka-rad" id="vecka-rad" hidden></p>
+${kartan}${VECKA_SKRIPT}
 <p>Kartan visar var olyckor har skett. Den visar inte hur stor risken är för den som kör där: en väg med mycket trafik får fler
 olyckor än en väg med lite trafik, även om risken per bil är densamma.</p>
 `;
@@ -506,10 +538,10 @@ ${gallde(t.per_art[arter[0]], t.antal, arter[0])}. Olyckorna sker hela året: ${
   const aret = `<section class="aret" aria-label="Viltolyckor i år och förra året">
 <div class="idag-rutor">
 ${ruta(o.aggregat.sista_datum.endsWith("-12-31") ? `Hela ${senast}` : `Hittills ${senast}`, senast)}${ruta(`Hela ${senast - 1}`, senast - 1)}</div>
-<p class="figtext">Anmälda viltolyckor på väg i hela landet, från Nationella viltolycksrådet, till och med ${datumText(o.aggregat.sista_datum)}.
+<p class="figtext">Anmälda viltolyckor på väg i hela landet, från Nationella viltolycksrådet, till och med <span class="aret-till">${datumText(o.aggregat.sista_datum)}</span>.
 En anmälan kan komma in upp till två månader efter olyckan, så de senaste månadernas tal växer i efterhand.</p>
 </section>
-`;
+${ARET_SKRIPT}`;
 
   // This month, by the calendar in Sweden: the hour with most accidents before noon and the one after it. Nothing is fetched.
   const manader = t.rutnat.map((rad, m) => {

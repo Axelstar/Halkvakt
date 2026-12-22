@@ -254,9 +254,9 @@ test("viltsidorna: sidan för hela landet bär svaret, månadens timmar, vägen 
   // This year so far beside the last full year, with the source and the day the numbers reach.
   const aret = s.slice(s.indexOf('<section class="aret"')).split("</section>")[0];
   assert.ok(aret.includes("<span>Hittills 2026</span><b>170</b>") && aret.includes("<span>Hela 2025</span><b>220</b>"));
-  assert.ok(aret.includes("från Nationella viltolycksrådet, till och med 1 december 2026.") && aret.includes("växer i efterhand"));
+  assert.ok(aret.includes('från Nationella viltolycksrådet, till och med <span class="aret-till">1 december 2026</span>.') && aret.includes("växer i efterhand"));
   const helt = bygg(undefined, "2026-12-31").sidor["vilt/index.html"];
-  assert.ok(helt.includes("<span>Hela 2026</span><b>170</b>") && !helt.includes("Hittills"), "ett helt år heter inte hittills");
+  assert.ok(helt.includes("<span>Hela 2026</span><b>170</b>") && !helt.includes("<span>Hittills"), "ett helt år heter inte hittills");
 
   // The grid of the whole country, the animals and the years.
   assert.equal(antal(s, 'class="rutnat"'), 1);
@@ -419,4 +419,58 @@ test("viltsidorna: kartans linjer glesas utan att lämna vägen", () => {
   assert.ok(Math.max(...linje.map(avst)) <= 0.4 + 1e-9);
   const ring: P[] = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]];
   assert.deepEqual(glesa(ring), ring, "en ring behåller sina hörn");
+});
+
+test("viltsidorna: veckans rutor hamnar där kartan ritar vägarna, och visas bara ur en färsk veckofil", async () => {
+  const s = bygg().sidor["vilt/sodertalje/index.html"];
+  const [, k, proj] = /<svg class="karta" viewBox="[^"]+" data-k="(\d+)" data-proj="([^"]+)"/.exec(s)!;
+  assert.equal(k, "0191");
+  const [a, b, c, d] = proj.split(" ").map(Number);
+  // Stretch 1 is the one with most accidents, E 4 from 17.63, 59.12 (HOTSPOTS above): the projection must put it where the path does.
+  const [x, y] = /class="hs" data-nr="1" d="M([\d.]+) ([\d.]+)/.exec(s)!.slice(1).map(Number);
+  assert.ok(Math.abs(a * 17.63 + b - x) < 0.6 && Math.abs(c * 59.12 + d - y) < 0.6, `${a * 17.63 + b} ${c * 59.12 + d} mot ${x} ${y}`);
+  assert.equal(antal(s, '<g class="vecka"></g>'), 1);
+  assert.ok(s.includes('<p class="vecka-rad" id="vecka-rad" hidden></p>') && s.includes('class="vecka-forkl" hidden'));
+
+  const kod = [...s.matchAll(/<script>(\(function\(\)\{var S=.*?)<\/script>/gs)][0][1];
+  const visar = async (svar: unknown) => {
+    const g = { innerHTML: "" }, rad = { hidden: true, textContent: "" }, forkl = [{ hidden: true }, { hidden: true }];
+    const svg = { getAttribute: (n: string) => (n === "data-k" ? k : proj), querySelector: () => g };
+    const hamta = () => Promise.resolve({ ok: svar !== null, json: () => Promise.resolve(svar) });
+    new Function("window", "fetch", "document", kod)({ fetch: hamta }, hamta,
+      { querySelector: () => svg, getElementById: () => rad, querySelectorAll: () => forkl });
+    await new Promise((r) => setTimeout(r, 5));
+    return { rad: rad.hidden ? null : rad.textContent, rutor: antal(g.innerHTML, "<rect"), fler: antal(g.innerHTML, 'class="fler"'), forkl: !forkl[0].hidden };
+  };
+  const fil = (dygn: number, kommuner: Record<string, unknown>) => ({ hamtad: new Date(Date.now() - dygn * 864e5).toISOString(),
+    vecka: { nr: 51, fran: "2026-12-14", till: "2026-12-20" }, kommuner });
+  assert.deepEqual(await visar(fil(1, { "0191": { n: 3, r: [[876, 5912, 2], [877, 5913, 1]] } })),
+    { rad: "Senaste veckan (14–20 december), hittills inrapporterade: 3 viltolyckor i kommunen.", rutor: 2, fler: 1, forkl: true });
+  assert.equal((await visar(fil(1, { "0191": { n: 1, r: [[876, 5912, 1]] } }))).rad, "Senaste veckan (14–20 december), hittills inrapporterade: en viltolycka i kommunen.");
+  assert.deepEqual(await visar(fil(1, {})), { rad: "Senaste veckan (14–20 december), hittills inrapporterade: ingen viltolycka i kommunen.", rutor: 0, fler: 0, forkl: false });
+  const over = await visar({ ...fil(1, {}), vecka: { nr: 53, fran: "2026-12-28", till: "2027-01-03" } });
+  assert.equal(over.rad, "Senaste veckan (28 december–3 januari), hittills inrapporterade: ingen viltolycka i kommunen.");
+  assert.equal((await visar(fil(16, { "0191": { n: 3, r: [] } }))).rad, null, "äldre än femton dygn");
+  assert.equal((await visar(null)).rad, null, "filen saknas");
+});
+
+test("viltsidorna: landets år tas ur en färsk veckofil, annars står sidans egna tal kvar", async () => {
+  const s = bygg().sidor["vilt/index.html"];
+  const kod = [...s.matchAll(/<script>(\(function\(\)\{var T=.*?)<\/script>/gs)][0][1];
+  const visar = async (svar: unknown) => {
+    const ruta = () => ({ span: { textContent: "gammal" }, b: { textContent: "gammal" } });
+    const T = [ruta(), ruta()], till = { textContent: "1 december 2026" };
+    const el = T.map((t) => ({ querySelector: (q: string) => (q === "span" ? t.span : t.b) }));
+    const hamta = () => Promise.resolve({ ok: svar !== null, json: () => Promise.resolve(svar) });
+    new Function("window", "fetch", "document", kod)({ fetch: hamta }, hamta, { querySelectorAll: () => el, querySelector: () => till });
+    await new Promise((r) => setTimeout(r, 5));
+    return [T[0].span.textContent, T[0].b.textContent, T[1].span.textContent, T[1].b.textContent, till.textContent].join(" | ");
+  };
+  const hamtad = new Date(Date.now() - 864e5).toISOString();
+  assert.equal(await visar({ hamtad, till: "2026-12-21", per_ar: { 2025: 69361, 2026: 70718 } }),
+    `Hittills 2026 | 70${NB}718 | Hela 2025 | 69${NB}361 | 21 december 2026`);
+  assert.equal(await visar({ hamtad, till: "2026-12-31", per_ar: { 2025: 69361, 2026: 72000 } }).then((t) => t.split(" | ")[0]), "Hela 2026");
+  assert.equal(await visar({ hamtad: new Date(Date.now() - 20 * 864e5).toISOString(), till: "2026-12-21", per_ar: { 2025: 1, 2026: 2 } }),
+    "gammal | gammal | gammal | gammal | 1 december 2026", "en gammal fil ändrar ingenting");
+  assert.equal(await visar(null), "gammal | gammal | gammal | gammal | 1 december 2026");
 });

@@ -316,6 +316,11 @@ export const KARTAN: Beroende[] = [
   { vard: "www.viltolycka.se", roll: "bygg",
     matar: "källraden på viltsidorna: uppgifterna om olyckorna har hämtats från Nationella viltolycksrådet",
     brister: "länken leder till en död sida; sidorna visas ändå", bevakad: "", signal: "OKÄND" },
+  // Viltsidornas veckolager (scripts/vilt-vecka.ts, kort #687): årsfilerna hämtas en gång i veckan av flödet vilt-vecka i halkvakt-karta.
+  { vard: "statistik.viltolycka.se", roll: "produktion",
+    matar: "veckans viltolyckor per kommun i rutor på kommunsidornas karta, och årets och förra årets tal på sidan för hela landet",
+    brister: "veckoflödet faller och behåller förra filen; efter femton dygn döljer sidorna veckan, och landets sida visar byggets tal",
+    bevakad: "", signal: "OKÄND" },
 ];
 
 // Värdar som är vår EGEN infrastruktur eller allmän verktygsinfrastruktur — inte beroenden

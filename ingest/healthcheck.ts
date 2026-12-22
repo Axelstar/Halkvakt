@@ -159,6 +159,16 @@ try {
     if (n < 500) problems.push(`kameror-vaglag: bara ${n} kameror (<500)`);
     if (ageD !== null && ageD > 7) problems.push(`kameror-vaglag ${ageD.toFixed(1)} dygn gammal (>7) — TRV-steget i publish fallerar permanent?`);
   } catch (e) { problems.push(`kunde inte läsa kameror-vaglag.geojson: ${String((e as Error).message)}`); }
+
+  // Viltsidornas veckofil (scripts/vilt-vecka.ts, flödet vilt-vecka i halkvakt-karta, kort #687): en gång i veckan. Ett fel i
+  // flödet ger ett ärende där, men ett flöde som tyst slutar gå märks bara här. Sidorna döljer veckan efter femton dygn;
+  // vakten larmar före dess. Bara åldern skrivs ut: loggen är publik.
+  try {
+    const v = await (await fetch(`https://axelstar.github.io/halkvakt-karta/data/vilt-vecka.json?t=${Date.now()}`)).json();
+    const ageD = (Date.now() - new Date(v?.hamtad).getTime()) / 86_400_000;
+    console.log(`vilt-vecka: ${Number.isFinite(ageD) ? ageD.toFixed(1) + " dygn gammal (limit 9)" : "ingen stämpel"}`);
+    if (!(ageD <= 9)) problems.push(`vilt-vecka.json ${Number.isFinite(ageD) ? ageD.toFixed(1) + " dygn gammal (>9)" : "utan stämpel"} — flödet vilt-vecka i halkvakt-karta står still?`);
+  } catch (e) { problems.push(`kunde inte läsa vilt-vecka.json: ${String((e as Error).message)}`); }
 } catch (e) {
   problems.push(`healthcheck query failed: ${String((e as Error).message)}`);
 } finally { await pool.end(); }
