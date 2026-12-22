@@ -443,14 +443,15 @@ test("viltsidorna: veckans rutor hamnar där kartan ritar vägarna, och visas ba
     return { rad: rad.hidden ? null : rad.textContent, rutor: antal(g.innerHTML, "<rect"), fler: antal(g.innerHTML, 'class="fler"'), forkl: !forkl[0].hidden };
   };
   const fil = (dygn: number, kommuner: Record<string, unknown>) => ({ hamtad: new Date(Date.now() - dygn * 864e5).toISOString(),
-    vecka: { nr: 51, fran: "2026-12-14", till: "2026-12-20" }, kommuner });
+    vecka: { fran: "2026-12-14", till: "2026-12-20" }, kommuner });
   assert.deepEqual(await visar(fil(1, { "0191": { n: 3, r: [[876, 5912, 2], [877, 5913, 1]] } })),
     { rad: "Senaste veckan (14–20 december), hittills inrapporterade: 3 viltolyckor i kommunen.", rutor: 2, fler: 1, forkl: true });
   assert.equal((await visar(fil(1, { "0191": { n: 1, r: [[876, 5912, 1]] } }))).rad, "Senaste veckan (14–20 december), hittills inrapporterade: en viltolycka i kommunen.");
   assert.deepEqual(await visar(fil(1, {})), { rad: "Senaste veckan (14–20 december), hittills inrapporterade: ingen viltolycka i kommunen.", rutor: 0, fler: 0, forkl: false });
-  const over = await visar({ ...fil(1, {}), vecka: { nr: 53, fran: "2026-12-28", till: "2027-01-03" } });
-  assert.equal(over.rad, "Senaste veckan (28 december–3 januari), hittills inrapporterade: ingen viltolycka i kommunen.");
-  assert.equal((await visar(fil(16, { "0191": { n: 3, r: [] } }))).rad, null, "äldre än femton dygn");
+  const over = await visar({ ...fil(1, {}), vecka: { fran: "2026-12-26", till: "2027-01-01" } });
+  assert.equal(over.rad, "Senaste veckan (26 december–1 januari), hittills inrapporterade: ingen viltolycka i kommunen.");
+  assert.equal((await visar(fil(2.9, { "0191": { n: 3, r: [] } }))).rad?.slice(0, 15), "Senaste veckan ", "en missad natt visas");
+  assert.equal((await visar(fil(3.1, { "0191": { n: 3, r: [] } }))).rad, null, "äldre än tre dygn");
   assert.equal((await visar(null)).rad, null, "filen saknas");
 });
 

@@ -349,8 +349,8 @@ ${IDAG_SKRIPT}
 `;
 }
 
-/** The week file (publish/vilt-vecka.ts), read in the browser: the same freshness rule for both pages, so a file the weekly flow
- *  failed to replace is never shown as last week's. */
+/** The week file (publish/vilt-vecka.ts), read in the browser: the same freshness rule for both pages, so a file the nightly flow
+ *  failed to replace for days is not shown as the latest week. */
 const VECKA_HAMTA = `var MAX=${VECKA_MAX_DYGN},M=${JSON.stringify(MANADER)};function farsk(d){var a=d?Date.now()-Date.parse(d.hamtad):NaN;return a<MAX*864e5&&a>-864e5;}
 function vf(){return fetch('/data/vilt-vecka.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;});}`;
 

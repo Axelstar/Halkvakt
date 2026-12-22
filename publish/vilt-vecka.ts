@@ -1,7 +1,11 @@
-// The wildlife pages' week layer (kort #687; Bengt 22/12 2026): the accidents of the last full week per municipality, in squares of
-// about a kilometre, and the country's count per year. Pure: no files, no clock, no network. scripts/vilt-vecka.ts fetches the
-// council's year files and writes the result; the website's own flow (halkvakt-karta, vilt-vecka.yml) publishes it once a week as
-// /data/vilt-vecka.json, and the pages draw it in the browser.
+// The wildlife pages' week layer (kort #687; Bengt 22/12 2026): the accidents of the seven days up to the day before yesterday per
+// municipality, in squares of about a kilometre, and the country's count per year. Pure: no files, no clock, no network.
+// scripts/vilt-vecka.ts fetches the council's year files and writes the result; the website's own flow (halkvakt-karta,
+// vilt-vecka.yml) publishes it every night as /data/vilt-vecka.json, and the pages draw it in the browser.
+//
+// Why those seven days (Bengt 22/12: nightly instead of weekly): the council's statistics are updated every night, but reports come
+// in late. Of an accident day's reports, about a third are in the next day and about three in five after two days, so the window
+// ends the day before yesterday: as complete as the weekly file was on its Tuesday, and never more than two days old.
 //
 // Never a single accident: each is counted in its square, as the letter to the council of 3/12 promised (summaries only, squares
 // on a map). The selection and the municipality are the pages' own (publish/vilt-aggregat.ts, DECISIONS #1025, #1093).
@@ -11,8 +15,8 @@ import { kommunkarta, type Kommun, type Olycka } from "./vilt-aggregat.ts";
  *  south-west corner at lon i·RUTA.lon, lat j·RUTA.lat. The pages read these two numbers from here. */
 export const RUTA = { lat: 0.01, lon: 0.02 } as const;
 
-/** The pages hide the layer when the file is older than this (a week's schedule, one missed run, and a day's slack). */
-export const VECKA_MAX_DYGN = 15;
+/** The pages hide the layer when the file is older than this (a night's schedule, one missed run, and a day's slack). */
+export const VECKA_MAX_DYGN = 3;
 
 export interface Veckofil {
   schema: 1;
@@ -21,8 +25,8 @@ export interface Veckofil {
   hamtad: string;
   /** The last accident date in the data. Reports can come in up to two months late, so the last days are thin. */
   till: string;
-  /** The last full Monday–Sunday week up to `till`. */
-  vecka: { nr: number; fran: string; till: string };
+  /** The seven days that end two days before the run (`sjuDygn`). */
+  vecka: { fran: string; till: string };
   /** The whole country per year, unplaced accidents included (the same count as the aggregate's riket.per_ar). */
   per_ar: Record<string, number>;
   /** Municipality code → the week's accidents and squares [i, j, n]. Only municipalities with any. */
@@ -35,30 +39,23 @@ const DAG_MS = 86_400_000;
 const dag = (s: string) => Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)));
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-/** ISO 8601 week number of a date (YYYY-MM-DD). */
-export function veckonummer(datum: string): number {
-  const t = dag(datum), vd = (new Date(t).getUTCDay() + 6) % 7; // Monday 0 … Sunday 6
-  const torsdag = t + (3 - vd) * DAG_MS;
-  const forsta = Date.UTC(new Date(torsdag).getUTCFullYear(), 0, 1);
-  return 1 + Math.floor((torsdag - forsta) / (7 * DAG_MS));
+/** The seven days the pages show, for a run on `idag` (the Swedish date): from eight days before to the day before yesterday. */
+export function sjuDygn(idag: string): { fran: string; till: string } {
+  const t = dag(idag);
+  return { fran: iso(t - 8 * DAG_MS), till: iso(t - 2 * DAG_MS) };
 }
 
-/** The last full Monday–Sunday week that ends on or before `till`. */
-export function senasteHelaVecka(till: string): { nr: number; fran: string; till: string } {
-  const t = dag(till), vd = (new Date(t).getUTCDay() + 6) % 7;
-  const sondag = vd === 6 ? t : t - (vd + 1) * DAG_MS;
-  return { nr: veckonummer(iso(sondag)), fran: iso(sondag - 6 * DAG_MS), till: iso(sondag) };
-}
-
-export function veckan(olyckor: Olycka[], kommuner: Kommun[], hamtad: string, filer: Veckofil["filer"]): Veckofil {
+/** `idag` is the Swedish date of the run. A date after it is a typing error in the data: it is counted in its year but does not
+ *  move `till`, which the guard compares from night to night. */
+export function veckan(olyckor: Olycka[], kommuner: Kommun[], hamtad: string, filer: Veckofil["filer"], idag: string): Veckofil {
   let till = "";
   const per_ar: Record<string, number> = {};
   for (const o of olyckor) {
-    if (o.datum > till) till = o.datum;
+    if (o.datum > till && o.datum <= idag) till = o.datum;
     per_ar[o.ar] = (per_ar[o.ar] ?? 0) + 1;
   }
   if (!till) throw new Error("urvalet är tomt");
-  const vecka = senasteHelaVecka(till), hitta = kommunkarta(kommuner);
+  const vecka = sjuDygn(idag), hitta = kommunkarta(kommuner);
   const per = new Map<string, { n: number; rutor: Map<string, number> }>();
   for (const o of olyckor) {
     if (o.datum < vecka.fran || o.datum > vecka.till || o.lon === null || o.lat === null) continue;
@@ -81,12 +78,11 @@ export function veckan(olyckor: Olycka[], kommuner: Kommun[], hamtad: string, fi
   return { schema: 1, kalla: "Nationella viltolycksrådet", hamtad, till, vecka, per_ar, kommuner: ut, filer };
 }
 
-/** The guard before a new file replaces the old one. Returns what is wrong; an empty list means the file may be written.
- *  `idag` is the Swedish date of the run. */
-export function prova(ny: Veckofil, gammal: Veckofil | null, idag: string): string[] {
+/** The guard before a new file replaces the old one. Returns what is wrong; an empty list means the file may be written. */
+export function prova(ny: Veckofil, gammal: Veckofil | null): string[] {
   const fel: string[] = [];
-  const alder = (dag(idag) - dag(ny.till)) / DAG_MS;
-  if (alder > 10) fel.push(`uppgifterna slutar ${ny.till}, ${alder} dygn före i dag: rådet har inte lagt in något nytt, eller filen är fel`);
+  // The data must reach the seven days' last day, or that day would show as one without accidents.
+  if (ny.till < ny.vecka.till) fel.push(`uppgifterna slutar ${ny.till}, före de sju dygnens sista dag ${ny.vecka.till}: rådet har inte lagt in något nytt, eller filen är fel`);
   if (!gammal) return fel;
   if (ny.till < gammal.till) fel.push(`uppgifterna slutar ${ny.till}, före förra filens ${gammal.till}`);
   for (const [ar, f] of Object.entries(ny.filer)) {

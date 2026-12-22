@@ -1,5 +1,5 @@
 // The wildlife pages' week file (kort #687; publish/vilt-vecka.ts): fetches this year's and last year's file from the council's
-// statistics site, checks them, and writes the week file. Runs once a week in halkvakt-karta (vilt-vecka.yml), which commits the
+// statistics site, checks them, and writes the week file. Runs every night in halkvakt-karta (vilt-vecka.yml), which commits the
 // file as data/vilt-vecka.json, and by hand. Both repositories and their logs are public: the printout carries sizes, checksums and
 // klart or fel, and a failed guard the country's row counts, never a count per municipality (DECISIONS #1028).
 //
@@ -7,7 +7,8 @@
 //
 // --mapp reads nvr_radata_<år>.csv from a folder instead of fetching. --spara keeps the fetched files: by hand only, outside every
 // repository (the raw data carries every accident with its place and time). The old file at --ut is the guard's reference: a new
-// file that ends earlier, whose year file has shrunk, or whose data end more than ten days ago is not written, and the run fails.
+// file that ends earlier, whose year file has shrunk, or whose data do not reach the seven days' last day is not written, and the
+// run fails.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
@@ -77,13 +78,13 @@ try {
     console.log(`${a}: ${data.length} byte${fil ? "" : ` på ${((Date.now() - t0) / 1000).toFixed(0)} s`}, sha256 ${sha.slice(0, 16)}`);
   }
   const kommuner = (JSON.parse(readFileSync(kommunfil, "utf8")) as { kommuner: Kommun[] }).kommuner;
-  const ny = veckan(urval.olyckor, kommuner, new Date().toISOString().replace(/\.\d+Z$/, "Z"), filer);
+  const ny = veckan(urval.olyckor, kommuner, new Date().toISOString().replace(/\.\d+Z$/, "Z"), filer, idag);
   const gammal = existsSync(ut) ? JSON.parse(readFileSync(ut, "utf8")) as Veckofil : null;
-  const fel = prova(ny, gammal, idag);
+  const fel = prova(ny, gammal);
   if (fel.length) throw new Error(fel.join("; "));
   writeFileSync(ut + ".tmp", JSON.stringify(ny), "utf8");
   renameSync(ut + ".tmp", ut);
-  console.log(`veckan ${ny.vecka.fran}–${ny.vecka.till} (v. ${ny.vecka.nr}), uppgifterna till och med ${ny.till}: klart`);
+  console.log(`sju dygn ${ny.vecka.fran}–${ny.vecka.till}, uppgifterna till och med ${ny.till}: klart`);
 } catch (e) {
   console.error(`fel: ${(e as Error).message}`);
   process.exit(1);
