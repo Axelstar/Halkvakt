@@ -25982,3 +25982,34 @@ RÅ+HÖJD 0,62 °C · 5,9 % · 0,2 % ⇒ FALLER. Domraden säger *Vägpunktsgrin
 punktskattning som ligger på tröskeln.
 
 **Stomdokument:** MAT — Prognoslagrets domsteg (vägpunktsgrinden)
+
+## #1172 (22/12 2026) Var på sträckan, andra läsningen 22/12: M3 OAVGJORT igen, halkordet räcker inte (körlistan C11)
+
+**Läsningen** (DB-knappen 50996010056, läsläge). Förregistreringen i DECISIONS #960 följdes, som 1/12 (#1007). Sträcktimmarna är
+24/11 19.00 till 21/12 23.00 svensk tid: 653 timmar, och ingen timme saknas. Olyckorna är 11/11–21/12. Alla 635 olyckor utan vilt och
+dubbletter där A1 var hal inom 100 m finns i `strackdel_olycka`, och alla hade ankare.
+
+- **M1, delade sträcktimmar** (en del på högst +1 °C och en del över +3 °C): 276 av 63 839 (0,43 %) för *Besvärligt utan vinterord*,
+  och 73 av 136 504 (0,05 %) för resten. Alla 276 kom i december: 0 av 13 722 före 1/12 och 276 av 50 117 (0,55 %) efter.
+- **M2, delar över +3 °C:** 2,35 % (40 117 av 1 706 408) för *Besvärligt utan vinterord* och 0,20 % (10 997 av 5 556 932) för resten.
+  Efter 1/12 var det 3,0 % och 0,21 %, mot 0,12 % och 0,15 % i november. Alla delar hade ankare. 14 % respektive 10 % hade en station
+  inom 2 km, och tabellen skiljer fortfarande inte de varma delarna efter mätt och modellerat.
+- **M3, olyckor med halkord:** 0 i *Besvärligt utan vinterord* (179 olyckor, varav 72 singelolyckor) och 1 i resten (456 olyckor,
+  inte över +3 °C). Det är samma enda olycka som 1/12. Ingen olycka efter 1/12 bär halkordet. Svaret är **OAVGJORT**, färre än 10.
+- *Bredvid, inte facit:* i *Besvärligt utan vinterord* låg 7 olyckor där skattningen var över +3 °C, och 2 av dem var singelolyckor.
+  I resten låg ingen olycka där.
+
+**Mot förregistreringen.** Ingen regel följer (#960 punkt 5). Slutläsningen efter vintern står kvar (#960 punkt 6), och mätningen
+fortsätter tyst. Halkordet räcker inte som facit. Det fanns i 1 av 635 olyckor på sex veckor, och de 10 som gruppen kräver kommer inte
+den här vintern. Vad P kostar mot singelolyckorna, som Bengt valde som facit 26/11, läses i stället i de tre reglernas slutläsning
+(#968, U1). December gav de första delade sträckorna. En hal sträcka med *Besvärligt utan vinterord* var ändå sällan varm i ena
+änden och kall i den andra: 0,55 % av sträcktimmarna, och en regel P hade tystat högst 3 % av delarna.
+
+**Avvikelser.** Perioden slutar 21/12, eftersom läsningen gjordes på morgonen 22/12. Uppdelningen före och efter 1/12 var inte
+förregistrerad. Den står med för att visa vad december tillförde. Att inga timmar saknas är läst i `strackdel_timme` (653 av 653), eftersom
+`cron.job_run_details` bara sparar ungefär en vecka. Den veckan hade 172 lyckade körningar och inga fel.
+
+**Alternativ.** Att byta M3:s facit till singelolyckorna nu (förkastat: förregistreringen ändras inte efter läsningen, och #968 mäter
+redan P mot singelolyckorna). Att stänga av mätningen (förkastat: den kostar lite, och slutläsningen efter vintern är förregistrerad).
+
+**Stomdokument:** MAT (var på sträckan och dess andra läsning)
