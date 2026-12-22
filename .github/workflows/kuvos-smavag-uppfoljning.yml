@@ -3,7 +3,8 @@ name: kuvos-smavag-uppfoljning
 # §14, posten 22/12, signerad av Bengt och Axel). Driftkontrollens sammanställning från 13/11, delad på stationens nederbördsslag, på
 # tiden efter nederbörd och på ytvattnet, med röstens fukt räknad utan och med stationsfukten. Diagnos, ingen dom: ingenting här ändrar
 # rösten, regeln, brytarna eller appen. Kuvösens kod är fäst vid commiten som bär bygget. P-II:s dygnsfiler och radarns filer hämtas ur
-# den privata hinken, och stationernas våta halvtimmar och lägen läses ur driften i en läsande transaktion. Resultatet och körningens
+# den privata hinken. Stationernas våta halvtimmar läses ur grindarnas tillfälliga databas (driften har bara fjorton dygn, sql/044),
+# och deras lägen ur driften, båda i en läsande transaktion. Resultatet och körningens
 # egen logg går bara till grenen resultat/driftkontroll-snoet i det privata repot, med KUVOS_SKRIVNYCKEL. Loggen här är publik (#498)
 # och säger bara klart eller vilket steg som föll.
 on:
@@ -29,7 +30,7 @@ jobs:
         with: { persist-credentials: false }
       # Fysiken och kuvösen ligger i det privata repot Axelstar/halkvakt-kuvos (DECISIONS #768): koden läggs ovanpå utcheckningen.
       - uses: actions/checkout@v4
-        with: { repository: Axelstar/halkvakt-kuvos, ref: d23772ae89ff7999b73f699ec87e83de6d569601, token: "${{ secrets.KUVOS_LASNYCKEL }}", path: .kuvos-privat, persist-credentials: false }
+        with: { repository: Axelstar/halkvakt-kuvos, ref: 4834c6950452354a0e5d8e09a90570fbeac11043, token: "${{ secrets.KUVOS_LASNYCKEL }}", path: .kuvos-privat, persist-credentials: false }
       - name: Koden ur det privata repot ovanpå
         run: rsync -a --exclude .git --exclude '/*.md' .kuvos-privat/ ./ && rm -rf .kuvos-privat
       - uses: actions/setup-node@v4
@@ -51,6 +52,10 @@ jobs:
           tyst python3 fysik/ny_kandidat/rosten_drift.py --sjalvtest
           rm -f tyst.log
           echo "spärren och självtesten: klart"
+          # Den tillfälliga databasen: från 12/11 (sex timmar före den första halvtimmen) till i dag.
+          echo "DAGAR=$(( ( $(date -u +%s) - $(date -u -d 2026-11-12 +%s) ) / 86400 + 1 ))" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/tillfalliga-arkivet
+        with: { dagar: "${{ env.DAGAR }}", drift-url: "${{ secrets.DATABASE_URL }}" }
       - name: Filerna ur hinken och driften
         shell: bash
         env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
@@ -82,9 +87,10 @@ jobs:
           done
           rm -f hinken.log
           echo "radarns filer: klart"
-          # Stationsfukten: sex timmar före den första halvtimmen 13/11, till slutet av slutdygnet.
+          # Stationsfukten ur den tillfälliga databasen: sex timmar före den första halvtimmen 13/11, till slutet av slutdygnet. Ett dygn
+          # utan mätningar fäller steget (rosten_sno_db.ts, täckningen).
           TILL="$(date -u -d "$SLUT + 1 day" +%F)T00:00:00Z"
-          node --experimental-strip-types fysik/ny_kandidat/rosten_sno_db.ts vat 2026-11-12T18:00:00Z "$TILL" "$A/vat.csv" > "$A/ut/db_vat.log" 2>&1 \
+          DATABASE_URL="$TILLFALLIG_URL" node --experimental-strip-types fysik/ny_kandidat/rosten_sno_db.ts vat 2026-11-12T18:00:00Z "$TILL" "$A/vat.csv" > "$A/ut/db_vat.log" 2>&1 \
             || { echo "::error::stationsfukten ur driften föll"; exit 1; }
           node --experimental-strip-types fysik/ny_kandidat/rosten_sno_db.ts koord "$A/koord.csv" > "$A/ut/db_koord.log" 2>&1 \
             || { echo "::error::lägena ur driften föll"; exit 1; }
