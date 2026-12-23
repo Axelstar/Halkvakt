@@ -26243,3 +26243,18 @@ F111–F114, inte här (#768).
 **Alternativ.** Att låta tillägget stå av i skugga till våren, som #1179 sa. Bengt valde bort det.
 
 **Stomdokument:** MAT 5 (stationsfukten på igen och kvar till våren), SYS 2 (brytaren på)
+
+## #1181 (23/12 2026) Småvägsröstens stationsfukt: Axels ord, tillägget står på till vårens läsning (kort #715, #726, körlistan C23, C28)
+
+**Beslutet.** Bengt 23/12: *"Axel säger ok om stationsfukt"*. Det är Axels ord som #1178 och #1180 sa saknades. Stationsfukten står
+därmed kvar på till vårens läsning, som ett avsteg från #1064 på Bengts och Axels ord, på samma sätt som det första påslaget (#1080).
+Ingenting körs eller ändras i driften: brytaren står på sedan 22/12 21.32 UTC (#1180).
+
+**Följden.** Bokslutet efter påslaget är klart (kort #715 och körlistan C23 stängda): avstämningen 22/12 (#1176), bokslutet (#1178)
+och Bengts och Axels avgörande (#1180 och detta). Vårens läsning är kvar och har inget datum och ingen form. Den får kort #726 och
+körlistan C28, så att den inte tappas bort. Fristen `stationsfukten-bokslut-2027-01-15` tas bort, eftersom det den väntade på är
+bokfört. Räkningen görs i halkvakt-kuvos (F117), och här står inga tal (#768).
+
+**Alternativ.** Inga. Frågan var bara om Axel sa ja.
+
+**Stomdokument:** MAT 5 (Axels ord: stationsfukten står på till vårens läsning), BED §4.2 (frågan till Axel besvarad)
