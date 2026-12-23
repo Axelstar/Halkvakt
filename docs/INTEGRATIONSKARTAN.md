@@ -91,7 +91,7 @@ ligger på +1…+3 °C, har fallit minst 0,8 °C på 30 minuter och mätaren set
 - [Rapporterad halka (A1)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-halka): klar
 - [Frysrisk vid stationer och broar (A2)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-frysrisk): klar
 - [Djur på vägen (A4)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-vilt): klar
-- [Viltsträckan (statistik per sträcka)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-viltstracka): delvis, 75 % · kvar: Viltsidorna på hemsidan: publiceras tidigast januari 2027 som ett eget släpp (DECISIONS #1028); bygget påbörjat 9/12 (DECISIONS #1093) och talen per kommun räknas av kod i repot (PR #2180); sträcklagret byggs av kod i repot (PR #2186, DECISIONS #1096); var sträckfilen ska ligga, generatorn för sidorna (kommunsidornas generator står på main sedan 14/12, PR #2266; den är inte körd på hela landet och ingenting är publicerat), Bengts val bland förbättringarna, sidan för allmänheten och Bengts ord om publiceringen återstår (kort #687)
+- [Viltsträckan (statistik per sträcka)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-viltstracka): delvis, 76 % · kvar: Viltrutan för jägarförbunden (väntar på Bengts ord, DECISIONS #1173), appens första steg och var hela landets sträckfil ska ligga (kort #687, frist vilt-formen 8/1 2027)
 - [Fartkameror (A5)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-kameror): klar
 - [Storstäderna: B och C som K](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-storstaderna): delvis, 89 % · kvar: Fuktskuggan ett helt dygn i drift och friktionens läsfråga körd, tidigast 6/12 (körlistan C4, kort #672)
 
@@ -117,6 +117,12 @@ Talen som styr allt annat (`DEFAULT_CONFIG`, `types.ts:152–189`): korridor **�
 **10 s** (prioritetsmedveten sedan #127), upprepning **600 s OCH 5 000 m**, ledtid **30 s** klämd till
 **400–3 000 m**, segmentsampling **100 m**, halkzonen **500 m** (#624), kandidaten tyst **120 s** efter samma sträckas A1 (#581) och
 högst en kandidat per **600 s** (#606). S3:s fyra tal (1,0 · 3,0 · 0,8 · 2,0) står i samma tabell (#222, #524).
+
+**Viltsidorna är webben, inte motorn** (22/12, DECISIONS #1173, kort #687). halkvakt.se visar sedan 22/12 viltolyckor ur Nationella
+viltolycksrådets uppgifter: en sida för landet, en rådsida och 290 kommunsidor, med de sju senaste rapporterade dygnen hämtade varje
+natt. Motorns rad 4 läser fortfarande bara Trafikverkets djur på vägen, och ingen statistik når rösten. En röst för sträckor med många
+viltolyckor är ett eget steg med eget tröskeldokument (kort #688, #689). 2026 års fil från rådet är öppnad, så olycksprovet av
+stängselsluten (DECISIONS #1139) är inte längre blint; gränserna fastställdes innan och ändras inte.
 
 ### 4.2 Vad motorn inte har — och varför "räckvidd" betyder två olika saker
 
@@ -260,7 +266,7 @@ bredvid som kontroll och reserv (§6). Förväntan är skriven före vintern: 5,
 - [Vägdatalagret (NVDB)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-k-vagdata): delvis, 93 % · kvar: Kuvösens inläsning till kuvos_ra.vagdata (kort #303)
 - [Lägesfilens fält för skuggdelarna](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-l-falten): klar
 - [L3 trenden](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-trenden): delvis, 44 % · kvar: T-B vilar till 2027/28 (#675); trendens värden prövas inom efterhalkan
-- [Rimfrosten](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-rimfrost): väntar, 90 % · Kandidatens daggpunktsväg döms senast 15/1 2027 (#793, #1062, frist daggpunktsvag-dom-2027-01-15), efter rimfrostdiagnosen 22/12 (#1063); stationernas gren föll i R-B 29/11 (#993).
+- [Rimfrosten](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-rimfrost): väntar, 90 % · Kandidatens daggpunktsväg döms senast 15/1 2027 (#793, #1062, frist daggpunktsvag-dom-2027-01-15), efter rimfrostdiagnosen (#1063, frist 22/12, inte läst än); stationernas gren föll i R-B 29/11 (#993).
 - [Nederbördstypen (snö, slask)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-nederbord): väntar, 44 % · Domen tidigast 1/3 2027 när vintern gett ≥100 snö- och ≥40 slaskepisoder (NT-D).
 - [Kallplatserna](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-kallplatser): stängd · Kortet #91 stängt 25/9; vårlistans Ä6 struken 22/10 (#675): idén lever i kandidatens terrängsärdrag och kort #321
 
