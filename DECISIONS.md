@@ -26258,3 +26258,61 @@ bokfört. Räkningen görs i halkvakt-kuvos (F117), och här står inga tal (#76
 **Alternativ.** Inga. Frågan var bara om Axel sa ja.
 
 **Stomdokument:** MAT 5 (Axels ord: stationsfukten står på till vårens läsning), BED §4.2 (frågan till Axel besvarad)
+
+## #1182 (24/12 2026) Rimfrostdiagnosen läst: BLANDAT — olyckorna visar ingen belagd överrisk, friktionen gör det (kort #710, körlistan C20)
+
+**Läsningen** (Bengt 24/12: *"Ja, starta den"*). Flödet `rimfrostdiagnosen` med perioden `las`, körning 51538269942 på main bc5aa5dd,
+24/12 07.42–07.44 UTC. Den skulle ha körts 22/12 (frist `rimfrostdiagnosen-las-2026-12-22`) men startades inte då; perioden är
+förregistreringens, 6/11 00.00 svensk tid till 21/12 24.00 (#1063 punkt 1), och skriptet och de fem tolkningarna i PR #2227 är
+oförändrade sedan 12/12. Talen nedan är körningens utskrift.
+
+**Underlaget.** 3 061 456 stationsrader vid 835 stationer: 1 908 160 ur hinken (48 dygn) och 1 153 296 ur driften (6 dygn); 12
+stationsdygn i `givarfel_dygn`. 1 832 639 halvtimmar efter glesningen, varav 82 159 utan godkänd yta och 50 628 okända. Klassade:
+fukt 191 073, rimfrost 209 093, kall och torr 579 831, varm 719 855. 799 av 825 väglagssträckor räknades (23 utan ÅDT eller längd, 3
+utan station med godkänd yta inom 15 km). 1 113 singelolyckor utan dubbletter: 737 inom 100 m från en sträcka, 730 på en räknad
+sträcka, 713 i en timme med klass; alla hade olycksfacits klass.
+
+**Mått 1, singelolyckor per miljon fordonskilometer** (punkt 4 och punkt 6 a och b):
+
+| Klass | Sträcktimmar | Miljoner fordonskm | Singelolyckor | Per miljon fordonskm | 95 %-intervall |
+| :-- | --: | --: | --: | --: | :-- |
+| Fukt | 99 001 | 376,3 | 182 | 0,484 | 0,416–0,559 |
+| Rimfrost | 104 809 | 318,9 | 69 | 0,216 | 0,168–0,274 |
+| Kall och torr | 268 976 | 1 072,2 | 191 | 0,178 | 0,154–0,205 |
+| Varm | 383 021 | 2 151,0 | 271 | 0,126 | 0,111–0,142 |
+| Rimfrost efter nederbörd | 34 141 | 102,1 | 29 | 0,284 | 0,190–0,408 |
+| Rimfrost utan nederbörd på 12 h | 70 668 | 216,8 | 40 | 0,184 | 0,132–0,251 |
+| Rimfrost med *Våt* | 46 920 | 160,3 | 38 | 0,237 | 0,168–0,325 |
+| Rimfrost utan *Våt* | 57 889 | 158,6 | 31 | 0,195 | 0,133–0,277 |
+
+Kvoterna (exakt villkorat binomialintervall): rimfrost mot kall och torr **1,21 (0,91–1,61)**; rimfrost mot varm 1,72 (1,30–2,24);
+rimfrost efter nederbörd mot kall och torr 1,59 (1,04–2,36); rimfrost utan nederbörd på 12 h mot kall och torr 1,04 (0,72–1,46).
+
+**Mått 2, friktionen vid stationerna** (punkt 5 och 6 a), 44 701 halvtimmar med friktion i de två klasserna:
+
+| Klass | Halvtimmar med friktion | Hala (under 0,30) | Andel | 95 %-intervall | Stationer |
+| :-- | --: | --: | --: | :-- | --: |
+| Rimfrost | 8 582 | 399 | 4,6 % | 4,2–5,1 % | 55 |
+| Kall och torr | 36 119 | 739 | 2,0 % | 1,9–2,2 % | 55 |
+| Rimfrost efter nederbörd | 2 912 | 220 | 7,6 % | 6,6–8,6 % | 52 |
+| Rimfrost utan nederbörd på 12 h | 5 670 | 179 | 3,2 % | 2,7–3,6 % | 50 |
+
+**Punkt 6 c.** Av de 69 singelolyckorna i rimfrost klassade olycksfacit 39 som *TROLIG, rimfrost*, och något lager varnade för 44.
+
+**Domslutet (punkt 7): BLANDAT.** Mått 1 pekar inte på överrisk: kvotens nedre gräns är 0,91. Mått 2 pekar på överrisk: andelen
+hala är högre i rimfrost, och intervallen överlappar inte. Med 69 singelolyckor i rimfrost är läsningen inte OAVGJORT. Enligt punkt 7
+står utfallet i rapporten och inget föreslås; Bengt och Axel avgör. Klassen räknas som i dag tills de har gjort det.
+
+**Förväntan** (punkt 8, Claudes): rimfrost över kall och torr i båda måtten, med breda intervall i mått 1, och det mesta av skillnaden i
+delen efter nederbörd. Det höll: båda punktskattningarna ligger över, mått 1:s intervall når under 1, och delen efter nederbörd bär
+den högsta kvoten i mått 1 och den högsta andelen i mått 2. I mått 2 ligger också delen utan nederbörd på 12 h över kall och torr.
+
+**Reservation, skriven efter läsningen.** I mått 2 räknas varje halvtimme för sig, och hala halvtimmar vid samma station kommer i
+följd. Intervallen är därför smalare än osäkerheten, och mått 2 bärs av 55 stationer. Domslutet är läst som förregistreringen säger.
+
+**Följder.** C20 är klar. Kort #710 står öppet: olycksfacits M2 förifyller det, och M2 får ett nytt kort efter utfallet (#1072
+punkt 1), när Bengt och Axel har avgjort följden. Nyckeln till kort #711 (kandidatens daggpunktsväg, körlistan C21) var rimfrostdiagnosen:
+den är läst, och kortet är olåst. Friktionens läsfråga i halkvakt-kuvos (F38 §8) fick läsas först efter den här läsningen; den
+läses och bokförs där (C4).
+
+**Stomdokument:** MAT olycksfacit: rimfrostdiagnosen läst, BED §4.2
