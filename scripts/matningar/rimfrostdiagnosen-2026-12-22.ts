@@ -30,10 +30,18 @@
 // rimfrost som olycksfacit självt klassade TROLIG, rimfrost, och hur många något lager varnade för.
 // Domslutet (punkt 7) skrivs sist. Bengt och Axel avgör följden.
 //
-// Två perioder:
+// UPPFÖLJNINGEN (DECISIONS #1183, kort #727, körlistan C29). Diagnosen lästes 24/12 med domslutet BLANDAT (#1182), och Bengt 24/12:
+// "vi gör 1-4 men uppföljningen får tätare läsning med första avläsning 15 januari". Samma räkning på nya dagar från 25/12 00.00 svensk
+// tid, med två skillnader: huvudjämförelsen är rimfrost efter nederbörd mot kall och torr, och mått 2 räknas per station och natt (12.00
+// till 12.00 svensk tid), eftersom halvtimmarna en natt vid samma station inte är oberoende. Sex läsningar (LASDAGAR), var och en på
+// dagarna till läsdagens 00.00 svensk tid. De fem första är mellanläsningar som bara dömer till överrisk, och bara på 99,9 %
+// (Haybittle–Peto), så att fler läsningar inte ger fler chanser till en falsk dom; slutläsningen 1/4 dömer på 95 %.
+//
+// Tre perioder:
 //   las   förregistreringens, 6/11 00.00 till 21/12 24.00 svensk tid. Skriptet vägrar läsa den innan perioden är slut (punkt 9).
 //   prov  24/10–5/11, före perioden: knappens generalrepetition mot driften och hinken. Skriver bara antal, inga olyckor per klass,
 //         andelar, kvoter eller domslut, så att ingenting visar riktningen före läsningen.
+//   uppfoljning  uppföljningens senaste läsdag som har kommit; vägrar före 15/1 2027.
 // Skriptet skriver ingenting i databasen. Loggen är publik (#498): bara antal och summor per klass.
 //
 // Run (i Actions, rimfrostdiagnosen.yml):
@@ -43,7 +51,7 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { GIVARFEL_GAP_C, GIVARFEL_LUFT_MIN_C, KARANTAN_BROTT, KARANTAN_DYGN } from "../../publish/snapshot-core.ts";
-import { GRIP_HAL, HT, svensk } from "../kvalitetstavlan.ts";
+import { GRIP_HAL, HT, dygnStart, svensk } from "../kvalitetstavlan.ts";
 import { OLYCKA_KM, arNatt, fordonskmTimme, nattAndel, poissonIntervall } from "./stationssno-kandidaten-2026-11-30.ts";
 import { binomIntervall, kvot, type Summa } from "./vat-v8-kontroll-2026-12-22.ts";
 
@@ -65,6 +73,19 @@ export const PERIODER: Record<string, Period> = {
 };
 /** Punkt 1 och 9: förregistreringens period läses inte förrän den är slut. */
 export const sparrad = (p: Period, nu: number): boolean => p.tal && nu < p.till;
+
+// Uppföljningen (DECISIONS #1183): nya dagar från 25/12, sex läsdagar, och mellanläsningarnas nivå.
+export const UPP_FRAN = "2026-12-25";
+export const LASDAGAR = ["2027-01-15", "2027-02-01", "2027-02-15", "2027-03-01", "2027-03-15", "2027-04-01"] as const;
+export const ALFA_MELLAN = 0.001;
+export type Uppfoljning = Period & { lasdag: string; nr: number; slut: boolean };
+/** Den senaste läsdagen som har kommit, på svensk dag; perioden slutar vid läsdagens 00.00 svensk tid. null före den första. */
+export function uppfoljningen(nu: number): Uppfoljning | null {
+  const i = LASDAGAR.filter((d) => d <= svensk(nu).dag).length - 1;
+  if (i < 0) return null;
+  return { fran: dygnStart(UPP_FRAN), till: dygnStart(LASDAGAR[i]), tal: true, lasdag: LASDAGAR[i], nr: i + 1, slut: i === LASDAGAR.length - 1,
+           namn: `uppföljningens läsning ${i + 1} av ${LASDAGAR.length} (DECISIONS #1183), läsdagen ${LASDAGAR[i]}` };
+}
 
 // ── Raderna och vakterna ──────────────────────────────────────────────────────────────────────────────────────────────────────
 export type Rad = { st: string; t: number; yta: number | null; luft: number | null; dagg: number | null; fukt: boolean; grip: number | null };
@@ -196,12 +217,32 @@ export function matt2(klassade: Klassade, fran: number, till: number): Matt2 {
   for (const { halv, fukt } of klassade.values()) {
     const med = new Set<string>();
     for (const [b, h] of halv) {
-      const t = b * HT;
-      if (t < fran || t >= till || !h.godk || h.grip == null || (h.k !== "Rimfrost" && h.k !== "Kall och torr")) continue;
-      const nycklar: (keyof Matt2)[] = h.k === "Rimfrost" ? ["Rimfrost", efterNederbord(fukt, t) ? "Rimfrost efter nederbörd" : "Rimfrost utan nederbörd på 12 h"] : [h.k];
-      for (const k of nycklar) { ut[k].n++; if (h.grip < GRIP_HAL) ut[k].hala++; med.add(k); }
+      for (const k of matt2Nycklar(h, fukt, b * HT, fran, till)) { ut[k].n++; if (h.grip! < GRIP_HAL) ut[k].hala++; med.add(k); }
     }
     for (const k of med) ut[k as keyof Matt2].stationer++;
+  }
+  return ut;
+}
+/** Klasserna en halvtimme räknas i, i mått 2: ingen utanför perioden, utan godkänd yta, utan friktion eller utanför de två klasserna. */
+function matt2Nycklar(h: Halv, fukt: number[], t: number, fran: number, till: number): (keyof Matt2)[] {
+  if (t < fran || t >= till || !h.godk || h.grip == null || (h.k !== "Rimfrost" && h.k !== "Kall och torr")) return [];
+  return h.k === "Rimfrost" ? ["Rimfrost", efterNederbord(fukt, t) ? "Rimfrost efter nederbörd" : "Rimfrost utan nederbörd på 12 h"] : [h.k];
+}
+/** Uppföljningens natt (DECISIONS #1183): från 12.00 till 12.00 svensk tid, uppkallad efter dagen den börjar. */
+export const nattAv = (t: number): string => svensk(t - 12 * H).dag;
+/** Uppföljningens mått 2: stationens natt i stället för halvtimmen. En natt är med i en klass när någon godkänd halvtimme med friktion
+ *  har klassen, och hal när någon av dem har friktion under 0,30. */
+export function matt2Natt(klassade: Klassade, fran: number, till: number): Matt2 {
+  const ut = Object.fromEntries(MATT2.map((k) => [k, { n: 0, hala: 0, stationer: 0 }])) as Matt2;
+  for (const { halv, fukt } of klassade.values()) {
+    const natter = new Map<string, { k: keyof Matt2; hal: boolean }>();
+    for (const [b, h] of halv) for (const k of matt2Nycklar(h, fukt, b * HT, fran, till)) {
+      const id = `${k}|${nattAv(b * HT)}`, x = natter.get(id) ?? { k, hal: false };
+      x.hal ||= h.grip! < GRIP_HAL; natter.set(id, x);
+    }
+    const med = new Set<keyof Matt2>();
+    for (const { k, hal } of natter.values()) { ut[k].n++; if (hal) ut[k].hala++; med.add(k); }
+    for (const k of med) ut[k].stationer++;
   }
   return ut;
 }
@@ -220,6 +261,24 @@ export function domslut(m1: Matt1, m2: Matt2): { utfall: string; text: string } 
   return { utfall: "BLANDAT", text: `Måtten pekar åt olika håll (${om}). Inget föreslås.` };
 }
 
+/** Uppföljningens dom (DECISIONS #1183). Rimfrost efter nederbörd mot kall och torr: mått 1 pekar på överrisk när kvotens nedre gräns
+ *  ligger över 1, mått 2 (per natt) när andelen hala nätter är högre och intervallen inte överlappar. En mellanläsning dömer bara till
+ *  överrisk, och bara på 99,9 %; slutläsningen dömer på 95 %. */
+export function domslutUpp(m1: Matt1, m2: Matt2, slut: boolean): { utfall: string; text: string } {
+  const g = m1.s["Rimfrost efter nederbörd"], alfa = slut ? 0.05 : ALFA_MELLAN, niva = slut ? "95 %" : "99,9 %";
+  if (g.n < MINST_RIMFROST) return slut
+    ? { utfall: "OAVGJORT", text: `${g.n} singelolyckor i rimfrost efter nederbörd, färre än ${MINST_RIMFROST}. Bengt och Axel avgör om uppföljningen går vidare.` }
+    : { utfall: "MELLANLÄSNING", text: `${g.n} singelolyckor i rimfrost efter nederbörd, färre än ${MINST_RIMFROST}: ingen dom. Nästa läsning står.` };
+  const k = kvot(g, m1.s["Kall och torr"], alfa), p1 = k !== null && k.nedre > 1;
+  const r = m2["Rimfrost efter nederbörd"], kt = m2["Kall och torr"];
+  const p2 = r.n > 0 && kt.n > 0 && r.hala / r.n > kt.hala / kt.n && binomIntervall(r.hala, r.n, alfa)[0] > binomIntervall(kt.hala, kt.n, alfa)[1];
+  const om = `mått 1 ${p1 ? "pekar" : "pekar inte"} på överrisk, mått 2 ${p2 ? "pekar" : "pekar inte"} på överrisk, på ${niva}`;
+  if (p1 && p2) return { utfall: "ÖVERRISK", text: `Rimfrost efter nederbörd: båda måtten pekar på överrisk, på ${niva}. Uppföljningen är klar, och Claude föreslår en förregistrering av en regel på nya dagar, som ingen har läst.` };
+  if (!slut) return { utfall: "MELLANLÄSNING", text: `Ingen dom (${om}). En mellanläsning dömer bara till överrisk, på 99,9 %. Nästa läsning står.` };
+  if (!p1 && !p2) return { utfall: "INGEN BELAGD ÖVERRISK", text: `Inget av måtten pekar på överrisk, på 95 %. Klassen står kvar för sig i olycksfacit, och uppföljningen är klar.` };
+  return { utfall: "BLANDAT", text: `Måtten pekar åt olika håll (${om}). Bengt och Axel avgör.` };
+}
+
 const f = (x: number, d = 3) => (Number.isFinite(x) ? x.toFixed(d).replace(".", ",") : "∞");
 export function tabell1(m: Matt1): string[] {
   const ut = ["Klass | sträcktimmar | miljoner fordonskm | singelolyckor | per miljon fordonskm | 95 %-intervall"];
@@ -236,13 +295,25 @@ export function tabell1(m: Matt1): string[] {
   }
   return ut;
 }
-export function tabell2(m: Matt2): string[] {
-  const ut = ["Klass | halvtimmar med friktion | hala (under 0,30) | andel | 95 %-intervall | stationer"];
+export function tabell2(m: Matt2, enhet = "halvtimmar med friktion"): string[] {
+  const ut = [`Klass | ${enhet} | hala (under 0,30) | andel | 95 %-intervall | stationer`];
   for (const k of MATT2) {
     const { n, hala, stationer } = m[k], [a, b] = binomIntervall(hala, n);
     ut.push(`${k} | ${n} | ${hala} | ${n ? f(hala / n) : "–"} | ${n ? `${f(a)}–${f(b)}` : "–"} | ${stationer}`);
   }
   return ut;
+}
+
+/** Uppföljningens utskrift efter diagnosens tabeller: mått 2 per natt, mellanläsningens huvudjämförelse på 99,9 % och domen. */
+export function uppfoljningsRader(m1: Matt1, m2n: Matt2, p: Uppfoljning): string[] {
+  const ut = ["", "MÅTT 2 PER STATION OCH NATT, 12.00–12.00 svensk tid (uppföljningen, DECISIONS #1183):", ...tabell2(m2n, "nätter med friktion")];
+  if (!p.slut) {
+    const k = kvot(m1.s["Rimfrost efter nederbörd"], m1.s["Kall och torr"], ALFA_MELLAN), r = m2n["Rimfrost efter nederbörd"], kt = m2n["Kall och torr"];
+    const iv = (x: Andel) => (x.n ? binomIntervall(x.hala, x.n, ALFA_MELLAN).map((v) => f(v)).join("–") : "–");
+    ut.push("", `Huvudjämförelsen på 99,9 %: kvoten ${k ? `${f(k.kvot, 2)} (${f(k.nedre, 2)}–${f(k.ovre, 2)})` : "–"}; hala nätter efter nederbörd ${iv(r)}, i kall och torr ${iv(kt)}.`);
+  }
+  const d = domslutUpp(m1, m2n, p.slut);
+  return [...ut, "", `UPPFÖLJNINGENS DOM, läsning ${p.nr} av ${LASDAGAR.length} (${p.slut ? "slutläsningen" : "mellanläsning"}): ${d.utfall}. ${d.text}`];
 }
 
 /** Arkivets dygnsfil (sql/034): en rubrikrad med kolumnerna, sedan en JSON-lista per rad. Saknas en kolumn fäller läsningen. */
@@ -261,8 +332,9 @@ export function lasArkivdygn(text: string, ut: (r: Rad) => void): number {
 }
 
 async function huvud(): Promise<void> {
-  const p = PERIODER[process.argv[process.argv.indexOf("--period") + 1]];
-  if (!process.argv.includes("--period") || !p) throw new Error("--period las eller --period prov krävs");
+  const namn = process.argv.includes("--period") ? process.argv[process.argv.indexOf("--period") + 1] : "";
+  const p: Period | Uppfoljning | null = namn === "uppfoljning" ? uppfoljningen(Date.now()) : PERIODER[namn] ?? null;
+  if (!p) throw new Error(namn === "uppfoljning" ? `uppföljningens första läsdag är ${LASDAGAR[0]} (DECISIONS #1183)` : "--period las, prov eller uppfoljning krävs");
   if (sparrad(p, Date.now())) throw new Error(`perioden slutar ${new Date(p.till).toISOString()}; förregistreringens period läses först när den är slut (DECISIONS #1063 punkt 1 och 9)`);
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL krävs");
   const { default: pg } = await import("pg");
@@ -362,6 +434,7 @@ async function huvud(): Promise<void> {
     console.log(`\nPunkt 6 (c): av ${m1.s.Rimfrost.n} singelolyckor i rimfrost klassade olycksfacit ${m1.trolig} som TROLIG, rimfrost, och något lager varnade för ${m1.varnade}.`);
     console.log("\nMÅTT 2, friktionen vid stationerna (punkt 5 och 6 a):");
     for (const l of tabell2(m2)) console.log(l);
+    if ("slut" in p) { for (const l of uppfoljningsRader(m1, matt2Natt(klassade, p.fran, p.till), p)) console.log(l); return; }
     const d = domslut(m1, m2);
     console.log(`\nDOMSLUT (punkt 7): ${d.utfall}. ${d.text} Bengt och Axel avgör.`);
   } finally { await db.end(); }
@@ -455,6 +528,40 @@ function rimfrostprov(): boolean {
   k("domslutet: överrisk, ingen belagd, blandat åt båda hållen", [domslut(s1(30, 5), s2(50, 10)).utfall, domslut(s1(10, 10), s2(10, 10)).utfall, domslut(s1(30, 5), s2(10, 10)).utfall, domslut(s1(10, 10), s2(50, 10)).utfall],
     ["ÖVERRISK", "INGEN BELAGD ÖVERRISK", "BLANDAT", "BLANDAT"]);
   k("domslutet: överlappande intervall pekar inte på överrisk", domslut(s1(10, 10), s2(15, 10)).utfall, "INGEN BELAGD ÖVERRISK");
+
+  // Uppföljningen (DECISIONS #1183): läsdagarna, perioden, natten, nattmåttet, 99,9 % och domen.
+  k("uppföljningen: läsdagarna börjar 00.00 svensk tid, också 1/4 efter sommartidens början", [LASDAGAR.every((d) => svensk(dygnStart(d)).dag === d && svensk(dygnStart(d)).timme === 0),
+    new Date(dygnStart("2027-01-15")).toISOString(), new Date(dygnStart("2027-04-01")).toISOString(), new Date(dygnStart(UPP_FRAN)).toISOString()],
+    [true, "2027-01-14T23:00:00.000Z", "2027-03-31T22:00:00.000Z", "2026-12-24T23:00:00.000Z"]);
+  const up = (iso: string) => { const u = uppfoljningen(Date.parse(iso)); return u && [u.nr, u.slut, new Date(u.till).toISOString(), sparrad(u, Date.parse(iso))]; };
+  k("uppföljningen: ingen läsning före 15/1, sedan den senaste läsdagen som har kommit", [up("2027-01-14T22:59:59Z"), up("2027-01-14T23:00:00Z"), up("2027-02-20T12:00:00Z"), up("2027-04-02T12:00:00Z")],
+    [null, [1, false, "2027-01-14T23:00:00.000Z", false], [3, false, "2027-02-14T23:00:00.000Z", false], [6, true, "2027-03-31T22:00:00.000Z", false]]);
+  k("natten: 12.00 till 12.00 svensk tid, uppkallad efter dagen den börjar", [nattAv(Date.parse("2027-01-10T02:00:00Z")), nattAv(Date.parse("2027-01-10T10:59:00Z")), nattAv(Date.parse("2027-01-10T11:00:00Z"))],
+    ["2027-01-09", "2027-01-09", "2027-01-10"]);
+  const N0 = Math.floor(Date.parse("2027-01-10T00:00:00Z") / HT);   // 01.00 svensk tid
+  const kn: Klassade = new Map([
+    ["P", { halv: new Map<number, Halv>([[N0, { godk: true, k: "Rimfrost", grip: 0.2 }], [N0 + 1, { godk: true, k: "Rimfrost", grip: 0.6 }],
+      [N0 + 2, { godk: true, k: "Kall och torr", grip: 0.5 }], [N0 + 3, { godk: true, k: "Kall och torr", grip: 0.4 }],
+      [N0 + 48, { godk: true, k: "Kall och torr", grip: 0.1 }], [N0 + 49, { godk: false, k: null, grip: 0.1 }]]), fukt: [] }],
+    ["Q", { halv: new Map<number, Halv>([[N0, { godk: true, k: "Rimfrost", grip: 0.7 }]]), fukt: [N0 * HT - H] }]]);
+  const mn = matt2Natt(kn, N0 * HT, (N0 + 96) * HT);
+  k("mått 2 per natt: en hal halvtimme gör natten hal, två nätter vid samma station räknas för sig", MATT2.map((x) => [mn[x].n, mn[x].hala, mn[x].stationer]),
+    [[2, 1, 2], [2, 1, 1], [1, 0, 1], [1, 1, 1]]);
+  k("99,9 %: 0 av 100 ger 0–0,0732, vidare än 95 %", [r4(binomIntervall(0, 100, ALFA_MELLAN)), r4(binomIntervall(0, 100))], [[0, 0.0732], [0, 0.0362]]);
+  const u1 = (efter: number, kall: number): Matt1 => ({ s: { ...Object.fromEntries([...KLASSER, ...DELAR].map((x) => [x, nySumma()])),
+    "Rimfrost efter nederbörd": { sh: 1, fkm: 1e6, n: efter }, "Kall och torr": { sh: 1, fkm: 1e6, n: kall } } as Record<Klass | Del, Summa>, trolig: 0, varnade: 0, utanStracka: 0, utanKlass: 0 });
+  const u2 = (efter: number, kall: number): Matt2 => ({ Rimfrost: { n: 0, hala: 0, stationer: 0 }, "Kall och torr": { n: 100, hala: kall, stationer: 1 },
+    "Rimfrost efter nederbörd": { n: 100, hala: efter, stationer: 1 }, "Rimfrost utan nederbörd på 12 h": { n: 0, hala: 0, stationer: 0 } });
+  k("uppföljningens dom: stark signal dömer redan i en mellanläsning", [domslutUpp(u1(60, 5), u2(50, 10), false).utfall, domslutUpp(u1(60, 5), u2(50, 10), true).utfall], ["ÖVERRISK", "ÖVERRISK"]);
+  k("uppföljningens dom: klar på 95 % men inte på 99,9 % dömer bara i slutläsningen", [domslutUpp(u1(30, 10), u2(30, 10), false).utfall, domslutUpp(u1(30, 10), u2(30, 10), true).utfall],
+    ["MELLANLÄSNING", "ÖVERRISK"]);
+  k("uppföljningens dom: ingen belagd, blandat och för få bara i slutläsningen", [domslutUpp(u1(20, 10), u2(25, 10), true).utfall, domslutUpp(u1(30, 10), u2(25, 10), true).utfall,
+    domslutUpp(u1(20, 10), u2(25, 10), false).utfall, domslutUpp(u1(9, 0), u2(50, 10), true).utfall, domslutUpp(u1(9, 0), u2(50, 10), false).utfall],
+    ["INGEN BELAGD ÖVERRISK", "BLANDAT", "MELLANLÄSNING", "OAVGJORT", "MELLANLÄSNING"]);
+  const ur = uppfoljningsRader(u1(30, 10), u2(30, 10), uppfoljningen(Date.parse("2027-01-20T12:00:00Z"))!);
+  k("uppföljningens utskrift: nattabellen, 99,9 % i mellanläsningen och domen sist", [ur[1].startsWith("MÅTT 2 PER STATION OCH NATT"), ur[2].includes("nätter med friktion"),
+    ur.some((l) => l.startsWith("Huvudjämförelsen på 99,9 %: kvoten 3,00 (0,93–12,61); hala nätter efter nederbörd 0,164–0,467")), ur[ur.length - 1].slice(0, 66)],
+    [true, true, true, "UPPFÖLJNINGENS DOM, läsning 1 av 6 (mellanläsning): MELLANLÄSNING."]);
 
   // Arkivets dygnsfil.
   const fil = '["station_id","sample_time","air_temp_c","surface_temp_c","dewpoint_c","rain","snow","precipitation","surface_grip","lon","lat"]\n' +

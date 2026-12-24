@@ -218,9 +218,10 @@ Två tillägg i ärendet från §5:
   2. vid de halkkopplade olyckorna (TYDLIG och TROLIG): hur många gånger A1, K och A2 varnade;
   3. missarna per förbättringsområde;
   4. veckans RÄTT VARNING fall för fall: tid, väg, läge, klass och lager;
-  5. säsongen sedan 6/11: halkkopplade olyckor, RÄTT VARNING i antal och andel, och missarna per område;
+  5. säsongen sedan 6/11: halkkopplade olyckor, RÄTT VARNING i antal och andel, och missarna per område; andelen står också utan
+     klassen TROLIG, rimfrost (tillagt 24/12, DECISIONS #1183);
   6. nämnaren: per klass hur ofta Halkvakt varnade, med INTE delad på viltet och ytan över +3 °C och TROLIG på ett fordon och kollision
-     (tillagt 13/11, §11, E);
+     (tillagt 13/11, §11, E), och TROLIG på rimfrost på egen rad, lyft ur ett fordon (tillagt 24/12, DECISIONS #1183);
   7. veckans missar utan förifylld åtgärd, en rad var att åtgärda (tillagt 13/11, §11, B);
   8. lagren tillsammans vid de halkkopplade olyckorna, för veckan och säsongen: både A1 och K, bara A1, bara K, varken A1 eller K men
      ett annat lager, och inget lager. Raderna utesluter varandra och summerar till de halkkopplade. *Bara K* är där kandidaten varnade
@@ -361,7 +362,7 @@ inuti ett annat. Den första raden som stämmer gäller; orden står ordagrant i
 | Mönster | Villkor | Åtgärd |
 | :-- | :-- | :-- |
 | M1 småväg | tyst och otäckt, och en punkt i småvägsröstens punktfil inom 0,5 km (§11.4); sedan 13/12 inte när M4 gäller (§18) | kort #647 |
-| M2 rimfrost | tyst och täckt, TROLIG på rimfrost utan fukt | kort #710 (ändrat 8/12, §16; förut kort #46, stängt 29/11) |
+| M2 rimfrost | tyst och täckt, TROLIG på rimfrost utan fukt | kort #727, rimfrostuppföljningen (ändrat 24/12, DECISIONS #1183; förut kort #710, rimfrostdiagnosen, från 8/12, §16, och kort #46, stängt 29/11) |
 | M3 fläckvis Våt | tyst och täckt, K:s sträcka hade *fläckvis Våt* i A1:s text, och K räknade sträckan torr | kort #645 |
 | M4 småvägsröstens drift | området är *Småvägsröstens drift* (§9.3 rad 1; tillagt 13/12, §18) | *driftlarmet*: orsaken läses i driftlarmets ärende |
 

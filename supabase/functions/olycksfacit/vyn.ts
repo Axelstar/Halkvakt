@@ -4,7 +4,7 @@
 // som koordinater och aldrig kandidatens tal.
 import { vagText } from "../_shared/vagnamn.ts";
 import { BEDOMNINGAR, type Bedomning, FORSTA_DAG, NAMNARE, OMRADEN, OVERLAPP, type Olycka, behoverAtgard, bedomning, forifylld, kollision, vaglaget,
-  omrade, svenskDag, svenskTid } from "./arende.ts";
+  omrade, rimfrostKlass, svenskDag, svenskTid } from "./arende.ts";
 
 export const MISSAR_DYGN = 30;   // misslistan: de senaste 30 dygnen
 export const LAGER_DYGN = 7;     // lagerradernas kolumn "senaste 7 dygnen"
@@ -74,7 +74,9 @@ export function atgard(o: Olycka): string {
 
 export type Vy = {
   fran: string; till: string;
-  sasong: { olyckor: number; halkkopplade: number; ratt: number; rattVaglaget: number; missar: number; kollisioner: number };
+  // halkkoppladeUtanRimfrost och rattUtanRimfrost: samma andel utan klassen TROLIG, rimfrost (DECISIONS #1183).
+  sasong: { olyckor: number; halkkopplade: number; ratt: number; rattVaglaget: number; missar: number; kollisioner: number;
+            halkkoppladeUtanRimfrost: number; rattUtanRimfrost: number };
   bedomningar: Record<Bedomning, number>;
   namnare: { klass: string; olyckor: number; varnade: number }[];
   omraden: { omrade: string; missar: number }[];
@@ -163,7 +165,9 @@ export function adminVy(alla: Olycka[], arenden: ReadonlyMap<string, Dygnsarende
     fran: FORSTA_DAG, till: idag,
     sasong: { olyckor: s.length, halkkopplade: halk.length, ratt: bed("RÄTT VARNING", s),
               rattVaglaget: s.filter((o) => vaglaget(o) && bedomning(o) === "RÄTT VARNING").length, missar: bed("MISS", s),
-              kollisioner: s.filter((o) => bedomning(o) === "MISS" && kollision(o)).length },
+              kollisioner: s.filter((o) => bedomning(o) === "MISS" && kollision(o)).length,
+              halkkoppladeUtanRimfrost: halk.filter((o) => !rimfrostKlass(o)).length,
+              rattUtanRimfrost: bed("RÄTT VARNING", halk.filter((o) => !rimfrostKlass(o))) },
     bedomningar: Object.fromEntries(BEDOMNINGAR.map((b) => [b, bed(b, s)])) as Record<Bedomning, number>,
     namnare: NAMNARE.map(([klass, f]) => { const x = s.filter(f); return { klass, olyckor: x.length, varnade: x.filter((o) => o.utfall === "VARNADE").length }; }),
     omraden: OMRADEN.filter((a) => omr.has(a)).map((a) => ({ omrade: a, missar: omr.get(a)! })),

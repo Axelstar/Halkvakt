@@ -18,7 +18,7 @@ test("isoVecka: ISO-veckan, också över årsskiftet", () => {
 });
 
 test("atgard: kortet ur den förifyllda åtgärden, läsningen eller kollisionen", () => {
-  assert.equal(atgard(o({ klass: "TROLIG", skal: "singelolycka, yta ≤ 0 °C och rimfrost" })), "kort #710");
+  assert.equal(atgard(o({ klass: "TROLIG", skal: "singelolycka, yta ≤ 0 °C och rimfrost" })), "kort #727");
   assert.equal(atgard(o({})), "läses i veckans ärende");
   assert.equal(atgard(o({ art: "flera fordon" })), "ingen åtgärd, kollision");
   assert.equal(atgard(o({ utfall: "TYST_OTACKT", orsaker: ["K: ingen vägpunkt"], smavag: "ingen timme", smavagPa: true })), "driftlarmet",
@@ -36,7 +36,14 @@ test("adminVy: säsongen, nämnaren, missarna, veckorna och lagren", () => {
     o({ tid: "2026-10-01T06:00:00.000Z" }),                                     // miss utanför 30 dygn: i säsongen, inte i listan
   ];
   const v = adminVy(alla, new Map([["2026-11-19", { nr: 1801, stangd: false, veckolasning: true }]]), "2026-11-21");
-  assert.deepEqual(v.sasong, { olyckor: 7, halkkopplade: 5, ratt: 2, rattVaglaget: 0, missar: 3, kollisioner: 1 });
+  assert.deepEqual(v.sasong, { olyckor: 7, halkkopplade: 5, ratt: 2, rattVaglaget: 0, missar: 3, kollisioner: 1,
+                             halkkoppladeUtanRimfrost: 5, rattUtanRimfrost: 2 });
+  // DECISIONS #1183: klassen TROLIG, rimfrost står för sig, och säsongens andel räknas också utan den.
+  const rim = { klass: "TROLIG" as const, skal: "singelolycka, yta ≤ 0 °C och rimfrost" };
+  const vr = adminVy([...alla, o({ ...rim, utfall: "VARNADE", talade: ["A1"], tid: "2026-11-12T06:00:00.000Z" }), o({ ...rim, tid: "2026-11-13T06:00:00.000Z" })],
+    new Map(), "2026-11-21");
+  assert.deepEqual([vr.sasong.halkkopplade, vr.sasong.ratt, vr.sasong.halkkoppladeUtanRimfrost, vr.sasong.rattUtanRimfrost], [7, 3, 5, 2]);
+  assert.deepEqual(vr.namnare.find((n) => n.klass === "TROLIG, rimfrost"), { klass: "TROLIG, rimfrost", olyckor: 2, varnade: 1 });
   assert.equal(v.bedomningar["OKLAR TYSTNAD"], 1);
   assert.equal(v.bedomningar["RÄTT TYSTNAD"], 1);
   assert.deepEqual(v.namnare.find((n) => n.klass === "TYDLIG"), { klass: "TYDLIG", olyckor: 1, varnade: 1 });
@@ -68,7 +75,7 @@ test("adminVy: en läsrad är åtgärdad när ärendet som bär den är stängt"
     ["2026-11-13", "läses i veckans ärende", 1634],
     ["2026-11-11", "läses i veckans ärende", 1634],                // dygnets ärende är öppet: veckans gäller
     ["2026-11-10", "åtgärdad i dygnets ärende", null],             // åtgärdad i dygnets ärende, före sql/110
-    ["2026-11-08", "kort #710", null],                              // förifylld: veckans ärende ändrar den inte
+    ["2026-11-08", "kort #727", null],                              // förifylld: veckans ärende ändrar den inte
     ["2026-11-07", "åtgärdad i veckans ärende", 1489]]);
 });
 
@@ -118,7 +125,8 @@ test("TROLIG, väglaget (DECISIONS #942): halkkopplad, egen rad i nämnaren, och
   const alla = [vg({ utfall: "VARNADE", talade: ["A1"] }), vg({}), vg({ art: "flera fordon", skal: "väglaget efteråt, ingen vaktad station inom 15 km" }),
     o({ utfall: "VARNADE", klass: "TYDLIG", talade: ["K"] })];
   const v = adminVy(alla, new Map(), "2026-11-21");
-  assert.deepEqual(v.sasong, { olyckor: 4, halkkopplade: 4, ratt: 2, rattVaglaget: 1, missar: 2, kollisioner: 1 });
+  assert.deepEqual(v.sasong, { olyckor: 4, halkkopplade: 4, ratt: 2, rattVaglaget: 1, missar: 2, kollisioner: 1,
+    halkkoppladeUtanRimfrost: 4, rattUtanRimfrost: 2 });
   assert.deepEqual(v.namnare.find((n) => n.klass === "TROLIG, väglaget"), { klass: "TROLIG, väglaget", olyckor: 3, varnade: 1 });
   assert.equal(v.namnare.find((n) => n.klass === "TROLIG, kollision")!.olyckor, 0, "kollisionen i väglaget står på väglagets rad");
   assert.equal(v.namnare.reduce((a, n) => a + n.olyckor, 0), 4, "raderna utesluter varandra");

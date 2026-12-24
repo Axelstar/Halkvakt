@@ -178,7 +178,8 @@ test("A: de förifyllda åtgärderna M1–M3, och fällorna där mönstret inte 
   assert.equal(forifylld(o({ ...otackt, smavag: null })), null, "M1 kräver lagret (olyckor före sql/110)");
   assert.equal(forifylld(o({ smavag: "varnar" })), null, "M1 gäller bara otäckta: en täckt miss har en egen orsak");
   const rimfrost = { klass: "TROLIG" as const, skal: "singelolycka, yta ≤ 0 °C och rimfrost" };
-  assert.match(forifylld(o(rimfrost)) ?? "", /^kort #710 — förifylld \(M2 rimfrost\)/, "rimfrostdiagnosen sedan 8/12 (§16); kort #46 är stängt");
+  assert.match(forifylld(o(rimfrost)) ?? "", /^kort #727 — förifylld \(M2 rimfrost\): .*rimfrostuppföljningen\.$/,
+    "rimfrostuppföljningen sedan 24/12 (DECISIONS #1183); kort #710 är stängt efter diagnosen");
   assert.equal(forifylld(o({ ...rimfrost, utfall: "TYST_OTACKT" })), null, "M2 gäller bara täckta");
   assert.equal(forifylld(o({ klass: "TYDLIG", skal: "halkord i texten och yta ≤ +1 °C" })), null, "M2 kräver TROLIG");
   assert.equal(forifylld(o({})), null, "TROLIG på fukt utan fläckvis Våt passar inget mönster");
@@ -295,6 +296,17 @@ test("E: nämnaren per klass, med INTE delad på viltet och värmen", () => {
   for (const r of ["| TYDLIG | 0 | 0 | – |", "| TROLIG, ett fordon | 2 | 1 | 50 % |", "| TROLIG, kollision | 1 | 1 | 100 % |",
                    "| OKLAR | 0 | 0 | – |", "| INTE, vilt | 1 | 0 | 0 % |", "| INTE, varmt | 2 | 1 | 50 % |"]) assert.ok(k.includes(r), r);
   assert.ok(k.includes("**Nämnaren**"));
+  assert.ok(k.includes("| TROLIG, rimfrost | 0 | 0 | – |") && !k.includes("Utan klassen TROLIG, rimfrost"),
+    "utan rimfrostolyckor står raden med noll och säsongsraden som förut");
+  // DECISIONS #1183: TROLIG på rimfrost står för sig i nämnaren och lyfts ur ett fordon; säsongens andel också utan klassen.
+  const rim = { klass: "TROLIG" as const, skal: "singelolycka, yta ≤ 0 °C och rimfrost" };
+  const medRim = [...veckans, o({ ...rim, tid: "2026-11-07T06:00:00.000Z", utfall: "VARNADE", talade: ["A1"] }),
+    o({ ...rim, tid: "2026-11-07T07:00:00.000Z" }), o({ ...rim, tid: "2026-11-07T08:00:00.000Z", art: "flera fordon" })];
+  const kr = veckaKropp("2026-V45", "2026-11-06", "2026-11-08", medRim, medRim);
+  for (const r of ["| TROLIG, ett fordon | 2 | 1 | 50 % |", "| TROLIG, rimfrost | 2 | 1 | 50 % |", "| TROLIG, kollision | 2 | 1 | 50 % |"])
+    assert.ok(kr.includes(r), r);
+  assert.ok(kr.includes("Halkvakt hade rätt varning vid 3 av dem (50 %) och missade 3. Utan klassen TROLIG, rimfrost (2 olyckor, " +
+    "DECISIONS #1183): rätt varning vid 2 av 4 (50 %)."), "kollisionen på rimfrost är en kollision, inte klassen");
 });
 
 test("§9.5 punkt 8 (DECISIONS #925): lagren tillsammans, raderna utesluter varandra och summerar till de halkkopplade", () => {
@@ -424,10 +436,10 @@ test("§16: missarna per åtgärd, de förifyllda på sitt kort, veckans övriga
   const tidigare = [{ dag: "2026-11-10", nycklar: ["kort #46"] }, { dag: "2026-11-17", nycklar: ["kort #711", "kort #647"] }];
   const tabell = (r: string[]) => r.filter((x) => x.startsWith("| ") && !x.startsWith("| Åtgärd") && !x.startsWith("| :--"));
   assert.deepEqual(tabell(atgardsRader("2026-11-23", "2026-11-29", sasong, lasdagar, tidigare)), [
-    "| kort #46 | 0 | 1 |", "| kort #647 | 0 | 1 |", "| kort #710 | 1 | 2 |", "| kort #711 | 0 | 1 |", "| läses i det här ärendet | 1 | 1 |"]);
+    "| kort #46 | 0 | 1 |", "| kort #647 | 0 | 1 |", "| kort #711 | 0 | 1 |", "| kort #727 | 1 | 2 |", "| läses i det här ärendet | 1 | 1 |"]);
   const k = veckaKropp("2026-V48", "2026-11-23", "2026-11-29", sasong.slice(3), sasong, lasdagar, tidigare);
   const i = k.indexOf("**Missarna per åtgärd**");
   assert.ok(i > k.indexOf("| Område (säsongen) | Missar |") && i < k.indexOf("**Säljregeln**"), "tabellen står efter säsongens områden");
-  assert.ok(k.includes("| kort #710 | 1 | 2 |"));
+  assert.ok(k.includes("| kort #727 | 1 | 2 |"));
   assert.deepEqual(atgardsRader("2026-11-23", "2026-11-29", [], new Set(), []), [], "ingen miss, ingen tabell");
 });

@@ -154,20 +154,21 @@ function binomCdf(k: number, n: number, p: number): number {
   for (let i = 0; i <= k; i++) { s += Math.exp(lc + i * lp + (n - i) * lq); lc += Math.log((n - i) / (i + 1)); }
   return Math.min(1, s);
 }
-/** Exact (Clopper–Pearson) 95 % interval for a binomial share, by bisection. */
-export function binomIntervall(x: number, n: number): [number, number] {
+/** Exact (Clopper–Pearson) interval for a binomial share, by bisection: 95 %, or 1 − alfa (the rimfrost follow-up's interim readings,
+ *  DECISIONS #1183, use 99,9 %). */
+export function binomIntervall(x: number, n: number, alfa = 0.05): [number, number] {
   const los = (k: number, mal: number) => {
     let lo = 0, hi = 1;
     for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (binomCdf(k, n, m) > mal) lo = m; else hi = m; }
     return (lo + hi) / 2;
   };
-  return [x === 0 ? 0 : los(x - 1, 0.975), x === n ? 1 : los(x, 0.025)];
+  return [x === 0 ? 0 : los(x - 1, 1 - alfa / 2), x === n ? 1 : los(x, alfa / 2)];
 }
 /** #1009 punkt 4: the rate ratio against the base with the exact conditional binomial interval. Given the total number of accidents, the
  *  group's share is binomial with p = R·e / (R·e + e_bas), where e is the vehicle kilometres. */
-export function kvot(g: Summa, bas: Summa): { kvot: number; nedre: number; ovre: number } | null {
+export function kvot(g: Summa, bas: Summa, alfa = 0.05): { kvot: number; nedre: number; ovre: number } | null {
   if (!(g.fkm > 0) || !(bas.fkm > 0) || g.n + bas.n === 0) return null;
-  const [a, b] = binomIntervall(g.n, g.n + bas.n), R = (p: number) => (p >= 1 ? Infinity : (p / (1 - p)) * (bas.fkm / g.fkm));
+  const [a, b] = binomIntervall(g.n, g.n + bas.n, alfa), R = (p: number) => (p >= 1 ? Infinity : (p / (1 - p)) * (bas.fkm / g.fkm));
   return { kvot: bas.n ? g.n / g.fkm / (bas.n / bas.fkm) : Infinity, nedre: R(a), ovre: R(b) };
 }
 

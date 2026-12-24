@@ -48,6 +48,10 @@ export const kollision = (o: Olycka): boolean => o.klass === "TROLIG" && o.art =
  *  redovisas för sig och får inte anföras utåt (§9.6), eftersom facit och A1 läser samma källa. */
 export const vaglaget = (o: Olycka): boolean => o.klass === "TROLIG" && (o.skal ?? "").startsWith("väglaget efteråt");
 
+/** TROLIG på stationens rimfrost, en olycka med ett fordon (DECISIONS #1183): rimfrostdiagnosen (#1182) fann ingen belagd överrisk i
+ *  olyckorna, så klassen står för sig i nämnaren, och säsongens andel rätt varning redovisas också utan den. En kollision är en kollision. */
+export const rimfrostKlass = (o: Olycka): boolean => o.klass === "TROLIG" && !kollision(o) && (o.skal ?? "").endsWith(" och rimfrost");
+
 /** §14 (Bengt 21/11, DECISIONS #946): facit som inte bygger på stationen — halkordet i texten (TYDLIG) eller Trafikverkets väglag
  *  efteråt (`halka_efter`, också TROLIG, väglaget). En miss utan det är en miss bara på stationen: samma station avgör facit och A2. */
 export const oberoendeFacit = (o: Olycka): boolean => o.klass === "TYDLIG" || o.halkaEfter === true || vaglaget(o);
@@ -78,10 +82,10 @@ export function forifylld(o: Olycka): string | null {
   if (o.utfall === "TYST_OTACKT" && sv !== null)
     return "kort #647 — förifylld (M1 småväg): ingen väglagssträcka eller vägpunkt inom reglernas avstånd, men en punkt i " +
       `småvägsröstens punktfil inom 0,5 km; småvägsrösten: ${sv}.`;
-  // M2 pekar på rimfrostdiagnosen sedan 8/12 (§16, DECISIONS #1072); kort #46 stängdes 29/11 (DECISIONS #993). Kortkartans kontroll
-  // fäller ett kort här som inte är öppet på tavlan.
-  if (o.utfall === "TYST_TACKT" && o.klass === "TROLIG" && (o.skal ?? "").endsWith(" och rimfrost"))
-    return "kort #710 — förifylld (M2 rimfrost): TROLIG på rimfrost utan fukt vid stationen.";
+  // M2 pekar sedan 24/12 på rimfrostuppföljningen, kort #727 (DECISIONS #1183): diagnosen på kort #710 är läst (#1182), och M2 fick
+  // ett nytt kort efter utfallet (#1072 punkt 1). Kortkartans kontroll fäller ett kort här som inte är öppet på tavlan.
+  if (o.utfall === "TYST_TACKT" && rimfrostKlass(o))
+    return "kort #727 — förifylld (M2 rimfrost): TROLIG på rimfrost utan fukt vid stationen; följs i rimfrostuppföljningen.";
   if (o.utfall === "TYST_TACKT" && o.flackvisVat && o.orsaker.includes("K: fukt saknades"))
     return "kort #645 — förifylld (M3 fläckvis Våt): A1:s sträcka hade fläckvis Våt, och K räknade den torr.";
   return null;
@@ -303,10 +307,12 @@ export function veckansLasrader(veckans: Olycka[], lasdagar: ReadonlySet<string>
   return veckans.filter((o) => behoverAtgard(o) && forifylld(o) === null && lasdagar.has(svenskDag(o.tid)));
 }
 
-/** E (§11): nämnaren, per klass hur ofta Halkvakt varnade. INTE delas på viltet och ytan över +3 °C. */
+/** E (§11): nämnaren, per klass hur ofta Halkvakt varnade. INTE delas på viltet och ytan över +3 °C, och TROLIG på rimfrost står för
+ *  sig sedan 24/12 (DECISIONS #1183). */
 export const NAMNARE: [string, (o: Olycka) => boolean][] = [
   ["TYDLIG", (o) => o.klass === "TYDLIG"],
-  ["TROLIG, ett fordon", (o) => o.klass === "TROLIG" && !kollision(o) && !vaglaget(o)],
+  ["TROLIG, ett fordon", (o) => o.klass === "TROLIG" && !kollision(o) && !vaglaget(o) && !rimfrostKlass(o)],
+  ["TROLIG, rimfrost", (o) => rimfrostKlass(o) && !vaglaget(o)],
   ["TROLIG, kollision", (o) => kollision(o) && !vaglaget(o)],
   ["TROLIG, väglaget", vaglaget],
   ["OKLAR", (o) => o.klass === "OKLAR"],
@@ -395,6 +401,7 @@ export function veckaKropp(vecka: string, fran: string, till: string, veckans: O
   const lasrader = veckansLasrader(egna, lasdagar);
   const namnare = NAMNARE.map(([namn, f]) => { const x = egna.filter(f); return [namn, x.length, x.filter((o) => o.utfall === "VARNADE").length] as const; });
   const sHalk = s.filter(halkkopplad), sRatta = bed("RÄTT VARNING", s);
+  const sUtanRim = sHalk.filter((o) => !rimfrostKlass(o)), sRattaUtanRim = bed("RÄTT VARNING", sUtanRim);
   const sVag = s.filter((o) => vaglaget(o) && bedomning(o) === "RÄTT VARNING").length;
   const veckansOmraden = omradesRader(egna), sasongensOmraden = omradesRader(s);
   return [
@@ -432,6 +439,8 @@ export function veckaKropp(vecka: string, fran: string, till: string, veckans: O
     ...(ratta.length ? ["**Rätt varning, fall för fall:**", "", ...ratta.map((o) => rattVarning(o, true)), ""] : []),
     `**Säsongen sedan ${FORSTA_DAG}:** ${sHalk.length} halkkopplade olyckor; ` +
       `Halkvakt hade rätt varning vid ${sRatta} av dem (${procent(sRatta, sHalk.length)}) och missade ${bed("MISS", s)}.` +
+      (sUtanRim.length < sHalk.length ? ` Utan klassen TROLIG, rimfrost (${sHalk.length - sUtanRim.length} olyckor, DECISIONS #1183): ` +
+        `rätt varning vid ${sRattaUtanRim} av ${sUtanRim.length} (${procent(sRattaUtanRim, sUtanRim.length)}).` : "") +
       (sVag ? ` Av de rätta varningarna är ${sVag} i klassen TROLIG, väglaget, och de får inte anföras utåt (§13).` : ""),
     "",
     ...(sasongensOmraden.length ? ["| Område (säsongen) | Missar |", "| :-- | --: |", ...sasongensOmraden, ""] : []),
