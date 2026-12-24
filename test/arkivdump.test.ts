@@ -63,7 +63,11 @@ test("dygnsfilerna för radarn och stationsloggen, och en okänd tabell avvisas"
   assert.equal(dygnnamn("2026-11-18", "ny_kandidat_skugga"), "ny_kandidat_skugga/2026-11-18.ndjson.gz");
   // 14/12: trendens kandidater för efterhalkans dom (DECISIONS #1124). Den stigande halvan läses inte av någon och lämnas inte ut.
   assert.equal(dygnnamn("2026-11-18", "trend_kandidater"), "trend_kandidater/2026-11-18.ndjson.gz");
-  for (const fel of ["trend_stigande", "dump", "kuvos", "../weather_observations", "kandidat_skugga", "ny_kandidat_skugga_stad", "ny_kandidat_skugga_korning",
-    "ny_kandidat_skugga/..", "radar_precip/..", ""])
+  // 24/12: storstädernas fuktskugga och stadslogg med körningsloggarna, för mellanläsningen av svartis och rimfrost 15/1
+  // (halkvakt-kuvos BESLUT F119). Den frysta kandidatens skugga och den nya kandidatens körningslogg lämnas fortfarande inte ut.
+  for (const t of ["ny_kandidat_fuktskugga_stad", "ny_kandidat_fuktskugga_stad_korning", "ny_kandidat_skugga_stad", "ny_kandidat_skugga_stad_korning"])
+    assert.equal(dygnnamn("2026-12-20", t), `${t}/2026-12-20.ndjson.gz`);
+  for (const fel of ["trend_stigande", "dump", "kuvos", "../weather_observations", "kandidat_skugga", "ny_kandidat_skugga_korning",
+    "ny_kandidat_skugga_stad/..", "ny_kandidat_fuktskugga", "ny_kandidat_skugga/..", "radar_precip/..", ""])
     assert.throws(() => dygnnamn("2026-11-06", fel), fel);
 });

@@ -41,9 +41,12 @@ export function kuvosnamn(fil: string): string {
  *  är borta ur databasen (`tabell`); sedan 2/12 också den frysta kandidatens stationslogg (sql/057), som säkerhetsläsningen läser
  *  (DECISIONS #1017); sedan 5/12 också kandidatens domlogg (sql/083), som raderas ur databasen efter 15 dygn och som läsningarna
  *  av regeln behöver för hela sin period (DECISIONS #1061); sedan 14/12 också trendens kandidater (sql/017, sql/053), som efterhalkans
- *  dom i januari läser för hela vintern (DECISIONS #1124); ingen annan tabell. */
+ *  dom i januari läser för hela vintern (DECISIONS #1124); sedan 24/12 också storstädernas fuktskugga och stadslogg med deras
+ *  körningsloggar (sql/125, sql/127), som mellanläsningen av svartis och rimfrost 15/1 läser för hela sitt fönster (halkvakt-kuvos
+ *  BESLUT F119; Bengt 24/12); ingen annan tabell. */
 export const DYGNMAPP = "weather_observations";
-export const DYGNTABELLER = new Set([DYGNMAPP, "radar_precip", "ny_kandidat_station", "kandidat_station", "ny_kandidat_skugga", "trend_kandidater"]);
+export const DYGNTABELLER = new Set([DYGNMAPP, "radar_precip", "ny_kandidat_station", "kandidat_station", "ny_kandidat_skugga", "trend_kandidater",
+  "ny_kandidat_fuktskugga_stad", "ny_kandidat_fuktskugga_stad_korning", "ny_kandidat_skugga_stad", "ny_kandidat_skugga_stad_korning"]);
 export const MAX_DYGN = 70;
 
 export function dygnnamn(dag: string, tabell: string = DYGNMAPP): string {
