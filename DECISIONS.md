@@ -26316,3 +26316,64 @@ den är läst, och kortet är olåst. Friktionens läsfråga i halkvakt-kuvos (F
 läses och bokförs där (C4).
 
 **Stomdokument:** MAT olycksfacit: rimfrostdiagnosen läst, BED §4.2
+
+## #1183 — 2026-12-24 — Rimfrostdiagnosens följd: ingen ny regel, klassen för sig i olycksfacit, en uppföljning med sex läsningar från 15/1, och M2 på kort #727 (körlistan C29)
+
+**Bengts ord 24/12**, på Claudes fyra förslag efter domslutet BLANDAT (#1182): *"vi gör 1-4 men uppföljningen får tätare läsning med första avläsning 15 januari"*. Samma varv: *"vi läser också kuvösen svartis den 15 januari"*.
+
+1. **Ingen ny varningsregel.** Diagnosen gav BLANDAT (#1182): olyckorna visar ingen belagd överrisk, men friktionen gör det. Ingen
+   röst, regel eller tröskel ändras.
+2. **Klassen *TROLIG, rimfrost* står för sig i olycksfacit.**
+   - **Nämnaren** får raden *TROLIG, rimfrost*. Klassen lyfts ur *TROLIG, ett fordon*, och en kollision räknas som kollision.
+   - **Säsongens andel rätt varning** står också utan klassen, på säsongsraden i veckans ärende och under *Rätt varning* på sidan Olyckor.
+   - **Övriga tal:** i alla andra räknas klassen som förut (halkkopplad, missar, åtgärdsrader).
+   - **Bygget:** `rimfrostKlass` i `supabase/functions/olycksfacit/arende.ts`, säsongen i `vyn.ts` och rutan i halkvakt-admins
+     `olyckor.html`, i egna PR:er. Ihopslagning och driftsättning sker på Bengts ord.
+3. **Uppföljningen, förregistrerad här före läsningen.**
+   - **Frågan:** är rimfrost efter nederbörd farligare än kall och torr, på nya dagar?
+     - I #1182 bar den delen den högsta kvoten, 1,59 (1,04–2,36), och den högsta andelen hala, 7,6 %.
+     - Den stod bredvid och var ingen dom.
+   - **Data:** dagarna från 25/12 2026 00.00 svensk tid, som ingen har läst.
+     - Klasserna, vakterna, sträckorna och facit är desamma som i #1063 punkt 2–6.
+     - Läsknappen är `scripts/matningar/rimfrostdiagnosen-2026-12-22.ts` med perioden `uppfoljning`, i flödet `rimfrostdiagnosen`.
+   - **Mått 1** som #1063 punkt 4: singelolyckor per miljon fordonskilometer i rimfrost efter nederbörd mot kall och torr.
+   - **Mått 2 per station och natt**, från 12.00 till 12.00 svensk tid.
+     - En natt är med i en klass när någon godkänd halvtimme med friktion har klassen.
+     - Natten är hal när någon av de halvtimmarna har friktion under 0,30.
+     - Skälet är reservationen i #1182: halvtimmarna samma natt vid samma station är inte oberoende.
+     - Mått 2 per halvtimme står bredvid, för jämförelsen med #1182.
+   - **Bredvid, utan dom:** rimfrosten i sin helhet och utan nederbörd på 12 h, väglaget Våt, och punkt 6 c.
+   - **Läsdagarna** (Bengt: tätare, den första 15/1) är 15/1, 1/2, 15/2, 1/3, 15/3 och 1/4 2027.
+     - Varje läsning tar dagarna fram till läsdagens 00.00 svensk tid.
+     - Slutläsningen 1/4 tar 25/12–31/3.
+   - **Domen:**
+     - Mått 1 pekar på överrisk när kvotens nedre gräns ligger över 1.
+     - Mått 2 pekar på överrisk när andelen hala nätter är högre och intervallen inte överlappar.
+     - Färre än 10 singelolyckor i rimfrost efter nederbörd ger ingen dom: OAVGJORT i slutläsningen.
+   - **Mellanläsningarna**, de fem första, dömer bara till ÖVERRISK.
+     - Det krävs att båda måtten pekar dit på 99,9 % (exakta intervall). Annars står *MELLANLÄSNING: ingen dom*, med talen och
+       95 %-intervallen som beskrivning.
+     - Skälet: varje läsning är en chans till en falsk dom. Med den stränga gränsen i mellanläsningarna (Haybittle–Peto) kan
+       slutläsningen döma på 95 % nästan som om den vore den enda, och en tydlig signal kan ändå ge besked i vinter.
+   - **Slutläsningen 1/4** dömer på 95 %: ÖVERRISK, INGEN BELAGD ÖVERRISK, BLANDAT eller OAVGJORT.
+   - **Följden, bestämd före läsningen:**
+     - ÖVERRISK, i en mellanläsning eller 1/4: uppföljningen är klar. Claude föreslår en förregistrering av en regel som prövas på
+       nya dagar, som ingen har läst.
+     - INGEN BELAGD ÖVERRISK: klassen står för sig (punkt 2), och uppföljningen är klar.
+     - BLANDAT eller OAVGJORT: Bengt och Axel avgör.
+     - Ingen läsning ändrar en regel eller en röst.
+   - **Förväntan** (Claudes, före läsningen): rimfrost efter nederbörd ligger över kall och torr i båda måtten. Mått 1:s intervall är
+     brett i mellanläsningarna, och ingen mellanläsning dömer.
+   - **Metodvalen** är Claudes och skrevs före läsningen: mått 2 per natt, 99,9 % i mellanläsningarna och gränsen 10 olyckor. De står
+     om inte Bengt eller Axel ändrar dem före 15/1.
+   - **Talen** är Halkvakts egna (stationerna och olycksfacit). De bokförs i DECISIONS som i #1182, och loggen bär bara summor per klass.
+   - **Varje läsning** är ett tryck på flödet på Bengts ord (frister `rimfrost-uppfoljningen-*`).
+4. **M2 på kort #727.** Olycksfacits förifyllda åtgärd M2 (TROLIG på rimfrost, tyst och täckt) pekar på kort #727, uppföljningen. Kort
+   #710 stängs i samma commit som koden (#1072 punkt 1, TAVELREGELN 6).
+5. **Kuvösens prov av svartis och rimfrost läses också 15/1** (Bengts ord).
+   - Förregistreringen i halkvakt-kuvos säger en enda läsning, tidigast 1/4, utan mellanläsning. Provet delar läsfråga med
+     fuktskuggan.
+   - Ändringen och dess villkor bokförs i halkvakt-kuvos enligt regel L (#564), utan kuvösens tal här.
+   - Fristen är `svartis-rimfrost-mellan-2027-01-15`.
+
+**Stomdokument:** MAT olycksfacit: klassen för sig och rimfrostuppföljningen, BED §4.2
