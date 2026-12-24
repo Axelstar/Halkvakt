@@ -63,7 +63,7 @@ on:
         options: ["vanlig", "t4", "smavagar", "okanda"]
         default: "vanlig"
       korning:
-        description: "bara för rattelsen: tomt = hela prövningen; ett körningsnummer = bara följden och filerna till kuvösen för den körningens vintrar i hinken"
+        description: "bara för rattelsen och friktionen. rattelsen: tomt = hela prövningen; ett körningsnummer = bara följden och filerna till kuvösen för den körningens vintrar i hinken. friktionen: tomt = läsfrågan; ett körningsnummer = bara den körningens fil ur hinken till kuvösen"
         default: ""
 # Två köer (Bengt 4/11, halkvakt-kuvos F9): stegen som hämtar ur MET (indata, fyll, t4) delar en kö, eftersom MET tar en förbindelse
 # åt gången; fyllningen hämtar ur arkivet och v4 när timmar saknas. De andra stegen läser bara färdiga releaser och hinken och väntar
@@ -2786,7 +2786,7 @@ jobs:
   # öppna data. Talen går bara till hinken (kuvos/kuvos-friktionen-staderna-2026-12-<körningens nummer>/), också skälet när ett steg
   # faller; loggen säger bara klart eller vilket steg som föll.
   friktionen:
-    if: ${{ inputs.steg == 'friktionen' }}
+    if: ${{ inputs.steg == 'friktionen' && inputs.korning == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
@@ -2882,6 +2882,55 @@ jobs:
           rm -rf ut
           if [ "$RC" -ne 0 ]; then echo "::error::friktionen i storstäderna: fel i ${PROVET:-skriptet, utan besked (kod $RC)}"; exit "$RC"; fi
           echo "friktionen i storstäderna: klart"
+
+  # ── friktionen till kuvösen (halkvakt-kuvos BESLUT F38 §8; Bengt 24/12: "gör sen friktionsfilen i kuvösen") ────────────────────
+  # Med steg friktionen och ett körningsnummer i korning: läsfrågans fil för den körningen ur hinken till kuvösens gren
+  # resultat/friktionen, aldrig main och aldrig överskriven. Läsfrågan körs inte om: fuktskuggans fönster börjar dygnet efter
+  # läsfrågans sista halvtimme (F74 §15 post 1), så en ny körning hade tagit bort dygn ur skuggan. Loggen säger bara klart eller fel.
+  friktionen-kuvos:
+    if: ${{ inputs.steg == 'friktionen' && inputs.korning != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NR: "${{ inputs.korning }}"
+    steps:
+      - name: Filen ur hinken till kuvösen
+        shell: bash
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}", SKRIV: "${{ secrets.KUVOS_SKRIVNYCKEL }}" }
+        run: |
+          set -euo pipefail
+          [[ "$NR" =~ ^[0-9]+$ ]] || { echo "::error::korning ska vara ett körningsnummer"; exit 1; }
+          [ -n "$SKRIV" ] || { echo "::error::hemligheten KUVOS_SKRIVNYCKEL saknas"; exit 1; }
+          command -v psql >/dev/null || sudo apt-get -qq install -y postgresql-client >/dev/null
+          read -r FN KEY < <(psql "$DATABASE_URL" -At -F ' ' -c "select substring(command from '(https://[a-z0-9]+[.]supabase[.]co)') || '/functions/v1/arkivdump', substring(command from 'x-halkvakt-key[^A-Za-z0-9_-]+([A-Za-z0-9_-]+)') from cron.job where jobname = 'halkvakt-arkivexport'")
+          [ "${#KEY}" -ge 32 ] || { echo "::error::nyckeln gick inte att läsa ur cron.job (halkvakt-arkivexport)"; exit 1; }
+          echo "::add-mask::$KEY"
+          export FN KEY
+          mkdir -p ut
+          node -e '
+            const { execFileSync } = require("child_process");
+            // execFileSync:s fel bär kommandoraden och därmed nyckeln eller den signerade adressen: fångas, bara statusen skrivs ut.
+            const curl = (a, vad) => { try { return execFileSync("curl", ["-sS", "--fail", ...a], { maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] }); }
+              catch (e) { console.error(`${vad} föll (curl ${e.status})`); process.exit(1); } };
+            const s = JSON.parse(curl(["-X", "POST", `${process.env.FN}?lage=kuvos_hamta`, "-H", `x-halkvakt-key: ${process.env.KEY}`,
+              "-H", "Content-Type: application/json", "-d", JSON.stringify({ filer: [process.argv[1]] })], "adressen (finns filen i hinken?)"));
+            if (!Array.isArray(s.filer) || s.filer.length !== 1) { console.error("hinken gav inte en fil"); process.exit(1); }
+            curl(["-o", "ut/friktionen-staderna.json", s.filer[0].url], "hämtningen");' "kuvos-friktionen-staderna-2026-12-$NR/friktionen-staderna.json"
+          node -e 'JSON.parse(require("fs").readFileSync("ut/friktionen-staderna.json", "utf8"))' 2>/dev/null || { echo "::error::filen ur hinken är inte JSON"; exit 1; }
+          echo "filen ur hinken: klart"
+          # Inte i kuvos/ eller ut/: git klonar inte in i en mapp som inte är tom.
+          git clone -q "https://x-access-token:${SKRIV}@github.com/Axelstar/halkvakt-kuvos.git" .kuvos-skriv 2>/dev/null || { echo "::error::kuvösen gick inte att klona med KUVOS_SKRIVNYCKEL"; exit 1; }
+          cd .kuvos-skriv
+          git config user.name "halkvakt-actions"; git config user.email "actions@users.noreply.github.com"
+          G=resultat/friktionen; M="friktionen-staderna-2026-12-$NR"
+          if git ls-remote -q --exit-code --heads origin "$G" >/dev/null 2>&1; then git fetch -q origin "$G" && git checkout -q -B "$G" FETCH_HEAD; else git checkout -q --orphan "$G" && git rm -rq --cached . && git clean -fdxq; fi
+          [ ! -e "$M" ] || { echo "::error::körningens mapp finns redan i kuvösen — ingenting skrivs över"; exit 1; }
+          mkdir -p "$M" && cp ../ut/friktionen-staderna.json "$M/"
+          git add "$M"
+          git commit -q -m "Friktionen i storstäderna: läsfrågans fil ur hinken, körning $NR (BESLUT F38 §8)"
+          git push -q origin "$G" 2>/dev/null || { echo "::error::pushen till kuvösen föll"; exit 1; }
+          echo "filen till kuvösen, grenen $G: klart"
+          cd .. && rm -rf .kuvos-skriv ut
 
   # ── flackvisvinter (fläckvis Våt som fukt, val A, i vinterns drift: halkvakt-kuvos BESLUT F99 och F100, kort #645) ────────────────
   # Mätskriptet scripts/matningar/kuvos-flackvis-vintern-2026-27.ts räknar förregistreringens grupper ur kandidatens domlogg sedan
