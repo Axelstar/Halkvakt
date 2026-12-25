@@ -310,7 +310,7 @@ const M_RISK = "<li>Antalet olyckor säger var och när de har skett. Det säger
  *  national figure: accidents 2021–2025 on state roads over Trafikverket's traffic on the same roads (NVDB Trafik, with its hourly
  *  curve), sun down against sun up. 6.9 over the year and 5.3 in December. Work it out again when the window of years moves. */
 const MORKER = "Risken är hög hela tiden det är mörkt, också mitt i natten. Räknat per bil är den i landet ungefär sju gånger så hög som i dagsljus.";
-const M_MORKER = "<li>Antalet olyckor säger var och när de har skett, inte hur stor risken är för den som kör. Risken i mörker är räknad för sig, för hela landet: olyckorna 2021–2025 på statliga vägar, delade med Trafikverkets uppgifter om trafiken på samma vägar. Med mörker menas här att solen är nere. Talet gäller hela året. I december är skillnaden mindre, ungefär fem gånger.</li>";
+const M_MORKER = "<li>Antalet olyckor säger var och när de har skett, inte hur stor risken är för den som kör. Risken i mörker är räknad för sig, för hela landet: olyckorna 2021–2025 på statliga vägar, delade med Trafikverkets uppgifter om trafiken på samma vägar. Med mörker menas här att solen är nere. Då blir risken 6,9 gånger så hög som när solen är uppe, räknat över hela året. I december är skillnaden mindre, 5,3 gånger.</li>";
 /** Reports can take up to two months to arrive: until then the end of the window is not complete. */
 const mDatum = (a: Aggregat) => `<li>Uppgifterna är hämtade till och med ${datumText(a.sista_datum)}.${a.sista_datum < `${a.fonster[1] + 1}-03-01` ? ` En anmälan kan komma in upp till två månader efter olyckan, så talen för slutet av ${a.fonster[1]} kan öka.` : ""}</li>`;
 

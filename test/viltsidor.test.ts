@@ -361,7 +361,7 @@ test("viltsidorna: risken i mörker står under dagens timmar på varje kommunsi
     assert.equal(antal(s, "ungefär sju gånger så hög som i dagsljus."), 1, vag);
     // Under the share, or "de här timmarna" would seem to mean the dark ones, and above the bars.
     assert.ok(s.indexOf('id="idag-andel"') < s.indexOf('class="idag-morker"') && s.indexOf('class="idag-morker"') < s.indexOf('id="idag-staplar"'), vag);
-    assert.ok(!s.includes("trafikmängden inte är inräknad") && !s.includes("kl. 22–06") && s.includes("Med mörker menas här att solen är nere."), vag);
+    assert.ok(!s.includes("trafikmängden inte är inräknad") && !s.includes("kl. 22–06") && s.includes("Med mörker menas här att solen är nere. Då blir risken 6,9 gånger så hög som när solen är uppe"), vag);
   }
   // The country's page gives no risk per car, so its line stays as it was.
   assert.ok(sidor["vilt/index.html"].includes("trafikmängden inte är inräknad") && !sidor["vilt/index.html"].includes("sju gånger"));
