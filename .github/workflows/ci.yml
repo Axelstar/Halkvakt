@@ -21,7 +21,9 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # 20 i stället för 10 (Bengt 25/12): 5 av de 100 senaste körningarna avbröts på gränsen, minst en av dem med alla steg godkända.
+    # En vanlig körning tar 7–8 minuter, och fysikkedjans självtest är det mesta av den. Gränsen ska bara fånga en körning som hängt sig.
+    timeout-minutes: 20
     services:
       postgis:
         image: postgis/postgis:16-3.4
