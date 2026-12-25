@@ -226,8 +226,10 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 29 &&
             checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED)
             missing.add(Manifest.permission.ACTIVITY_RECOGNITION)
-        if (Build.VERSION.SDK_INT >= 31 &&
-            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED)
+        // The car's Bluetooth once, and a no goes on: asked every time, the same dialog came back at every press (DECISIONS #1184).
+        if (Build.VERSION.SDK_INT >= 31 && Sjalvstartsvagen.vippanFragarBluetooth(
+                checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED, enheterKravs(),
+                fragad(Manifest.permission.BLUETOOTH_CONNECT)))
             missing.add(Manifest.permission.BLUETOOTH_CONNECT)
         // Notifications once per session only: they are optional, and re-adding a denied one re-opened this step forever.
         if (Build.VERSION.SDK_INT >= 33 && !notificationsOk() && !askedNotifications) missing.add(Manifest.permission.POST_NOTIFICATIONS)
@@ -240,23 +242,25 @@ class MainActivity : ComponentActivity() {
             }
             return
         }
-        if (Build.VERSION.SDK_INT >= 29 &&
-            checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            // Vad som ska väljas står först och i rubriken, med telefonens eget ord för valet (alltidEtikett).
-            val alltid = alltidEtikett()
-            disclosure.value = Disclosure("Sista steget: $alltid",
-                "Välj $alltid på nästa sida. Då startar vakten själv när du kör, och du behöver inte öppna appen före resan.\n\n" +
-                    "Halkvakt läser då platsen även när appen är stängd eller skärmen släckt, men bara medan vakten är på och notisen " +
-                    "Halkvakt vaktar syns. Den jämförs med vägdata i telefonen och skickas aldrig till Halkvakt av sig själv.") {
-                requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 3)
-            }
-            return
-        }
+        if (!bakgrundOk()) { fragaAlltid(3); return }
         AutostartManager.setEnabled(this, true)
         autostartOn.value = true
         lifecycleScope.launch(Dispatchers.IO) { runCatching { Raknare.installning(this@MainActivity, "autostart:pa") } }   // #787
         notice.value = null
         AppEvents.post("Autostart på. Vakten lär sig bilens Bluetooth vid nästa körning.")
+    }
+
+    /** The explanation before Android's page about the location (Play: it comes first), then the page itself. */
+    private fun fragaAlltid(kod: Int) {
+        // Vad som ska väljas står först och i rubriken, med telefonens eget ord för valet (alltidEtikett).
+        val alltid = alltidEtikett()
+        disclosure.value = Disclosure("Sista steget: $alltid",
+            "Välj $alltid på nästa sida. Då startar vakten själv när du kör, och du behöver inte öppna appen före resan.\n\n" +
+                "Halkvakt läser då platsen även när appen är stängd eller skärmen släckt, men bara medan vakten är på och notisen " +
+                "Halkvakt vaktar syns. Den jämförs med vägdata i telefonen och skickas aldrig till Halkvakt av sig själv.") {
+            sjalvstartFragadMs = android.os.SystemClock.elapsedRealtime()
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), kod)
+        }
     }
 
     fun onToggle() {
@@ -394,39 +398,55 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 31) add(if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) "enheter_ja" else "enheter_nej")
     }
 
-    /** DECISIONS #1162: with the location on Alltid, the permissions for movement and Bluetooth that are missing and that Android
-     *  will still ask about in its own dialog: never asked, or asked once and refused (Android then asks one more time). After a
-     *  second no Android shows nothing, and the way goes through the phone's settings. Empty when the location is not Alltid:
-     *  that is chosen on Android's own page. */
-    fun sjalvstartKanFragas(): List<String> {
-        if (platsLage() != Plats.EXAKT || !bakgrundOk()) return emptyList()
-        if (!Brytare.pa(this, "vippan_fragar")) return emptyList()   // #1168 off: the phone's settings, as before #1162
-        val fragad = getSharedPreferences("behorighet", 0)
-        return buildList {
-            if (Build.VERSION.SDK_INT >= 29) add(Manifest.permission.ACTIVITY_RECOGNITION)
-            if (Build.VERSION.SDK_INT >= 31) add(Manifest.permission.BLUETOOTH_CONNECT)
-        }.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED &&
-            (!fragad.getBoolean("fragad_$it", false) || shouldShowRequestPermissionRationale(it)) }
-            // Only Bluetooth missing: the self-start already works, and the toggle is not grey. Nothing to ask for here.
-            .takeIf { Manifest.permission.ACTIVITY_RECOGNITION in it || (enheterKravs() && it.isNotEmpty()) } ?: emptyList()
-    }
+    /** Android has asked about this permission in the app (onRequestPermissionsResult writes it). */
+    private fun fragad(perm: String): Boolean = getSharedPreferences("behorighet", 0).getBoolean("fragad_$perm", false)
 
-    /** The toggle on the page Start, and the box För bästa upplevelse with its sheets (DECISIONS #1162, takes back the part of
-     *  #1051 that always sent the driver to the phone's settings): Android's own dialog where it still shows one, as the toggle
-     *  did before 4/12, otherwise the phone's page for the app. With a yes the self-start turns on. */
+    /** Android still shows its own dialog or page for a missing permission: never asked, or asked once and refused (Android then
+     *  asks one more time). After a second no it shows nothing, and the way goes through the phone's settings. With the switch
+     *  vippan_fragar off (DECISIONS #1168) always the phone's settings, as before #1162. */
+    private fun kanFragas(perm: String): Boolean = Brytare.pa(this, "vippan_fragar") &&
+        checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED && (!fragad(perm) || shouldShowRequestPermissionRationale(perm))
+
+    /** DECISIONS #1162: the permissions for movement and Bluetooth that are missing and that Android will still ask about. */
+    private fun rorelseKanFragas(): List<String> = buildList {
+        if (Build.VERSION.SDK_INT >= 29) add(Manifest.permission.ACTIVITY_RECOGNITION)
+        if (Build.VERSION.SDK_INT >= 31) add(Manifest.permission.BLUETOOTH_CONNECT)
+    }.filter { kanFragas(it) }
+        // Only Bluetooth missing: the self-start already works, and the toggle is not grey. Nothing to ask for here.
+        .takeIf { Manifest.permission.ACTIVITY_RECOGNITION in it || (enheterKravs() && it.isNotEmpty()) } ?: emptyList()
+
+    /** What the button does next (Sjalvstartsvagen, DECISIONS #1184). */
+    private fun sjalvstartNasta(): Sjalvstartsvagen.Steg = Sjalvstartsvagen.nasta(
+        exakt = platsLage() == Plats.EXAKT, rorelse = sjalvstartBehorigheter(), rorelseFragas = rorelseKanFragas().isNotEmpty(),
+        alltid = bakgrundOk(), alltidFragas = Build.VERSION.SDK_INT >= 29 && kanFragas(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
+
+    /** The button on the page Start, and the box För bästa upplevelse with its sheets (DECISIONS #1162, takes back the part of
+     *  #1051 that always sent the driver to the phone's settings): Android's own dialog about movement, then its page about the
+     *  location (#1184), where it still shows them, otherwise the phone's page for the app. Every yes goes on to the next step,
+     *  and with everything given the self-start turns on. The wish is kept, so a driver who comes back from the phone's
+     *  settings with everything given has nothing left to press (onResume). */
     fun sjalvstartAtgard() {
-        // The phone has given everything (a no to Bluetooth alone stopped the self-start before #1162): just turn it on.
-        if (sjalvstartSaknas().isEmpty() && !AutostartManager.isEnabled(this)) { introSlaPaSjalvstart(); behorighetLage.value++; return }
-        val fraga = sjalvstartKanFragas()
-        if (fraga.isEmpty()) { openAppSettings(); return }
-        sjalvstartFragadMs = android.os.SystemClock.elapsedRealtime()
-        requestPermissions(fraga.toTypedArray(), 15)
+        if (!AutostartManager.isEnabled(this)) AutostartManager.onska(this)
+        when (sjalvstartNasta()) {
+            // The phone has given everything (a no to Bluetooth alone stopped the self-start before #1162): just turn it on.
+            Sjalvstartsvagen.Steg.SLA_PA -> if (!AutostartManager.isEnabled(this)) { introSlaPaSjalvstart(); behorighetLage.value++ }
+                else openAppSettings()   // already on: the box asks for the notifications, set on the phone's page
+            Sjalvstartsvagen.Steg.FRAGA_RORELSE -> {
+                sjalvstartFragadMs = android.os.SystemClock.elapsedRealtime()
+                requestPermissions(rorelseKanFragas().toTypedArray(), 15)
+            }
+            Sjalvstartsvagen.Steg.FRAGA_ALLTID -> fragaAlltid(16)
+            Sjalvstartsvagen.Steg.INSTALLNINGAR -> openAppSettings()
+        }
     }
     private var sjalvstartFragadMs = 0L
-    /** true when sjalvstartAtgard turns the self-start on or shows Android's dialog, rather than opening the phone's settings:
-     *  the button then says Slå på självstart. */
-    fun sjalvstartDirekt(): Boolean =
-        (sjalvstartSaknas().isEmpty() && !AutostartManager.isEnabled(this)) || sjalvstartKanFragas().isNotEmpty()
+    /** true when sjalvstartAtgard turns the self-start on or shows Android's dialog or page, rather than opening the phone's
+     *  settings: the button then says Slå på självstart. */
+    fun sjalvstartDirekt(): Boolean = when (sjalvstartNasta()) {
+        Sjalvstartsvagen.Steg.SLA_PA -> !AutostartManager.isEnabled(this)
+        Sjalvstartsvagen.Steg.INSTALLNINGAR -> false
+        else -> true
+    }
 
     fun notiserOk(): Boolean = notificationsOk()
     fun notiserFragas(): Boolean = Build.VERSION.SDK_INT >= 33
@@ -495,9 +515,10 @@ class MainActivity : ComponentActivity() {
         if (Manifest.permission.ACCESS_FINE_LOCATION in perms && !hasPermissions())
             lifecycleScope.launch(Dispatchers.IO) { runCatching { Raknare.behorighet(this@MainActivity, nekad = true) } }
         if (Manifest.permission.POST_NOTIFICATIONS in perms) getSharedPreferences("behorighet", 0).edit().putBoolean("notiser_fragad", true).apply()
-        // #1162: which of the self-start's permissions Android has asked about, so that sjalvstartKanFragas knows a second no.
+        // #1162: which of the self-start's permissions Android has asked about, so that kanFragas knows a second no.
         getSharedPreferences("behorighet", 0).edit().apply {
-            perms.filter { it == Manifest.permission.ACTIVITY_RECOGNITION || it == Manifest.permission.BLUETOOTH_CONNECT }
+            perms.filter { it == Manifest.permission.ACTIVITY_RECOGNITION || it == Manifest.permission.BLUETOOTH_CONNECT ||
+                it == Manifest.permission.ACCESS_BACKGROUND_LOCATION }
                 .forEach { putBoolean("fragad_$it", true) }
         }.apply()
         if (Manifest.permission.ACCESS_FINE_LOCATION in perms) {
@@ -517,11 +538,14 @@ class MainActivity : ComponentActivity() {
                  else notice.value = "Vakten kan inte starta själv: platsen står inte på ${alltidEtikett()}. Tryck Öppna inställningar, " +
                      "sedan Behörigheter och Plats, välj ${alltidEtikett()} och slå på vippan igen."
             10, 11, 12, 13 -> introSvarade(code)   // introduktionens rutor: skärmen läser läget och går vidare
-            // #1162: the toggle's own dialog. A yes turns the self-start on. A no that came back at once means Android showed
-            // nothing (refused twice before this build counted), so the phone's page for the app opens instead.
-            15 -> {
+            // #1162, #1184: the button's own dialog (15) and page (16). A yes goes on: to Android's page about the location, or
+            // to a self-start that is on. A no that came back at once means Android showed nothing (refused twice before this
+            // build counted), so the phone's page for the app opens instead.
+            15, 16 -> {
                 behorighetLage.value++
-                if (sjalvstartBehorigheter()) introSlaPaSjalvstart()
+                val ja = if (code == 15) sjalvstartBehorigheter() else bakgrundOk()
+                if (ja && sjalvstartSaknas().isEmpty()) introSlaPaSjalvstart()   // already on: nothing more to do
+                else if (ja) sjalvstartAtgard()
                 else if (android.os.SystemClock.elapsedRealtime() - sjalvstartFragadMs < 400) openAppSettings()
             }
         }
@@ -532,6 +556,8 @@ class MainActivity : ComponentActivity() {
         Raknare.appenSyns(this)   // DECISIONS #1167: när appen senast syntes, stannar i telefonen
         Vilan.lage.value++   // #1169: raderna läser vilan igen efter inställningssidan
         autostartOn.value = AutostartManager.isEnabled(this)
+        // DECISIONS #1184: back with everything given after a press on the button, also when Android closed the app meanwhile.
+        if (Sjalvstartsvagen.slasPaVidAterkomst(AutostartManager.onskad(this), sjalvstartSaknas().isNotEmpty(), autostartOn.value)) introSlaPaSjalvstart()
         behorighetLage.value++   // föraren kan ha ändrat en behörighet i systemets inställningar
         laddaLaget()
         Uppdatering.kolla(this)   // Google Plays uppdateringsfråga (DECISIONS #998)

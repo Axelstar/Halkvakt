@@ -1,6 +1,7 @@
 // THE SELF-START NOTICE AFTER AN UPDATE (DECISIONS #1164, Bengt's proposal 3, 19/12). At least 450 of the 1 302 phones that
 // kept the app have never turned the self-start on, and they hear nothing unless the driver opens the app and presses start.
 // Once, right after an update from Play (MY_PACKAGE_REPLACED, BootReceiver), a phone whose self-start is off gets one notice.
+// Once more with the update to 0.4.7 (DECISIONS #1184), for the phones the notice in 0.4.6 did not lead all the way.
 // Its tap opens the page Start, where the toggle asks directly (DECISIONS #1162). The phone decides it alone: nothing is sent
 // and nothing is counted.
 package se.halkvakt.app
@@ -18,7 +19,7 @@ object SjalvstartNotis {
     private const val NOTIF_ID = 8
     private const val KANAL = "sjalvstart"
     private const val PREFS = "sjalvstart_notis"
-    private const val VISAD = "visad"
+    private const val VISAD = "visad_047"   // "visad" in 0.4.6 (#1164): a new name gives every phone that is still off one more notice
     const val EXTRA = "sjalvstart_notis"
     const val RUBRIK = "Halkvakt startar inte av sig själv hos dig"
     const val TEXT = "Tryck för att slå på."
@@ -28,7 +29,7 @@ object SjalvstartNotis {
 
     /**
      * Pure rule, tested in SjalvstartNotisTest. Only when the self-start is off and the driver never turned it off by hand
-     * (a switched-off toggle is a choice, not a miss), only once per phone, and only when a notice can be seen: a phone that
+     * (a switched-off toggle is a choice, not a miss), only once (see VISAD), and only when a notice can be seen: a phone that
      * has said no to notifications keeps its one chance for a later update.
      */
     fun skaVisas(sjalvstartPa: Boolean, avslagenForHand: Boolean, redanVisad: Boolean, notiserOk: Boolean): Boolean =

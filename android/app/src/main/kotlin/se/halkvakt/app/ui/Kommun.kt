@@ -97,7 +97,8 @@ private fun Bladet(rubrik: String, knapp: String, onKnapp: () -> Unit, lank: Str
 }
 
 /** The sheet behind the ⓘ and the links. The sheets of the box För bästa upplevelse, where Alltid or the notifications are
- *  missing, open the phone's page for the app (Appinformation), where both are set (Axel 4/12 19.04, DECISIONS #1051); the
+ *  missing, open the phone's page for the app (Appinformation), where both are set (Axel 4/12 19.04, DECISIONS #1051), or
+ *  Android's own dialogs and page for the self-start while it still shows them (DECISIONS #1162, #1184); the
  *  sheet about the location (PLATSEN) leads to the app's own tab Inställningar (installningar). The sheet Varningar inom din
  *  kommun carries the consent, and onGodkand runs after the driver's yes. */
 @Composable
