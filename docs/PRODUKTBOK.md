@@ -481,6 +481,14 @@ av en notis en gång: *Halkvakt startar inte av sig själv hos dig. Tryck för a
 Ingen notis när föraren själv har slagit av självstarten. Notisen *Kör du?* försvinner när vakten startar, och den visas i stället
 för en start när platsen inte längre står på *Tillåt alltid*. Ingen skärmbild: notisen kommer bara efter en uppdatering.
 
+**Från nästa Android-version efter 0.4.6 (108) (DECISIONS #1184): knappen Slå på självstart leder hela vägen.** Saknar telefonen något som
+självstarten behöver heter knappen på sidan *Start*, länken i rutan *För bästa upplevelse* och knappen i bladet bakom ⓘ *Slå på självstart* så
+länge Android själv frågar. Ett tryck visar Androids rutor om fysisk aktivitet och enheter i närheten, sedan förklaringen *Sista steget:
+Tillåt alltid*, och *Fortsätt* öppnar Androids sida om platsen. Tillbaka i appen är vippan på. Ett nej till enheter i närheten går vidare.
+Har föraren sagt nej två gånger heter knappen *Öppna Inställningar* eller *Gå till Inställningar* och öppnar telefonens sida för appen, som
+förut; är allt givet där är vippan på när föraren är tillbaka i appen. Vippan *Vaknar själv när du kör* frågar om enheter i närheten högst en
+gång. Notisen om självstarten visas en gång till efter den uppdateringen, också för den som fick den i 0.4.6.
+
 **Från Android 0.4.6 (108) (DECISIONS #1169): appens vila.** När Android kan försätta appen i vila visas raden *Låt appen vara vaken.*
 under *För bästa upplevelse* på startsidan och på sidan *Start*, med länken *Stäng av Pausa appaktivitet →* till Androids egen
 inställning. På en Samsung visas *Samsung: låt appen vara vaken.* med *Öppna listan →* (Samsungs lista över appar som aldrig vilar)

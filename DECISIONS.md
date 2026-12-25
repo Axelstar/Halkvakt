@@ -26377,3 +26377,41 @@ läses och bokförs där (C4).
    - Fristen är `svartis-rimfrost-mellan-2027-01-15`.
 
 **Stomdokument:** MAT olycksfacit: klassen för sig och rimfrostuppföljningen, BED §4.2
+
+## #1184 (25/12 2026) FÖRSLAG (Bengt: *"bygg ändringarna så axel kan granska dem"*; väntar på Axels granskning): Android — självstarten går att slå på hela vägen från notisen och knappen
+
+**Bakgrund.** Claude provade engångsnotisen (DECISIONS #1164) i en Android 14-emulator 25/12, med uppdateringen till 0.4.6 (108) ur Google
+Play. Notisen kom, men vägen efter trycket kunde stanna på tre ställen:
+- Saknades *Tillåt alltid* ledde knappen på sidan *Start* till telefonens sida för appen. Därifrån var det elva tryck tillbaka till appen med
+  allt givet.
+- Med allt givet var självstarten ändå av, och föraren måste själv slå på vippan.
+- Vippan frågade om *Enheter i närheten* vid varje tryck. Efter ett nej kom samma förklaring tillbaka, och självstarten gick inte att slå på
+  där, fast den inte kräver Bluetooth sedan #1162. Knappen *Slå på självstart* på startsidan gick däremot att använda i samma läge.
+
+1. **Vippan frågar om Bluetooth högst en gång** (`Sjalvstartsvagen.vippanFragarBluetooth`), och ett nej går vidare. Med brytaren
+   `enheter_ej_krav` av är Bluetooth ett krav igen och frågas som förut.
+2. **Knappen går genom Androids egna rutor och sida** (`Sjalvstartsvagen.nasta`, `MainActivity.sjalvstartAtgard`): först rörelse och Bluetooth
+   (kod 15), sedan förklaringen *Sista steget: Tillåt alltid* och Androids sida om platsen (kod 16). Varje ja går vidare till nästa steg.
+   Telefonens sida för appen öppnas först när Android inte längre frågar: efter två nej, eller när svaret kommer inom 400 ms. Det gäller
+   knappen på sidan *Start*, rutan *För bästa upplevelse* och dess blad, som alla säger *Slå på självstart* så länge Android frågar. Det tar
+   tillbaka den del av #1162 punkt 2 som krävde att platsen redan stod på Alltid. Brytaren `vippan_fragar` gäller också det nya steget.
+3. **Självstarten slår på sig när föraren är tillbaka med allt givet** (`Sjalvstartsvagen.slasPaVidAterkomst`, `onResume`), om föraren har
+   tryckt på knappen. Trycket sparas i telefonen (`AutostartManager.onska`), så att det också gäller när Android har stängt appen bakom sin
+   egen sida. Vippan av tar bort det.
+4. **Notisen en gång till.** Den som uppdaterar och har självstarten av får notisen från #1164 igen, en gång, också den som fick den i 0.4.6
+   (nytt namn på minnet, `visad_047`). Aldrig den som själv har slagit av självstarten eller sagt nej till notiser.
+
+**Prov.** `SjalvstartsvagenTest` (6) prövar regeln. `introprov.sh` går vägarna på en svensk Android 14-emulator: nej till Bluetooth och på ändå
+(E5), knappen hela vägen (E6), genom telefonens inställningar (E7), appen bortsvept bakom Androids sida (E8), och *Tillåt alltid* borttaget
+medan självstarten är på (väg A). Raderna för den som valt bort Alltid läser knappens nya ord. Resultatet står i PR:en.
+
+**Ordningen.** Rörelse först och Alltid sist, tvärtom mot introduktionen: förklaringen säger *Sista steget*, och stänger Android appen bakom
+sidan om platsen återstår inget steg när den öppnas igen.
+
+**Alternativ.** Slå på självstarten hos alla som har gett allt, utan ett tryck: den som aldrig bett om den skulle få en vakt som startar av sig
+själv. Notisen vid varje uppdatering: tjatigt, som i #1164. En ny brytare: `vippan_fragar` och `enheter_ej_krav` räcker, och servern behöver
+inte ändras.
+
+**Gäller från** nästa version i Google Play. Ingen brytare rättar 0.4.6. iPhone berörs inte. Versionsnumret höjs i släppets egen ändring.
+
+**Stomdokument:** APP — självstarten på Android: sidan Start och notisen efter uppdateringen
