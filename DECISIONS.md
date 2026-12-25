@@ -26378,7 +26378,7 @@ läses och bokförs där (C4).
 
 **Stomdokument:** MAT olycksfacit: klassen för sig och rimfrostuppföljningen, BED §4.2
 
-## #1184 (25/12 2026) FÖRSLAG (Bengt: *"bygg ändringarna så axel kan granska dem"*; väntar på Axels granskning): Android — självstarten går att slå på hela vägen från notisen och knappen
+## #1184 (25/12 2026) BESLUTAT (Bengt: *"gör det här"*, på granskningen av PR #2399): Android — självstarten går att slå på hela vägen från notisen och knappen
 
 **Bakgrund.** Claude provade engångsnotisen (DECISIONS #1164) i en Android 14-emulator 25/12, med uppdateringen till 0.4.6 (108) ur Google
 Play. Notisen kom, men vägen efter trycket kunde stanna på tre ställen:
@@ -26418,11 +26418,15 @@ inte ändras.
 **Villkor** (Bengt 25/12: *"det här ska bara byggas men inte slås på förrän jag fått ok från axel"*): ändringen ligger som ett utkast på en egen
 gren. Den slås inte ihop och tas inte med i ett släpp före Axels ok.
 
-**Gäller från** den version i Google Play som bär den efter Axels ok. Ingen brytare rättar 0.4.6. iPhone berörs inte. Versionsnumret höjs i släppets egen ändring.
+**Avgjort 25/12.** Bengt skickade in en granskning av PR #2399 (*"Jag hittade inget fel i koden som stoppar PR 2399"*, med ja till notisen en
+gång till och ja till räkningen med alla tre orden) och skrev *"gör det här"*. Det häver villkoret ovan. Granskningen är skriven av Claude
+(*"Claude säger ok"*); Axels egna ord står inte i den, och uppladdningen i Play Console är Axels steg.
+
+**Gäller från** Android 0.4.7 (109) i Google Play. Ingen brytare rättar 0.4.6. iPhone berörs inte. Versionsnumret ligger sist i samma PR.
 
 **Stomdokument:** APP — självstarten på Android: sidan Start och notisen efter uppdateringen
 
-## #1185 (25/12 2026) FÖRSLAG (Bengt: *"Ja, bygg in den"*; väntar på Axels granskning): Android — notisen om självstarten räknas: visad, tryckt och påslagen efter trycket
+## #1185 (25/12 2026) BESLUTAT (Bengt: *"gör det här"*, på granskningen av PR #2399): Android — notisen om självstarten räknas: visad, tryckt och påslagen efter trycket
 
 **Bakgrund.** #1164 valde att inte räkna engångsnotisen: ingenting skickas och ingenting räknas, med räkningen som ett alternativ. Följden är
 att notisen i 0.4.6 inte går att utvärdera. Påslagen av självstarten (`installning autostart:pa`) räknas också när en ny telefon går igenom
@@ -26461,7 +26465,9 @@ då går notisen inte att utvärdera den här gången heller.
 **Villkor** (Bengt 25/12: *"det här ska bara byggas men inte slås på förrän jag fått ok från axel"*): ligger i samma utkast som #1184. Det
 ändrar vad appen skickar och kräver Axels och Bengts ja. Inget slås ihop, driftsätts eller släpps före Axels ok.
 
-**Gäller från** den version i Google Play som bär den efter Axels ok. iPhone berörs inte.
+**Avgjort 25/12** tillsammans med #1184, på samma ord. integritet.html i kartrepot är rättad samma dag, tillsammans med PR #59, #64, #65 och #67 där.
+
+**Gäller från** Android 0.4.7 (109) i Google Play. iPhone berörs inte.
 
 **Stomdokument:** APP — räknaren och notisen om självstarten på Android
 
