@@ -26377,3 +26377,42 @@ läses och bokförs där (C4).
    - Fristen är `svartis-rimfrost-mellan-2027-01-15`.
 
 **Stomdokument:** MAT olycksfacit: klassen för sig och rimfrostuppföljningen, BED §4.2
+
+## #1186 (25/12 2026) Viltsidorna säger att risken är hög hela tiden det är mörkt, med landets tal per bil (kort #687)
+
+**Beslutet.** Bengt 25/12: *"publicera detta"*, om varianten med meningen på egen rad och raden under *Så har vi räknat*. Kommunsidornas
+ruta visar två tidsfönster, runt soluppgången och efter solnedgången. Den som öppnar sidan sent på kvällen ser inget av dem som
+pågående, fast risken per bil är hög också då. Nu står det på en egen rad under andelen, över staplarna: *"Risken är hög hela tiden
+det är mörkt, också mitt i natten. Räknat per bil är den i landet ungefär sju gånger så hög som i dagsljus."*
+
+**Talet.** Olyckorna 2021–2025 med rådjur, vildsvin, dovhjort, älg och kronhjort inom 50 m från en statlig väg med trafikuppgift
+(242 387 av 327 738), delade med trafikarbetet på samma vägar. Trafiken är NVDB:s dataprodukt Trafik (Lastkajen 14/12 2026), som ger
+tre delar av dygnet (06–18, 18–22 och 22–06). Inom varje del fördelas den per timme med Trafikverkets timkurva för statliga vägar
+(Trafikvariation och fordonsandelar, 2026, tabell 3). Mörker är att solen är nere, räknat för varje kommuns läge och dag:
+
+| Gräns | Hela året | December |
+|---|---|---|
+| Solen nere mot solen uppe (sidans tal) | 6,9 | 5,3 |
+| Solen minst 6 grader ned mot solen uppe | 7,3 | 6,0 |
+| Sidans tidsfönster och natten mellan dem mot resten av dygnet | 7,4 | 5,7 |
+| Solen minst 6 grader ned mot dagsljus utan första halvtimmen | 8,1 | 6,6 |
+
+**Raden under *Så har vi räknat*** sade att trafikmängden inte är inräknad. På kommunsidorna säger den nu hur talet är räknat, med 6,9 och
+5,3. Landets sida har ingen risk per bil och behåller sin rad.
+
+**Vad som gick ut 25/12.** halkvakt-karta 8b4f7e39: de 290 kommunsidorna, och bara stilen på landets sida och rådsidan. Alla 292 lästa på
+halkvakt.se och lika de byggda. Mallen: PR #2401, ihopslagen som 5508339d på grön ci.
+
+**Reservationer.**
+- Talet är fast i mallen och räknas om när åren på sidan flyttas.
+- Trafiken är ett medel över året, så skillnaden mellan månaderna i trafik är inte med. Klockslaget är det som står i anmälan.
+- Talet är landets. En kommuns eget tal kan ligga både under och över.
+- Där solen inte går ned på sommaren passar meningen sämre, eftersom det aldrig blir mörkt.
+- Sajtens text är Axels. Publiceringen är gjord på Bengts ord.
+
+**Alternativ.** Meningen i den lilla grå raden längst ner, där den gamla stod (lätt att missa). Ett eget tal per kommun (några kommuner
+har för få olyckor). Meningen över andelen (*"de här timmarna"* skulle då läsas som de mörka).
+
+Numren #1184 och #1185 står på PR #2399, som väntar.
+
+**Stomdokument:** inga — ordalydelsen på viltsidorna beskrivs inte i stomdokumenten; kort #687 bär den
