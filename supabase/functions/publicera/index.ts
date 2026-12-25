@@ -1954,6 +1954,8 @@ export const ORTER: { namn: string; lan: number; lon: number; lat: number; tator
 export const ortSlug = (namn: string) => namn.toLowerCase().replace(/[åä]/g, "a").replace(/ö/g, "o").replace(/\s+/g, "-");
 /** Ortens adress under ort/: namnet som slug, eller `slug` där två namn annars krockar (9/11). */
 export const ortAdress = (o: { namn: string; slug?: string }) => o.slug ?? ortSlug(o.namn);
+/** Kommunens viltsida för orten, där adressen skiljer sig från ortens egen (viltAdresser i viltsidor.ts, kort #687). */
+export const VILT_ORT: Record<string, string> = { visby: "gotland", habo: "habo-jonkoping", "habo-balsta": "habo-uppsala", salen: "malung-salen" };
 
 /** Vägväderstationerna inom LS_NARA_KM från ortens punkt (6/11, DECISIONS #807), kallast först. Storcirkelavstånd; stationer utan
  *  koordinat (Node-vägen utan appVader) räknas inte. 30 km är avståndet Axel mätte Borås med 6/11. */
@@ -2244,6 +2246,7 @@ ${olyckor.length ? `<ul>\n${olyckor.slice(0, 10).map((o) => `<li>${lsEsc(lsVagFo
 <h2>Hela ${lk}</h2>
 <p>${lsEsc(lsSvar(lanLage, "länets", "i länet", now))} Mer på <a href="../../lan/${lan.slug}/">halka och väglag i ${lk}</a>.</p>
 <p>Undrar du när vägen blir hal? Läs <a href="../../nar-blir-det-halt.html">när det blir halt på vägarna</a>.</p>
+<p>Djur på vägen? Se <a href="../../vilt/${VILT_ORT[ortAdress(ort)] ?? ortAdress(ort)}/">viltolyckor i ${n}: karta och tider</a>.</p>
 <h2>Vanliga frågor</h2>
 ${lsFragorHtml(lsFragor(ort.namn))}
 <nav>${grannar ? `<h2>Fler orter i ${lk}</h2><p>${grannar}</p>` : ""}<h2>Stora vägar</h2><p>${lsVagLankar("../../")}</p></nav>`;

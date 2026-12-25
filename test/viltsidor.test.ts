@@ -4,8 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { viltIdag } from "../publish/vilt-idag.ts";
-import { byggViltsidor, glesa, kartsteg, takt, toppen, viltAdresser, FA, KORT_M, RUTNAT_MIN, TOPP } from "../publish/viltsidor.ts";
-import { lsSkal } from "../publish/lanssidor.ts";
+import { byggViltsidor, glesa, iKommun, GRANNAR, kartsteg, takt, toppen, viltAdresser, FA, KORT_M, RUTNAT_MIN, TOPP } from "../publish/viltsidor.ts";
+import { ORTER, VILT_ORT, lsSkal, ortAdress } from "../publish/lanssidor.ts";
 import { ARTER, type Aggregat, type Kommun, type Tal } from "../publish/vilt-aggregat.ts";
 import type { Hotspot, Lank, P, Strackfil } from "../publish/vilt-strackor.ts";
 
@@ -100,7 +100,7 @@ test("viltsidorna: en kommun med många olyckor får svaret, kartan, de tio str�
   const s = sidor["vilt/sodertalje/index.html"];
   assert.ok(s.includes('<link rel="canonical" href="https://halkvakt.se/vilt/sodertalje/">'));
   assert.ok(s.includes("<h1>Viltolyckor i Södertälje</h1>") && s.includes("kommun i Stockholms län"));
-  assert.ok(s.includes(`I kommunen anmäldes 1${NB}000 viltolyckor på väg åren 2021–2025. Det är ungefär fyra i veckan.`), "svaret");
+  assert.ok(s.includes(`I Södertälje anmäldes 1${NB}000 viltolyckor på väg åren 2021–2025. Det är ungefär fyra i veckan. 2025 var de 220.`), "svaret");
   assert.ok(s.includes(`76${NB}% gällde rådjur, och 35${NB}% skedde i oktober–december.`), "andelarna");
 
   // The map: one path per step, the short link in the lowest, and the site's own place name.
@@ -114,7 +114,8 @@ test("viltsidorna: en kommun med många olyckor får svaret, kartan, de tio str�
   assert.equal(antal(s, "<tr data-nr="), TOPP);
   assert.equal(antal(s, '<g class="nr"'), TOPP);
   assert.equal(antal(s, 'class="hs"'), TOPP);
-  assert.ok(s.includes("De tio sträckorna med flest olyckor"));
+  assert.ok(s.includes("<h2>Vägsträckorna i Södertälje med flest viltolyckor</h2>\n<p>Flest olyckor har skett på en sträcka av E4: 120 olyckor på 4,2 km. Därefter kommer Gamla vägen &lt;x&gt; och väg 76.</p>"), "sträckorna i ord");
+  assert.ok(s.includes("<title>Viltolyckor i Södertälje: karta, vägar och tider | Halkvakt</title>") && s.includes("<h2>Karta över viltolyckor i Södertälje</h2>"));
   assert.match(s, /<tr data-nr="1" tabindex="0"><td><span class="nrtag">1<\/span><\/td><td>E4<\/td><td>4,2 km<\/td><td>120<\/td><td>2,4<\/td><td class="v-text">rådjur 117, älg 2, vildsvin 1<\/td>/);
   assert.ok(s.includes("<td>Gamla vägen &lt;x&gt;</td>") && !s.includes("<x>"), "Trafikverkets text escapas");
   assert.ok(s.includes("Sträcka 3, väg 76: 100 olyckor 2020–2024 på 4,2 km"));
@@ -151,9 +152,9 @@ test("viltsidorna: källan, datumet, appens ruta och sidans egna data står som 
   assert.deepEqual(ld.isBasedOn.map((d: { name: string }) => d.name), ["Nationella viltolycksrådets uppgifter om viltolyckor", "Trafikverkets viltolyckskartor 2020–2024"]);
   assert.ok(!s.includes("vägväderstationer"));
   assert.equal(ld.url, "https://halkvakt.se/vilt/sodertalje/");
-  assert.ok(ld.description.endsWith("Se dagens timmar med flest olyckor, var de har skett och vilka djur det gäller."));
+  assert.ok(ld.description.endsWith("Se kartan, sträckorna med flest olyckor, dagens timmar och vilka djur det gäller."));
   // The source stands where the numbers begin too, with the day they reach (Bengt 21/12).
-  assert.ok(s.includes('</section>\n<script>') && s.includes('<p class="kalla">Källa: <a href="https://www.viltolycka.se">Nationella viltolycksrådet</a>, viltolycka.se. Uppgifterna når till och med <span class="kalla-till">1 december 2026</span>.</p>'));
+  assert.ok(s.includes('<p class="kalla">Källa: <a href="https://www.viltolycka.se">Nationella viltolycksrådet</a>, viltolycka.se. Uppgifterna når till och med <span class="kalla-till">1 december 2026</span>.</p>'));
   assert.ok(!/—|!</.test(s.slice(s.indexOf("<h1>"), s.indexOf('<div id="tip"'))), "inga långa tankstreck och inga utropstecken i sidans text");
 
   // Reports can arrive two months late: before 1 March the end of the window is said to be incomplete.
@@ -184,24 +185,24 @@ test("viltsidorna: få olyckor ger inget rutnät, och mycket få varken månader
   assert.ok(MELLAN().antal >= FA && MELLAN().antal < RUTNAT_MIN && LITEN().antal < FA);
   const { sidor } = bygg();
   const mellan = sidor["vilt/radjursnas/index.html"];
-  assert.ok(!mellan.includes('class="rutnat"') && mellan.includes("När på året och dygnet"));
+  assert.ok(!mellan.includes('class="rutnat"') && mellan.includes("När sker flest viltolyckor i Rådjursnäs?"));
   assert.equal(antal(mellan, '<svg class="staplar"'), 3, "månaderna, timmarna och åren");
   assert.ok(mellan.includes(`I kommunen sker flest i november, och över hela året är det vanligast kl.${NB}7–8.`));
   assert.ok(mellan.includes(`data-tip="November: 18 olyckor 2021–2025"`) && mellan.includes(`data-tip="Kl.${NB}7–8: 144 olyckor 2021–2025"`));
   assert.ok(mellan.includes("Det är ungefär tre i månaden.") && mellan.includes(`67${NB}% gällde rådjur`));
   // One stretch: no ten, and the sentence under the map says one.
-  assert.ok(mellan.includes("<h2>Sträckorna med flest olyckor</h2>") && mellan.includes("Siffran 1 är den sträcka där flest olyckor har skett."));
+  assert.ok(mellan.includes("<h2>Vägsträckorna i Rådjursnäs med flest viltolyckor</h2>") && mellan.includes("på en sträcka av väg 276: 40 olyckor på 4,2 km.</p>") && mellan.includes("Siffran 1 är den sträcka där flest olyckor har skett."));
 
   const liten = sidor["vilt/dovhjortso/index.html"];
-  assert.ok(liten.includes("I kommunen anmäldes 30 viltolyckor på väg åren 2021–2025. Det är ungefär sex om året.</p>"));
-  assert.ok(!liten.includes("När på året och dygnet") && !liten.includes("% gällde") && !liten.includes("<svg class=\"rutnat\""));
+  assert.ok(liten.includes("I Dovhjortsö anmäldes 30 viltolyckor på väg åren 2021–2025. Det är ungefär sex om året.</p>"));
+  assert.ok(!liten.includes("När sker flest viltolyckor") && !liten.includes("% gällde") && !liten.includes("<svg class=\"rutnat\""));
   assert.ok(liten.includes("<b>30</b><em>100 %</em>") && liten.includes("<b>0</b><em>0 %</em>"));
   // No road link in the municipality: no map, no stretches, and neither the footer nor the description promises them.
-  assert.ok(!liten.includes("Var har olyckorna skett?") && !liten.includes("viltolyckskartor") && !liten.includes('class="karta"'));
-  assert.ok(liten.includes('content="30 viltolyckor på väg anmäldes i kommunen Dovhjortsö 2021–2025. Se dagens timmar med flest olyckor och vilka djur det gäller."'));
+  assert.ok(!liten.includes("Karta över viltolyckor") && !liten.includes("viltolyckskartor") && !liten.includes('class="karta"'));
+  assert.ok(liten.includes('content="30 viltolyckor på väg anmäldes i Dovhjortsö 2021–2025. Se dagens timmar och vilka djur det gäller."'));
 
   const en = sidor["vilt/kronvik/index.html"];
-  assert.ok(en.includes("I kommunen anmäldes en viltolycka på väg åren 2021–2025.</p>") && en.includes("Kronhjort: 1 olycka 2021–2025"));
+  assert.ok(en.includes("I Kronvik anmäldes en viltolycka på väg åren 2021–2025.</p>") && en.includes("Kronhjort: 1 olycka 2021–2025"));
 });
 
 test("viltsidorna: tal som inte går ihop, eller en kommun som saknas i kommunfilen, stoppar bygget", () => {
@@ -241,7 +242,7 @@ test("viltsidorna: sidan för hela landet bär svaret, månadens timmar, vägen 
   // The fixture's country is the first municipality's counts: 1 000 accidents, 208 of them in November.
   const s = bygg().sidor["vilt/index.html"];
   assert.ok(s.includes('<link rel="canonical" href="https://halkvakt.se/vilt/">') && s.includes("<h1>Viltolyckor i Sverige</h1>"));
-  assert.ok(s.includes(`Åren 2021–2025 anmäldes 1${NB}000 viltolyckor på väg i Sverige. Det är ungefär fyra i veckan.`));
+  assert.ok(s.includes(`I Sverige anmäls omkring 200 viltolyckor på väg om året. Åren 2021–2025 var de 1${NB}000. Det är ungefär fyra i veckan.`));
   assert.ok(s.includes(`76${NB}% gällde rådjur. Olyckorna sker hela året: 50 % under april–oktober och 50 % under november–mars.`));
 
   // This month: twelve sentences, all hidden until the visitor's own calendar picks one. No sentence says a week or a day.
@@ -250,6 +251,14 @@ test("viltsidorna: sidan för hela landet bär svaret, månadens timmar, vägen 
   assert.equal(antal(s, '" hidden>I '), 12);
   assert.ok(s.includes(`<p data-m="10" data-namn="November" hidden>I november sker flest viltolyckor kl.${NB}16–17 och kl.${NB}0–1. November har 21 % av årets olyckor.</p>`));
   assert.ok(s.includes("timeZone:'Europe/Stockholm',month:'numeric'"), "månaden är Sveriges, inte besökarens klocka");
+
+  // The country's map: a square per municipality, a link only where there is a page, and the step after the number of accidents.
+  const kartan = s.slice(s.indexOf('<svg class="rikskarta"')).split("</svg>")[0];
+  assert.deepEqual([antal(kartan, "<path "), antal(kartan, "<a href=")], [KOMMUNER.length, 4]);
+  assert.ok(kartan.includes(`<a href="sodertalje/" tabindex="-1" data-tip="Södertälje: 1${NB}000 olyckor 2021–2025"><path class="k2"`) && kartan.includes('data-tip="Kronvik: 1 olycka 2021–2025"><path class="k0"'));
+  // The two questions people search for, each answered in the first line under its heading.
+  assert.ok(s.includes("<h2>Hur många viltolyckor sker varje år?</h2>\n<p>Åren 2021–2025 anmäldes omkring 200 viltolyckor på väg om året i Sverige. 2025 var de 220, det högsta antalet sedan 2019."));
+  assert.ok(s.includes(`<h2>När sker flest viltolyckor?</h2>\n<p>Flest viltolyckor sker på hösten (september–november), 35${NB}% av årets, och minst på sommaren (juni–augusti), 22${NB}%.</p>`));
 
   // This year so far beside the last full year, with the source and the day the numbers reach.
   const aret = s.slice(s.indexOf('<section class="aret"')).split("</section>")[0];
@@ -350,7 +359,7 @@ test("viltsidorna: dagens ruta visar kommunens egna timmar från hundra olyckor 
   const s = sidor["vilt/sodertalje/index.html"];
   assert.ok(s.includes('<div class="idag-rutor" id="idag-rutor" hidden>') && s.includes('<div id="idag-fig" hidden>'));
   assert.ok(s.includes("Viltolyckor sker oftast runt soluppgången och de första timmarna efter solnedgången."));
-  assert.ok(s.indexOf('class="idag"') < s.indexOf("anmäldes 1") && s.indexOf('id="idag-staplar"') < s.indexOf("getElementById('tip')"), "rutan först, och staplarna före skriptet som ger dem sin ruta");
+  assert.ok(s.indexOf("anmäldes 1") < s.indexOf('class="idag"') && s.indexOf('id="idag-staplar"') < s.indexOf("getElementById('tip')"), "svaret först, och staplarna före skriptet som ger dem sin ruta");
   assert.ok(!sidor["vilt/index.html"].includes("HV_VILT") && !/provsid/i.test(Object.values(sidor).join("")));
 });
 
@@ -391,9 +400,9 @@ test("viltsidorna: statistiken är hopfälld i ordning, kartan och råden står 
   const { sidor } = bygg();
   const rubriker = (s: string) => [...s.matchAll(/<details class="vik"><summary><h2>(.*?)<\/h2>/g)].map((m) => m[1]);
   const s = sidor["vilt/sodertalje/index.html"];
-  assert.deepEqual(rubriker(s), ["När på året och dygnet", "Vilka djur gäller det?", "År för år", "Skriv ut eller hämta talen", "Så har vi räknat"]);
-  assert.deepEqual(rubriker(sidor["vilt/index.html"]), ["När på året och dygnet", "Vilka djur gäller det?", "År för år", "Så har vi räknat"]);
-  assert.deepEqual(rubriker(sidor["vilt/dovhjortso/index.html"]), ["Vilka djur gäller det?", "År för år", "Skriv ut eller hämta talen", "Så har vi räknat"], "utan månader och timmar ingen tom rad");
+  assert.deepEqual(rubriker(s), ["När sker flest viltolyckor i Södertälje?", "Vilka djur gäller det i Södertälje?", "Viltolyckor i Södertälje år för år", "Skriv ut eller hämta talen", "Så har vi räknat"]);
+  assert.deepEqual(rubriker(sidor["vilt/index.html"]), ["Så har vi räknat"]);
+  assert.deepEqual(rubriker(sidor["vilt/dovhjortso/index.html"]), ["Vilka djur gäller det i Dovhjortsö?", "Viltolyckor i Dovhjortsö år för år", "Skriv ut eller hämta talen", "Så har vi räknat"], "utan månader och timmar ingen tom rad");
   assert.ok(s.indexOf('class="karta"') < s.indexOf('class="vikgrupp"') && s.indexOf("Om du kör på ett djur") < s.indexOf('class="vikgrupp"'));
   assert.equal(antal(s, "När sker olyckorna?"), 0, "avsnittets gamla rubrik står inte kvar i det hopfällda");
   assert.ok(s.includes("addEventListener('beforeprint'"));
@@ -489,4 +498,14 @@ test("viltsidorna: landets år tas ur en färsk veckofil, annars står sidans eg
   assert.equal(await visar({ hamtad: new Date(Date.now() - 20 * 864e5).toISOString(), till: "2026-12-21", per_ar: { 2025: 1, 2026: 2 } }),
     "gammal | gammal | gammal | gammal | 1 december 2026", "en gammal fil ändrar ingenting");
   assert.equal(await visar(null), "gammal | gammal | gammal | gammal | 1 december 2026");
+});
+
+test("viltsidorna: kommunsidan länkar till de närmaste kommunerna och ortens väglag, och orten till en viltsida som finns", () => {
+  const { sidor } = bygg(), s = sidor["vilt/sodertalje/index.html"], nav = s.slice(s.indexOf("<nav><h2>Viltolyckor i kommuner nära Södertälje</h2>")).split("</nav>")[0];
+  assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ["../radjursnas/", "../dovhjortso/", "../kronvik/", "../../ort/sodertalje/"], "närmast först, och ingen utan sida");
+  assert.ok(GRANNAR === 12 && s.includes('"@type":"BreadcrumbList"') && sidor["vilt/olycka/index.html"].includes('"@type":"BreadcrumbList"'));
+  assert.deepEqual([iKommun("Gotland"), iKommun("Norrtälje")], ["på Gotland", "i Norrtälje"]);
+  const riktiga = (JSON.parse(readFileSync(new URL("../data/kommuner/kommuner.json", import.meta.url), "utf8")) as { kommuner: Kommun[] }).kommuner;
+  const adresser = new Set(viltAdresser(riktiga).values());
+  for (const o of ORTER) assert.ok(adresser.has(VILT_ORT[ortAdress(o)] ?? ortAdress(o)), o.namn);
 });

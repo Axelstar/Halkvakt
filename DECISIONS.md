@@ -26509,3 +26509,25 @@ har för få olyckor). Meningen över andelen (*"de här timmarna"* skulle då l
 Numren #1184 och #1185 står på PR #2399, som väntar.
 
 **Stomdokument:** inga — ordalydelsen på viltsidorna beskrivs inte i stomdokumenten; kort #687 bär den
+
+## #1187 (25/12 2026) Viltsidorna: orten står i texten, landet får en karta, och sidorna länkar till varandra (kort #687)
+
+**Beslutet.** Axel 25/12: *"vi bör kolla över SEO och kanske lägga om det lite så som du tycker"*, och om Norrtälje: *"se hur vi kan
+förbätra textena / layout om det behövs för SEO"*. Google visar redan `/vilt/` för *viltolyckor karta* (14 visningar, plats 5,8, inga
+klick) och *hur många viltolyckor rapporteras det varje år i sverige* (plats 7), och sidan hade varken karta eller tal per år i svaret.
+
+**Ändringen.**
+- Landets sida: antalet om året i första meningen, en karta över kommunerna som länkar till deras sidor, och rubrikerna är frågorna folk
+  söker på, med svaret i första raden. Åren, månaderna och djuren står öppet; bara *Så har vi räknat* är hopfälld.
+- Kommunsidorna: orten i svaret, titeln och rubrikerna, svaret före dagens ruta, sträckorna i ord (vägnumren), och länkar till de tolv
+  närmaste kommunerna och ortens väglagssida. Statistiken är hopfälld som förut. *På* Gotland, Lidingö, Orust och Tjörn.
+- Ortssidorna (`publicera`) länkar till kommunens viltsida. Brödsmulor som strukturerad data på kommunsidorna och rådsidan.
+
+**Hur sidorna byggdes om.** Talen per kommun ligger utanför repot. De publicerade sidorna flyttades därför till den nya mallen ur sina egna tal.
+På provets fyra kommuner ger flytten exakt den nya mallens sidor, och landets tal ger exakt den gamla publicerade sidan med den gamla mallen.
+
+**Reservationer.** Kartan visar antal, inte risk, och säger det. Effekten syns i Search Console tidigast om några veckor.
+
+**Alternativ.** Bara nya titlar (svarar inte på frågorna). Egna länssidor för vilt (ett möjligt nästa steg).
+
+**Stomdokument:** inga — ordalydelsen på viltsidorna beskrivs inte i stomdokumenten; kort #687 bär den
