@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 object AutostartManager {
     private const val PREFS = "autostart"
     private const val KEY_ENABLED = "enabled"
+    private const val KEY_ONSKAD = "onskad"           // the driver has pressed "Slå på självstart" (DECISIONS #1184)
     private const val KEY_CARS = "cars"
     private const val KEY_AUTO = "auto_started"   // #248: survives the per-event controller
     // 27/11: what the phone has told us, shown under the switch so a silent self-start can be read off the screen.
@@ -56,9 +57,15 @@ object AutostartManager {
     }
 
     fun setEnabled(ctx: Context, on: Boolean) {
-        ctx.getSharedPreferences(PREFS, 0).edit().putBoolean(KEY_ENABLED, on).apply()
+        // On: the wish is fulfilled. Off: the driver took it back. Either way it must not turn the self-start on later.
+        ctx.getSharedPreferences(PREFS, 0).edit().putBoolean(KEY_ENABLED, on).remove(KEY_ONSKAD).apply()
         if (on) registerTransitions(ctx) else unregisterTransitions(ctx)
+        if (on) SjalvstartNotis.slogsPa(ctx)   // DECISIONS #1185: the turn-on that follows a tap on the notice is counted, once
     }
+
+    /** The driver wants the self-start on and is on the way through Android's dialogs or the phone's settings. */
+    fun onska(ctx: Context) = ctx.getSharedPreferences(PREFS, 0).edit().putBoolean(KEY_ONSKAD, true).apply()
+    fun onskad(ctx: Context): Boolean = ctx.getSharedPreferences(PREFS, 0).getBoolean(KEY_ONSKAD, false)
 
     fun controller(ctx: Context): AutostartController {
         val p = ctx.getSharedPreferences(PREFS, 0)

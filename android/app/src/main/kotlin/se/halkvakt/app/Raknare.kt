@@ -16,6 +16,8 @@
 //   5 inställningar  installning fara:pa|av, forvarning:400|800|1200, autostart:pa|av, kommunvarning:pa|av
 //   6 fel            plats_borta, gammal_data, hamtning_fel — en gång per vaktpass och sort
 //   7 kommunnotisen  kommunnotis visad:<slag> | oppnad:<slag> | hallen | vakt_efter:<slag> (DECISIONS #1141). Aldrig vilken kommun.
+//   8 självstartens notis  sjalvstart_notis visad | tryckt | pa_efter (DECISIONS #1185): notisen efter en uppdatering visades,
+//                    föraren tryckte på den, och självstarten slogs på efter trycket. En gång per telefon och notis.
 // Område 1 en gång per enhet och värde, resten när det händer.
 // Skickas när appen öppnas (MainActivity) och när bilen står stilla (GuardService, efter 30 s stilla) — aldrig under
 // körning, inga timers (skill §3). Nätet borta ⇒ kön står kvar till nästa tillfälle.
@@ -222,6 +224,9 @@ object Raknare {
         lagg(ctx, "intro_val", "$INTROVERSION:notiser_${if (notiserPa) "pa" else "av"}")
         lagg(ctx, "intro_val", "$INTROVERSION:kommun_$kommun")
     }
+
+    /** Notisen om självstarten efter en uppdatering (DECISIONS #1185): visad | tryckt | pa_efter. Reglerna bor i SjalvstartNotis. */
+    suspend fun sjalvstartNotis(ctx: Context, v: String) = lagg(ctx, "sjalvstart_notis", v)
 
     /** Självstarten är på och telefonen har gett det den behöver (DECISIONS #1162): en gång per telefon, som Alltid i behorighet.
      *  Ersätter inte installning autostart:pa, som räknas varje gång vippan slås på. */

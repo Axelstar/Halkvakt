@@ -120,6 +120,15 @@ Allt nedan är destillat av projektets beslut (DECISIONS.md) och Play-dossiern.
   ingen syntes, minst av allt med skärmen släckt: telefonen håller appen vaken bara medan metoden körs. Metoden körs redan på en
   bakgrundstråd, så `runBlocking` med en tidsgräns är rätt, och varje utfall loggas med `Log.w`/`Log.i` i stället för en tyst
   `runCatching`. En kanals vikt går inte att höja på en telefon där kanalen redan finns: en ny vikt kräver ett nytt id.
+- **När ett krav tas bort ska varje väg som frågar om det prövas efter ett nej (25/12, DECISIONS #1184).** #1162 gjorde *Enheter i
+  närheten* frivilligt, men vippan i `onAutostartToggle` hade kvar det i sin lista över det som saknas. Efter ett nej kom samma ruta
+  tillbaka vid varje tryck i 0.4.6, och inget prov gick den vägen. En frivillig behörighet frågas högst en gång och får aldrig
+  stå mellan föraren och påslaget. Androids sida om *Tillåt alltid* visas två gånger: backar föraren utan att välja båda gångerna
+  slutar Android fråga (introprov, väg K), och då är telefonens sida för appen enda vägen.
+- **Ett räknarord som köas i bakgrunden lämnar telefonen först när appen öppnas eller vakten står stilla (25/12, DECISIONS #1185).**
+  Räknaren skickar aldrig ur en mottagare. På en telefon där självstarten är av går vakten inte, så ett ord som `BootReceiver` köar
+  (`sjalvstart_notis visad`) skickas bara om föraren öppnar appen: talet är ett golv och säger inget om de tysta telefonerna. Det som
+  ska mäta dem räknas där föraren är i appen (trycket, påslaget) och skickas då direkt, för den som ger upp öppnar kanske aldrig appen igen.
 
 ## 6 · Innan du kodar
 1. Läs bedömningen (`docs/BEDOMNING-*.md`) + relevant kort på tavlan (BACKLOG avvecklad 26/9).

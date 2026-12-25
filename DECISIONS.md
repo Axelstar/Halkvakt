@@ -26378,6 +26378,99 @@ läses och bokförs där (C4).
 
 **Stomdokument:** MAT olycksfacit: klassen för sig och rimfrostuppföljningen, BED §4.2
 
+## #1184 (25/12 2026) BESLUTAT (Bengt: *"gör det här"*, på granskningen av PR #2399): Android — självstarten går att slå på hela vägen från notisen och knappen
+
+**Bakgrund.** Claude provade engångsnotisen (DECISIONS #1164) i en Android 14-emulator 25/12, med uppdateringen till 0.4.6 (108) ur Google
+Play. Notisen kom, men vägen efter trycket kunde stanna på tre ställen:
+- Saknades *Tillåt alltid* ledde knappen på sidan *Start* till telefonens sida för appen. Därifrån var det elva tryck tillbaka till appen med
+  allt givet.
+- Med allt givet var självstarten ändå av, och föraren måste själv slå på vippan.
+- Vippan frågade om *Enheter i närheten* vid varje tryck. Efter ett nej kom samma förklaring tillbaka, och självstarten gick inte att slå på
+  där, fast den inte kräver Bluetooth sedan #1162. Knappen *Slå på självstart* på startsidan gick däremot att använda i samma läge.
+
+1. **Vippan frågar om Bluetooth högst en gång** (`Sjalvstartsvagen.vippanFragarBluetooth`), och ett nej går vidare. Med brytaren
+   `enheter_ej_krav` av är Bluetooth ett krav igen och frågas som förut.
+2. **Knappen går genom Androids egna rutor och sida** (`Sjalvstartsvagen.nasta`, `MainActivity.sjalvstartAtgard`): först rörelse och Bluetooth
+   (kod 15), sedan förklaringen *Sista steget: Tillåt alltid* och Androids sida om platsen (kod 16). Varje ja går vidare till nästa steg.
+   Telefonens sida för appen öppnas först när Android inte längre frågar: efter två nej, eller när svaret kommer inom 400 ms. Det gäller
+   knappen på sidan *Start*, rutan *För bästa upplevelse* och dess blad, som alla säger *Slå på självstart* så länge Android frågar. Det tar
+   tillbaka den del av #1162 punkt 2 som krävde att platsen redan stod på Alltid. Brytaren `vippan_fragar` gäller också det nya steget.
+3. **Självstarten slår på sig när föraren är tillbaka med allt givet** (`Sjalvstartsvagen.slasPaVidAterkomst`, `onResume`), om föraren har
+   tryckt på knappen. Trycket sparas i telefonen (`AutostartManager.onska`), så att det också gäller när Android har stängt appen bakom sin
+   egen sida. Vippan av tar bort det.
+4. **Notisen en gång till.** Den som uppdaterar och har självstarten av får notisen från #1164 igen, en gång, också den som fick den i 0.4.6
+   (nytt namn på minnet, `visad_047`). Aldrig den som själv har slagit av självstarten eller sagt nej till notiser.
+
+**Prov.** `SjalvstartsvagenTest` (6) prövar regeln. `introprov.sh` går vägarna på en svensk Android 14-emulator: nej till Bluetooth och på ändå
+(E5), knappen hela vägen (E6), genom telefonens inställningar (E7), appen bortsvept bakom Androids sida (E8), och *Tillåt alltid* borttaget
+medan självstarten är på (väg A). Raderna för den som valt bort Alltid läser knappens nya ord. Resultatet står i PR:en.
+På datorns emulator 25/12, med signerade byggen från 0.4.6 till grenens (android 51758963229), i flygplansläge: notisen kom en gång till, vägen
+från notisen till en självstart som är på var sju tryck med nej till Bluetooth, den som fastnat efter två nej i 0.4.6 kom loss med två
+tryck, och den som slagit av vippan för hand fick ingen notis. Inte provat på en telefon.
+
+**Ordningen.** Rörelse först och Alltid sist, tvärtom mot introduktionen: förklaringen säger *Sista steget*, och stänger Android appen bakom
+sidan om platsen återstår inget steg när den öppnas igen.
+
+**Alternativ.** Slå på självstarten hos alla som har gett allt, utan ett tryck: den som aldrig bett om den skulle få en vakt som startar av sig
+själv. Notisen vid varje uppdatering: tjatigt, som i #1164. En ny brytare: `vippan_fragar` och `enheter_ej_krav` räcker, och servern behöver
+inte ändras.
+
+**Villkor** (Bengt 25/12: *"det här ska bara byggas men inte slås på förrän jag fått ok från axel"*): ändringen ligger som ett utkast på en egen
+gren. Den slås inte ihop och tas inte med i ett släpp före Axels ok.
+
+**Avgjort 25/12.** Bengt skickade in en granskning av PR #2399 (*"Jag hittade inget fel i koden som stoppar PR 2399"*, med ja till notisen en
+gång till och ja till räkningen med alla tre orden) och skrev *"gör det här"*. Det häver villkoret ovan. Granskningen är skriven av Claude
+(*"Claude säger ok"*); Axels egna ord står inte i den, och uppladdningen i Play Console är Axels steg.
+
+**Gäller från** Android 0.4.7 (109) i Google Play. Ingen brytare rättar 0.4.6. iPhone berörs inte. Versionsnumret ligger sist i samma PR.
+
+**Stomdokument:** APP — självstarten på Android: sidan Start och notisen efter uppdateringen
+
+## #1185 (25/12 2026) BESLUTAT (Bengt: *"gör det här"*, på granskningen av PR #2399): Android — notisen om självstarten räknas: visad, tryckt och påslagen efter trycket
+
+**Bakgrund.** #1164 valde att inte räkna engångsnotisen: ingenting skickas och ingenting räknas, med räkningen som ett alternativ. Följden är
+att notisen i 0.4.6 inte går att utvärdera. Påslagen av självstarten (`installning autostart:pa`) räknas också när en ny telefon går igenom
+introduktionen, så räknaren kan inte skilja ett påslag efter notisen från ett påslag i introduktionen. Det går inte att se om få telefoner fick
+notisen, om förarna lät den vara eller om de tryckte och gav upp på vägen, och det är bara det sista som #1184 rättar. Utan räkning går det
+inte heller att se om #1184 hjälper när notisen visas en gång till.
+
+1. **Tre ord i räknaren**, händelsen `sjalvstart_notis` (Android):
+   - `visad`: notisen lades upp efter en uppdatering (`SjalvstartNotis.efterUppdatering`).
+   - `tryckt`: föraren tryckte på den. En notis är ett tryck: Android ger en återskapad aktivitet samma tryck igen, och det räknas inte.
+   - `pa_efter`: självstarten slogs på efter trycket (`AutostartManager.setEnabled`), en gång, och bara när trycket fann den av.
+
+   Reglerna är `SjalvstartNotis.vidTryck` och `vidPaslag`. Läget sparas i telefonen (`tryck_047`).
+2. **Vad talen säger.** `tryckt` minus `pa_efter` är de som tryckte och inte kom fram, det som #1184 ska ta bort. De två orden händer med appen
+   öppen och skickas direkt, så de är antal. `visad` köas av mottagaren efter uppdateringen och lämnar telefonen först när appen öppnas, för
+   räknaren skickar aldrig ur bakgrunden och på de här telefonerna startar vakten inte själv. En telefon som aldrig öppnar appen räknas alltså
+   aldrig: `visad` är ett golv, och hur många som fick notisen och lät den vara går inte att läsa ur det.
+3. **Integriteten.** Bara orden, som räknarens övriga: inget id, ingen tid finare än dygnet, ingen plats. Appens mening under *Integritet* får
+   *om notiserna om kommunen och om självstarten visas och öppnas*. CLAUDE.md, Data Safety-filen och produktboken ändras i samma ändring.
+   integritet.html i kartrepot ska få samma sak innan versionen går ut. Kartrepots PR #67, för #1165 och #1167, var inte ihopslagen 25/12.
+4. **Driftsättningen.** `app-raknare` driftsätts från main före släppet, annars kastas orden (svar 400). Ingen egen brytare: brytaren
+   `sjalvstart_notis` stänger notisen och därmed `visad` och `tryckt`.
+
+**Prov.** `SjalvstartNotisTest` prövar reglerna: ett tryck räknas en gång, och påslaget en gång och bara efter ett tryck som fann självstarten
+av. `test/sjalvstartnotis-ord.test.ts` prövar att appens tre ord och serverns lista är desamma; motprovet med ett ord borttaget på servern
+föll. På datorns emulator 25/12, med det signerade bygget av 9fe8e26f (android 51773698770) i flygplansläge: notisen kom efter uppdateringen
+från 0.4.6, vägen från notisen till en självstart som är på gick på sju tryck som i #1184, och loggen visade ingen krasch. Introprovets bild av
+*Integritet* visar den nya meningen (produktboken). Räkningen själv är inte provad på en telefon: ett debugbygge räknar inte, och kön i ett
+släppbygge går inte att läsa i datorns emulator.
+
+**Alternativ.** Bara `visad` och `tryckt`, som Bengts ja gällde: `pa_efter` är Claudes tillägg, för att `tryckt` ensamt inte säger om föraren
+kom fram, och det stryks med ett ord på servern och ett anrop i appen. Skicka `visad` direkt ur mottagaren: ett nätanrop i bakgrunden bryter
+regeln att räknaren bara skickar när appen är öppen eller bilen står stilla, och det faller ofta ändå när telefonen sover. Inte räkna (#1164):
+då går notisen inte att utvärdera den här gången heller.
+
+**Villkor** (Bengt 25/12: *"det här ska bara byggas men inte slås på förrän jag fått ok från axel"*): ligger i samma utkast som #1184. Det
+ändrar vad appen skickar och kräver Axels och Bengts ja. Inget slås ihop, driftsätts eller släpps före Axels ok.
+
+**Avgjort 25/12** tillsammans med #1184, på samma ord. integritet.html i kartrepot är rättad samma dag, tillsammans med PR #59, #64, #65 och #67 där.
+
+**Gäller från** Android 0.4.7 (109) i Google Play. iPhone berörs inte.
+
+**Stomdokument:** APP — räknaren och notisen om självstarten på Android
+
 ## #1186 (25/12 2026) Viltsidorna säger att risken är hög hela tiden det är mörkt, med landets tal per bil (kort #687)
 
 **Beslutet.** Bengt 25/12: *"publicera detta"*, om varianten med meningen på egen rad och raden under *Så har vi räknat*. Kommunsidornas

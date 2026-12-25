@@ -283,10 +283,14 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
   händelse, aldrig var du är eller vem du är."*, DECISIONS #772; från nästa version, DECISIONS #787: *"Appen räknar anonymt hur
   många som går igenom introduktionen, vilka behörigheter som väljs, hur ofta och ungefär hur länge vakten är på, vilka varningar som
   sägs, vilka inställningar som ändras och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du
-  kör eller vem du är."*, på Android utan introduktionen), sedan *"Slår du på Erbjud att spara
+  kör eller vem du är."*, på Android utan introduktionen; från 0.4.5 med *om notiserna om kommunen visas och öppnas* före *och vad
+  som går fel*, DECISIONS #1141, och på Android från versionen efter 0.4.6 med *om notiserna om kommunen och om självstarten visas
+  och öppnas*, DECISIONS #1185), sedan *"Slår du på Erbjud att spara
   resor under Favoriter sparas vägarna du väljer, bara i telefonen och aldrig i en säkerhetskopia. Du tar bort dem där."*
   (18/10; *"ingen spårning"* ströks, för en sparad resa är ett spår, även om det bara finns hos föraren, #616),
   raden till Betatest och Integritetspolicyn.
+
+  ![Integritet på Android med meningen om räknaren, ur introprovet 25/12](produktbok/android-integritet-1185.png)
 - *Visa introduktionen igen* (iOS).
 - *Om Halkvakt* — Livekartan, Om appen & vanliga frågor, *Ansvar och källor* (halkvakt.se/ansvar.html) och Press & material;
   sedan texten om var Halkvakt varnar och ansvaret (18/11, DECISIONS #899): omkring 800 vägsträckor där Trafikverket
@@ -480,6 +484,14 @@ och bilens Bluetooth är en extra väg. Skärmbilderna följer med nästa körni
 av en notis en gång: *Halkvakt startar inte av sig själv hos dig. Tryck för att slå på.* Trycket öppnar *Inställningar → Start*.
 Ingen notis när föraren själv har slagit av självstarten. Notisen *Kör du?* försvinner när vakten startar, och den visas i stället
 för en start när platsen inte längre står på *Tillåt alltid*. Ingen skärmbild: notisen kommer bara efter en uppdatering.
+
+**Från nästa Android-version efter 0.4.6 (108) (DECISIONS #1184): knappen Slå på självstart leder hela vägen.** Saknar telefonen något som
+självstarten behöver heter knappen på sidan *Start*, länken i rutan *För bästa upplevelse* och knappen i bladet bakom ⓘ *Slå på självstart* så
+länge Android själv frågar. Ett tryck visar Androids rutor om fysisk aktivitet och enheter i närheten, sedan förklaringen *Sista steget:
+Tillåt alltid*, och *Fortsätt* öppnar Androids sida om platsen. Tillbaka i appen är vippan på. Ett nej till enheter i närheten går vidare.
+Har föraren sagt nej två gånger heter knappen *Öppna Inställningar* eller *Gå till Inställningar* och öppnar telefonens sida för appen, som
+förut; är allt givet där är vippan på när föraren är tillbaka i appen. Vippan *Vaknar själv när du kör* frågar om enheter i närheten högst en
+gång. Notisen om självstarten visas en gång till efter den uppdateringen, också för den som fick den i 0.4.6.
 
 **Från Android 0.4.6 (108) (DECISIONS #1169): appens vila.** När Android kan försätta appen i vila visas raden *Låt appen vara vaken.*
 under *För bästa upplevelse* på startsidan och på sidan *Start*, med länken *Stäng av Pausa appaktivitet →* till Androids egen

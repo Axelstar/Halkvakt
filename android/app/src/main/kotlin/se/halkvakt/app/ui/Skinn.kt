@@ -747,7 +747,7 @@ private fun Undersida(sida: Sida, activity: MainActivity, back: () -> Unit) {
                 // Å4 (kort #262): rörelseigenkänningen är huvudspåret (Autostart.kt), bilens Bluetooth startar direkt.
                 // Utan "Tillåt alltid" kan vakten inte starta själv, och hälften av Android-förarna saknar det: raden säger det rakt ut.
                 // When the phone has not given what the self-start needs, the toggle never looks on: it is off and greyed, the
-                // line says what is missing, and the button opens the phone's page for the app. The stored choice is kept, so the
+                // line says what is missing, and the button leads there. The stored choice is kept, so the
                 // self-start comes back by itself when the phone gives it (Axel 4/12 19.04, DECISIONS #1051).
                 val behorighet by activity.behorighetLage.collectAsStateWithLifecycle()
                 val saknas = remember(behorighet) { activity.sjalvstartSaknas() }
@@ -755,10 +755,10 @@ private fun Undersida(sida: Sida, activity: MainActivity, back: () -> Unit) {
                     "Startar när telefonen märker att du åker bil, direkt om bilens Bluetooth kopplas", autostart) { activity.onAutostartToggle() } }
                 else {
                     RowPanel { GreenToggleRow("Vaknar själv när du kör", Ord.sjalvstartSaknas(saknas), false, Brand.yellow, enabled = false) {} }
-                    // DECISIONS #1162: Android's own dialog where it still shows one (location Alltid, movement missing).
-                    val kanFragas = remember(behorighet) { activity.sjalvstartKanFragas().isNotEmpty() }
+                    // DECISIONS #1162, #1184: Android's own dialog or page where it still shows one, otherwise the phone's page for the app.
+                    val direkt = remember(behorighet) { activity.sjalvstartDirekt() }
                     Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
-                        YellowPill(if (kanFragas) Ord.SLA_PA_SJALVSTART else Ord.OPPNA_INSTALLNINGAR) { activity.sjalvstartAtgard() }
+                        YellowPill(if (direkt) Ord.SLA_PA_SJALVSTART else Ord.OPPNA_INSTALLNINGAR) { activity.sjalvstartAtgard() }
                     }
                 }
                 MonoLabel("Stoppar själv efter 15 min parkerad", Muted2, modifier = Modifier.padding(top = 16.dp, start = 4.dp))
