@@ -283,7 +283,9 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
   händelse, aldrig var du är eller vem du är."*, DECISIONS #772; från nästa version, DECISIONS #787: *"Appen räknar anonymt hur
   många som går igenom introduktionen, vilka behörigheter som väljs, hur ofta och ungefär hur länge vakten är på, vilka varningar som
   sägs, vilka inställningar som ändras och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du
-  kör eller vem du är."*, på Android utan introduktionen), sedan *"Slår du på Erbjud att spara
+  kör eller vem du är."*, på Android utan introduktionen; från 0.4.5 med *om notiserna om kommunen visas och öppnas* före *och vad
+  som går fel*, DECISIONS #1141, och på Android från versionen efter 0.4.6 med *om notiserna om kommunen och om självstarten visas
+  och öppnas*, DECISIONS #1185), sedan *"Slår du på Erbjud att spara
   resor under Favoriter sparas vägarna du väljer, bara i telefonen och aldrig i en säkerhetskopia. Du tar bort dem där."*
   (18/10; *"ingen spårning"* ströks, för en sparad resa är ett spår, även om det bara finns hos föraren, #616),
   raden till Betatest och Integritetspolicyn.

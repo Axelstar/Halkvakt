@@ -70,6 +70,8 @@ const HANDELSER: Record<string, Set<string>> = {
   // kommunnotisen (DECISIONS #1141): visad, öppnad (rutan visades), hållen medan vakten gick (Android), och vakten startad inom två
   // timmar efter att rutan öppnades. Bara slaget, aldrig kommunen.
   kommunnotis: new Set([...kors(["visad", "oppnad", "vakt_efter"], NOTISORD), "hallen"]),
+  // notisen om självstarten efter en uppdatering (Android, DECISIONS #1185): visad, tryckt, och självstarten påslagen efter trycket
+  sjalvstart_notis: new Set(["visad", "tryckt", "pa_efter"]),
   // 6 · det som går fel, en gång per vaktpass och sort; start_nekad (Android, DECISIONS #999) en gång per nekat startförsök
   fel: new Set(["plats_borta", "gammal_data", "hamtning_fel", "start_nekad"]),
 };

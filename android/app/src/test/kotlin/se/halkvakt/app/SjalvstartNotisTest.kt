@@ -1,5 +1,6 @@
 package se.halkvakt.app
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -20,5 +21,24 @@ class SjalvstartNotisTest {
     }
     @Test fun noNotificationsKeepsTheChance() {
         assertFalse(SjalvstartNotis.skaVisas(sjalvstartPa = false, avslagenForHand = false, redanVisad = false, notiserOk = false))
+    }
+
+    // DECISIONS #1185: the counter. One notice is one tap, and the turn-on counts once, after a tap that found the self-start off.
+    @Test fun theFirstTapCountsAndWaitsForTheTurnOn() {
+        assertEquals(SjalvstartNotis.ORD_TRYCKT to SjalvstartNotis.VANTAR, SjalvstartNotis.vidTryck(SjalvstartNotis.INGET, sjalvstartPa = false))
+    }
+    @Test fun theSameIntentAgainCountsNothing() {
+        assertEquals(null to SjalvstartNotis.VANTAR, SjalvstartNotis.vidTryck(SjalvstartNotis.VANTAR, sjalvstartPa = false))
+        assertEquals(null to SjalvstartNotis.KLART, SjalvstartNotis.vidTryck(SjalvstartNotis.KLART, sjalvstartPa = false))
+    }
+    @Test fun aTapWithTheSelfStartAlreadyOnDoesNotWaitForIt() {
+        assertEquals(SjalvstartNotis.ORD_TRYCKT to SjalvstartNotis.KLART, SjalvstartNotis.vidTryck(SjalvstartNotis.INGET, sjalvstartPa = true))
+    }
+    @Test fun theTurnOnAfterATapCountsOnce() {
+        assertEquals(SjalvstartNotis.ORD_PA_EFTER to SjalvstartNotis.KLART, SjalvstartNotis.vidPaslag(SjalvstartNotis.VANTAR))
+        assertEquals(null to SjalvstartNotis.KLART, SjalvstartNotis.vidPaslag(SjalvstartNotis.KLART))
+    }
+    @Test fun aTurnOnWithoutATapCountsNothing() {
+        assertEquals(null to SjalvstartNotis.INGET, SjalvstartNotis.vidPaslag(SjalvstartNotis.INGET))
     }
 }

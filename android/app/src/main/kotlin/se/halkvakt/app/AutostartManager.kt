@@ -60,6 +60,7 @@ object AutostartManager {
         // On: the wish is fulfilled. Off: the driver took it back. Either way it must not turn the self-start on later.
         ctx.getSharedPreferences(PREFS, 0).edit().putBoolean(KEY_ENABLED, on).remove(KEY_ONSKAD).apply()
         if (on) registerTransitions(ctx) else unregisterTransitions(ctx)
+        if (on) SjalvstartNotis.slogsPa(ctx)   // DECISIONS #1185: the turn-on that follows a tap on the notice is counted, once
     }
 
     /** The driver wants the self-start on and is on the way through Android's dialogs or the phone's settings. */

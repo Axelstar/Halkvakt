@@ -103,7 +103,7 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra(FavoritNotis.EXTRA_FAVORITER, false) == true) Favoriter.visaFliken.value = true   // #817
         if (intent?.getBooleanExtra(AvreseNotis.EXTRA_RESAN, false) == true) AvreseNotis.visaResan.value = true   // #983: påminnelsens tryck
         Kommunnotis.tryckt(this, intent)   // #1116: kommunnotisens tryck öppnar rutan
-        SjalvstartNotis.tryckt(intent)   // #1164: självstartsnotisen öppnar sidan Start
+        SjalvstartNotis.tryckt(this, intent)   // #1164: självstartsnotisen öppnar sidan Start; #1185: trycket räknas
         Vilan.tryckt(intent)   // #1169: vilonotisen likaså
         lifecycleScope.launch(Dispatchers.IO) { Resplan.ladda(this@MainActivity) }
         handleAutoStart(intent)
@@ -188,7 +188,7 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(FavoritNotis.EXTRA_FAVORITER, false)) Favoriter.visaFliken.value = true   // #817: notisens tryck
         if (intent.getBooleanExtra(AvreseNotis.EXTRA_RESAN, false)) AvreseNotis.visaResan.value = true   // #983: påminnelsens tryck
         Kommunnotis.tryckt(this, intent)   // #1116: kommunnotisens tryck öppnar rutan
-        SjalvstartNotis.tryckt(intent)   // #1164
+        SjalvstartNotis.tryckt(this, intent)   // #1164, #1185
         Vilan.tryckt(intent)   // #1169
         handleAutoStart(intent)   // the "Kör du?" notification while the app is already open
     }
