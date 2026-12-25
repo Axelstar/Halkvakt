@@ -3045,6 +3045,29 @@
       "film": "smhi",
       "facebook": "2187618328808612",
       "instagram": "17998439601119268"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-25-live-1037",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Norra Norrlands kustland:YELLOW",
+      "tid": "2026-12-25T09:38:27.632Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-25-live-1037-01.jpg",
+      "film": "smhi",
+      "facebook": "1614102780486444",
+      "instagram": "18133505158843696"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-25-live-1037",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Stor del av södra och mellersta Norrlands kustland:YELLOW",
+      "tid": "2026-12-25T09:38:27.632Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-25-live-1037-01.jpg",
+      "film": "smhi",
+      "facebook": "1614102780486444",
+      "instagram": "18133505158843696",
+      "kopia": true
     }
   ]
 }
