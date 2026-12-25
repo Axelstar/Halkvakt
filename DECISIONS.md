@@ -26448,7 +26448,10 @@ inte heller att se om #1184 hjälper när notisen visas en gång till.
 
 **Prov.** `SjalvstartNotisTest` prövar reglerna: ett tryck räknas en gång, och påslaget en gång och bara efter ett tryck som fann självstarten
 av. `test/sjalvstartnotis-ord.test.ts` prövar att appens tre ord och serverns lista är desamma; motprovet med ett ord borttaget på servern
-föll. Räkningen är inte provad på en telefon: ett debugbygge räknar inte, och kön i ett släppbygge går inte att läsa i datorns emulator.
+föll. På datorns emulator 25/12, med det signerade bygget av 9fe8e26f (android 51773698770) i flygplansläge: notisen kom efter uppdateringen
+från 0.4.6, vägen från notisen till en självstart som är på gick på sju tryck som i #1184, och loggen visade ingen krasch. Introprovets bild av
+*Integritet* visar den nya meningen (produktboken). Räkningen själv är inte provad på en telefon: ett debugbygge räknar inte, och kön i ett
+släppbygge går inte att läsa i datorns emulator.
 
 **Alternativ.** Bara `visad` och `tryckt`, som Bengts ja gällde: `pa_efter` är Claudes tillägg, för att `tryckt` ensamt inte säger om föraren
 kom fram, och det stryks med ett ord på servern och ett anrop i appen. Skicka `visad` direkt ur mottagaren: ett nätanrop i bakgrunden bryter

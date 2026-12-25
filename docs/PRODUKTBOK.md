@@ -289,6 +289,8 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
   resor under Favoriter sparas vägarna du väljer, bara i telefonen och aldrig i en säkerhetskopia. Du tar bort dem där."*
   (18/10; *"ingen spårning"* ströks, för en sparad resa är ett spår, även om det bara finns hos föraren, #616),
   raden till Betatest och Integritetspolicyn.
+
+  ![Integritet på Android med meningen om räknaren, ur introprovet 25/12](produktbok/android-integritet-1185.png)
 - *Visa introduktionen igen* (iOS).
 - *Om Halkvakt* — Livekartan, Om appen & vanliga frågor, *Ansvar och källor* (halkvakt.se/ansvar.html) och Press & material;
   sedan texten om var Halkvakt varnar och ansvaret (18/11, DECISIONS #899): omkring 800 vägsträckor där Trafikverket
