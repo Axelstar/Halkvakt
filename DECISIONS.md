@@ -26404,6 +26404,9 @@ Play. Notisen kom, men vägen efter trycket kunde stanna på tre ställen:
 **Prov.** `SjalvstartsvagenTest` (6) prövar regeln. `introprov.sh` går vägarna på en svensk Android 14-emulator: nej till Bluetooth och på ändå
 (E5), knappen hela vägen (E6), genom telefonens inställningar (E7), appen bortsvept bakom Androids sida (E8), och *Tillåt alltid* borttaget
 medan självstarten är på (väg A). Raderna för den som valt bort Alltid läser knappens nya ord. Resultatet står i PR:en.
+På datorns emulator 25/12, med signerade byggen från 0.4.6 till grenens (android 51758963229), i flygplansläge: notisen kom en gång till, vägen
+från notisen till en självstart som är på var sju tryck med nej till Bluetooth, den som fastnat efter två nej i 0.4.6 kom loss med två
+tryck, och den som slagit av vippan för hand fick ingen notis. Inte provat på en telefon.
 
 **Ordningen.** Rörelse först och Alltid sist, tvärtom mot introduktionen: förklaringen säger *Sista steget*, och stänger Android appen bakom
 sidan om platsen återstår inget steg när den öppnas igen.
@@ -26412,6 +26415,9 @@ sidan om platsen återstår inget steg när den öppnas igen.
 själv. Notisen vid varje uppdatering: tjatigt, som i #1164. En ny brytare: `vippan_fragar` och `enheter_ej_krav` räcker, och servern behöver
 inte ändras.
 
-**Gäller från** nästa version i Google Play. Ingen brytare rättar 0.4.6. iPhone berörs inte. Versionsnumret höjs i släppets egen ändring.
+**Villkor** (Bengt 25/12: *"det här ska bara byggas men inte slås på förrän jag fått ok från axel"*): ändringen ligger som ett utkast på en egen
+gren. Den slås inte ihop och tas inte med i ett släpp före Axels ok.
+
+**Gäller från** den version i Google Play som bär den efter Axels ok. Ingen brytare rättar 0.4.6. iPhone berörs inte. Versionsnumret höjs i släppets egen ändring.
 
 **Stomdokument:** APP — självstarten på Android: sidan Start och notisen efter uppdateringen
