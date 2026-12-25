@@ -26521,6 +26521,8 @@ klick) och *hur många viltolyckor rapporteras det varje år i sverige* (plats 7
   söker på, med svaret i första raden. Åren, månaderna och djuren står öppet; bara *Så har vi räknat* är hopfälld.
 - Kommunsidorna: orten i svaret, titeln och rubrikerna, svaret före dagens ruta, sträckorna i ord (vägnumren), och länkar till de tolv
   närmaste kommunerna och ortens väglagssida. Statistiken är hopfälld som förut. *På* Gotland, Lidingö, Orust och Tjörn.
+- Löptexterna är omskrivna (Axel: *"kan vi inte förbättra dem på något sätt"*): kortare meningar, djuren och åren i ord, och råd om hur man
+  undviker en viltolycka ur Trafikverkets pressmeddelande 17/9 2026. Raden om mörkret (#1186) säger samma sak med färre ord.
 - Ortssidorna (`publicera`) länkar till kommunens viltsida. Brödsmulor som strukturerad data på kommunsidorna och rådsidan.
 
 **Hur sidorna byggdes om.** Talen per kommun ligger utanför repot. De publicerade sidorna flyttades därför till den nya mallen ur sina egna tal.

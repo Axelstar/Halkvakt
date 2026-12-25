@@ -79,7 +79,7 @@ if(r.fonster){
 el('idag-m').textContent='kl. '+r.fonster.morgon;el('idag-k').textContent='kl. '+r.fonster.kvall;
 [['idag-morgon',r.nuMorgon],['idag-kvall',r.nuKvall]].forEach(function(x){if(x[1]){el(x[0]).classList.add('nu');el(x[0]).querySelector('em').hidden=false;}});
 el('idag-rutor').hidden=false;
-if(r.andel!==null)el('idag-andel').textContent='I '+man+' har '+r.andel+' % av viltolyckorna '+var_+' skett under de här timmarna, som är fem och en halv av dygnets timmar.';
+if(r.andel!==null)el('idag-andel').textContent='Av viltolyckorna '+var_+' i '+man+' sker '+r.andel+' % under de här fem och en halv timmarna.';
 }else{var a=r.toppar[0],b=r.toppar[1];
 el('idag-andel').textContent='Solen går inte '+(r.manad>3&&r.manad<10?'ned':'upp')+' här i dag. I '+man+' har flest viltolyckor '+var_+' skett kl. '+(b===a+1?a+'–'+(b+1):a+'–'+(a+1)+' och kl. '+b+'–'+(b+1))+'.';
 r.toppar.forEach(function(h){r.inne[h]=true;});}

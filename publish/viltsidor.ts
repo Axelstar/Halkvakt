@@ -233,10 +233,11 @@ export const kommunHuvud = (n: string, antal: number, ar: string, medKarta: bool
 
 /** The answer under a municipality's heading: how many over the years and in the last full one, which animal and when. The place is
  *  named, so that the sentence can be quoted as it stands. */
-export function kommunSvar(n: string, t: Pick<Tal, "antal" | "per_art">, host: number, sistaAret: number, fa: number, ft: number): string {
+export function kommunSvar(n: string, t: Pick<Tal, "antal" | "per_art">, host: number, sista: [number, number], fa: number, ft: number): string {
   const varv = takt(t.antal, ft - fa + 1), art = [...ARTER].sort((a, b) => t.per_art[b] - t.per_art[a] || ARTER.indexOf(a) - ARTER.indexOf(b))[0];
-  let svar = `${stor(iKommun(lsEsc(n)))} anmäldes ${t.antal === 1 ? "en viltolycka" : `${tal(t.antal)} viltolyckor`} på väg åren ${fa}–${ft}.${varv ? ` Det är ${varv}.` : ""}`;
-  if (t.antal >= FA) svar += ` ${ft} var de ${tal(sistaAret)}.\n${gallde(t.per_art[art], t.antal, art)}, och ${andelAv(host, t.antal)} % skedde i oktober–december.`;
+  let svar = `${stor(iKommun(lsEsc(n)))} anmäldes ${t.antal === 1 ? "en viltolycka" : `${tal(t.antal)} viltolyckor`} på väg åren ${fa}–${ft}${varv ? `, ${varv}` : ""}.`;
+  if (t.antal >= FA) svar += `\n${gallde(t.per_art[art], t.antal, art)}, och ${andelAv(host, t.antal)} % skedde i oktober–december. ${ft} anmäldes ${tal(sista[1])}, ${
+    sista[1] === sista[0] ? "lika många som" : sista[1] > sista[0] ? "fler än" : "färre än"} året före${sista[1] === sista[0] ? "" : ` (${tal(sista[0])})`}.`;
   return svar;
 }
 
@@ -247,6 +248,25 @@ export function strackText(topp: { vag: string; langd: string; n: string }[]): s
   const forst = topp[0].vag === "Utan nummer" ? "en väg utan nummer" : topp[0].vag.replace(/^Väg /, "väg ");
   return `Flest olyckor har skett på en sträcka av ${forst}: ${topp[0].n === "1" ? "1 olycka" : `${topp[0].n} olyckor`} på ${topp[0].langd}.${andra.length
     ? ` Därefter kommer ${andra.length < 2 ? andra[0] : `${andra.slice(0, -1).join(", ")} och ${andra[andra.length - 1]}`}.` : ""}`;
+}
+
+/** The words around the map and the stretches. */
+export const kartText = (period: string, antal: number) => `<p>Ju ljusare och bredare väg, desto fler olyckor med rådjur, vildsvin, älg och hjort per kilometer åren ${period}. Kartan visar de statliga vägarna.${
+  antal > 1 ? ` Siffrorna 1–${antal} är sträckorna med flest olyckor.` : antal ? " Siffran 1 är sträckan med flest olyckor." : ""}</p>`;
+export const KARTA_RISK = "<p>Många olyckor behöver inte betyda att vägen är farligare än andra. En väg med mycket trafik får fler olyckor, även om risken för varje bil är densamma.</p>";
+export const strackNot = (period: string) => `<p>Sträckorna och antalen kommer från Trafikverkets viltolyckskartor ${period}. En del sträckor fortsätter in i grannkommunen, så de går inte att jämföra med kommunens antal. Peka på en rad så syns sträckan på kartan.</p>`;
+
+/** The animals and the years in words: the three most common, and the first and the last full year. */
+export function djurText(t: Pick<Tal, "antal" | "per_art">): string {
+  const med = [...ARTER].sort((a, b) => t.per_art[b] - t.per_art[a] || ARTER.indexOf(a) - ARTER.indexOf(b)).filter((a) => t.per_art[a] > 0).slice(0, 3);
+  if (t.antal < FA || med.length < 2) return "";
+  return `<p>${stor(med[0])} är vanligast med ${olyckor(t.per_art[med[0]])}, följt av ${med[1]} med ${tal(t.per_art[med[1]])}${med[2] ? ` och ${med[2]} med ${tal(t.per_art[med[2]])}` : ""}.</p>\n`;
+}
+export function arText(plats: string, antal: number, allaAr: number[], perAr: number[]): string {
+  const i = allaAr.length - 1;
+  if (antal < FA || i < 1) return "";
+  const flest = perAr.indexOf(Math.max(...perAr));
+  return `<p>${allaAr[0]} anmäldes ${olyckor(perAr[0])} ${plats}, och ${allaAr[i]} var de ${tal(perAr[i])}.${flest > 0 && flest < i ? ` Flest var de ${allaAr[flest]}, ${tal(perAr[flest])}.` : ""}</p>\n`;
 }
 
 /** The headings of a municipality's page: the words people search for, with the place in them. */
@@ -379,14 +399,14 @@ const VILT_GRUND = (period: string, medKarta: boolean) => [
 
 const KALLA_VILT = "Uppgifterna om olyckorna har hämtats från Nationella viltolycksrådet, www.viltolycka.se";
 const KALLA_LANK = KALLA_VILT.replace("www.viltolycka.se", '<a href="https://www.viltolycka.se">www.viltolycka.se</a>');
-const LADDA_VILT = { rubrik: "Djur på vägen i appen", text: "Halkvakt varnar med rösten för halka, och för djur som Trafikverket just har rapporterat på vägen. Gratis för iPhone och Android." };
+const LADDA_VILT = { rubrik: "Hör varningen innan du är framme", text: "Halkvakt säger till med rösten när du närmar dig djur som Trafikverket har rapporterat på vägen, och när halka är rapporterad framför dig. Gratis för iPhone och Android." };
 const M_VAD = "<li>Med viltolyckor menas här olyckor på väg med rådjur, vildsvin, dovhjort, älg och kronhjort. Andra djur och olyckor på järnväg är inte med.</li>";
 const M_EN = "<li>En olycka räknas en gång, även när flera djur var inblandade.</li>";
 const M_RISK = "<li>Antalet olyckor säger var och när de har skett. Det säger inte hur stor risken är för den som kör, eftersom trafikmängden inte är inräknad.</li>";
 /** The municipality's page says how much higher the risk per car is in the dark, so its own line says how that was worked out. A fixed
  *  national figure: accidents 2021–2025 on state roads over Trafikverket's traffic on the same roads (NVDB Trafik, with its hourly
  *  curve), sun down against sun up. 6.9 over the year and 5.3 in December. Work it out again when the window of years moves. */
-const MORKER = "Risken är hög hela tiden det är mörkt, också mitt i natten. Räknat per bil är den i landet ungefär sju gånger så hög som i dagsljus.";
+const MORKER = "Risken är hög så länge det är mörkt, också mitt i natten. Per bil är den ungefär sju gånger så hög som i dagsljus, räknat för hela landet.";
 const M_MORKER = "<li>Antalet olyckor säger var och när de har skett, inte hur stor risken är för den som kör. Risken i mörker är räknad för sig, för hela landet: olyckorna 2021–2025 på statliga vägar, delade med Trafikverkets uppgifter om trafiken på samma vägar. Med mörker menas här att solen är nere. Då blir risken 6,9 gånger så hög som när solen är uppe, räknat över hela året. I december är skillnaden mindre, 5,3 gånger.</li>";
 /** Reports can take up to two months to arrive: until then the end of the window is not complete. */
 const mDatum = (a: Aggregat) => `<li>Uppgifterna är hämtade till och med ${datumText(a.sista_datum)}.${a.sista_datum < `${a.fonster[1] + 1}-03-01` ? ` En anmälan kan komma in upp till två månader efter olyckan, så talen för slutet av ${a.fonster[1]} kan öka.` : ""}</li>`;
@@ -416,7 +436,7 @@ function idagDel(kommun: Kommun, t: Tal, lan: { namn: string; rutnat: number[][]
   const D = { lat: +kommun.c[1].toFixed(3), lon: +kommun.c[0].toFixed(3), M, E, lan: lan.namn, ar };
   return `<section class="idag" aria-labelledby="idag-rubrik">
 <p class="idag-dag" id="idag-dag"></p>
-<h2 id="idag-rubrik">Flest viltolyckor i dag</h2>
+<h2 id="idag-rubrik">Då sker flest viltolyckor i dag</h2>
 <div class="idag-rutor" id="idag-rutor" hidden>
 <div class="idag-ruta" id="idag-morgon"><span>Runt soluppgången</span><b id="idag-m"></b><em hidden>Pågår nu</em></div>
 <div class="idag-ruta" id="idag-kvall"><span>Efter solnedgången</span><b id="idag-k"></b><em hidden>Pågår nu</em></div>
@@ -520,10 +540,28 @@ function arDel(t: Tal, fa: number, ft: number, plats: string): string {
 `;
 }
 
+/** How to drive where there are animals: Trafikverket's advice of 17 September 2026 in our own words. `lang` is the country's page,
+ *  which says it in full; a municipality's page has it in two sentences. */
+const UNDVIK_KALLA = "https://via.tt.se/pressmeddelande/4555087/trafikverket-varnar-for-vilt-pa-vagarna?lang=sv";
+const UNDVIK = `<h2>Så undviker du en viltolycka</h2>
+<ul class="metod">
+<li><b>Kör saktare där det finns vilt,</b> särskilt i gryning och skymning. Lägre fart ger dig tid att reagera.</li>
+<li><b>Håll koll på vägkanten,</b> mest vid skog, öppna fält och viltstängsel.</li>
+<li><b>Räkna med fler djur.</b> Vilt rör sig ofta i grupp, så det kan komma fler efter det du ser.</li>
+<li><b>Bromsa hårt hellre än att väja</b> för ett stort djur. Den som väjer kan köra av vägen eller möta trafik.</li>
+<li><b>Håll avstånd</b> till bilen framför, så att du hinner stanna om den bromsar.</li>
+</ul>
+<p>Källa: <a href="${UNDVIK_KALLA}">Trafikverkets råd</a>, september 2026.</p>
+`;
+export const UNDVIK_KORT = `<div class="rutan"><b>Så undviker du en viltolycka</b>
+<p>Sänk farten i gryning och skymning och håll koll på vägkanten. Ser du ett djur: bromsa, och räkna med att det kommer fler.</p>
+<p><a href="../#undvik">Fler råd från Trafikverket</a></p></div>
+`;
+
 /** The advice in two lines, on every page with numbers. `till` is the path to the page that says it in full. */
 const radKort = (till: string) => `<div class="rutan"><b>Om du kör på ett djur</b>
-<p>Varna andra trafikanter, ring 112 och märk ut platsen. Det gäller också när djuret har sprungit därifrån.</p>
-<p><a href="${till}">Så gör du vid en viltolycka</a>.</p></div>
+<p>Varna andra trafikanter, ring 112 och märk ut platsen. Det gäller även om djuret har sprungit därifrån.</p>
+<p><a href="${till}">Så gör du vid en viltolycka, steg för steg</a></p></div>
 `;
 
 /** The page of one municipality. t is its counts, lankar and hotspots Trafikverket's rows placed in it. */
@@ -534,18 +572,16 @@ function kommunsida(o: { kommun: Kommun; t: Tal; lanet: number[][]; lankar: Lank
   const arter = arterEfterAntal(t);
 
   // How many, first on the page.
-  const R = kommunRubriker(kommun.n), svar = kommunSvar(kommun.n, t, summa(t.per_manad.slice(9)), t.per_ar[ft] ?? 0, fa, ft);
+  const R = kommunRubriker(kommun.n), svar = kommunSvar(kommun.n, t, summa(t.per_manad.slice(9)), [t.per_ar[ft - 1] ?? 0, t.per_ar[ft] ?? 0], fa, ft);
 
   // Where.
   let var_ = "";
   if (kartan) {
     var_ = `<h2>${R.karta}</h2>
-<p>Kartan visar de statliga vägarna i kommunen. Ju ljusare och bredare en väg är ritad, desto fler olyckor med klövvilt har skett där
-per kilometer och år ${period}.${topp.length > 1 ? ` Siffrorna 1–${topp.length} är de sträckor där flest olyckor har skett.` : topp.length ? " Siffran 1 är den sträcka där flest olyckor har skett." : ""}</p>
+${kartText(period, topp.length)}
 <p class="vecka-rad" id="vecka-rad" hidden></p>
 ${kartan}${VECKA_SKRIPT}
-<p>Kartan visar var olyckor har skett. Den visar inte hur stor risken är för den som kör där: en väg med mycket trafik får fler
-olyckor än en väg med lite trafik, även om risken per bil är densamma.</p>
+${KARTA_RISK}
 `;
     if (topp.length) {
       const rader = topp.map((h, i) => {
@@ -555,14 +591,13 @@ olyckor än en väg med lite trafik, även om risken per bil är densamma.</p>
       var_ += `
 <h2>${R.strackor}</h2>
 <p>${strackText(topp.map((h) => ({ vag: lsEsc(vagForst(h.vag) ?? "Utan nummer"), langd: `${dec(h.langd / 1000)} km`, n: tal(h.n) })))}</p>
-<p>Sträckorna är Trafikverkets egna, ur viltolyckskartorna ${period}, och olyckorna är räknade för de åren. En sträcka kan fortsätta in i
-en grannkommun, så sträckornas olyckor går inte att jämföra med kommunens antal ovan. Peka på en rad för att se sträckan på kartan.</p>
+${strackNot(period)}
 <div class="tabell"><table><thead><tr><th>Nr</th><th>Väg</th><th>Längd</th><th>Olyckor</th><th>Per km och år</th><th class="v-text">Vanligaste djuren</th></tr></thead><tbody>${rader}</tbody></table></div>
 `;
     }
   }
 
-  const nar = narDel(t, ar, "I kommunen"), { allaAr, perAr } = arsrad(t, fa, ft);
+  const nar = narDel(t, ar, stor(iKommun(namn))), { allaAr, perAr } = arsrad(t, fa, ft);
 
   // The numbers behind the figures, as a file: exactly what the page shows.
   const csv = [`Viltolyckor i ${kommun.n}`, KALLA_VILT, `Till och med ${o.aggregat.sista_datum}`, ...(kartan ? [`Sträckorna: Trafikverkets viltolyckskartor ${period} (CC0)`] : []), "",
@@ -594,8 +629,8 @@ Sträckorna och kartan kommer från Trafikverkets viltolyckskartor ${period} (ö
   const innehall = `<p class="etikett"><a href="../">Viltolyckor</a> · kommun i ${lsEsc(lan?.namn ?? "Sverige")}</p>
 <h1>Viltolyckor ${iKommun(namn)}</h1>
 <p>${svar}</p>
-${kallrad(o.aggregat)}${idagDel(kommun, t, { namn: lan?.namn ?? "länet", rutnat: o.lanet }, ar)}${var_}${DJURNU}${radKort("../olycka/")}<div class="vikgrupp">
-${vik(R.nar, nar)}${vik(R.djur, djurDel(t, ar))}${vik(R.ar, arDel(t, fa, ft, "i kommunen"))}${vik("Skriv ut eller hämta talen", hamta)}${vik("Så har vi räknat", metod)}</div>
+${kallrad(o.aggregat)}${idagDel(kommun, t, { namn: lan?.namn ?? "länet", rutnat: o.lanet }, ar)}${var_}${DJURNU}${UNDVIK_KORT}${radKort("../olycka/")}<div class="vikgrupp">
+${vik(R.nar, nar)}${vik(R.djur, `<h2></h2>\n${djurText(t)}${djurDel(t, ar).replace(/^<h2>.*<\/h2>\n/, "")}`)}${vik(R.ar, `<h2></h2>\n${arText(iKommun(namn), t.antal, allaAr, perAr)}${arDel(t, fa, ft, "i kommunen").replace(/^<h2>.*<\/h2>\n/, "")}`)}${vik("Skriv ut eller hämta talen", hamta)}${vik("Så har vi räknat", metod)}</div>
 ${o.nav}${VS_SKRIPT}`;
   const adress = `${SIDBAS}/vilt/${slug}/`;
   return lsSkal({
@@ -611,10 +646,12 @@ ${o.nav}${VS_SKRIPT}`;
  *  search for. No roads on the map: the country's road links are too many for one page. */
 export function rikssida(o: { aggregat: Aggregat; adresser: Map<string, string>; kommuner: Kommun[] }): string {
   const t = o.aggregat.riket, [fa, ft] = o.aggregat.fonster, ar = `${fa}–${ft}`;
-  const arter = arterEfterAntal(t), varv = takt(t.antal, ft - fa + 1), sommar = andelAv(summa(t.per_manad.slice(3, 10)), t.antal);
+  const arter = arterEfterAntal(t), varv = takt(t.antal, ft - fa + 1);
   const omAret = `omkring ${tal(Math.round(t.antal / (ft - fa + 1) / 100) * 100)}`;
-  const svar = `I Sverige anmäls ${omAret} viltolyckor på väg om året. Åren ${ar} var de ${tal(t.antal)}.${varv ? ` Det är ${varv}.` : ""}
-${gallde(t.per_art[arter[0]], t.antal, arter[0])}. Olyckorna sker hela året: ${sommar} % under april–oktober och ${100 - sommar} % under november–mars.`;
+  const arstider = ([["på vintern (december–februari)", [11, 0, 1]], ["på våren (mars–maj)", [2, 3, 4]], ["på sommaren (juni–augusti)", [5, 6, 7]], ["på hösten (september–november)", [8, 9, 10]]] as const)
+    .map(([namn, m]) => ({ namn, n: summa(m.map((i) => t.per_manad[i])) })).sort((a, b) => b.n - a.n);
+  const svar = `I Sverige anmäls ${omAret} viltolyckor på väg om året${varv ? `, ${varv}` : ""}.
+${gallde(t.per_art[arter[0]], t.antal, arter[0])}. Flest sker ${arstider[0].namn.replace(/ \(.*/, "")}, och de är vanligast i gryningen och skymningen.`;
 
   // This year so far beside the last full year: the council's own count for the whole country, with the day it reaches.
   const senast = Number(o.aggregat.sista_datum.slice(0, 4));
@@ -656,7 +693,7 @@ document.getElementById('nu-fig').hidden=false;})();</script></section>
   const flest = [...med].sort((a, b) => b.antal - a.antal || a.k.localeCompare(b.k)).slice(0, TOPP);
   const kommuner = `<section class="idag" id="kommun" aria-labelledby="kval-rubrik">
 <h2 id="kval-rubrik">Välj din kommun</h2>
-<p>Varje kommun har en egen sida med dagens timmar, en karta över vägarna och sträckorna med flest olyckor.</p>
+<p>Se när på dygnet det sker flest viltolyckor i dag, på vilka vägar och med vilka djur.</p>
 <div class="kvalrad">
 <div class="kval"><label for="vvalj">Välj i listan</label><select id="vvalj"><option value="">Välj kommun</option>${val}</select></div>
 <div class="kval"><label for="vsok">eller skriv namnet</label><input id="vsok" type="search" placeholder="Skriv en kommun" autocomplete="off"></div>
@@ -678,16 +715,14 @@ t.hidden=!q;});})();</script>
 </section>
 <h2>Kommunerna med flest olyckor ${ar}</h2>
 <div class="tabell"><table><thead><tr><th>Kommun</th><th>Län</th><th>Olyckor</th></tr></thead><tbody>${flest.map((k) => `<tr><td>${lank(k)}</td><td>${lsEsc(lanAv(k.k)?.kort ?? "")}</td><td>${tal(k.antal)}</td></tr>`).join("")}</tbody></table></div>
-<p>Flest olyckor betyder inte störst risk. En kommun med långa vägar och mycket trafik får fler olyckor än en liten, även om risken per bil är densamma.</p>
+<p>Flest olyckor betyder inte störst risk. En stor kommun med mycket trafik får fler olyckor än en liten, även om risken för varje bil är densamma.</p>
 `;
 
   // The two questions people ask, answered in the first line under their own heading.
   const { allaAr, perAr } = arsrad(t, fa, ft), iAr = perAr.length - 1, flestAr = perAr.indexOf(Math.max(...perAr));
   const perArDel = arDel(t, fa, ft, "i Sverige").replace("<h2>År för år</h2>", `<h2>Hur många viltolyckor sker varje år?</h2>
-<p>Åren ${ar} anmäldes ${omAret} viltolyckor på väg om året i Sverige. ${allaAr[iAr]} var de ${tal(perAr[iAr])}${
-    flestAr === iAr ? `, det högsta antalet sedan ${allaAr[0]}` : `, och flest var de ${allaAr[flestAr]}, ${tal(perAr[flestAr])}`}. Olyckor på järnväg och med andra djur än klövvilt är inte med.</p>`);
-  const arstider = ([["på vintern (december–februari)", [11, 0, 1]], ["på våren (mars–maj)", [2, 3, 4]], ["på sommaren (juni–augusti)", [5, 6, 7]], ["på hösten (september–november)", [8, 9, 10]]] as const)
-    .map(([namn, m]) => ({ namn, n: summa(m.map((i) => t.per_manad[i])) })).sort((a, b) => b.n - a.n);
+<p>I Sverige anmäls ${omAret} viltolyckor på väg om året. Det är snittet för ${ar}, då de var ${tal(t.antal)} tillsammans. ${allaAr[iAr]} var de ${tal(perAr[iAr])}${
+    flestAr === iAr ? `, det högsta antalet sedan ${allaAr[0]}` : `, och flest var de ${allaAr[flestAr]}, ${tal(perAr[flestAr])}`}. Olyckor på järnväg är inte med, och inte heller olyckor med andra djur än rådjur, vildsvin, älg och hjort.</p>`);
   const narPa = narDel(t, ar, "I landet").replace("<h2>När sker olyckorna?</h2>", `<h2>När sker flest viltolyckor?</h2>
 <p>Flest viltolyckor sker ${arstider[0].namn}, ${andelAv(arstider[0].n, t.antal)} % av årets, och minst ${arstider[3].namn}, ${andelAv(arstider[3].n, t.antal)} %.</p>`);
 
@@ -703,7 +738,7 @@ ${mDatum(o.aggregat)}
   const innehall = `<p class="etikett">Viltolyckor · hela landet</p>
 <h1>Viltolyckor i Sverige</h1>
 <p>${svar}</p>
-${kallrad(o.aggregat)}${aret}${rikskarta(o, ar)}${kommuner}${perArDel}${narPa}${nu}${djurDel(t, ar).replace("Vilka djur gäller det?", "Vilka djur är vanligast i viltolyckor?")}${DJURNU}${radKort("olycka/")}<div class="vikgrupp">
+${kallrad(o.aggregat)}${aret}${rikskarta(o, ar)}${kommuner}${perArDel}${narPa}${nu}${djurDel(t, ar).replace("Vilka djur gäller det?", "Vilka djur är vanligast i viltolyckor?").replace("</h2>\n", `</h2>\n${djurText(t)}`)}${UNDVIK.replace("<h2>", '<h2 id="undvik">')}${DJURNU}${radKort("olycka/")}<div class="vikgrupp">
 ${vik("Så har vi räknat", metod)}</div>
 ${VS_SKRIPT}`;
   return lsSkal({
