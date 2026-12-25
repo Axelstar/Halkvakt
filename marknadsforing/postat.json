@@ -3034,6 +3034,17 @@
       "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-25-morgon-01.jpg",
       "facebook": "1312515671952967_122121964005516187",
       "instagram": "18114396119353502"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-25-live-0738",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Stor del av mellersta och norra Norrlands kustland:YELLOW",
+      "tid": "2026-12-25T06:38:36.902Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-25-live-0738.jpg",
+      "film": "smhi",
+      "facebook": "2187618328808612",
+      "instagram": "17998439601119268"
     }
   ]
 }
