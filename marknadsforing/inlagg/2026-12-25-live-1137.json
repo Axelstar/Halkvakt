@@ -1,0 +1,29 @@
+{
+  "typ": "smhi",
+  "nyckel": "smhi:Isbeläggning:Södra Norrland:YELLOW",
+  "alla": [
+    "smhi:Isbeläggning:Södra Norrland:YELLOW",
+    "smhi:Isbeläggning:Norra Norrlands kustland:YELLOW",
+    "smhi:Isbeläggning:Stor del av södra och mellersta Norrlands kustland:YELLOW",
+    "smhi:Isbeläggning:Östra Västerbottens län samt Norrbottens kustland:YELLOW"
+  ],
+  "film": "smhi",
+  "rubrik": "Gul varning: Isbeläggning",
+  "underrad": "Södra Norrland och 3 till",
+  "text": "SMHI har utfärdat en gul varning för isbeläggning i Södra Norrland. Det finns 3 varningar till för snö eller halka.\n\nHalkläget kl. 11:30:\nNorrbotten: halka på 57 av 59 vägavsnitt, 53 stationer under noll, kallast −6,7 °C vid Riksgränsen.\nVästerbotten: halka på 46 av 46 vägavsnitt, 34 stationer under noll, kallast −4,1 °C vid Ammarnäs.\nDalarna: halka på 23 av 38 vägavsnitt, 11 stationer under noll, kallast −1,3 °C vid Högfjällshotellet.\nVästernorrland: halka på 20 av 23 vägavsnitt, 20 stationer under noll, kallast −1,5 °C vid Lillkrog.\nJämtland: halka på 16 av 17 vägavsnitt, 31 stationer under noll, kallast −2,9 °C vid Trillevallen, 1 olycka.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Dalarna #Västernorrland #Jämtland #halkvakt",
+  "textIg": "SMHI har utfärdat en gul varning för isbeläggning i Södra Norrland. Det finns 3 varningar till för snö eller halka.\n\nHalkläget kl. 11:30:\nNorrbotten: halka på 57 av 59 vägavsnitt, 53 stationer under noll, kallast −6,7 °C vid Riksgränsen.\nVästerbotten: halka på 46 av 46 vägavsnitt, 34 stationer under noll, kallast −4,1 °C vid Ammarnäs.\nDalarna: halka på 23 av 38 vägavsnitt, 11 stationer under noll, kallast −1,3 °C vid Högfjällshotellet.\nVästernorrland: halka på 20 av 23 vägavsnitt, 20 stationer under noll, kallast −1,5 °C vid Lillkrog.\nJämtland: halka på 16 av 17 vägavsnitt, 31 stationer under noll, kallast −2,9 °C vid Trillevallen, 1 olycka.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Dalarna #Västernorrland #Jämtland #halkvakt",
+  "pass": "live",
+  "antal": 4,
+  "datum": "2026-12-25",
+  "generated_at": "2026-12-25T10:30:10.931Z",
+  "lan": [
+    "norrbotten",
+    "vasterbotten",
+    "dalarna",
+    "vasternorrland",
+    "jamtland",
+    "gavleborg",
+    "vastra-gotaland",
+    "varmland"
+  ]
+}

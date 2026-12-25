@@ -235,7 +235,7 @@ svg.karta g.vecka rect{fill:#E8590C;fill-opacity:.85;stroke:#fff;stroke-width:1}
 .idag-ruta{background:var(--upp);border:1px solid var(--kant);border-radius:14px;padding:12px 14px;display:grid;gap:2px;align-content:start}
 .idag-ruta span{font-size:14px;color:var(--text2)}.idag-ruta b{font:600 24px/1.25 var(--mono);color:var(--text);white-space:nowrap}
 .idag-ruta em{font:600 12px var(--mono);font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:var(--gul)}.idag-ruta.nu{border-color:var(--gul)}
-.dok .idag p{font-size:16px;margin:0 0 10px}.dok .idag .idag-not{font-size:14px;color:var(--dampad);margin:0}
+.dok .idag p{font-size:16px;margin:0 0 10px}.dok .idag .idag-morker{color:var(--text)}.dok .idag .idag-not{font-size:14px;color:var(--dampad);margin:0}
 .tim{display:flex;align-items:flex-end;gap:2px;height:84px;margin-top:4px}.tim i{flex:1;min-width:0;background:var(--s1);border-radius:3px 3px 0 0}.tim i.inne{background:var(--s4)}
 .timaxel{display:flex;justify-content:space-between;font:500 11px var(--mono);color:var(--dampad);margin-top:4px}
 .dok .idag .figtext,.dok #nu .figtext{font-size:13px;margin:6px 0 12px}.dok p.kalla{font-size:14px;color:var(--text2);margin-top:8px}
@@ -306,6 +306,11 @@ const LADDA_VILT = { rubrik: "Djur på vägen i appen", text: "Halkvakt varnar m
 const M_VAD = "<li>Med viltolyckor menas här olyckor på väg med rådjur, vildsvin, dovhjort, älg och kronhjort. Andra djur och olyckor på järnväg är inte med.</li>";
 const M_EN = "<li>En olycka räknas en gång, även när flera djur var inblandade.</li>";
 const M_RISK = "<li>Antalet olyckor säger var och när de har skett. Det säger inte hur stor risken är för den som kör, eftersom trafikmängden inte är inräknad.</li>";
+/** The municipality's page says how much higher the risk per car is in the dark, so its own line says how that was worked out. A fixed
+ *  national figure: accidents 2021–2025 on state roads over Trafikverket's traffic on the same roads (NVDB Trafik, with its hourly
+ *  curve), sun down against sun up. 6.9 over the year and 5.3 in December. Work it out again when the window of years moves. */
+const MORKER = "Risken är hög hela tiden det är mörkt, också mitt i natten. Räknat per bil är den i landet ungefär sju gånger så hög som i dagsljus.";
+const M_MORKER = "<li>Antalet olyckor säger var och när de har skett, inte hur stor risken är för den som kör. Risken i mörker är räknad för sig, för hela landet: olyckorna 2021–2025 på statliga vägar, delade med Trafikverkets uppgifter om trafiken på samma vägar. Med mörker menas här att solen är nere. Då blir risken 6,9 gånger så hög som när solen är uppe, räknat över hela året. I december är skillnaden mindre, 5,3 gånger.</li>";
 /** Reports can take up to two months to arrive: until then the end of the window is not complete. */
 const mDatum = (a: Aggregat) => `<li>Uppgifterna är hämtade till och med ${datumText(a.sista_datum)}.${a.sista_datum < `${a.fonster[1] + 1}-03-01` ? ` En anmälan kan komma in upp till två månader efter olyckan, så talen för slutet av ${a.fonster[1]} kan öka.` : ""}</li>`;
 
@@ -340,8 +345,9 @@ function idagDel(kommun: Kommun, t: Tal, lan: { namn: string; rutnat: number[][]
 <div class="idag-ruta" id="idag-kvall"><span>Efter solnedgången</span><b id="idag-k"></b><em hidden>Pågår nu</em></div>
 </div>
 <p id="idag-andel">Viltolyckor sker oftast runt soluppgången och de första timmarna efter solnedgången.</p>
+<p class="idag-morker">${MORKER}</p>
 ${timstaplar("idag", `Olyckor per timme på dygnet den här månaden, ${ar}.`)}
-<p class="idag-not">Tiderna följer solen, flyttar sig varje dag och är ungefärliga. Räknat per bil är risken i landet störst på natten, kl. 22–06, när få kör.</p>
+<p class="idag-not">Tiderna följer solen, flyttar sig varje dag och är ungefärliga.</p>
 </section>
 <script>
 window.HV_VILT=${JSON.stringify(D).replace(/</g, "\\u003c")};
@@ -502,7 +508,7 @@ en grannkommun, så sträckornas olyckor går inte att jämföra med kommunens a
 ${M_VAD}
 ${M_EN}
 <li>Kommunen är den som olycksplatsen ligger i. Kommunernas gränser är förenklade här, så en olycka nära en gräns kan vara räknad till grannkommunen.</li>
-${kartan ? `<li>Kartan och sträckorna gäller bara statliga vägar, och åren ${period}. Vägar kortare än ${KORT_M} meter färgas inte.</li>\n` : ""}${M_RISK}
+${kartan ? `<li>Kartan och sträckorna gäller bara statliga vägar, och åren ${period}. Vägar kortare än ${KORT_M} meter färgas inte.</li>\n` : ""}${M_MORKER}
 ${mDatum(o.aggregat)}
 </ul>
 <p>${KALLA_LANK}.${kartan ? `

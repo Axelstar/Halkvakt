@@ -143,7 +143,7 @@ test("viltsidorna: källan, datumet, appens ruta och sidans egna data står som 
   assert.ok(s.includes('Uppgifterna om olyckorna har hämtats från Nationella viltolycksrådet, <a href="https://www.viltolycka.se">www.viltolycka.se</a>.'));
   assert.ok(s.includes('<p class="kallor">Halkvakt är ett stöd, inte en garanti. Uppgifterna om olyckorna har hämtats från Nationella viltolycksrådet, www.viltolycka.se. Sträckorna: Trafikverkets viltolyckskartor 2020–2024 (CC0).'));
   assert.ok(s.includes("Uppgifterna är hämtade till och med 1 december 2026.</li>"), "fönstret är komplett: ingen reservation");
-  assert.ok(s.includes("Det säger inte hur stor risken är för den som kör") && s.includes("Den visar inte hur stor risken är för den som kör där"));
+  assert.ok(s.includes("inte hur stor risken är för den som kör. Risken i mörker är räknad för sig, för hela landet") && s.includes("Den visar inte hur stor risken är för den som kör där"));
   assert.ok(s.includes("Djur på vägen i appen") && s.includes("för djur som Trafikverket just har rapporterat på vägen"));
   assert.ok(s.includes("?ct=vilt\"") && s.includes("?ct=vilt-sida\""), "egna spårkoder");
   // The page's structured data name the council and the wildlife maps, not the road conditions.
@@ -352,6 +352,19 @@ test("viltsidorna: dagens ruta visar kommunens egna timmar från hundra olyckor 
   assert.ok(s.includes("Viltolyckor sker oftast runt soluppgången och de första timmarna efter solnedgången."));
   assert.ok(s.indexOf('class="idag"') < s.indexOf("anmäldes 1") && s.indexOf('id="idag-staplar"') < s.indexOf("getElementById('tip')"), "rutan först, och staplarna före skriptet som ger dem sin ruta");
   assert.ok(!sidor["vilt/index.html"].includes("HV_VILT") && !/provsid/i.test(Object.values(sidor).join("")));
+});
+
+test("viltsidorna: risken i mörker står under dagens timmar på varje kommunsida, och raden om hur vi räknat säger emot den ingenstans", () => {
+  const { sidor } = bygg(), kommunsidor = Object.entries(sidor).filter(([, s]) => s.includes("HV_VILT"));
+  assert.ok(kommunsidor.length > 1);
+  for (const [vag, s] of kommunsidor) {
+    assert.equal(antal(s, "ungefär sju gånger så hög som i dagsljus."), 1, vag);
+    // Under the share, or "de här timmarna" would seem to mean the dark ones, and above the bars.
+    assert.ok(s.indexOf('id="idag-andel"') < s.indexOf('class="idag-morker"') && s.indexOf('class="idag-morker"') < s.indexOf('id="idag-staplar"'), vag);
+    assert.ok(!s.includes("trafikmängden inte är inräknad") && !s.includes("kl. 22–06") && s.includes("Med mörker menas här att solen är nere. Då blir risken 6,9 gånger så hög som när solen är uppe"), vag);
+  }
+  // The country's page gives no risk per car, so its line stays as it was.
+  assert.ok(sidor["vilt/index.html"].includes("trafikmängden inte är inräknad") && !sidor["vilt/index.html"].includes("sju gånger"));
 });
 
 test("viltsidorna: dagens tidsfönster följer solen, i svensk tid, över midnatt och där solen inte går upp", () => {
