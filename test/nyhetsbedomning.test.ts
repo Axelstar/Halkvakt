@@ -6,7 +6,7 @@
 // precis den post ingen förutsett.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { avkoda, bedom, norm, nyText } from "../publish/nyhetsbedomning.ts";
+import { avkoda, bedom, norm, nyText, viltkarta, VILTKARTA } from "../publish/nyhetsbedomning.ts";
 import { KARTAN, raderForKalla } from "../publish/beroenden.ts";
 
 // ── VERKLIGA POSTER, ordagrant ur feeden 12/9 2026 ────────────────────────────────────────
@@ -294,4 +294,27 @@ test("avkodningen: numeriskt, hexadecimalt, okänd entitet blir blanksteg som f�
   assert.equal(avkoda("&#0;&#99999999;"), "  ", "ogiltiga kodpunkter blir blanksteg, inte krasch");
   assert.equal(avkoda("fr&oslash;&aelig;"), "frøæ");
   assert.equal(avkoda("&amp;lt;"), "&lt;", "avkodas en gång, inte två");
+});
+
+// ── VILTOLYCKSKARTAN (DECISIONS #1188): katalogposten som den svarade 26/12 2026 ───────────────────────────────
+const post = (namn: string, andrad: string) => ({
+  "_:b1": { "http://purl.org/dc/terms/title": [{ value: "en annan nod" }] },
+  [VILTKARTA]: { "http://purl.org/dc/terms/title": [{ value: namn }], "http://purl.org/dc/terms/modified": [{ value: andrad }] },
+});
+test("viltkartan: en ny period i namnet är en ny post, samma svar är det inte", () => {
+  const nu = viltkarta(post("Viltolyckskartor - Klövvilt 2020 - 2024", "2025-11-05"));
+  assert.equal(nu.guid, "Viltolyckskartor - Klövvilt 2020 - 2024 | 2025-11-05");
+  assert.equal(viltkarta(post("Viltolyckskartor - Klövvilt 2020 - 2024", "2025-11-05")).guid, nu.guid);
+  const nasta = viltkarta(post("Viltolyckskartor - Klövvilt 2021 - 2025", "2027-01-15"));
+  assert.notEqual(nasta.guid, nu.guid);
+  assert.notEqual(viltkarta(post("Viltolyckskartor - Klövvilt 2020 - 2024", "2026-02-01")).guid, nu.guid, "en rättad fil med samma namn");
+  const b = bedom("trv-viltkarta", nasta.label, KARTAN);
+  assert.equal(b.grad, "RÖR OSS");
+  assert.match(b.rader.join(" "), /Lastkajen/, "larmet ska säga vad som ska göras");
+});
+test("viltkartan: ett svar som inte går att läsa är ett fel, aldrig tystnad", () => {
+  assert.throws(() => viltkarta({}), /oväntad katalogpost/);
+  assert.throws(() => viltkarta(post("Viltolyckskartor - Klövvilt", "2025-11-05")), /oväntad katalogpost/);
+  assert.throws(() => viltkarta(post("Viltolyckskartor - Klövvilt 2020 - 2024", "")), /oväntad katalogpost/);
+  assert.throws(() => viltkarta(post("Viltolyckskartor järnväg 2021-2025", "2026-06-30")), /oväntad katalogpost/);
 });

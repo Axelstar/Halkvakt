@@ -7,6 +7,8 @@
 //                      two-level crawl news-0 -> categories -> items (~120 poster; this
 //                      is where "väglagskameror 25/8" and "TrainAnnouncement 2/9" lived)
 //     trv-drift        driftinformationens poster via samma CMS GraphQL (tre föräldranoder)
+//     trv-viltkarta    viltolyckskartan för klövvilt i Trafikverkets öppna katalog: larmar när namnet (perioden) eller
+//                      datumet ändras (DECISIONS #1188). Själva filen hämtas för hand i Lastkajen.
 //     smhi-opendata    opendata.smhi.se/sitemap.xml (Docusaurus — skalet är tomt, sitemap ärlig)
 //   HASH sources (normalized text, entiteter avkodade sedan 1/10 (#264), siffror strippade —
 //                 levande värden får inte larma):
@@ -62,7 +64,7 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { KARTAN } from "../publish/beroenden.ts";
-import { bedom, norm, nyText } from "../publish/nyhetsbedomning.ts";
+import { bedom, norm, nyText, viltkarta, VILTKARTA } from "../publish/nyhetsbedomning.ts";
 
 const STATE = "ingest/trv-nyheter-state.json";
 const REPO = "Axelstar/Halkvakt";
@@ -141,6 +143,7 @@ async function trvDrift(): Promise<{ guid: string; label: string }[]> {
   const rows = (await gql(PAGES_Q, { parentIds: ids })).cms.pagesByParentIds as any[];
   return rows.map((p) => ({ guid: String(p.id), label: `${p.title} — https://data.trafikverket.se/driftinformation` }));
 }
+const trvViltkarta = async () => [viltkarta(JSON.parse(await fetchText(VILTKARTA.replace("/resource/", "/metadata/"), "application/json")))];
 async function smhiSitemap(): Promise<{ guid: string; label: string }[]> {
   // Docusaurus-sajt: skalet är tomt (0 tecken text) men sitemap.xml listar alla sidor.
   const body = await fetchText("https://opendata.smhi.se/sitemap.xml", "application/xml");
@@ -157,7 +160,7 @@ async function main(): Promise<number> {
   // List sources
   const listSources: [string, () => Promise<{ guid: string; label: string }[]>][] = [
     ["trv-rss", trvRss], ["trv-portal-news", trvPortalNews],
-    ["trv-drift", trvDrift], ["smhi-opendata", smhiSitemap],
+    ["trv-drift", trvDrift], ["trv-viltkarta", trvViltkarta], ["smhi-opendata", smhiSitemap],
     ["smhi-uppdateringar", smhiUppdateringar]];
   for (const [name, fn] of listSources) {
     try {

@@ -26533,3 +26533,24 @@ På provets fyra kommuner ger flytten exakt den nya mallens sidor, och landets t
 **Alternativ.** Bara nya titlar (svarar inte på frågorna). Egna länssidor för vilt (ett möjligt nästa steg).
 
 **Stomdokument:** inga — ordalydelsen på viltsidorna beskrivs inte i stomdokumenten; kort #687 bär den
+
+## #1188 (26/12 2026) BESLUTAT (Bengt: *"Ja"*): källbevakningen larmar när Trafikverket ger ut en ny viltolyckskarta (kort #687)
+
+**Beslutet.** Bengt 26/12: *"Kan man lägga en automatisk avstämning mot Trafikverket på detta"*, och *"Ja"* till ett larm i måndagens
+bevakning. Sträckorna på viltsidorna är Trafikverkets för 2020–2024 och har inte bevakats: en ny karta hade bara märkts om någon tittade.
+
+**Så här fungerar det.** `scripts/trv-bevakning.ts` läser varje måndag katalogposten för klövviltskartan i Trafikverkets öppna katalog
+(`metadata.trafikverket.se/store/1/metadata/1575`, utan inloggning). Den heter i dag *Viltolyckskartor - Klövvilt 2020 - 2024* och är
+ändrad 2025-11-05. När namnet eller datumet ändras blir det ett ärende till Bengt, som de andra källornas. Posten är en listkälla och inte
+en hash-källa, för hash-källorna stryker siffrorna och hade missat bytet till nästa period. Ett svar utan namn, period eller datum gör
+jobbet rött. Dagens post ligger som utgångsläge i `ingest/trv-nyheter-state.json`, så att ett byte före första körningen också larmar.
+
+**Det som fortfarande görs för hand.** Filen ligger i Lastkajen och kräver inloggning. Den hämtas och läses in med
+`scripts/vilt-strackfil.ts` efter larmet, och sträckorna ses igenom innan sidorna byts (hemsidan och appen ur samma fil, #1094).
+
+**Prövat 26/12.** Den riktiga katalogen läst: samma post två gånger gav inget larm, och med en äldre period i utgångsläget kom larmet med
+bedömningen *RÖR OSS*. Inget ärende skapades i provet.
+
+**Alternativ.** Hämta filen automatiskt (kräver inloggning i ett flöde). En frist en gång om året (Trafikverket anger inget datum).
+
+**Stomdokument:** SYS
