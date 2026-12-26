@@ -3197,6 +3197,16 @@
       "facebook": "2727310267705440",
       "instagram": "18085294409403675",
       "kopia": true
+    },
+    {
+      "pass": "tips",
+      "namn": "2026-12-26-tips",
+      "typ": "tips",
+      "nyckel": "tips:29",
+      "tid": "2026-12-26T17:17:43.192Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-26-tips.jpg",
+      "film": "j1",
+      "facebook": "1763320722033228"
     }
   ]
 }
