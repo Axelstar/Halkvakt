@@ -18,11 +18,13 @@ export async function filma(nyckel, ut) {
   const film = FILMER[nyckel];
   if (!film) throw new Error(`Ingen film som heter ${nyckel}`);
   if (film.fil) {
-    // A finished film gets the same silent track as a recorded one (48 kHz, 128 kbit/s): Instagram refused i1 and j1, whose
-    // silent tracks were 44.1 kHz at about 2 kbit/s (21/12 and 26/12, DECISIONS #1192).
-    const kalla = join(HAR, "tipsfilm", film.fil);
-    omslag(kalla, film.omslagTid ?? 0, ut);
-    tystSpar(kalla, ut);
+    // A finished film is encoded as a recorded one is, picture and silent track (48 kHz): Instagram refused i1 and j1 as they lie
+    // in the repo (21/12 and 26/12), and took every recorded film (DECISIONS #1192).
+    const kalla = join(HAR, "tipsfilm", film.fil), tyst = ut + ".tyst.mp4";
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", kalla, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
+      "-color_primaries", "unknown", "-color_trc", "unknown", "-colorspace", "unknown", "-color_range", "unknown", tyst], { stdio: "inherit" });
+    omslag(tyst, film.omslagTid ?? 0, ut);
+    tystSpar(tyst, ut);
     return ut;
   }
   const { chromium } = await import("playwright");
