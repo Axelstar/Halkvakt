@@ -26,6 +26,9 @@ Regeln nedan är Bengts ord 26/12 där det står **(Bengt)**. Resten är Claudes
 **I en mening:** rösten varnar på de statliga vägsträckor som Trafikverket har märkt ut som särskilt olycksdrabbade för klövvilt 2020–2024, och
 ingen annanstans.
 
+**Bengts val 26/12:** *"Ja"*, på frågan om det är de här sträckorna rösten ska varna på, även de små länsvägarna. Frågan ställdes med kartan och
+listan nedan. Axel har inte svarat.
+
 1. **Urvalet är Trafikverkets och detsamma som på hemsidan (Bengt; DECISIONS #1094).** Källan är kartan *Hotspots för olyckor med klövvilt*
    (Lastkajen, CC0). Klövvilt är älg, rådjur, vildsvin, dovhjort och kronhjort. Alla utmärkta sträckor är med, inte bara de tio per kommun som sidorna
    numrerar. Appen gör inget eget urval.
