@@ -2,7 +2,7 @@
 //   node marknadsforing/tipsfilm.mjs <nyckel> <ut.mp4>     e.g. rosten /tmp/rosten.mp4
 // The film is recorded from its first frame, which is the cover Instagram and Facebook show in the feed (filmer.mjs `omslag`).
 // A silent sound track goes with it: the film has no voice of its own, and a reel without sound is a gamble on the platforms.
-import { copyFileSync, renameSync } from "node:fs";
+import { renameSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawn, execFileSync } from "node:child_process";
@@ -18,8 +18,11 @@ export async function filma(nyckel, ut) {
   const film = FILMER[nyckel];
   if (!film) throw new Error(`Ingen film som heter ${nyckel}`);
   if (film.fil) {
-    copyFileSync(join(HAR, "tipsfilm", film.fil), ut);
-    omslag(ut, film.omslagTid ?? 0, ut);
+    // A finished film gets the same silent track as a recorded one (48 kHz, 128 kbit/s): Instagram refused i1 and j1, whose
+    // silent tracks were 44.1 kHz at about 2 kbit/s (21/12 and 26/12, DECISIONS #1192).
+    const kalla = join(HAR, "tipsfilm", film.fil);
+    omslag(kalla, film.omslagTid ?? 0, ut);
+    tystSpar(kalla, ut);
     return ut;
   }
   const { chromium } = await import("playwright");
@@ -50,8 +53,13 @@ export async function spelaIn(page, sekunder, omslagTid, ut) {
   const kod = await new Promise(r => ff.on("close", r));
   if (kod !== 0) throw new Error(`ffmpeg föll med ${kod}`);
   omslag(tyst, omslagTid, ut);
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", tyst, "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
-    "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", ut + ".part.mp4"], { stdio: "inherit" });
+  tystSpar(tyst, ut);
+}
+
+// The video as it is, with a silent stereo track at 48 kHz and 128 kbit/s in place of any sound it had.
+function tystSpar(film, ut) {
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", film, "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
+    "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", ut + ".part.mp4"], { stdio: "inherit" });
   renameSync(ut + ".part.mp4", ut);
 }
 

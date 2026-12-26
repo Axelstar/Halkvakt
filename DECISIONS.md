@@ -26600,3 +26600,14 @@ larm. Nu spelar *ikapp* in tipsets film och lägger upp den som en reel, med sam
 **Alternativ:** lägga upp på Instagram och X för hand. Avvalt: kvittot i postat.json skulle då sakna inlägget.
 
 **Stomdokument:** inga — ett handtag för att ta igen ett inlägg, och flödet är oförändrat
+
+## #1192 (26/12 2026) BESLUTAT: färdiga tipsfilmer får samma tysta ljudspår som de inspelade
+
+**Varför:** Instagram vägrade ta emot tipsfilmerna i1 (tips 39, 21/12) och j1 (tips 29, 26/12), också när knappen tog igen dem. Facebook
+tog emot båda. De inspelade filmerna och SMHI-reelerna gick igenom, och de har ett tyst spår på 48 kHz och 128 kbit/s. De färdiga filmerna i
+`tipsfilm/` har ett tyst spår på 44,1 kHz och omkring 2 kbit/s. Nu får en färdig film samma spår som en inspelad när den postas, och
+bilden är orörd.
+
+**Alternativ:** koda om filerna i repot. Avvalt: filmerna görs om ofta, och felet skulle komma tillbaka med nästa fil.
+
+**Stomdokument:** inga — ljudspåret i filmerna som postas, och flödet är oförändrat
