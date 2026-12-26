@@ -49,6 +49,12 @@ export const KARTAN: Beroende[] = [
     // "lättare att söka efter Trafikverkets Öppna data". Ett nyckelord som matchar kanalens
     // NAMN i stället för dess innehåll är en falsklarmsmaskin.
     nyckelord: [...TRV_OBJEKT, "väglag", "vädermätpunkt", "väderstation", "trafikinfo", "datacache", "schemaversion"] },
+  { vard: "metadata.trafikverket.se", roll: "produktion",
+    matar: "namnet och datumet på Trafikverkets viltolyckskarta — sträckorna på halkvakt.se/vilt (DECISIONS #1094, #1188)",
+    brister: "viltsidornas sträckor och karta visar en äldre period tills den nya filen hämtats i Lastkajen och lästs in med scripts/vilt-strackfil.ts",
+    bevakad: "trv-viltkarta",
+    signal: "katalogposten 1575, namn och ändringsdatum (#1188)",
+    nyckelord: ["viltolyckskartor"] },
   { vard: "opendata-download-warnings.smhi.se", roll: "produktion",
     matar: "SMHI:s vädervarningar (ingest/sources/smhi.ts)",
     brister: "varningsarkivet och grind F-A:s hela underlag",
