@@ -26590,3 +26590,13 @@ den är avstängd tills Beslut B. Migration och driftsättning av skuggan är eg
 **Alternativ:** risk per bil (#1131), de tio sträckorna per kommun, ett rop per 20 minuter, och ett talat slut. Alla räknade 26/12 och avvalda.
 
 **Stomdokument:** APP 3, BED §4.2
+
+## #1191 (26/12 2026) BESLUTAT: knappen som tar igen Instagram klarar ett tips med film, och knappen för X ett tips
+
+**Varför:** tips 29 postades 26/12 18.17 på Facebook, men Instagram vägrade ta emot filmen (*ProcessingFailedError*), och då gick det inte
+heller ut på X. Malin såg inte inlägget. Knappen *ikapp* i halkvakt-larm postade bara en bild, och *ikapp_x* skrev X-texten som för ett
+larm. Nu spelar *ikapp* in tipsets film och lägger upp den som en reel, med samma omslag som vanligt, och *ikapp_x* skriver tipsets X-text.
+
+**Alternativ:** lägga upp på Instagram och X för hand. Avvalt: kvittot i postat.json skulle då sakna inlägget.
+
+**Stomdokument:** inga — ett handtag för att ta igen ett inlägg, och flödet är oförändrat

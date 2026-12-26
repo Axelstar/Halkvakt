@@ -765,7 +765,11 @@ async function ikapp() {
   const { META_PAGE_TOKEN: token, META_IG_ID: ig } = process.env;
   if (!token || !ig) return console.log(`TORRKÖRNING (META_PAGE_TOKEN/META_IG_ID saknas). Skulle posta ${huvud.bild} på Instagram.`);
   const inlagg = JSON.parse(readFileSync(join(dir, `${namn}.json`), "utf8"));
-  const id = inlagg.antal ? await postaIgSvep(ig, bildNamn(namn, inlagg).map(n => `${RAW}/${n}.jpg`), inlagg.textIg ?? inlagg.text, token)
+  // A tip with a film goes up as a reel, with the same film and cover as skicka posts (Instagram failed on tip 29, 26/12).
+  const film = inlagg.film && inlagg.film !== "smhi" ? readFileSync(await (await import("./tipsfilm.mjs")).filma(inlagg.film, filmFil(namn))) : null;
+  if (inlagg.film && !film) throw new Error(`${namn} har filmen ${inlagg.film}, som ikapp inte kan spela in.`);
+  const id = film ? await reelInstagram(ig, token, film, inlagg.textIg ?? inlagg.text, Math.round((FILMER[inlagg.film]?.omslagTid ?? 0) * 1000))
+    : inlagg.antal ? await postaIgSvep(ig, bildNamn(namn, inlagg).map(n => `${RAW}/${n}.jpg`), inlagg.textIg ?? inlagg.text, token)
     : await postaIg(ig, huvud.bild, inlagg.textIg ?? inlagg.text, token);
   for (const k of kvitton) k.instagram = id;
   writeFileSync(postatPath, JSON.stringify(postat, null, 2) + "\n");
@@ -780,7 +784,7 @@ async function ikappX() {
   if (!huvud?.facebook) throw new Error(`Inget Facebook-kvitto för ${namn}; ikapp-x tar bara igen X.`);
   if (huvud.x) return console.log(`${namn} finns redan på X: ${huvud.x}.`);
   const inlagg = JSON.parse(readFileSync(join(dir, `${namn}.json`), "utf8"));
-  const text = textX(inlagg.textIg ?? inlagg.text);
+  const text = (inlagg.pass === "tips" ? textXTips : textX)(inlagg.textIg ?? inlagg.text);
   if (!["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET"].every(n => process.env[n])) return console.log(`TORRKÖRNING (X-nycklarna saknas). Skulle posta:\n\n${text}`);
   const id = await postaX((inlagg.xBild ? [inlagg.xBild] : bildNamn(namn, inlagg)).map(n => join(dir, `${n}.jpg`)), text, process.env);
   for (const k of kvitton) k.x = id;
