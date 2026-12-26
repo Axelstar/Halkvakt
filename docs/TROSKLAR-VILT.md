@@ -4,6 +4,8 @@
 steg 5, fristen `vilt-trosklar` 31/1 2027. Dokumentet gäller när Bengt och Axel har skrivit under i §11, och beslutet bokförs då i
 DECISIONS. Innan dess byggs ingenting.
 
+Bengt 26/12: *"Axel och jag säger ja"*, på frågan om utkastet skulle läggas upp som en PR. Underskrifterna i §11 är inte skrivna än.
+
 Regeln nedan är Bengts ord 26/12 där det står **(Bengt)**. Resten är Claudes förslag. Rösttexten är Axels.
 
 **Frågan dokumentet besvarar:** var och när rösten talar, vad den får säga, och vad som ska vara mätt innan den slås på.
@@ -27,7 +29,7 @@ Regeln nedan är Bengts ord 26/12 där det står **(Bengt)**. Resten är Claudes
 ingen annanstans.
 
 **Bengts val 26/12:** *"Ja"*, på frågan om det är de här sträckorna rösten ska varna på, även de små länsvägarna. Frågan ställdes med kartan och
-listan nedan. Axel har inte svarat.
+listan nedan.
 
 1. **Urvalet är Trafikverkets och detsamma som på hemsidan (Bengt; DECISIONS #1094).** Källan är kartan *Hotspots för olyckor med klövvilt*
    (Lastkajen, CC0). Klövvilt är älg, rådjur, vildsvin, dovhjort och kronhjort. Alla utmärkta sträckor är med, inte bara de tio per kommun som sidorna
