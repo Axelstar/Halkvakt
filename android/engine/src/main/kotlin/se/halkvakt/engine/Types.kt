@@ -16,7 +16,10 @@ enum class HazardKind(val wire: String) {
     KANDIDAT("kandidat"),
     /** S — småvägsröstens betavarning (DECISIONS #828, #844). After K: it never silences or delays another warning, the candidate
      *  included. Mirrors PRIORITY in engine/src/types.ts. */
-    SMAVAG("smavag");
+    SMAVAG("smavag"),
+    /** V — viltrösten: many wildlife accidents on the stretch, while the sun is down (docs/TROSKLAR-VILT.md, DECISIONS #1190). Last of
+     *  all: it speaks of accidents in past years, and every other kind of something now. Mirrors PRIORITY in engine/src/types.ts. */
+    VILTSTRACKA("viltstracka");
     companion object { fun of(s: String) = entries.first { it.wire == s } }
 }
 
@@ -43,6 +46,9 @@ data class PointMeta(
      *  och tystnaden nära en halkvarning (villkor 5). Spegel av engine/src/types.ts. */
     val station: String? = null,
     val lines: List<List<DoubleArray>> = emptyList(),
+    /** wildlife — the animal in Trafikverket's report ("älg", live.json `djur`), or null when it names none. The voice says it
+     *  (DECISIONS #1190). */
+    val art: String? = null,
 )
 
 /**
@@ -111,6 +117,14 @@ data class SmavagHazard(
     /** The road's number, "E4" or "1052" (the point file's `nummer`, DECISIONS #965); the voice says it. */
     val road: String? = null,
 ) : Hazard { override val kind = HazardKind.SMAVAG }
+/** V — one stretch of a state road with many wildlife accidents (docs/TROSKLAR-VILT.md §2, DECISIONS #1190), mirror of
+ *  ViltstrackaHazard in types.ts. It warns while the car is ON it, not ahead of it, and says how much of it is left. */
+data class ViltstrackaHazard(
+    override val id: String,
+    /** The road's number, "E22" or "276"; the voice says it. */
+    val road: String,
+    val line: List<DoubleArray>, // [lon, lat], from one end of the stretch to the other
+) : Hazard { override val kind = HazardKind.VILTSTRACKA }
 
 data class Fix(
     val t: Double, val lon: Double, val lat: Double,
@@ -121,6 +135,9 @@ data class Fix(
     /** The radius of uncertainty of the position in metres (Location.accuracy when hasAccuracy()). A fix worse than
      *  maxAccuracyM is not a car's GPS position and is dropped. */
     val accuracyM: Double? = null,
+    /** Unix seconds (Location.time / 1000). Used for one thing, the height of the sun at the car (V); t may count from anything.
+     *  Without it the wildlife stretches are silent. */
+    val utcS: Double? = null,
 )
 
 data class Alert(
@@ -187,6 +204,16 @@ data class EngineConfig(
     val broPaGrader: Double = 30.0,
     val broStationTystS: Double = 1800.0,
     val broTakS: Double = 600.0,
+    // V, viltrösten (docs/TROSKLAR-VILT.md §2–§5, DECISIONS #1190): solen är nere under viltSolGrader, vägtestet i meter och grader,
+    // minst viltMinKvarM kvar, upprepning efter viltUpprepaS om viltUpprepaKvarM är kvar, och viltVantaS efter en annan varning —
+    // samma tal som engine/src/types.ts (kontraktsgrinden).
+    val viltSolGrader: Double = -0.833,
+    val viltPaM: Double = 80.0,
+    val viltPaGrader: Double = 30.0,
+    val viltMinKvarM: Double = 2000.0,
+    val viltUpprepaS: Double = 1200.0,
+    val viltUpprepaKvarM: Double = 5000.0,
+    val viltVantaS: Double = 60.0,
 )
 
 // ---- geo (mirror of geo.ts, same formula sequences) ----
@@ -218,6 +245,27 @@ object Geo {
         val l2 = dx * dx + dy * dy
         val t = if (l2 > 0) max(0.0, min(1.0, -(ax * dx + ay * dy) / l2)) else 0.0
         return hypot(ax + t * dx, ay + t * dy)
+    }
+
+    /** Mirror of andelLangs in geo.ts: how far along the segment a–b the point nearest p lies, 0 at a and 1 at b. */
+    fun andelLangs(pLon: Double, pLat: Double, aLon: Double, aLat: Double, bLon: Double, bLat: Double): Double {
+        val kx = R * D2R * cos(pLat * D2R); val ky = R * D2R
+        val ax = (aLon - pLon) * kx; val ay = (aLat - pLat) * ky
+        val dx = (bLon - aLon) * kx; val dy = (bLat - aLat) * ky
+        val l2 = dx * dx + dy * dy
+        return if (l2 > 0) max(0.0, min(1.0, -(ax * dx + ay * dy) / l2)) else 0.0
+    }
+
+    /** Mirror of solhojdDeg in sol.ts, the same steps: degrees above the horizon of the sun's centre at the Unix time utcS. */
+    fun solhojdDeg(utcS: Double, lon: Double, lat: Double): Double {
+        val n = utcS / 86_400.0 - 10_957.5   // days since 1 January 2000, 12 UTC
+        val g = (357.528 + 0.9856003 * n) * D2R
+        val l = (280.46 + 0.9856474 * n + 1.915 * sin(g) + 0.02 * sin(2 * g)) * D2R
+        val e = (23.439 - 0.0000004 * n) * D2R
+        val ra = atan2(cos(e) * sin(l), cos(l))
+        val dec = asin(sin(e) * sin(l))
+        val h = (280.46061837 + 360.98564736629 * n + lon) * D2R - ra
+        return asin(sin(lat * D2R) * sin(dec) + cos(lat * D2R) * cos(dec) * cos(h)) / D2R
     }
 
     fun angDiffDeg(a: Double, b: Double): Double {
@@ -301,6 +349,10 @@ object Texts {
         return if (on.isEmpty()) SMAVAG_TEXT else "Risk för halka$on framöver."
     }
 
+    /** V, viltrösten (docs/TROSKLAR-VILT.md §1, DECISIONS #1190) — spegel av viltstrackaText i texts.ts. */
+    fun viltstrackaText(road: String, kvarM: Double): String =
+        "Många viltolyckor${roadPhrase(road)} de närmaste ${Math.round(kvarM / 1000.0)} kilometerna."
+
     /** " på E18" / " på väg 25" / "" när numret saknas. */
     fun roadPhrase(road: String?): String {
         val r = road?.trim().orEmpty()
@@ -337,10 +389,15 @@ object Texts {
                 val m = max(100L, Math.round(distanceM / 100.0) * 100)
                 "Frysrisk framöver — bro om $m meter."
             } else "Isrisk framöver — vägbanan nära noll grader."
-        HazardKind.WILDLIFE -> "Viltrisk framöver."
+        HazardKind.WILDLIFE -> {
+            // An animal reported right now, by its name when the report has one (DECISIONS #1190) — spegel av texts.ts.
+            val art = hazard?.meta?.art?.trim().orEmpty().ifEmpty { "djur" }
+            "${art.take(1).uppercase()}${art.drop(1)} vid vägen framöver."
+        }
         HazardKind.CAMERA -> hazard?.meta?.speedLimitKmh?.let { "Fartkamera om 500 meter. Gränsen är $it." }
             ?: "Fartkamera om 500 meter."
         HazardKind.KANDIDAT -> KANDIDAT_TEXT
         HazardKind.SMAVAG -> SMAVAG_TEXT
+        HazardKind.VILTSTRACKA -> ""   // needs the road and what is left: viltstrackaText, called by the engine
     }
 }

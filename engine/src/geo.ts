@@ -36,6 +36,15 @@ export function distToSegmentM(p: LonLat, a: LonLat, b: LonLat): number {
   return Math.hypot(ax + t * dx, ay + t * dy);
 }
 
+/** How far along the segment a–b the point nearest p lies, 0 at a and 1 at b: distToSegmentM's t. */
+export function andelLangs(p: LonLat, a: LonLat, b: LonLat): number {
+  const kx = R * D2R * Math.cos(p.lat * D2R), ky = R * D2R;
+  const ax = (a.lon - p.lon) * kx, ay = (a.lat - p.lat) * ky;
+  const dx = (b.lon - a.lon) * kx, dy = (b.lat - a.lat) * ky;
+  const l2 = dx * dx + dy * dy;
+  return l2 > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+}
+
 /** Absolute angular difference, degrees [0, 180]. */
 export function angDiffDeg(a: number, b: number): number {
   const d = Math.abs(a - b) % 360;

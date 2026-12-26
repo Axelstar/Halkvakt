@@ -269,8 +269,9 @@ class GridTest {
             }
         }
         // Not a vacuous comparison: every kind spoke, every accident step and the beta occurred, many alerts sat on a bound. The
-        // small roads (S, DECISIONS #844) need a road the drive follows, so they are compared in skaneFixtureWithSmallRoads below.
-        for (k in HazardKind.entries.filter { it != HazardKind.SMAVAG }) assertTrue((kinds[k] ?: 0) >= 50, "only ${kinds[k] ?: 0} $k alerts")
+        // small roads (S, DECISIONS #844) need a road the drive follows, so they are compared in skaneFixtureWithSmallRoads below, and
+        // the wildlife stretches (V, #1190) in skaneFixtureWithWildlifeStretches.
+        for (k in HazardKind.entries.filter { it != HazardKind.SMAVAG && it != HazardKind.VILTSTRACKA }) assertTrue((kinds[k] ?: 0) >= 50, "only ${kinds[k] ?: 0} $k alerts")
         for (st in listOf("early", "reminder", "late", "beta")) assertTrue(st in steps, "no $st alert")
         assertTrue(alerts >= 2500, "only $alerts alerts")
         assertTrue(edgeCamera >= 80 && edgeAccident >= 80 && edgeLead >= 80,
@@ -355,6 +356,41 @@ class GridTest {
         val alerts = runBoth(Scenario("Skåne + småvägar", EngineConfig(smavagTystS = 0.0, smavagTystM = 0.0), hazards, trace, emptyList()))
         assertTrue(alerts.count { it.kind == HazardKind.SMAVAG } >= 3, "the small roads along the drive must speak")
         runBoth(Scenario("Skåne + småvägar, standardtystnaden", EngineConfig(), hazards, trace, emptyList()))
+    }
+
+    /** V (docs/TROSKLAR-VILT.md, DECISIONS #1190), mirror of the TS test: wildlife stretches along the Skåne drive — on it, at the road
+     *  test's margin (40, 70, 90 m) and beside it (150 m) — and across it, in the dark. The wait after another warning and the repeat
+     *  are switched off to see many. */
+    @Test
+    fun skaneFixtureWithWildlifeStretches() {
+        val doc = JSONObject(File(repoRoot(), "engine/fixtures/skane_vag108.json").readText())
+        val trace = doc.getJSONArray("trace").let { a ->
+            (0 until a.length()).map {
+                val o = a.getJSONObject(it)
+                Fix(o.getDouble("t"), o.getDouble("lon"), o.getDouble("lat"), o.getDouble("speedKmh"), utcS = 1_798_315_200.0 + o.getDouble("t"))
+            }
+        }
+        val hazards = ArrayList<Hazard>()
+        doc.getJSONArray("hazards").let { a -> for (j in 0 until a.length()) hazards.add(fixtureHazard(a.getJSONObject(j))) }
+        val r = Rng(1190)
+        val steg = 20
+        var s = 0
+        while (s + steg * 6 < trace.size) {
+            val av = r.pick(listOf(0.0, 0.0, 40.0, 70.0, 90.0, 150.0))
+            val line = (0 until 6).map { k ->
+                val a = trace[s + k * steg]; val b = trace[s + k * steg + 1]
+                dest(a.lon, a.lat, av, Geo.bearingDeg(a.lon, a.lat, b.lon, b.lat) + 90.0)
+            }
+            hazards.add(ViltstrackaHazard("vst:l$s", "${100 + s}", line))
+            val f = trace[s + 3 * steg]; val g = trace[s + 3 * steg + 1]
+            hazards.add(ViltstrackaHazard("vst:t$s", "84", listOf(-3000.0, 3000.0).map { m ->
+                dest(f.lon, f.lat, m, Geo.bearingDeg(f.lon, f.lat, g.lon, g.lat) + 90.0) }))
+            s += steg * 3
+        }
+        val alerts = runBoth(Scenario("Skåne + viltsträckor", EngineConfig(viltMinKvarM = 200.0, viltUpprepaS = 0.0, viltVantaS = 0.0), hazards, trace, emptyList()))
+        assertTrue(alerts.filter { it.kind == HazardKind.VILTSTRACKA }.map { it.hazardId }.toSet().size >= 3, "the stretches along the drive must speak")
+        assertTrue(alerts.none { it.hazardId.startsWith("vst:t") }, "a stretch across the drive is another road")
+        runBoth(Scenario("Skåne + viltsträckor, reglernas tal", EngineConfig(), hazards, trace, emptyList()))
     }
 
     @Test

@@ -104,6 +104,7 @@ fun rubrik(k: HazardKind) = when (k) {
     HazardKind.CAMERA -> "Fartkamera"
     HazardKind.KANDIDAT -> "Halka"   // #577: kortets rubrik, märkt BETA på kortet
     HazardKind.SMAVAG -> "Halka"     // #828: småvägsrösten, märkt BETA på kortet som K
+    HazardKind.VILTSTRACKA -> "Vilt" // #1190: viltrösten
 }
 
 /** The same for a spoken warning: a stretch is Halkrisk when the voice said risk (WarningCard.halkrubrik). */
@@ -531,7 +532,7 @@ fun PaVaktScreen(activity: MainActivity) {
                     DashedDivider(vertical = true)
                     Stat(session.counts[HazardKind.SLIPPERY_SEGMENT] ?: 0, "Halka", Modifier.weight(1f).padding(start = 16.dp))
                     DashedDivider(vertical = true)
-                    Stat(session.counts[HazardKind.WILDLIFE] ?: 0, "Vilt", Modifier.weight(1f).padding(start = 16.dp))
+                    Stat((session.counts[HazardKind.WILDLIFE] ?: 0) + (session.counts[HazardKind.VILTSTRACKA] ?: 0), "Vilt", Modifier.weight(1f).padding(start = 16.dp))
                 }
             }
             Spacer(Modifier.height(14.dp))

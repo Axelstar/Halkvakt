@@ -4,10 +4,11 @@
 import Foundation
 
 public enum HazardKind: String, CaseIterable {
-    case accident, slippery_segment, icing_point, wildlife, camera, kandidat, smavag
+    case accident, slippery_segment, icing_point, wildlife, camera, kandidat, smavag, viltstracka
     // Spoken priority = declaration order above. Losers are DROPPED, never queued.
     // `kandidat` (DECISIONS #562, #577) comes after every warning that is measured, and `smavag` (DECISIONS #828, #844) after the
     // candidate: neither can ever drop or delay a warning above it because it spoke. Mirrors PRIORITY in engine/src/types.ts.
+    // `viltstracka` (docs/TROSKLAR-VILT.md, DECISIONS #1190) is last of all: accidents in past years, while the sun is down.
     var priority: Int { HazardKind.allCases.firstIndex(of: self)! }
 }
 
@@ -33,14 +34,17 @@ public struct PointMeta {
     /// tystnaden nära en halkvarning (villkor 5). Spegel av engine/src/types.ts.
     public var station: String? = nil
     public var lines: [[[Double]]] = []
+    /// wildlife — the animal in Trafikverket's report ("älg", live.json `djur`), or nil when it names none. The voice says it
+    /// (DECISIONS #1190).
+    public var art: String? = nil
     public init(surfaceTempC: Double? = nil, moisture: Bool = false, active: Bool = true,
                 speedLimitKmh: Int? = nil, severityCode: Int? = nil, endTimeLocal: String? = nil,
                 bridge: Bool = false, road: String? = nil, rainH: Double? = nil, fall30C: Double? = nil,
-                station: String? = nil, lines: [[[Double]]] = []) {
+                station: String? = nil, lines: [[[Double]]] = [], art: String? = nil) {
         self.surfaceTempC = surfaceTempC; self.moisture = moisture; self.active = active
         self.speedLimitKmh = speedLimitKmh; self.severityCode = severityCode; self.endTimeLocal = endTimeLocal
         self.bridge = bridge; self.road = road; self.rainH = rainH; self.fall30C = fall30C
-        self.station = station; self.lines = lines
+        self.station = station; self.lines = lines; self.art = art
     }
 }
 
@@ -100,6 +104,10 @@ public enum Hazard {
     /// road test first decides which road the car is on, among all of them.
     /// `road`: the road's number, "E4" or "1052" (the point file's `nummer`, DECISIONS #965); the voice says it.
     case smavag(id: String, points: [[Double]], warn: [Int], road: String? = nil)
+    /// V — one stretch of a state road with many wildlife accidents (docs/TROSKLAR-VILT.md §2, DECISIONS #1190), mirror of
+    /// ViltstrackaHazard in types.ts: the road's number and the line [lon, lat] from one end to the other. It warns while the car
+    /// is ON it, not ahead of it, and says how much of it is left.
+    case viltstracka(id: String, road: String, line: [[Double]])
 
     public var id: String {
         switch self {
@@ -107,6 +115,7 @@ public enum Hazard {
         case .segment(let id, _, _): return id
         case .kandidat(let id, _, _): return id
         case .smavag(let id, _, _, _): return id
+        case .viltstracka(let id, _, _): return id
         }
     }
 }
@@ -120,10 +129,13 @@ public struct Fix {
     /// The radius of uncertainty of the position in metres (CLLocation.horizontalAccuracy when it is not negative). A fix worse
     /// than maxAccuracyM is not a car's GPS position and is dropped.
     public let accuracyM: Double?
+    /// Unix seconds (CLLocation.timestamp). Used for one thing, the height of the sun at the car (V); t may count from anything.
+    /// Without it the wildlife stretches are silent.
+    public let utcS: Double?
     public init(t: Double, lon: Double, lat: Double, speedKmh: Double? = nil, headingDeg: Double? = nil, altitudeM: Double? = nil,
-                accuracyM: Double? = nil) {
+                accuracyM: Double? = nil, utcS: Double? = nil) {
         self.t = t; self.lon = lon; self.lat = lat; self.speedKmh = speedKmh; self.headingDeg = headingDeg
-        self.altitudeM = altitudeM; self.accuracyM = accuracyM
+        self.altitudeM = altitudeM; self.accuracyM = accuracyM; self.utcS = utcS
     }
 }
 
@@ -198,6 +210,16 @@ public struct EngineConfig {
     public var broPaGrader = 30.0
     public var broStationTystS = 1800.0
     public var broTakS = 600.0
+    // V, viltrösten (docs/TROSKLAR-VILT.md §2–§5, DECISIONS #1190): solen är nere under viltSolGrader, vägtestet i meter och grader,
+    // minst viltMinKvarM kvar, upprepning efter viltUpprepaS om viltUpprepaKvarM är kvar, och viltVantaS efter en annan varning —
+    // samma tal som engine/src/types.ts (kontraktsgrinden).
+    public var viltSolGrader = -0.833
+    public var viltPaM = 80.0
+    public var viltPaGrader = 30.0
+    public var viltMinKvarM = 2000.0
+    public var viltUpprepaS = 1200.0
+    public var viltUpprepaKvarM = 5000.0
+    public var viltVantaS = 60.0
     public init() {}
 }
 
@@ -231,6 +253,30 @@ enum Geo {
         let l2 = dx * dx + dy * dy
         let t = l2 > 0 ? max(0, min(1, -(ax * dx + ay * dy) / l2)) : 0
         return hypot(ax + t * dx, ay + t * dy)
+    }
+
+    /// Mirror of andelLangs in geo.ts: how far along the segment a–b the point nearest p lies, 0 at a and 1 at b.
+    static func andelLangs(_ pLon: Double, _ pLat: Double, _ aLon: Double, _ aLat: Double, _ bLon: Double, _ bLat: Double) -> Double {
+        let kx = R * D2R * cos(pLat * D2R), ky = R * D2R
+        let ax = (aLon - pLon) * kx, ay = (aLat - pLat) * ky
+        let dx = (bLon - aLon) * kx, dy = (bLat - aLat) * ky
+        let l2 = dx * dx + dy * dy
+        return l2 > 0 ? max(0, min(1, -(ax * dx + ay * dy) / l2)) : 0
+    }
+
+    /// Mirror of solhojdDeg in sol.ts, the same steps: degrees above the horizon of the sun's centre at the Unix time utcS.
+    static func solhojdDeg(_ utcS: Double, _ lon: Double, _ lat: Double) -> Double {
+        let n: Double = utcS / 86_400 - 10_957.5   // days since 1 January 2000, 12 UTC
+        let g: Double = (357.528 + 0.9856003 * n) * D2R
+        let medel: Double = 280.46 + 0.9856474 * n
+        let l: Double = (medel + 1.915 * sin(g) + 0.02 * sin(2 * g)) * D2R
+        let e: Double = (23.439 - 0.0000004 * n) * D2R
+        let ra: Double = atan2(cos(e) * sin(l), cos(l))
+        let dec: Double = asin(sin(e) * sin(l))
+        let h: Double = (280.46061837 + 360.98564736629 * n + lon) * D2R - ra
+        let s: Double = sin(lat * D2R) * sin(dec)
+        let c: Double = cos(lat * D2R) * cos(dec) * cos(h)
+        return asin(s + c) / D2R
     }
 
     static func angDiffDeg(_ a: Double, _ b: Double) -> Double {
@@ -309,6 +355,11 @@ enum Texts {
         return on.isEmpty ? smavagText : "Risk för halka\(on) framöver."
     }
 
+    /// V, viltrösten (docs/TROSKLAR-VILT.md §1, DECISIONS #1190) — spegel av viltstrackaText i texts.ts.
+    static func viltstrackaText(_ road: String, _ kvarM: Double) -> String {
+        "Många viltolyckor\(roadPhrase(road)) de närmaste \(Int((kvarM / 1000).rounded())) kilometerna."
+    }
+
     /// " på E18" / " på väg 25" / "" när numret saknas.
     static func roadPhrase(_ road: String?) -> String {
         guard let r = road?.trimmingCharacters(in: .whitespaces), !r.isEmpty else { return "" }
@@ -317,7 +368,7 @@ enum Texts {
 
     static func alertText(_ kind: HazardKind, _ distanceM: Double, _ speedLimitKmh: Int?,
                           _ step: AccidentStep? = nil, _ endTimeLocal: String? = nil,
-                          _ bridge: Bool = false, _ road: String? = nil) -> String {
+                          _ bridge: Bool = false, _ road: String? = nil, _ art: String? = nil) -> String {
         switch kind {
         case .accident:
             // VAR, inte bara hur långt. "E18" läses "E arton"; blott nummer blir "olycka på
@@ -347,7 +398,10 @@ enum Texts {
             }
             return "Isrisk framöver — vägbanan nära noll grader."
         case .wildlife:
-            return "Viltrisk framöver."
+            // An animal reported right now, by its name when the report has one (DECISIONS #1190) — spegel av texts.ts.
+            let namn = art?.trimmingCharacters(in: .whitespaces) ?? ""
+            let djur = namn.isEmpty ? "djur" : namn
+            return "\(djur.prefix(1).uppercased())\(djur.dropFirst()) vid vägen framöver."
         case .camera:
             if let limit = speedLimitKmh { return "Fartkamera om 500 meter. Gränsen är \(limit)." }
             return "Fartkamera om 500 meter."
@@ -355,6 +409,8 @@ enum Texts {
             return kandidatText
         case .smavag:
             return smavagText
+        case .viltstracka:
+            return ""   // needs the road and what is left: viltstrackaText, called by the engine
         }
     }
 }
@@ -428,6 +484,8 @@ public final class AlertEngine {
     private struct Kandidat { let id: String; let points: [[Double]]; let segmentHazardId: String? }
     /// S (DECISIONS #844): one small road, and whether the line to the previous point exists (neighbours within smavagKordaMaxM).
     private struct Smavag { let id: String; let points: [[Double]]; let warn: [Int]; let linje: [Bool]; let road: String? }
+    /// V (DECISIONS #1190): one wildlife stretch, with the metres along its line up to every point.
+    private struct Viltstracka { let id: String; let road: String; let line: [[Double]]; let langs: [Double] }
     private var points: [Point] = []
     private var segments: [Segment] = []
     private var kandidater: [Kandidat] = []
@@ -437,6 +495,8 @@ public final class AlertEngine {
     private var segmentGrid = HazardGrid()
     private var kandidatGrid = HazardGrid()
     private var smavagGrid = HazardGrid()
+    private var viltstrackor: [Viltstracka] = []
+    private var viltGrid = HazardGrid()
     /// Test only (DECISIONS #795): evaluate every hazard on every fix, as before the grid. GridTests runs both paths side by side;
     /// their answers are the same by construction, so nothing else sets it.
     var bruteForce = false
@@ -447,6 +507,8 @@ public final class AlertEngine {
     private var lastSpokenT: Double?
     /// Vad som senast sades — spärren får bara tysta något som INTE är viktigare (#127).
     private var lastSpokenKind: HazardKind?
+    /// V: when another kind of warning last spoke — the wildlife stretches wait viltVantaS after it.
+    private var lastAnnatT: Double?
     /// När kandidaten senast talade — taket räknas därifrån, oavsett sträcka (DECISIONS #606).
     private var lastKandidatT: Double?
     /// S, the road test (DECISIONS #844): the road the car followed on the last fixes and for how many fixes in a row, by id.
@@ -483,6 +545,8 @@ public final class AlertEngine {
         segmentGrid = HazardGrid()
         kandidatGrid = HazardGrid()
         smavagGrid = HazardGrid()
+        viltstrackor = []
+        viltGrid = HazardGrid()
         broPa = [:]
         for h in hazards {
             switch h {
@@ -504,6 +568,13 @@ public final class AlertEngine {
                 smavagGrid.add(smavagar.count, Geo.samplePolyline(pts, cfg.segmentSampleM), reachOf(.smavag))
                 smavagById[id] = smavagar.count
                 smavagar.append(Smavag(id: id, points: pts, warn: warn, linje: linje, road: road))
+            case .viltstracka(let id, let road, let line):
+                var langs = [Double](repeating: 0, count: line.count)
+                for k in stride(from: 1, to: line.count, by: 1) {
+                    langs[k] = langs[k - 1] + Geo.haversineM(line[k - 1][0], line[k - 1][1], line[k][0], line[k][1])
+                }
+                viltGrid.add(viltstrackor.count, Geo.samplePolyline(line, cfg.segmentSampleM), reachOf(.viltstracka))
+                viltstrackor.append(Viltstracka(id: id, road: road, line: line, langs: langs))
             }
         }
     }
@@ -517,6 +588,7 @@ public final class AlertEngine {
         case .icing_point, .wildlife, .slippery_segment, .kandidat: return max(cfg.leadMaxM, EngineConfig().leadMaxM)
         // S: the road test needs a line within smavagPaM, and every point of a line lies within half a sample step of a sample.
         case .smavag: return cfg.smavagPaM + cfg.segmentSampleM
+        case .viltstracka: return cfg.viltPaM + cfg.segmentSampleM   // V: the same
         }
     }
 
@@ -562,6 +634,7 @@ public final class AlertEngine {
             var bridge: Bool = false
             var road: String? = nil
             var beta: Bool = false
+            var art: String? = nil
         }
         var candidates: [Candidate] = []
 
@@ -632,9 +705,9 @@ public final class AlertEngine {
                 }
             case .wildlife:
                 if p.meta.active, distM <= leadM {
-                    candidates.append(Candidate(id: p.id, kind: p.kind, distM: distM, limit: nil, alertKey: p.id))
+                    candidates.append(Candidate(id: p.id, kind: p.kind, distM: distM, limit: nil, alertKey: p.id, art: p.meta.art))
                 }
-            case .slippery_segment, .kandidat, .smavag:
+            case .slippery_segment, .kandidat, .smavag, .viltstracka:
                 continue
             }
         }
@@ -682,6 +755,9 @@ public final class AlertEngine {
                 candidates.append(Candidate(id: v.id, kind: .smavag, distM: b, limit: nil, alertKey: v.id, beta: true))
             }
         }
+        if let v = viltstrackan(fix, heading) {
+            candidates.append(Candidate(id: v.id, kind: .viltstracka, distM: v.kvarM, limit: nil, alertKey: v.id, road: v.road))
+        }
         if candidates.isEmpty { return nil }
 
         let rearmed: ((t: Double, odo: Double)) -> Bool = { f in
@@ -716,20 +792,27 @@ public final class AlertEngine {
 
         lastSpokenT = fix.t
         lastSpokenKind = win.kind
+        if win.kind != .viltstracka { lastAnnatT = fix.t }
         if win.kind == .kandidat { lastKandidatT = fix.t }
         if win.alertKey.hasPrefix("bro@") { lastBroT = fix.t }
         if win.kind == .smavag { lastSmavagT = fix.t; lastSmavagOdoM = odometerM }
         fired[win.alertKey] = (fix.t, odometerM)
         let segMeta = win.kind == .slippery_segment ? segments.first(where: { $0.id == win.id })?.meta : nil
         let smavagRoad = win.kind == .smavag ? smavagById[win.id].map { smavagar[$0].road } ?? nil : nil
-        return Alert(
-            t: fix.t, hazardId: win.id, kind: win.kind,
-            distanceM: Int(win.distM.rounded()),
-            text: win.beta && win.kind == .icing_point ? Texts.efterhalkaText
-                           : segMeta.map { Texts.halkaText(rapporterad: $0.halkaRapporterad, road: $0.road) }
-                           ?? (win.kind == .smavag ? Texts.smavagMedVag(smavagRoad)
-                           : Texts.alertText(win.kind, win.distM, win.limit, win.step, win.endTimeLocal, win.bridge, win.road)),
-            step: win.step, beta: win.beta)
+        let text: String
+        if win.beta && win.kind == .icing_point {
+            text = Texts.efterhalkaText
+        } else if let m = segMeta {
+            text = Texts.halkaText(rapporterad: m.halkaRapporterad, road: m.road)
+        } else if win.kind == .smavag {
+            text = Texts.smavagMedVag(smavagRoad)
+        } else if win.kind == .viltstracka {
+            text = Texts.viltstrackaText(win.road ?? "", win.distM)
+        } else {
+            text = Texts.alertText(win.kind, win.distM, win.limit, win.step, win.endTimeLocal, win.bridge, win.road, win.art)
+        }
+        return Alert(t: fix.t, hazardId: win.id, kind: win.kind, distanceM: Int(win.distM.rounded()), text: text,
+                     step: win.step, beta: win.beta)
     }
 
     public func run(_ trace: [Fix]) -> [Alert] { trace.compactMap { step($0) } }
@@ -832,6 +915,33 @@ public final class AlertEngine {
             }
         }
         if let b = bestId, b == smavagVag { smavagFixar += 1 } else { smavagVag = bestId; smavagFixar = bestId == nil ? 0 : 1 }
+    }
+
+    /// V — viltrösten (docs/TROSKLAR-VILT.md, DECISIONS #1190), mirror of evaluateViltstracka in engine.ts: the stretch with the
+    /// nearest line that passes the road test, while the sun is down and at least viltMinKvarM is left in the driving direction.
+    private func viltstrackan(_ fix: Fix, _ heading: Double) -> (id: String, road: String, kvarM: Double)? {
+        guard let utcS = fix.utcS else { return nil }
+        if let la = lastAnnatT, fix.t - la < cfg.viltVantaS { return nil }
+        var best: (id: String, road: String, kvarM: Double)?
+        var bestD = Double.infinity
+        for i in (bruteForce ? viltGrid.all : viltGrid.near(fix.lon, fix.lat)) {
+            let v = viltstrackor[i]
+            for k in stride(from: 1, to: v.line.count, by: 1) {
+                let a = v.line[k - 1], b = v.line[k]
+                let d = Geo.distToSegmentM(fix.lon, fix.lat, a[0], a[1], b[0], b[1])
+                if !(d <= cfg.viltPaM) || !(d < bestD) { continue }
+                let r = Geo.bearingDeg(a[0], a[1], b[0], b[1])
+                let framat = Geo.angDiffDeg(r, heading) <= cfg.viltPaGrader
+                if !framat && Geo.angDiffDeg((r + 180).truncatingRemainder(dividingBy: 360), heading) > cfg.viltPaGrader { continue }
+                let vid = v.langs[k - 1] + Geo.andelLangs(fix.lon, fix.lat, a[0], a[1], b[0], b[1]) * (v.langs[k] - v.langs[k - 1])
+                best = (v.id, v.road, framat ? v.langs[v.langs.count - 1] - vid : vid)
+                bestD = d
+            }
+        }
+        guard let h = best, h.kvarM >= cfg.viltMinKvarM else { return nil }
+        if let f = fired[h.id], fix.t - f.t < cfg.viltUpprepaS || h.kvarM < cfg.viltUpprepaKvarM { return nil }
+        guard Geo.solhojdDeg(utcS, fix.lon, fix.lat) < cfg.viltSolGrader else { return nil }
+        return h
     }
 
     private func kinematics(_ fix: Fix) -> (Double?, Double?) {

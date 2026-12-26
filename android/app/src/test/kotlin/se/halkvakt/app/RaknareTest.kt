@@ -15,4 +15,11 @@ class RaknareTest {
         assertNull(Raknare.vaktEfter("halka|$t", t - 1), "klockan ställd bakåt")
         assertNull(Raknare.vaktEfter("halka", t), "en trasig rad")
     }
+
+    /** Viltrösten (#1190) räknas utan avstånd: bilen är redan på sträckan. Servern måste känna ordet (test/viltrostens-ord.test.ts). */
+    @Test fun viltrostenHarEttEgetOrdIStalletForEttAvstand() {
+        assertEquals("viltstracka:pa_strackan", Raknare.varningsord("viltstracka", 17_190))
+        assertEquals("kandidat:400-800", Raknare.varningsord("kandidat", 655))
+        assertEquals("camera:under400", Raknare.varningsord("camera", 0))
+    }
 }

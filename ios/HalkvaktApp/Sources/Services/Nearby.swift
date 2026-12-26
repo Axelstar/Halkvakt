@@ -34,11 +34,12 @@ enum Nearby {
     }
 
     /// Det som står i listan och på kartan. Kandidaten (#577) gör det inte: den är en modells punkter, och rösten och kortet
-    /// bär den. Småvägsrösten (#828) inte heller: en modell på vägar utan mätning, som K. Frysrisken står bara när den
+    /// bär den. Småvägsrösten (#828) inte heller: en modell på vägar utan mätning, som K. Viltrösten (#1190) inte heller: olyckor
+    /// under fem år, inte ett läge. Frysrisken står bara när den
     /// uppfyller röstens regel (DECISIONS #922): filen bär varje station på +3 eller kallare, också de torra.
     static func visas(_ h: Hazard) -> Bool {
         switch h {
-        case .kandidat, .smavag: return false
+        case .kandidat, .smavag, .viltstracka: return false
         case .point(_, let kind, _, _, _, let meta) where kind == .icing_point: return meta.frysriskGaller()
         default: return true
         }
@@ -55,6 +56,7 @@ enum Nearby {
         case .segment: return .slippery_segment
         case .kandidat: return .kandidat
         case .smavag: return .smavag
+        case .viltstracka: return .viltstracka
         }
     }
 
@@ -69,6 +71,8 @@ enum Nearby {
         case .smavag(_, let points, let warn, _):
             return warn.compactMap { $0 >= 0 && $0 < points.count ? points[$0] : nil }
                 .map { haversineM(lon, lat, $0[0], $0[1]) }.min() ?? .infinity
+        case .viltstracka(_, _, let line):
+            return line.map { haversineM(lon, lat, $0[0], $0[1]) }.min() ?? .infinity
         }
     }
 
@@ -77,7 +81,7 @@ enum Nearby {
         switch h {
         case .segment(_, _, let meta):
             return meta.info.first
-        case .kandidat, .smavag:
+        case .kandidat, .smavag, .viltstracka:
             return nil
         case .point(_, let kind, _, _, _, let meta):
             switch kind {

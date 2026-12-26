@@ -191,7 +191,9 @@ class GuardService : Service() {
                 guard = Guard(hazards, cfg = EngineConfig(leadMaxM = warnM), speak = ::speak, notify = ::updateNotification, onEvent = AlertBus::post,
                     // Kandidaten (#577) och småvägsrösten (#828) följer reglaget Halka i Varna för — de säger halka, och har
                     // inget eget reglage.
-                    isEnabled = { (if (it == HazardKind.KANDIDAT || it == HazardKind.SMAVAG) HazardKind.SLIPPERY_SEGMENT else it) !in disabledKinds },
+                    // Viltrösten (#1190) är av tills den har sitt eget reglage.
+                    isEnabled = { it != HazardKind.VILTSTRACKA &&
+                        (if (it == HazardKind.KANDIDAT || it == HazardKind.SMAVAG) HazardKind.SLIPPERY_SEGMENT else it) !in disabledKinds },
                     onAlert = { a ->
                         // Kortet (DECISIONS #444) slår upp farans metadata: vägnummer, gräns, bro, röjningstid.
                         val meta = (hazardsNow.firstOrNull { it.id == a.hazardId } as? PointHazard)?.meta
@@ -259,6 +261,7 @@ class GuardService : Service() {
                 headingDeg = if (loc.hasBearing()) bearingToDouble(loc.bearing) else null,
                 altitudeM = if (loc.hasAltitude()) loc.altitude else null,   // ej bil: the engine is silent above its maxAltitudeM
                 accuracyM = if (loc.hasAccuracy()) loc.accuracy.toDouble() else null,
+                utcS = loc.time / 1000.0,   // solens höjd (#1190); räknas i telefonen
             )
             // DECISIONS #1161: the learned car's Bluetooth went away; stop only once the car has stood still since.
             if (bilBorta?.onFix(loc.time, fix.lon, fix.lat, exact) == true) {

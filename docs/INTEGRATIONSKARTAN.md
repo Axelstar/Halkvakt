@@ -91,7 +91,7 @@ ligger på +1…+3 °C, har fallit minst 0,8 °C på 30 minuter och mätaren set
 - [Rapporterad halka (A1)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-halka): klar
 - [Frysrisk vid stationer och broar (A2)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-frysrisk): klar
 - [Djur på vägen (A4)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-vilt): klar
-- [Viltsträckan (statistik per sträcka)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-viltstracka): delvis, 78 % · kvar: Viltrutan för jägarförbunden (väntar på Bengts ord, DECISIONS #1173), appens första steg och var hela landets sträckfil ska ligga (kort #687, frist vilt-formen 8/1 2027)
+- [Viltsträckan (statistik per sträcka)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-viltstracka): delvis, 81 % · kvar: Viltrutan för jägarförbunden (väntar på Bengts ord, DECISIONS #1173), appens första steg och var hela landets sträckfil ska ligga (kort #687, frist vilt-formen 8/1 2027)
 - [Fartkameror (A5)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-kameror): klar
 - [Storstäderna: B och C som K](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-storstaderna): delvis, 89 % · kvar: Fuktskuggan ett helt dygn i drift och friktionens läsfråga körd, tidigast 6/12 (körlistan C4, kort #672)
 

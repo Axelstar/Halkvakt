@@ -220,6 +220,7 @@ final class Prefs {
         case .camera: return camera
         case .kandidat: return slippery   // #577: följer reglaget Halka — den säger halka, och har inget eget reglage
         case .smavag: return slippery     // #828: följer också reglaget Halka, som kandidaten
+        case .viltstracka: return false   // #1190: viltrösten är av tills den har sitt eget reglage
         }
     }
 
@@ -232,6 +233,7 @@ final class Prefs {
         case .camera: return "Fartkamera"
         case .kandidat: return "Halka (beta)"
         case .smavag: return "Halka på småvägar (beta)"
+        case .viltstracka: return "Viltolyckor"
         }
     }
 }

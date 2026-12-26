@@ -75,6 +75,10 @@ data class WarningCard(
                 HazardKind.SMAVAG ->
                     WarningCard(Icon.HALKA, "BETA", "Halka", "Småvägarna — modellerat", Distance.Words("FRAMÖVER"),
                         null, null, null, null, q)
+                // V (DECISIONS #1190): viltrösten. The voice says the kilometres left of the stretch, so the card does too.
+                HazardKind.VILTSTRACKA ->
+                    WarningCard(Icon.VILT, null, "Många viltolyckor", "De närmaste ${(d / 1000).roundToLong()} kilometerna",
+                        Distance.Words("PÅ VÄGEN"), null, null, null, null, q)
             }
         }
 

@@ -54,7 +54,7 @@ public enum SnapshotReader {
         }
         for v in arr(liveDoc, "djur") {   // #318 — Trafikverkets djur på vägen
             out.append(.point(id: "djur:\(str(v, "id"))", kind: .wildlife,
-                              lon: dbl(v, "lon"), lat: dbl(v, "lat"), bearing: nil, meta: PointMeta()))
+                              lon: dbl(v, "lon"), lat: dbl(v, "lat"), bearing: nil, meta: PointMeta(art: v["art"] as? String)))
         }
         for b in arr(liveDoc, "bridges") {   // #38
             out.append(.point(id: "bro:\(str(b, "id"))", kind: .icing_point,

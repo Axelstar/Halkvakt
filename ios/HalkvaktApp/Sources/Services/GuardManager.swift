@@ -550,7 +550,8 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
                       speedKmh: loc.speed * 3.6,
                       headingDeg: loc.course >= 0 ? loc.course : nil,
                       altitudeM: loc.verticalAccuracy > 0 ? loc.altitude : nil,   // ej bil: the engine is silent above its maxAltitudeM
-                      accuracyM: loc.horizontalAccuracy)
+                      accuracyM: loc.horizontalAccuracy,
+                      utcS: loc.timestamp.timeIntervalSince1970)   // solens höjd (#1190); räknas i telefonen
         guard let alert = engine.step(fix) else { return }
         guard Prefs.shared.enabled(alert.kind) else { return }  // munnen tiger, minnet består
 

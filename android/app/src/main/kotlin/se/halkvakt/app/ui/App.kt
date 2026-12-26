@@ -79,6 +79,7 @@ fun HazardIcon(k: HazardKind, size: Dp = 24.dp, tint: Color = Brand.yellow) {
             HazardKind.CAMERA           -> R.drawable.ikon_kamera
             HazardKind.KANDIDAT         -> R.drawable.ikon_halka   // #577
             HazardKind.SMAVAG           -> R.drawable.ikon_halka   // #828: småvägsrösten, som K
+            HazardKind.VILTSTRACKA      -> R.drawable.ikon_vilt    // #1190: viltrösten
         }),
         contentDescription = rubrik(k),
         tint = tint,

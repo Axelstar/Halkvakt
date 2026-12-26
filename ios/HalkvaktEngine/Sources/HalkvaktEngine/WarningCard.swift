@@ -82,6 +82,10 @@ public struct WarningCard: Equatable {
             // Småvägsröstens betavarning (DECISIONS #828, #844): samma kort som kandidatens, med småvägarna i underraden.
             return WarningCard(icon: .halka, stage: "BETA", title: "Halka", sub: "Småvägarna — modellerat",
                                distance: .words("FRAMÖVER"), road: nil, limit: nil, advice: nil, adviceSub: nil, quote: alert.text)
+        case .viltstracka:
+            // Viltrösten (DECISIONS #1190). The voice says the kilometres left of the stretch, so the card does too.
+            return WarningCard(icon: .vilt, stage: nil, title: "Många viltolyckor", sub: "De närmaste \(Int((d / 1000).rounded())) kilometerna",
+                               distance: .words("PÅ VÄGEN"), road: nil, limit: nil, advice: nil, adviceSub: nil, quote: alert.text)
         }
     }
 
