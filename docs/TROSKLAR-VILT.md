@@ -1,12 +1,9 @@
 # Trösklarna för viltrösten — när rösten får säga att många viltolyckor sker på en sträcka
 
-**UTKAST 26/12 2026, inte signerat.** Skrivet av Claude på Bengts ord (*"Då kör vi steg1"*). Kort #689, körschemat i DECISIONS #1021
-steg 5, fristen `vilt-trosklar` 31/1 2027. Dokumentet gäller när Bengt och Axel har skrivit under i §11, och beslutet bokförs då i
-DECISIONS. Innan dess byggs ingenting.
+**SIGNERAT AV BENGT OCH AXEL 26/12 2026** (DECISIONS #1190). Skrivet av Claude på Bengts ord (*"Då kör vi steg1"*). Kort #689, körschemat i
+DECISIONS #1021 steg 5. Från underskriften gäller ändringsregeln i §11.
 
-Bengt 26/12: *"Axel och jag säger ja"*, på frågan om utkastet skulle läggas upp som en PR. Underskrifterna i §11 är inte skrivna än.
-
-Regeln nedan är Bengts ord 26/12 där det står **(Bengt)**. Resten är Claudes förslag. Rösttexten är Axels.
+Regeln kommer från Bengts ord 26/12 där det står **(Bengt)**. Resten var Claudes förslag, som båda har godkänt. Rösttexten är Axels.
 
 **Frågan dokumentet besvarar:** var och när rösten talar, vad den får säga, och vad som ska vara mätt innan den slås på.
 
@@ -136,7 +133,7 @@ Trafikverkets (CC0).
 
 ## 7. Grindarna: vad som ska vara mätt före ett ja till rösten (Beslut B)
 
-| Grind | Mått | Gräns (förslag) |
+| Grind | Mått | Gräns |
 |---|---|---|
 | **V-A, skuggan** | Rop per 100 km i mörker, medianen av skuggrutterna | högst 5 |
 | | Andra varningar som uteblir, flyttas eller ändras när viltrösten är med på samma rutter | 0 |
@@ -160,7 +157,7 @@ solnedgång under resan, mellanrum under och över 5 km, under 2 km kvar, upprep
   till här med nya underskrifter.
 - **Renar.** Kartan för klövvilt innehåller dem inte. Trafikverkets egen renkarta har sträckor som håller mellan 2015–2019 och 2020–2024, men de är få.
   Förslaget är en egen liten lista efter att den här rösten fungerar.
-- **Djur rapporterade just nu** (DECISIONS #318). Den varningen finns redan och ändras bara om Axel väljer nya ord i §10.
+- **Djur rapporterade just nu** (DECISIONS #318). Den varningen finns redan. Den får nya ord (§10, val 2), och ändras inte i övrigt.
 
 ## 9. Vad underskriften ändrar i tidigare beslut
 
@@ -168,24 +165,24 @@ solnedgång under resan, mellanrum under och över 5 km, under 2 km kvar, upprep
 |---|---|
 | Preliminärt trappsteg: över 2 olyckor per km och år (#1026) | Alla hemsidans sträckor |
 | Preliminärt tidsfönster: runt soluppgången och fyra timmar efter solnedgången (#1026) | Hela tiden solen är nere |
-| Appen i två steg: först sträckorna i Planera resa, sedan rösten (#1094) | Avgörs i §10, val 4 |
+| Appen i två steg: först sträckorna i Planera resa, sedan rösten (#1094) | Rösten får komma först (§10, val 4) |
 | Frågan om två nivåer (fristen `vilt-trosklar`) | En nivå |
 
 Stängselprovens gränser och platser (#1139) ligger fast på de gamla talen.
 
-## 10. Val som är era
+## 10. Valen, avgjorda 26/12
 
-| # | Valet | Vem | Claudes förslag |
+| # | Valet | Vem | Svaret |
 |---|---|---|---|
 | 1 | Rösttexten i §1 | Axel | som den står |
 | 2 | *"Viltrisk framöver."* när Trafikverket har rapporterat ett djur nu. Den kan blandas ihop med den nya varningen. | Axel | *"Älg vid vägen framöver."*, *"Ren vid vägen framöver."*, och *"Djur vid vägen framöver."* när arten saknas |
-| 3 | Takten: ungefär ett rop per 23 km i mörker | Bengt och Axel | ja till skuggan, slutligt svar i Beslut B |
+| 3 | Takten: ungefär ett rop per 23 km i mörker | Bengt och Axel | ja till det tysta provet, slutligt svar i Beslut B |
 | 4 | Ska sträckorna synas i Planera resa före rösten (#1094), eller får rösten komma först? | Bengt och Axel | rösten får komma först |
-| 5 | Knappen i inställningarna när rösten är släppt till alla | Axel | på från början, men bara för testarna fram till Beslut B |
+| 5 | Knappen i inställningarna när rösten är släppt till alla | Axel | på från början. Bara testarna har rösten före dess |
 
 ## 11. Ändringsregeln och underskrifterna
 
 Efter underskriften ändras ett tal i §2–§5 eller §7 bara med ett nytt beslut av båda, och aldrig efter att grindens utfall är läst.
 
-- Bengt: *inte signerat*
-- Axel: *inte signerat*
+- Bengt: **signerat 26/12 2026** (*"Ja o gör nästa steg"*, på frågan om jaet gällde alla sex punkterna och bådas underskrifter)
+- Axel: **signerat 26/12 2026**, genom Bengt i chatten (*"Axel och jag säger ja"*, och samma svar som ovan)
