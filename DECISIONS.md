@@ -26604,10 +26604,13 @@ Bygget efter #1190. Reglerna och deras tal är oförändrade; här står det som
 4. **Djurets namn** gäller alla arter som Trafikverkets text ger, inte bara älg och ren: *"Vildsvin vid vägen framöver."*
 5. **Kortet i appen** är ett förslag: *Många viltolyckor*, *De närmaste 17 kilometerna*. Orden är Axels att avgöra före det första testbygget.
 6. **Räknaren** får ordet `viltstracka:pa_strackan`. Bilen är redan på sträckan, så varningen har inget avstånd till faran, och ett sådant hade
-   förvrängt avståndsdiagrammet i admin. Det egna reglaget får `viltstracka:pa` och `viltstracka:av`. Appen skickar inget nytt slags uppgift: fortfarande
-   ett ord per varning, utan plats, sträcka och tid, så integritetspolicyn och Google Plays formulär stämmer som de är.
+   förvrängt avståndsdiagrammet i admin. Det egna reglaget får `viltstracka:pa` och `viltstracka:av`. Inget av orden skickas än, för slaget är avstängt.
+   De fyra texterna om vad appen skickar (CLAUDE.md, `docs/PLAY-DATASAFETY.md`, `integritet.html` och produktboken) ändras i samma commit som slår på
+   det (#1190, §5 punkt 4).
 7. **Den ska synas överallt där varningar räknas** (Bengt 26/12: *"kommer du ihåg att lägga in den här varningar i statistiken i admin och på alla andra
    ställen de ska vara"*). Ett prov fäller om motorn får ett slag som räknaren, veckorapporten eller Claude-kopplingen inte känner till.
+8. **En annan varning bryter viltropet.** Android bryter alltid det som sägs när nästa varning kommer, men iPhone ställer den i kö. Ett viltrop hade
+   därför kunnat försena en viktigare varning med några sekunder, mot §5 punkt 1. På iPhone bryts nu viltropet, och bara det, av nästa replik.
 
 **Läge:** på gren. Ingen förare hör rösten: apparna läser ingen sträckfil, och slaget är avstängt i båda. Räknaren måste läggas ut före det första bygget
 där rösten hörs, annars nekas ordet och varningen syns inte i admin.

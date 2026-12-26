@@ -569,7 +569,7 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
         history.insert(alert, at: 0)
         if history.count > 50 { history.removeLast() }
         Volymen.shared.foreVarning(alert.text)   // DECISIONS #1097: låg volym just när rösten talar
-        SpeechService.shared.speak(alert.text)
+        SpeechService.shared.speak(alert.text, brytbar: alert.kind == .viltstracka)   // #1190, §5.1
         headsUpTask?.cancel()
         headsUpTask = Task {
             Raknare.banner(visad: await HeadsUpService.shared.status() == .authorized)   // #787: bannern kom fram eller inte

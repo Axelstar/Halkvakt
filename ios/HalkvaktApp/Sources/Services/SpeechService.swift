@@ -20,7 +20,13 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate {
     /// Volymen läser inte av medan rösten talar (DECISIONS #1071): då står rösten session.
     var talar: Bool { synth.isSpeaking }
 
-    func speak(_ text: String) {
+    /// Viltrösten (#1190, §5.1) får aldrig försena en annan varning. Repliker ställer sig annars i kö: är den som sägs
+    /// `brytbar` bryts den av nästa. Android bryter alltid (QUEUE_FLUSH).
+    private var brytbarTalar = false
+
+    func speak(_ text: String, brytbar: Bool = false) {
+        if brytbarTalar && synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
+        brytbarTalar = brytbar
         let session = AVAudioSession.sharedInstance()
         // .voicePrompt: CarPlay och Bluetooth spelar repliken som en navigationsröst, på navigationsvolymen
         // i stället för mediavolymen (provkörning 18/10: rösten högt, musiken lågt).
