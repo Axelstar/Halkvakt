@@ -3162,6 +3162,41 @@
       "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-26-morgon-01.jpg",
       "facebook": "1312515671952967_122122150719516187",
       "instagram": "17957026428345087"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-26-live-1037",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Södra och mellersta Norrlandskusten:YELLOW",
+      "tid": "2026-12-26T09:38:34.232Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-26-live-1037-01.jpg",
+      "film": "smhi",
+      "facebook": "2727310267705440",
+      "instagram": "18085294409403675"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-26-live-1037",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Stora delar av södra Norrland:YELLOW",
+      "tid": "2026-12-26T09:38:34.232Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-26-live-1037-01.jpg",
+      "film": "smhi",
+      "facebook": "2727310267705440",
+      "instagram": "18085294409403675",
+      "kopia": true
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-26-live-1037",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Östra Västerbottens län samt Norrbottens kustland:YELLOW",
+      "tid": "2026-12-26T09:38:34.232Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-26-live-1037-01.jpg",
+      "film": "smhi",
+      "facebook": "2727310267705440",
+      "instagram": "18085294409403675",
+      "kopia": true
     }
   ]
 }
