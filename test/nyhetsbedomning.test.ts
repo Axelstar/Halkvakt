@@ -298,8 +298,8 @@ test("avkodningen: numeriskt, hexadecimalt, okänd entitet blir blanksteg som f�
 
 // ── VILTOLYCKSKARTAN (DECISIONS #1188): katalogposten som den svarade 26/12 2026 ───────────────────────────────
 const post = (namn: string, andrad: string) => ({
-  "_:b1": { "http://purl.org/dc/terms/title": [{ value: "en annan nod" }] },
-  [VILTKARTA]: { "http://purl.org/dc/terms/title": [{ value: namn }], "http://purl.org/dc/terms/modified": [{ value: andrad }] },
+  "_:b1": { "ns:/dc/terms/title": [{ value: "en annan nod" }] },
+  [VILTKARTA]: { "ns:/dc/terms/title": [{ value: namn }], "ns:/dc/terms/modified": [{ value: andrad }] },
 });
 test("viltkartan: en ny period i namnet är en ny post, samma svar är det inte", () => {
   const nu = viltkarta(post("Viltolyckskartor - Klövvilt 2020 - 2024", "2025-11-05"));

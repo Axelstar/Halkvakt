@@ -58,7 +58,7 @@ export const norm = (html: string): string => avkoda(html
 // den stryker siffrorna. Ett svar utan namn, period eller datum är ett fel, aldrig en tyst nolla.
 export const VILTKARTA = "https://metadata.trafikverket.se/store/1/resource/1575";
 export function viltkarta(katalog: Record<string, Record<string, { value: string }[]>>): { guid: string; label: string } {
-  const falt = (f: string) => katalog[VILTKARTA]?.[`http://purl.org/dc/terms/${f}`]?.[0]?.value ?? "";
+  const falt = (f: string) => Object.entries(katalog[VILTKARTA] ?? {}).find(([k]) => k.endsWith(`/dc/terms/${f}`))?.[1]?.[0]?.value ?? "";
   const namn = falt("title"), andrad = falt("modified");
   if (!/viltolyckskart.*klövvilt.*\d{4}\s*[-–]\s*\d{4}/i.test(namn) || !andrad) throw new Error(`oväntad katalogpost: namn "${namn}", ändrad "${andrad}"`);
   return { guid: `${namn} | ${andrad}`, label: `${namn}, ändrad ${andrad} — https://data.trafikverket.se/search/search-data/details?esc_entry=1575&esc_context=1` };
