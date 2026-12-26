@@ -26554,3 +26554,13 @@ bedömningen *RÖR OSS*. Inget ärende skapades i provet.
 **Alternativ.** Hämta filen automatiskt (kräver inloggning i ett flöde). En frist en gång om året (Trafikverket anger inget datum).
 
 **Stomdokument:** SYS
+
+## #1189 (26/12 2026) BESLUTAT (Malin, godkänt i förväg enligt DECISIONS #1098): Hem till jul gäller jul och nyår, med nyårsraketer
+
+**Beställt** 26/12 av Malin på designytan, eftersom julen har passerat. Tips 29 får designytans nya film och X-bild: omslaget säger *Planera din
+resa under jul och nyår* och har nyårsraketer, sista sidan säger *Kom fram säkert under julen*, och X-bilden säger *Kolla Halkvakt under resorna i
+jul och nyår* med en raket. Raketerna är ritade, inga foton. Inläggets texter i admin är oförändrade.
+
+**Alternativ:** slänga tipset. Avvalt: Malin vill använda det i mellandagarna.
+
+**Stomdokument:** inga — ett tips film och bild byts och flödet är oförändrat
