@@ -231,6 +231,7 @@ object SnapshotRepo {
                 out.add(PointHazard(
                     id = "djur:${v.idText()}", kind = HazardKind.WILDLIFE,
                     lon = v.getDouble("lon"), lat = v.getDouble("lat"),
+                    meta = PointMeta(art = if (v.has("art") && !v.isNull("art")) v.getString("art") else null),
                 ))
             }
         }

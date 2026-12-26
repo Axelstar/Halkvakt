@@ -27,6 +27,7 @@ struct LasarkontraktetTests {
         case .segment: return HazardKind.slippery_segment.rawValue
         case .kandidat: return HazardKind.kandidat.rawValue
         case .smavag: return HazardKind.smavag.rawValue
+        case .viltstracka: return HazardKind.viltstracka.rawValue
         }
     }
 
@@ -47,6 +48,7 @@ struct LasarkontraktetTests {
             case "speedLimitKmh": return meta.speedLimitKmh
             case "rainH": return meta.rainH
             case "fall30C": return meta.fall30C
+            case "art": return meta.art
             // Broarna (#1101): stationen, antalet linjer och första linjens första punkt.
             case "station": return meta.station
             case "antalLinjer": return meta.lines.count
@@ -65,6 +67,9 @@ struct LasarkontraktetTests {
             }
         case .smavag:
             // Småvägsrösten (DECISIONS #844): the reader does not produce it yet (the point file's road and order come in step 7).
+            break
+        case .viltstracka:
+            // Viltrösten (DECISIONS #1190): its own file and its own test (ViltstrackFilTests).
             break
         }
         Issue.record("\(h.id): okänt fält \(nyckel) i provfilen")

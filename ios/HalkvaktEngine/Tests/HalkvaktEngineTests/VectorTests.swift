@@ -28,6 +28,10 @@ final class VectorTests: XCTestCase {
             let warn = (o["warn"] as! [Any]).map { ($0 as! NSNumber).intValue }
             return .smavag(id: o["id"] as! String, points: points, warn: warn, road: o["road"] as? String)
         }
+        if kind == .viltstracka {   // DECISIONS #1190: one wildlife stretch, its road and its line
+            let line = (o["line"] as! [[Any]]).map { $0.map { ($0 as! NSNumber).doubleValue } }
+            return .viltstracka(id: o["id"] as! String, road: o["road"] as! String, line: line)
+        }
         if kind == .slippery_segment {
             let line = (o["line"] as! [[Any]]).map { $0.map { ($0 as! NSNumber).doubleValue } }
             let m = o["meta"] as? [String: Any]
@@ -58,7 +62,8 @@ final class VectorTests: XCTestCase {
                 rainH: (m?["rainH"] as? NSNumber)?.doubleValue,
                 fall30C: (m?["fall30C"] as? NSNumber)?.doubleValue,
                 station: m?["station"] as? String,
-                lines: lines))
+                lines: lines,
+                art: m?["art"] as? String))
     }
 
     func runFile(_ url: URL) throws -> ([Alert], [[String: Any]]) {
@@ -71,7 +76,8 @@ final class VectorTests: XCTestCase {
                 speedKmh: (f["speedKmh"] as? NSNumber)?.doubleValue,
                 headingDeg: (f["headingDeg"] as? NSNumber)?.doubleValue,
                 altitudeM: (f["altitudeM"] as? NSNumber)?.doubleValue,
-                accuracyM: (f["accuracyM"] as? NSNumber)?.doubleValue)
+                accuracyM: (f["accuracyM"] as? NSNumber)?.doubleValue,
+                utcS: (f["utcS"] as? NSNumber)?.doubleValue)
         }
         let updates: [(Double, [Hazard])] = (doc["updates"] as? [[String: Any]] ?? []).map { o in
             ((o["atT"] as! NSNumber).doubleValue, (o["hazards"] as! [[String: Any]]).map(parseHazard))

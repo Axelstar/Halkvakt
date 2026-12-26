@@ -10,7 +10,8 @@ export type HazardKind =
   | "wildlife"          // A4 — historical hotspot / fresh polisen event
   | "camera"            // A5 — TrafficSafetyCamera
   | "kandidat"          // K — kandidatens betavarning: modellerad halka per sträcka (NIVÅ 2+BLANDNING, DECISIONS #562, #577)
-  | "smavag";           // S — småvägsröstens betavarning på statliga vägar utan väglagsmätning (DECISIONS #828, #844)
+  | "smavag"            // S — småvägsröstens betavarning på statliga vägar utan väglagsmätning (DECISIONS #828, #844)
+  | "viltstracka";      // V — viltrösten: många viltolyckor på sträckan, medan solen är nere (docs/TROSKLAR-VILT.md, DECISIONS #1190)
 
 /** Spoken priority, highest first. Lower priority candidates are DROPPED, never queued. */
 export const PRIORITY: readonly HazardKind[] = [
@@ -25,11 +26,13 @@ export const PRIORITY: readonly HazardKind[] = [
   "kandidat",
   // After K (DECISIONS #828): the small-roads voice never silences or delays another warning, the candidate included.
   "smavag",
+  // Last of all (TROSKLAR-VILT §5, DECISIONS #1190): it speaks of accidents in past years, and every other kind of something now.
+  "viltstracka",
 ] as const;
 
 export interface PointHazard {
   id: string;
-  kind: Exclude<HazardKind, "slippery_segment" | "kandidat">;
+  kind: Exclude<HazardKind, "slippery_segment" | "kandidat" | "viltstracka">;
   lon: number;
   lat: number;
   /** Camera: monitored direction of travel (deg). Warn only when roughly co-directional. */
@@ -55,6 +58,9 @@ export interface PointHazard {
     lines?: [number, number][][];
     /** wildlife */
     active?: boolean;   // precomputed by data layer (season × hour); default true
+    /** wildlife — the animal in Trafikverket's report ("älg", live.json `djur`), or null when it names none. The voice says it
+     *  (DECISIONS #1190). */
+    art?: string | null;
     /** camera */
     speedLimitKmh?: number | null;
     /** accident — Trafikverket SeverityCode. Measured range in our archive:
@@ -112,7 +118,18 @@ export interface SmavagHazard {
   road?: string | null;
 }
 
-export type Hazard = PointHazard | SegmentHazard | KandidatHazard | SmavagHazard;
+/** V — one stretch of a state road with many wildlife accidents (docs/TROSKLAR-VILT.md §2, DECISIONS #1190), read from the
+ *  stretch file (viltstrackfil.ts). It warns while the car is ON it, not ahead of it, and says how much of it is left. */
+export interface ViltstrackaHazard {
+  id: string;
+  kind: "viltstracka";
+  /** The road's number, "E22" or "276"; the voice says it. */
+  road: string;
+  /** WGS84 [lon, lat] polyline along the road from one end of the stretch to the other, the gaps included. */
+  line: [number, number][];
+}
+
+export type Hazard = PointHazard | SegmentHazard | KandidatHazard | SmavagHazard | ViltstrackaHazard;
 
 export interface Fix {
   /** Seconds. Any epoch; only deltas matter. Engine reads no clocks. */
@@ -129,13 +146,17 @@ export interface Fix {
    *  accuracy). A fix worse than maxAccuracyM is not a car's GPS position and is dropped. The apps always send it; the shadow
    *  engine and the vectors without it are evaluated as before. */
   accuracyM?: number;
+  /** Optional: Unix seconds. Used for one thing, the height of the sun at the car (V). t may count from anything, so it cannot be
+   *  used for that; without utcS the wildlife stretches are silent. */
+  utcS?: number;
 }
 
 export interface Alert {
   t: number;
   hazardId: string;
   kind: HazardKind;
-  /** Great-circle metres to the hazard at the moment of speaking, rounded. */
+  /** Great-circle metres to the hazard at the moment of speaking, rounded. V: metres left of the stretch in the driving direction,
+   *  since the car is on it. */
   distanceM: number;
   text: string;
   /** Serious accidents only: which of the two-step calls this is (DECISIONS #28). Absent for
@@ -220,6 +241,18 @@ export interface EngineConfig {
    *  call per broTakS, the safety net until the shadow's cadence gives the number (#200). */
   broStationTystS: number;
   broTakS: number;
+  /** V, the wildlife stretches (docs/TROSKLAR-VILT.md §2–§5, DECISIONS #1190; a number changes only with a new decision by Bengt
+   *  and Axel). The sun is down when its height at the car is below viltSolGrader. The car is on the stretch's road when the fix
+   *  lies within viltPaM of its line and the heading within viltPaGrader of the line's direction, either way. The voice speaks
+   *  only while at least viltMinKvarM of the stretch is left, again after viltUpprepaS when at least viltUpprepaKvarM is left, and
+   *  not until viltVantaS after another kind of warning. */
+  viltSolGrader: number;
+  viltPaM: number;
+  viltPaGrader: number;
+  viltMinKvarM: number;
+  viltUpprepaS: number;
+  viltUpprepaKvarM: number;
+  viltVantaS: number;
 }
 
 export const DEFAULT_CONFIG: EngineConfig = {
@@ -284,4 +317,12 @@ export const DEFAULT_CONFIG: EngineConfig = {
   broPaGrader: 30,
   broStationTystS: 1800,
   broTakS: 600,
+  // V (docs/TROSKLAR-VILT.md, DECISIONS #1190). Samma tal i Types.kt och Engine.swift (kontraktsgrinden).
+  viltSolGrader: -0.833,
+  viltPaM: 80,
+  viltPaGrader: 30,
+  viltMinKvarM: 2000,
+  viltUpprepaS: 1200,
+  viltUpprepaKvarM: 5000,
+  viltVantaS: 60,
 };

@@ -27,6 +27,7 @@ struct HazardIcon: View {
         case .camera:           return "ikon-kamera"
         case .kandidat:         return "ikon-halka"   // #577
         case .smavag:           return "ikon-halka"   // #828, som kandidaten
+        case .viltstracka:      return "ikon-vilt"    // #1190
         }
     }
 }

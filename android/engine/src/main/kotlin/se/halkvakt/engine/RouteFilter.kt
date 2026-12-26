@@ -79,6 +79,8 @@ object RouteFilter {
                 is KandidatHazard -> continue
                 // S (DECISIONS #828): the small roads are not in the selection either, as in rutfilter.ts.
                 is SmavagHazard -> continue
+                // Viltrösten (DECISIONS #1190) inte heller, som i rutfilter.ts.
+                is ViltstrackaHazard -> continue
             }
             if (d <= marginM) out.add(AlongRoute(h, d, along))
         }

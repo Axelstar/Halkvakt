@@ -550,7 +550,8 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
                       speedKmh: loc.speed * 3.6,
                       headingDeg: loc.course >= 0 ? loc.course : nil,
                       altitudeM: loc.verticalAccuracy > 0 ? loc.altitude : nil,   // ej bil: the engine is silent above its maxAltitudeM
-                      accuracyM: loc.horizontalAccuracy)
+                      accuracyM: loc.horizontalAccuracy,
+                      utcS: loc.timestamp.timeIntervalSince1970)   // solens höjd (#1190); räknas i telefonen
         guard let alert = engine.step(fix) else { return }
         guard Prefs.shared.enabled(alert.kind) else { return }  // munnen tiger, minnet består
 
@@ -568,7 +569,7 @@ final class GuardManager: NSObject, CLLocationManagerDelegate {
         history.insert(alert, at: 0)
         if history.count > 50 { history.removeLast() }
         Volymen.shared.foreVarning(alert.text)   // DECISIONS #1097: låg volym just när rösten talar
-        SpeechService.shared.speak(alert.text)
+        SpeechService.shared.speak(alert.text, brytbar: alert.kind == .viltstracka)   // #1190, §5.1
         headsUpTask?.cancel()
         headsUpTask = Task {
             Raknare.banner(visad: await HeadsUpService.shared.status() == .authorized)   // #787: bannern kom fram eller inte

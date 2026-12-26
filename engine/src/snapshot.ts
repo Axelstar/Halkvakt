@@ -62,7 +62,7 @@ export function snapshotToHazards(staticDoc: StaticDoc, liveDoc: LiveDoc): Hazar
     out.push({ id: `vilt:${v.id}`, kind: "wildlife", lon: v.lon, lat: v.lat });
   }
   for (const v of liveDoc.djur ?? []) {
-    out.push({ id: `djur:${v.id}`, kind: "wildlife", lon: v.lon, lat: v.lat });
+    out.push({ id: `djur:${v.id}`, kind: "wildlife", lon: v.lon, lat: v.lat, meta: { art: v.art ?? null } });
   }
   for (const b of liveDoc.bridges ?? []) {
     out.push({ id: `bro:${b.id}`, kind: "icing_point", lon: b.lon, lat: b.lat,

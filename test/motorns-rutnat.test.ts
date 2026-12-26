@@ -304,6 +304,29 @@ test("the Skåne fixture with small roads along and across the drive: the grid a
   runBoth({ name: "Skåne + småvägar, standardtystnaden", cfg: {}, hazards, trace: fx.trace, updates: [] });
 });
 
+// V (docs/TROSKLAR-VILT.md, DECISIONS #1190): wildlife stretches along the Skåne drive — on it, at the road test's margin (40, 70, 90 m)
+// and beside it (150 m) — and across it, in the dark. The wait after another warning and the repeat are switched off to see many.
+test("the Skåne fixture with wildlife stretches along and across the drive: the grid and the full scan give the same log", () => {
+  const fx: VectorFile = JSON.parse(readFileSync(new URL("../engine/fixtures/skane_vag108.json", import.meta.url), "utf8"));
+  const r = rng(1190), kvall = Date.UTC(2026, 11, 26, 20) / 1000;
+  const extra: Hazard[] = [], steg = 20;
+  for (let s = 0; s + steg * 6 < fx.trace.length; s += steg * 3) {
+    const av = pick(r, [0, 0, 40, 70, 90, 150] as const), line: [number, number][] = [];
+    for (let k = 0; k < 6; k++) {
+      const a = fx.trace[s + k * steg], b = fx.trace[s + k * steg + 1];
+      line.push(dest(a.lon, a.lat, av, bearingDeg(a, b) + 90));
+    }
+    extra.push({ id: `vst:l${s}`, kind: "viltstracka", road: String(100 + s), line });
+    const f = fx.trace[s + 3 * steg], g = fx.trace[s + 3 * steg + 1];
+    extra.push({ id: `vst:t${s}`, kind: "viltstracka", road: "84", line: [-3000, 3000].map((m) => dest(f.lon, f.lat, m, bearingDeg(f, g) + 90)) });
+  }
+  const hazards = [...fx.hazards, ...extra], trace = fx.trace.map((f) => ({ ...f, utcS: kvall + f.t }));
+  const run = runBoth({ name: "Skåne + viltsträckor", cfg: { viltMinKvarM: 200, viltUpprepaS: 0, viltVantaS: 0 }, hazards, trace, updates: [] });
+  assert.ok(new Set(run.alerts.filter((a) => a.kind === "viltstracka").map((a) => a.hazardId)).size >= 3, "the stretches along the drive must speak");
+  assert.ok(!run.alerts.some((a) => a.hazardId.startsWith("vst:t")), "a stretch across the drive is another road");
+  runBoth({ name: "Skåne + viltsträckor, reglernas tal", cfg: {}, hazards, trace, updates: [] });
+});
+
 test("the Skåne fixture with 2 000 kandidat points along the road and 3 000 wildlife points in the county: same log, a fraction of the work", () => {
   const fx: VectorFile = JSON.parse(readFileSync(new URL("../engine/fixtures/skane_vag108.json", import.meta.url), "utf8"));
   const r = rng(108);

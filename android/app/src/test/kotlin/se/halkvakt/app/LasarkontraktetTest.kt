@@ -12,6 +12,7 @@ import se.halkvakt.engine.KandidatHazard
 import se.halkvakt.engine.PointHazard
 import se.halkvakt.engine.SegmentHazard
 import se.halkvakt.engine.SmavagHazard
+import se.halkvakt.engine.ViltstrackaHazard
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,6 +47,7 @@ class LasarkontraktetTest {
             "speedLimitKmh" -> h.meta.speedLimitKmh
             "rainH" -> h.meta.rainH
             "fall30C" -> h.meta.fall30C
+            "art" -> h.meta.art
             // Broarna (#1101): stationen, antalet linjer och första linjens första punkt.
             "station" -> h.meta.station
             "antalLinjer" -> h.meta.lines.size
@@ -63,6 +65,8 @@ class LasarkontraktetTest {
         }
         // Småvägsrösten (DECISIONS #844): the reader does not produce it yet (the point file's road and order come in step 7).
         is SmavagHazard -> error("${h.id}: the reader has no small-roads fields yet")
+        // Viltrösten (DECISIONS #1190): its own file and its own test (ViltstrackFilTest).
+        is ViltstrackaHazard -> error("${h.id}: the wildlife stretches are not in the snapshot")
     }
 
     /** Numbers compare by value (the fixture's 180 is an Int, the reader's bearing a Double). */
