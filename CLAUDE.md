@@ -50,7 +50,10 @@ Define success criteria. Loop until verified.
   first self-start also `oppnad_sedan` (the maker in two classes, samsung | annan, and the days since the app was last on screen in
   the buckets 0-3 | 4-16 | 17-90 | over90; the time stays on the phone) and `vila` (Android's hibernation av | pa | saknas);
   since DECISIONS #1185 (Android, from the version after 0.4.6) also `sjalvstart_notis` (visad | tryckt | pa_efter: the notice about
-  the self-start after an update was shown, it was tapped, and the self-start was turned on after the tap)),
+  the self-start after an update was shown, it was tapped, and the self-start was turned on after the tap);
+  since DECISIONS #1193 (Android, from the version after 0.4.7) also `sjalvstart_vecka` (ny | tidigare, then startad | signal |
+  ingen: once per phone, what the first seven days with the self-start on gave), and this is the one time the counter's queue is
+  sent with the app closed: one job seven days after the self-start was turned on, never while the guard runs),
   counted as one row per day, app, app version, cohort (new or existing install), event and value — no id, no time finer
   than the day, no position and no distance: a guard session is only its start method, its length in four buckets and how
   it ended. Always on and stated in integritet.html (variant A). One exception since 14/11 (Axel, DECISIONS

@@ -148,6 +148,7 @@ class GuardService : Service() {
         passSjalv = sjalv   // DECISIONS #1169: the notice about the sleep comes after a self-started trip
         val vag = passVag
         scope.launch { Raknare.vaktStartad(this@GuardService, sjalv, vag) }   // #772: ett ord i kön, skickas vid nästa stopp
+        if (Sjalvstartsveckan.egenStart(vag)) Sjalvstartsveckan.startad(this)   // DECISIONS #1193
         prevLon = Double.NaN; prevLat = Double.NaN
         session.value = Session(startedAt = System.currentTimeMillis())
         // Resans start: Redo.-kvittot visar turens varningar ur historiken (DECISIONS #444).
