@@ -18,9 +18,12 @@
 //   7 kommunnotisen  kommunnotis visad:<slag> | oppnad:<slag> | hallen | vakt_efter:<slag> (DECISIONS #1141). Aldrig vilken kommun.
 //   8 självstartens notis  sjalvstart_notis visad | tryckt | pa_efter (DECISIONS #1185): notisen efter en uppdatering visades,
 //                    föraren tryckte på den, och självstarten slogs på efter trycket. En gång per telefon och notis.
+//   9 självstartens vecka  sjalvstart_vecka ny|tidigare_startad|signal|ingen (DECISIONS #1193): vad de sju första dygnen med
+//                    självstarten på gav. En gång per telefon. Reglerna bor i Sjalvstartsveckan.
 // Område 1 en gång per enhet och värde, resten när det händer.
 // Skickas när appen öppnas (MainActivity) och när bilen står stilla (GuardService, efter 30 s stilla) — aldrig under
-// körning, inga timers (skill §3). Nätet borta ⇒ kön står kvar till nästa tillfälle.
+// körning, inga timers (skill §3). Nätet borta ⇒ kön står kvar till nästa tillfälle. En gång per telefon också ur bakgrunden,
+// när självstartens första vecka är slut och vakten inte går (Sjalvstartsveckan, DECISIONS #1193): en tyst telefon gör inget av det andra.
 package se.halkvakt.app
 
 import android.Manifest
@@ -227,6 +230,9 @@ object Raknare {
 
     /** Notisen om självstarten efter en uppdatering (DECISIONS #1185): visad | tryckt | pa_efter. Reglerna bor i SjalvstartNotis. */
     suspend fun sjalvstartNotis(ctx: Context, v: String) = lagg(ctx, "sjalvstart_notis", v)
+
+    /** Vad självstartens första vecka gav (DECISIONS #1193). Reglerna, och att det är en gång per telefon, bor i Sjalvstartsveckan. */
+    suspend fun sjalvstartsvecka(ctx: Context, v: String) = lagg(ctx, "sjalvstart_vecka", v)
 
     /** Självstarten är på och telefonen har gett det den behöver (DECISIONS #1162): en gång per telefon, som Alltid i behorighet.
      *  Ersätter inte installning autostart:pa, som räknas varje gång vippan slås på. */

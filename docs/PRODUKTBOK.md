@@ -285,7 +285,7 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
   sägs, vilka inställningar som ändras och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du
   kör eller vem du är."*, på Android utan introduktionen; från 0.4.5 med *om notiserna om kommunen visas och öppnas* före *och vad
   som går fel*, DECISIONS #1141, och på Android från versionen efter 0.4.6 med *om notiserna om kommunen och om självstarten visas
-  och öppnas*, DECISIONS #1185), sedan *"Slår du på Erbjud att spara
+  och öppnas*, DECISIONS #1185, och från versionen efter 0.4.7 med *om den startar av sig själv* efter *vakten är på*, DECISIONS #1193), sedan *"Slår du på Erbjud att spara
   resor under Favoriter sparas vägarna du väljer, bara i telefonen och aldrig i en säkerhetskopia. Du tar bort dem där."*
   (18/10; *"ingen spårning"* ströks, för en sparad resa är ett spår, även om det bara finns hos föraren, #616),
   raden till Betatest och Integritetspolicyn.
@@ -1407,7 +1407,7 @@ vakten startar (för hand eller av sig själv) och vid enhetens första varning.
 in (också notisbehörigheten och första starten), en gång per dygn som vakten gick (och från versionen efter 0.4.4 en gång per kalendervecka och -månad, DECISIONS #1138), varje vaktpass med startsätt, längd i fyra hinkar
 och hur det slutade, varje varning med fara och avstånd i hinkar, ändrade inställningar och fel (positionen borta, gammal väglagsdata,
 misslyckad hämtning). Från versionen efter 0.4.3 (DECISIONS #1081, Axel 9/12) också varje steg i introduktionen du når, och när du
-gått igenom den första gången vad du valde om platsen, notiserna och kommundata, med introduktionens versionsnummer. Från 0.4.5 (DECISIONS #1141) också om en notis om kommunen visas, öppnas, hålls medan vakten går (Android) eller följs av att vakten startar inom två timmar, med notisens slag men aldrig vilken kommun, och när du ändrar reglaget *Varningar inom kommunen*. Varje ord bär appens version och om installationen är ny eller fanns före räknaren. Servern räknar upp en rad per
+gått igenom den första gången vad du valde om platsen, notiserna och kommundata, med introduktionens versionsnummer. Från 0.4.5 (DECISIONS #1141) också om en notis om kommunen visas, öppnas, hålls medan vakten går (Android) eller följs av att vakten startar inom två timmar, med notisens slag men aldrig vilken kommun, och när du ändrar reglaget *Varningar inom kommunen*. På Android från versionen efter 0.4.7 (DECISIONS #1193) också, en gång per telefon, vad självstartens sju första dygn gav: om vakten startade av sig själv, om telefonen bara märkte bilen eller om ingetdera hände. Det ordet skickas en vecka efter att självstarten slogs på, också om appen är stängd. Varje ord bär appens version och om installationen är ny eller fanns före räknaren. Servern räknar upp en rad per
 dygn, version, kohort och händelse; inget id, ingen tid, ingen position och ingen sträcka — talen säger *hur många*, aldrig *vem*. Alltid på, och det står i Integritet och i
 integritetspolicyn. Vägar du kört sparas bara om du slår på
 det under Favoriter, och bara i telefonen. Hela ärliga

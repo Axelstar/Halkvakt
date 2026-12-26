@@ -129,6 +129,11 @@ Allt nedan är destillat av projektets beslut (DECISIONS.md) och Play-dossiern.
   Räknaren skickar aldrig ur en mottagare. På en telefon där självstarten är av går vakten inte, så ett ord som `BootReceiver` köar
   (`sjalvstart_notis visad`) skickas bara om föraren öppnar appen: talet är ett golv och säger inget om de tysta telefonerna. Det som
   ska mäta dem räknas där föraren är i appen (trycket, påslaget) och skickas då direkt, för den som ger upp öppnar kanske aldrig appen igen.
+- **Ska en tyst telefon räknas måste telefonen själv komma ihåg att säga till (26/12, DECISIONS #1193).** `Sjalvstartsveckan` lägger ett
+  enda jobb (`JobScheduler`) som körs när veckan är slut och det finns nät. Tre fällor: ett jobb med nätvillkor kräver
+  `ACCESS_NETWORK_STATE` från targetSdk 34, annars kastar `schedule()`; `setPersisted` kräver `RECEIVE_BOOT_COMPLETED`; och Android kör
+  jobbet när det passar, så det som ska räknas skrivs när det händer och fönstret stängs på klockan, inte på jobbet.
+  Med ett debugbygge körs jobbet direkt med `adb shell cmd jobscheduler run -f se.halkvakt.app 1193`.
 
 ## 6 · Innan du kodar
 1. Läs bedömningen (`docs/BEDOMNING-*.md`) + relevant kort på tavlan (BACKLOG avvecklad 26/9).
