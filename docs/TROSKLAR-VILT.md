@@ -21,15 +21,59 @@ Regeln nedan är Bengts ord 26/12 där det står **(Bengt)**. Resten är Claudes
 5. Djurslaget sägs inte. Det finns en nivå och inte två.
 6. En linje får säga sin längd, eftersom sträckans början och slut finns i datan. Punktkällor säger fortfarande bara *framöver*.
 
-## 2. Vad en sträcka är
+## 2. Vilka sträckor rösten varnar på
 
-1. **Hemsidans sträckor (Bengt; DECISIONS #1094):** Trafikverkets sträckor med många olyckor med klövvilt 2020–2024 (Lastkajen, CC0), alla och
-   inte bara de tio som sidorna numrerar. Appen gör inget eget urval.
-2. Sträckor på samma väg med **högst 5 km** emellan räknas som en. Mellanrummet ingår i kilometertalet.
-3. En sträcka kortare än **2 km** talar inte. Den tiger också när mindre än 2 km är kvar.
-4. Det ger omkring 1 700 sträckor på 1 113 vägar och 15 969 km utan mellanrummen, 15 % av vägnätet i Trafikverkets
-   karta.
-5. **Bytet av karta.** Källbevakningen larmar när Trafikverket ger ut en ny (DECISIONS #1188). Hemsidan och appen byter samtidigt.
+**I en mening:** rösten varnar på de statliga vägsträckor som Trafikverket har märkt ut som särskilt olycksdrabbade för klövvilt 2020–2024, och
+ingen annanstans.
+
+1. **Urvalet är Trafikverkets och detsamma som på hemsidan (Bengt; DECISIONS #1094).** Källan är kartan *Hotspots för olyckor med klövvilt*
+   (Lastkajen, CC0). Klövvilt är älg, rådjur, vildsvin, dovhjort och kronhjort. Alla utmärkta sträckor är med, inte bara de tio per kommun som sidorna
+   numrerar. Appen gör inget eget urval.
+2. **Vad som krävs för att vara utmärkt.** De 9 594 utmärkta sträckorna har alla minst fem viltolyckor på fem år och ungefär en eller fler per
+   kilometer och år (lägst 0,95, hälften över 1,87). Trafikverket drar gränsen där olyckorna ligger tätt, inte vid kommun eller korsning.
+3. Sträckor på samma väg med **högst 5 km** emellan räknas som en. Mellanrummet ingår i kilometertalet.
+4. En sträcka kortare än **2 km** talar inte. Den tiger också när mindre än 2 km är kvar.
+5. **Det blir 1 661 sträckor på 1 134 vägar,** 16 124 km utan mellanrummen: 15 % av vägnätet i Trafikverkets karta och 59 % av viltolyckorna där
+   2020–2024. 695 korta sträckor (733 km) är tysta. Exempel: väg 276 mellan Åkersberga och Norrtälje är en sträcka på 48 km, och E22 mellan Ålem och
+   Västervik en på 97 km.
+6. **Kommunala gator, vägar utan nummer och renarnas sträckor är inte med.**
+7. **Bytet av karta.** Källbevakningen larmar när Trafikverket ger ut en ny (DECISIONS #1188). Hemsidan och appen byter samtidigt.
+
+| Vägtyp | Vägar | Sträckor | Km med mellanrum | Viltolyckor 2020–2024 |
+|---|---|---|---|---|
+| Europavägar | 10 | 103 | 1 998 | 16 500 (10 %) |
+| Riksvägar | 52 | 226 | 4 417 | 46 508 (29 %) |
+| Länsvägar 100–499 | 162 | 304 | 4 408 | 44 158 (27 %) |
+| Mindre länsvägar | 910 | 1028 | 6 928 | 54 428 (34 %) |
+
+Olyckorna är räknade ur Nationella viltolycksrådets uppgifter, www.viltolycka.se.
+
+Listan över alla sträckor, med väg, ungefärlig början och slut och längd, och en karta är framtagna 26/12 och lämnas med utkastet. Per län, där en
+sträcka räknas i länet där den är längst:
+
+| Län | Sträckor | Km med mellanrum |
+|---|---|---|
+| Västra Götaland | 314 | 3 111 |
+| Skåne | 202 | 1 764 |
+| Stockholm | 126 | 1 376 |
+| Värmland | 77 | 1 128 |
+| Östergötland | 90 | 1 104 |
+| Kalmar | 69 | 1 091 |
+| Södermanland | 80 | 1 056 |
+| Kronoberg | 68 | 934 |
+| Jönköping | 100 | 902 |
+| Uppsala | 86 | 895 |
+| Dalarna | 72 | 830 |
+| Örebro | 64 | 810 |
+| Halland | 71 | 612 |
+| Blekinge | 50 | 451 |
+| Gävleborg | 46 | 414 |
+| Västmanland | 44 | 392 |
+| Jämtland | 34 | 336 |
+| Gotland | 25 | 247 |
+| Västernorrland | 29 | 210 |
+| Västerbotten | 8 | 68 |
+| Norrbotten | 6 | 20 |
 
 ## 3. När rösten talar
 
@@ -74,7 +118,7 @@ Trafikverkets (CC0).
 - Andel av all körning i mörker som sker på en sträcka: **43 %** (2026).
 - Risken på sträckorna i mörker mot all körning utan varning, också den i dagsljus: 6,7 gånger (2026).
 - Rop per 40 km i mörker, median: **1,67–1,81**, ungefär ett per 23 km. Upprepningarna är 2–6 % av ropen.
-- Inte med i testet: tystnaden när mindre än 2 km är kvar (§2.3) och väntan på 60 sekunder (§5.2). Den första ger något färre rop.
+- Inte med i testet: tystnaden när mindre än 2 km är kvar (§2.4) och väntan på 60 sekunder (§5.2). Den första ger något färre rop.
 
 **Det som talar emot, sagt högt.**
 1. Claudes gräns från 2/12, högst ett rop per 40 km, **hålls inte**. Den var ett förslag och inte mätt (#1023), men ett ja här är ett ja
