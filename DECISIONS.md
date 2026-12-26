@@ -26564,3 +26564,29 @@ jul och nyår* med en raket. Raketerna är ritade, inga foton. Inläggets texter
 **Alternativ:** slänga tipset. Avvalt: Malin vill använda det i mellandagarna.
 
 **Stomdokument:** inga — ett tips film och bild byts och flödet är oförändrat
+
+## #1190 (26/12 2026) BESLUTAT (Bengt och Axel): reglerna för viltrösten signerade, `docs/TROSKLAR-VILT.md` (kort #689, #688)
+
+**Beslutet.** Bengt 26/12: *"Axel och jag säger ja"*, och *"Ja o gör nästa steg"* på frågan om jaet gällde alla sex punkterna, bådas
+underskrifter och sammanslagningen. Axels ord är förmedlat av Bengt i chatten.
+1. **Var.** Rösten varnar på alla statliga sträckor som Trafikverket har märkt ut som särskilt olycksdrabbade för klövvilt 2020–2024, samma som på
+   hemsidan (#1094), också på de små länsvägarna. Sträckor på samma väg med högst 5 km emellan räknas som en, och under 2 km är rösten
+   tyst. Det blir 1 661 sträckor på 1 134 vägar. Det ersätter det preliminära trappsteget i #1026.
+2. **När.** Hela tiden solen är nere. Det ersätter det preliminära tidsfönstret i #1026.
+3. **Orden.** *"Många viltolyckor på väg 276 de närmaste 17 kilometerna."* Talet är det som är kvar i körriktningen. Inget talat slut.
+4. **Djur som är rapporterade just nu** (#318) får nya ord: *"Älg vid vägen framöver."*, *"Ren vid vägen framöver."*, och *"Djur vid vägen
+   framöver."* när arten saknas. De ersätter *"Viltrisk framöver."*
+5. **Takten.** Ungefär ett rop per 23 km i mörker (bakåträknat) får provas tyst. Slutligt svar ges i Beslut B, ur skuggans mätning (#200).
+6. **Ordningen.** Rösten får komma före sträckorna i Planera resa. Det ändrar ordningen i #1094.
+7. **Knappen** är på från början när rösten släpps till alla. Före dess har bara testarna rösten.
+
+**Vad som talade emot,** och stod i utkastet: Claudes gräns från 2/12 på ett rop per 40 km hålls inte, risken på sträckorna är ungefär dubbelt så hög
+som på andra vägar i mörker och inte mer, och ett urval på risk per bil hade gett mer träff per rop men tystnat på 43 av de 210 mest
+olycksdrabbade vägarna.
+
+**Nästa steg** (Bengt: *"gör nästa steg"*): sträckfilen till telefonen och varningen i motorn, på en egen gren. Ingen förare hör den:
+den är avstängd tills Beslut B. Migration och driftsättning av skuggan är egna ord.
+
+**Alternativ:** risk per bil (#1131), de tio sträckorna per kommun, ett rop per 20 minuter, och ett talat slut. Alla räknade 26/12 och avvalda.
+
+**Stomdokument:** APP 3, BED §4.2
