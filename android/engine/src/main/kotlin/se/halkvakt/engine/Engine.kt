@@ -187,6 +187,9 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
     private var lastSpokenKind: HazardKind? = null
     /** V: when another kind of warning last spoke — the wildlife stretches wait viltVantaS after it. */
     private var lastAnnatT: Double? = null
+    /** V: the line the car follows now, marked or not, and the odometer when it came onto it (DECISIONS #1197). */
+    private var viltVid: String? = null
+    private var viltVidOdoM = 0.0
     /** När kandidaten senast talade — taket räknas därifrån, oavsett sträcka (DECISIONS #606). */
     private var lastKandidatT: Double? = null
     /** Broarna, villkor 3 (DECISIONS #1101): när en bro senast talade — skyddsnätet räknas därifrån, vilken station det än gäller. */
@@ -544,10 +547,9 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
     /**
      * V — viltrösten (docs/TROSKLAR-VILT.md, DECISIONS #1190), mirror of evaluateViltstracka in engine.ts: the stretch with the
      * nearest line that passes the road test, while the sun is down and at least viltMinKvarM is left in the driving direction.
+     * A line without a road number wins but never speaks, and the stretch must have been followed for viltFoljtM (#1197).
      */
     private fun evaluateViltstracka(fix: Fix, heading: Double): Candidate? {
-        val utcS = fix.utcS ?: return null
-        lastAnnatT?.let { if (fix.t - it < cfg.viltVantaS) return null }
         var best: ViltstrackaHazard? = null
         var kvarM = 0.0
         var bestD = Double.POSITIVE_INFINITY
@@ -564,8 +566,11 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
                 best = h; kvarM = if (framat) langs[langs.size - 1] - vid else vid; bestD = d
             }
         }
+        if (best?.id != viltVid) { viltVid = best?.id; viltVidOdoM = odometerM }
         val h = best ?: return null
-        if (kvarM < cfg.viltMinKvarM) return null
+        if (h.road.isEmpty() || odometerM - viltVidOdoM < cfg.viltFoljtM || kvarM < cfg.viltMinKvarM) return null
+        val utcS = fix.utcS ?: return null
+        lastAnnatT?.let { if (fix.t - it < cfg.viltVantaS) return null }
         fired[h.id]?.let { if (fix.t - it.first < cfg.viltUpprepaS || kvarM < cfg.viltUpprepaKvarM) return null }
         if (!(Geo.solhojdDeg(utcS, fix.lon, fix.lat) < cfg.viltSolGrader)) return null
         return Candidate(h, HazardKind.VILTSTRACKA, kvarM, h.id)

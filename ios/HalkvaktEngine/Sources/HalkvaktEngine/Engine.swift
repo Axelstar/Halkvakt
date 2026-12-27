@@ -106,7 +106,7 @@ public enum Hazard {
     case smavag(id: String, points: [[Double]], warn: [Int], road: String? = nil)
     /// V — one stretch of a state road with many wildlife accidents (docs/TROSKLAR-VILT.md §2, DECISIONS #1190), mirror of
     /// ViltstrackaHazard in types.ts: the road's number and the line [lon, lat] from one end to the other. It warns while the car
-    /// is ON it, not ahead of it, and says how much of it is left.
+    /// is ON it, not ahead of it, and says how much of it is left. A road "" is a state road beside a stretch, never spoken (#1197).
     case viltstracka(id: String, road: String, line: [[Double]])
 
     public var id: String {
@@ -210,13 +210,14 @@ public struct EngineConfig {
     public var broPaGrader = 30.0
     public var broStationTystS = 1800.0
     public var broTakS = 600.0
-    // V, viltrösten (docs/TROSKLAR-VILT.md §2–§5, DECISIONS #1190): solen är nere under viltSolGrader, vägtestet i meter och grader,
-    // minst viltMinKvarM kvar, upprepning efter viltUpprepaS om viltUpprepaKvarM är kvar, och viltVantaS efter en annan varning —
-    // samma tal som engine/src/types.ts (kontraktsgrinden).
+    // V, viltrösten (docs/TROSKLAR-VILT.md §2–§5, DECISIONS #1190, #1197): solen är nere under viltSolGrader, vägtestet i meter och
+    // grader, sträckan följd i viltFoljtM, minst viltMinKvarM kvar, upprepning efter viltUpprepaS om viltUpprepaKvarM är kvar, och
+    // viltVantaS efter en annan varning — samma tal som engine/src/types.ts (kontraktsgrinden).
     public var viltSolGrader = -0.833
     public var viltPaM = 80.0
     public var viltPaGrader = 30.0
-    public var viltMinKvarM = 2000.0
+    public var viltFoljtM = 500.0
+    public var viltMinKvarM = 1500.0
     public var viltUpprepaS = 1200.0
     public var viltUpprepaKvarM = 5000.0
     public var viltVantaS = 60.0
@@ -509,6 +510,9 @@ public final class AlertEngine {
     private var lastSpokenKind: HazardKind?
     /// V: when another kind of warning last spoke — the wildlife stretches wait viltVantaS after it.
     private var lastAnnatT: Double?
+    /// V: the line the car follows now, marked or not, and the odometer when it came onto it (DECISIONS #1197).
+    private var viltVid: String?
+    private var viltVidOdoM = 0.0
     /// När kandidaten senast talade — taket räknas därifrån, oavsett sträcka (DECISIONS #606).
     private var lastKandidatT: Double?
     /// S, the road test (DECISIONS #844): the road the car followed on the last fixes and for how many fixes in a row, by id.
@@ -919,9 +923,8 @@ public final class AlertEngine {
 
     /// V — viltrösten (docs/TROSKLAR-VILT.md, DECISIONS #1190), mirror of evaluateViltstracka in engine.ts: the stretch with the
     /// nearest line that passes the road test, while the sun is down and at least viltMinKvarM is left in the driving direction.
+    /// A line without a road number wins but never speaks, and the stretch must have been followed for viltFoljtM (#1197).
     private func viltstrackan(_ fix: Fix, _ heading: Double) -> (id: String, road: String, kvarM: Double)? {
-        guard let utcS = fix.utcS else { return nil }
-        if let la = lastAnnatT, fix.t - la < cfg.viltVantaS { return nil }
         var best: (id: String, road: String, kvarM: Double)?
         var bestD = Double.infinity
         for i in (bruteForce ? viltGrid.all : viltGrid.near(fix.lon, fix.lat)) {
@@ -938,7 +941,10 @@ public final class AlertEngine {
                 bestD = d
             }
         }
-        guard let h = best, h.kvarM >= cfg.viltMinKvarM else { return nil }
+        if best?.id != viltVid { viltVid = best?.id; viltVidOdoM = odometerM }
+        guard let h = best, !h.road.isEmpty, odometerM - viltVidOdoM >= cfg.viltFoljtM, h.kvarM >= cfg.viltMinKvarM else { return nil }
+        guard let utcS = fix.utcS else { return nil }
+        if let la = lastAnnatT, fix.t - la < cfg.viltVantaS { return nil }
         if let f = fired[h.id], fix.t - f.t < cfg.viltUpprepaS || h.kvarM < cfg.viltUpprepaKvarM { return nil }
         guard Geo.solhojdDeg(utcS, fix.lon, fix.lat) < cfg.viltSolGrader else { return nil }
         return h

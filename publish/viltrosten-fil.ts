@@ -8,15 +8,20 @@
 //     without a road number may be gap (the map leaves the number out here and there, E22 at Kalmar), another road may not;
 //   · a stretch is the way along the road between its two ends farthest apart; one shorter than MIN_STRACKA_M is left out;
 //   · a road without a number has no stretch, since the voice says the number. Numbers from 500 up are unique only within a county.
+//   · the other state roads within NARA_TYST_M of a stretch are in the file too, as lines without a number (DECISIONS #1197). The voice
+//     never speaks about them; they are there so that the road nearest the car wins, also when it is not marked.
 import { langd as linjeLangd, tillSweref, tillWgs, type Hotspot, type Lank, type P } from "./vilt-strackor.ts";
 
-/** TROSKLAR-VILT §2.3 and §2.4. The engine carries the second one too (viltMinKvarM; kontraktsgrinden). */
+/** TROSKLAR-VILT §2.3 and §2.4. The engine needs 500 m followed and 1 500 m left (viltFoljtM, viltMinKvarM), so the shortest stretch in
+ *  the file can still be heard by the one who drives all of it. */
 export const MELLANRUM_M = 5_000;
 export const MIN_STRACKA_M = 2000;
 /** A link's points within this of a hotspot's line are on it: the two layers of the map share their geometry. */
 export const NARA_HOTSPOT_M = 15;
 /** Link ends this close are one junction. */
 const KORSNING_M = 25;
+/** A road this close to a stretch is beside it: twice the voice's 80 m (viltPaM). Roads are cut into pieces of at most BIT_M first. */
+const NARA_TYST_M = 160, BIT_M = 50;
 /** The map has no slip roads: the end of a motorway or a 2+1 road joins the three nearest junctions within AVFART_M, and parts of the
  *  network that do not touch join within SKARV_M. Such a joint is only ever a gap, and is OMVAG times its straight length. */
 const AVFART_M = 1_500, SKARV_M = 300, OMVAG = 1.3;
@@ -27,10 +32,10 @@ const FORENKLA_M = 10;
 /** One stretch as the phone gets it: the road's number, and its line from one end to the other as whole numbers in 1e-5 degrees,
  *  [lon, lat] for the first point and then the step to each next point (engine/src/viltstrackfil.ts reads it). */
 export interface Roststracka { id: string; vag: string; linje: number[] }
-export interface Rostfil { schema: 1; kalla: string; licens: string; period: [number, number]; strackor: Roststracka[] }
+export interface Rostfil { schema: 1; kalla: string; licens: string; period: [number, number]; strackor: Roststracka[]; tysta: number[][] }
 /** langder: each stretch's length along the road in metres, in the file's order. storstaFelM: the largest difference between that
  *  and the length of the line in the file, which is what the phone counts the kilometres on. */
-export interface Utfall { lankar: number; hopslagna: number; korta: number; strackor: number; km: number; vagar: number; langder: number[]; storstaFelM: number }
+export interface Utfall { lankar: number; hopslagna: number; korta: number; strackor: number; km: number; vagar: number; langder: number[]; storstaFelM: number; tystaKm: number }
 
 /** Points in squares of `ruta` metres, for the nearest-neighbour questions below. */
 class Rutnat {
@@ -128,25 +133,48 @@ function punktVid(l: P[], q: number): P {
   return l[l.length - 1];
 }
 
-/** Which links belong to a hotspot. */
-function paHotspot(linjer: P[][], hotspots: P[][]): boolean[] {
-  const RUTA = 200, rutor = new Map<number, [P, P][]>(), nyckel = (x: number, y: number) => x * 1_000_000 + y;
-  for (const l of hotspots) for (let i = 1; i < l.length; i++) {
+/** The question "which of the lines lie within `inom` metres of this point", as their places in the list. */
+function linjerInom(linjer: P[][], inom: number): (p: P) => number[] {
+  const RUTA = 200, rutor = new Map<number, [P, P, number][]>(), nyckel = (x: number, y: number) => x * 1_000_000 + y;
+  for (const [nr, l] of linjer.entries()) for (let i = 1; i < l.length; i++) {
     const [a, b] = [l[i - 1], l[i]], r = (v: number) => Math.floor(v / RUTA);
-    for (let x = r(Math.min(a[0], b[0]) - NARA_HOTSPOT_M); x <= r(Math.max(a[0], b[0]) + NARA_HOTSPOT_M); x++)
-      for (let y = r(Math.min(a[1], b[1]) - NARA_HOTSPOT_M); y <= r(Math.max(a[1], b[1]) + NARA_HOTSPOT_M); y++) {
+    for (let x = r(Math.min(a[0], b[0]) - inom); x <= r(Math.max(a[0], b[0]) + inom); x++)
+      for (let y = r(Math.min(a[1], b[1]) - inom); y <= r(Math.max(a[1], b[1]) + inom); y++) {
         const k = nyckel(x, y), lista = rutor.get(k);
-        if (lista) lista.push([a, b]); else rutor.set(k, [[a, b]]);
+        if (lista) lista.push([a, b, nr]); else rutor.set(k, [[a, b, nr]]);
       }
   }
-  return linjer.map((l) => {
-    let n = 0;
-    for (const q of [0.1, 0.3, 0.5, 0.7, 0.9]) {
-      const p = punktVid(l, q);
-      if ((rutor.get(nyckel(Math.floor(p[0] / RUTA), Math.floor(p[1] / RUTA))) ?? []).some(([a, b]) => avstand(p, a, b) <= NARA_HOTSPOT_M)) n++;
+  return (p) => (rutor.get(nyckel(Math.floor(p[0] / RUTA), Math.floor(p[1] / RUTA))) ?? []).filter(([a, b]) => avstand(p, a, b) <= inom).map(([, , nr]) => nr);
+}
+
+/** Which links belong to a hotspot. */
+function paHotspot(linjer: P[][], hotspots: P[][]): boolean[] {
+  const vid = linjerInom(hotspots, NARA_HOTSPOT_M);
+  return linjer.map((l) => [0.1, 0.3, 0.5, 0.7, 0.9].filter((q) => vid(punktVid(l, q)).length > 0).length >= 3);
+}
+
+/** A line as whole numbers in 1e-5 degrees, [lon, lat] of the first point and then the step to each next one. */
+function heltal(l: P[]): number[] {
+  const alla = l.map(([e, nn]) => tillWgs(e, nn).map((v) => Math.round(v * 1e5)) as P);
+  const punkter = alla.filter((p, i) => !i || p[0] !== alla[i - 1][0] || p[1] !== alla[i - 1][1]);
+  return punkter.flatMap((p, i) => (i ? [p[0] - punkter[i - 1][0], p[1] - punkter[i - 1][1]] : p));
+}
+
+/** The parts of the road that are beside a stretch of another road and not beside one of its own. */
+function bredvid(l: P[], vag: string, strackor: { vag: string }[], vid: (p: P) => number[]): P[][] {
+  const ut: P[][] = [];
+  let del: P[] = [];
+  for (let i = 1; i < l.length; i++) {
+    const [a, b] = [l[i - 1], l[i]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / BIT_M));
+    const pa = (q: number): P => [a[0] + (q / n) * (b[0] - a[0]), a[1] + (q / n) * (b[1] - a[1])];
+    for (let k = 0; k < n; k++) {
+      const s = vid(pa(k + 0.5));
+      if (s.length && !s.some((x) => strackor[x].vag === vag)) del.push(...(del.length ? [] : [pa(k)]), pa(k + 1));
+      else if (del.length) { ut.push(del); del = []; }
     }
-    return n >= 3;
-  });
+  }
+  if (del.length) ut.push(del);
+  return ut;
 }
 
 /** The way back from the end of a sweep, as link numbers from the start. */
@@ -192,8 +220,8 @@ export function byggRost(lankar: Lank[], hotspots: Hotspot[], period: [number, n
   const andraAnden = (i: number, z: number) => (a[i] === z ? b[i] : a[i]);
   const laggTill = (k: Map<number, number[]>, i: number) => { for (const z of new Set([a[i], b[i]])) { const l = k.get(z); if (l) l.push(i); else k.set(z, [i]); } };
 
-  const utfall: Utfall = { lankar: het.filter((h, i) => h && vagen[i]).length, hopslagna: 0, korta: 0, strackor: 0, km: 0, vagar: 0, langder: [], storstaFelM: 0 };
-  const strackor: (Roststracka & { langd: number; lan: string; p: P })[] = [];
+  const utfall: Utfall = { lankar: het.filter((h, i) => h && vagen[i]).length, hopslagna: 0, korta: 0, strackor: 0, km: 0, vagar: 0, langder: [], storstaFelM: 0, tystaKm: 0 };
+  const strackor: (Roststracka & { langd: number; lan: string; enkel: P[] })[] = [], iStracka = new Set<number>();
   for (const [nyckel, ix] of perVag) {
     const heta = ix.filter((i) => het[i]);
     if (!heta.length) continue;
@@ -252,6 +280,7 @@ export function byggRost(lankar: Lank[], hotspots: Hotspot[], period: [number, n
       for (let z = slut; z !== start; z = sv!.fran.get(z)!.nod) vag.push(sv!.fran.get(z)!);
       const linje: P[] = [];
       for (const { nod: z, lank: i } of vag.reverse()) {
+        iStracka.add(i);
         const l = i >= n ? [xy[a[i]], xy[b[i]]] : alla[i].linje;
         linje.push(...(a[i] === z ? l : [...l].reverse()));
       }
@@ -260,22 +289,26 @@ export function byggRost(lankar: Lank[], hotspots: Hotspot[], period: [number, n
       const lan = [...km].sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1))[0][0];
       const enkel = forenkla(linje, FORENKLA_M);
       utfall.storstaFelM = Math.max(utfall.storstaFelM, Math.abs(linjeLangd([enkel]) - langd));
-      const heltal = enkel.map(([e, nn]) => tillWgs(e, nn).map((v) => Math.round(v * 1e5)) as P);
-      const punkter = heltal.filter((p, i) => !i || p[0] !== heltal[i - 1][0] || p[1] !== heltal[i - 1][1]);
-      strackor.push({ id: "", vag: nyckel.split("|")[0], langd: Math.round(langd), lan, p: punkter[0],
-        linje: punkter.flatMap((p, i) => (i ? [p[0] - punkter[i - 1][0], p[1] - punkter[i - 1][1]] : p)) });
+      strackor.push({ id: "", vag: nyckel.split("|")[0], langd: Math.round(langd), lan, enkel, linje: heltal(enkel) });
     }
   }
   // Names that say which stretch it is, in an order that does not depend on the order of the rows: road, county, north to south.
-  strackor.sort((x, y) => x.vag.localeCompare(y.vag, "sv", { numeric: true }) || (x.lan < y.lan ? -1 : x.lan > y.lan ? 1 : 0) || y.p[1] - x.p[1] || x.p[0] - y.p[0]);
+  strackor.sort((x, y) => x.vag.localeCompare(y.vag, "sv", { numeric: true }) || (x.lan < y.lan ? -1 : x.lan > y.lan ? 1 : 0) || y.linje[1] - x.linje[1] || x.linje[0] - y.linje[0]);
   const antal = new Map<string, number>();
   for (const s of strackor) { const k = `${s.vag}-${s.lan}`, i = (antal.get(k) ?? 0) + 1; antal.set(k, i); s.id = `${k}-${i}`; }
+  // The roads beside the stretches, each as a line that is never spoken.
+  const vid = linjerInom(strackor.map((s) => s.enkel), NARA_TYST_M), tysta: number[][] = [];
+  for (let i = 0; i < n; i++) if (!iStracka.has(i)) for (const del of bredvid(alla[i].linje, vagen[i], strackor, vid)) {
+    const linje = heltal(forenkla(del, FORENKLA_M));
+    if (linje.length > 2) { tysta.push(linje); utfall.tystaKm += linjeLangd([del]) / 1000; }
+  }
+  tysta.sort((x, y) => y[1] - x[1] || x[0] - y[0] || x.length - y.length || x[3] - y[3] || x[2] - y[2]);
   utfall.strackor = strackor.length;
   utfall.langder = strackor.map((s) => s.langd);
   utfall.km = utfall.langder.reduce((s, x) => s + x, 0) / 1000;
   utfall.vagar = new Set(strackor.map((s) => (stor(s.vag) ? s.vag : `${s.vag}-${s.lan}`))).size;
   return {
-    fil: { schema: 1, kalla: "Trafikverket, viltolyckskartor (klövvilt)", licens: "CC0", period, strackor: strackor.map(({ id, vag, linje }) => ({ id, vag, linje })) },
+    fil: { schema: 1, kalla: "Trafikverket, viltolyckskartor (klövvilt)", licens: "CC0", period, strackor: strackor.map(({ id, vag, linje }) => ({ id, vag, linje })), tysta },
     utfall,
   };
 }

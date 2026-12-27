@@ -55,7 +55,8 @@ test("kilometrarna: vägen som är kvar mäts längs rutten, åt båda hållen, 
 test("resan: ett rop i mörker med rätt väg och kilometer, inget i dagsljus, och kilometrarna i mörker räknas", () => {
   const r = rutt([p(0), p(25_000)], [s276], "276"), natt = resa(r, [], KVALL), dag = resa(r, [], DAG);
   assert.equal(natt.rop.length, 1);
-  assert.equal(natt.rop[0].vag, "276"); assert.equal(natt.rop[0].km, 17); assert.ok(Math.abs(natt.rop[0].verkligM! - 17_000) < 200);
+  // The stretch is 17 km, and the voice waits until 500 m of it has been followed (#1197); the fixes lie 111 m apart.
+  assert.equal(natt.rop[0].vag, "276"); assert.equal(natt.rop[0].km, 16); assert.ok(Math.abs(natt.rop[0].verkligM! - 16_450) < 200);
   assert.ok(natt.rop[0].sol < -20 && Math.abs(natt.morkM - 25_000) < 200 && natt.ljusM === 0);
   assert.equal(dag.rop.length, 0); assert.ok(dag.morkM === 0 && Math.abs(dag.ljusM - 25_000) < 200);
 });

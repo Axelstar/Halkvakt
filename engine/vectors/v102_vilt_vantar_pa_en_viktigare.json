@@ -1,6 +1,6 @@
 {
  "name": "En annan varning går före, och viltropet kommer en minut senare med rätt kilometer",
- "description": "TROSKLAR-VILT §5. En fartkamera når 500 m vid t=64, samma fix som bilen kommer in på sträckan. Kameran talar. Viltrösten väntar 60 sekunder och talar vid t=124 med det som är kvar då: 15 944 m, 16 kilometer. Ropet försvinner inte.",
+ "description": "TROSKLAR-VILT §5. En fartkamera når 500 m vid t=64, samma fix som bilen kommer in på sträckan. Kameran talar. Viltrösten har följt sträckan i 500 m vid t=87 men väntar 60 sekunder efter kameran och talar vid t=124 med det som är kvar då: 15 944 m, 16 kilometer. Ropet försvinner inte.",
  "hazards": [
   {
    "id": "vst:276-1",

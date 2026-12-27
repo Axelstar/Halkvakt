@@ -1,6 +1,6 @@
 {
  "name": "Efter 20 minuter på sträckan kommer ropet igen, om minst fem kilometer är kvar",
- "description": "TROSKLAR-VILT §4. En sträcka på 57 209 m. Ropet kommer vid t=64 med 57 kilometer och igen vid t=1264, 20 minuter senare, med 31. Vid t=2464 har 20 minuter gått igen, men bara 3 945 m är kvar, och rösten tiger.",
+ "description": "TROSKLAR-VILT §4. En sträcka på 57 209 m. Ropet kommer vid t=87 med 57 kilometer och igen vid t=1287, 20 minuter senare, med 30. Vid t=2487 har 20 minuter gått igen, men bara 3 433 m är kvar, och rösten tiger.",
  "hazards": [
   {
    "id": "vst:276-1",
@@ -15868,18 +15868,18 @@
  ],
  "expected": [
   {
-   "t": 64,
+   "t": 87,
    "hazardId": "vst:276-1",
    "kind": "viltstracka",
-   "distanceM": 57145,
+   "distanceM": 56703,
    "text": "Många viltolyckor på väg 276 de närmaste 57 kilometerna."
   },
   {
-   "t": 1264,
+   "t": 1287,
    "hazardId": "vst:276-1",
    "kind": "viltstracka",
-   "distanceM": 30577,
-   "text": "Många viltolyckor på väg 276 de närmaste 31 kilometerna."
+   "distanceM": 30066,
+   "text": "Många viltolyckor på väg 276 de närmaste 30 kilometerna."
   }
  ]
 }

@@ -23,5 +23,6 @@ console.log(`period: ${fil.period[0]}–${fil.period[1]}`);
 console.log(`utmärkta länkar med vägnummer: ${n(utfall.lankar)}; hopslagna: ${n(utfall.hopslagna)}, varav under 2 km och utelämnade: ${n(utfall.korta)}`);
 console.log(`sträckor: ${n(utfall.strackor)} på ${n(utfall.vagar)} vägar, ${n(utfall.km)} km längs vägen med mellanrum`);
 console.log(`största skillnaden mellan linjens längd och vägens: ${n(utfall.storstaFelM)} m`);
-console.log(`punkter: ${n(fil.strackor.reduce((s, x) => s + x.linje.length / 2, 0))}; ${n(Buffer.byteLength(text) / 1000)} kB, packad ${n(gzipSync(text).length / 1000)} kB`);
+console.log(`vägar intill, som aldrig sägs: ${n(fil.tysta.length)} linjer, ${n(utfall.tystaKm)} km, ${n(fil.tysta.reduce((s, x) => s + x.length / 2, 0))} punkter`);
+console.log(`punkter i sträckorna: ${n(fil.strackor.reduce((s, x) => s + x.linje.length / 2, 0))}; ${n(Buffer.byteLength(text) / 1000)} kB, packad ${n(gzipSync(text).length / 1000)} kB`);
 console.log(`sha256: ${createHash("sha256").update(text).digest("hex")}`);

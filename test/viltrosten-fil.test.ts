@@ -101,3 +101,24 @@ test("viltröstens fil: linjen förenklas men ligger inom tio meter från vägen
   const r = bygg([vag("276", kurva)], [het(kurva)]);
   assert.ok(r.utfall.storstaFelM < 20, `${r.utfall.storstaFelM} m på ${r.utfall.langder[0]} m`);
 });
+
+test("viltröstens fil: vägarna intill en sträcka är med som linjer utan nummer (#1197)", () => {
+  // Road 276 is a stretch from south to north. In metres east of it: an old road at 100 m for 4 km that then turns away, a road at
+  // 400 m, the unnumbered road that crosses, and 276 itself beyond the end of the hotspot.
+  const l = [
+    vag("276", [[0, 0], [0, 10000]]), vag("276", [[0, 10000], [0, 14000]]),
+    vag("832", [[100, 1000], [100, 5000], [3000, 5000]]), vag("833", [[400, 0], [400, 10000]]), vag("", [[-2000, 7000], [2000, 7000]]),
+  ];
+  const r = bygg(l, [het([[0, 0], [0, 10000]])]), faror = viltstrackHazards(r.fil);
+  assert.deepEqual(faror.map((h) => h.road), ["276", "", ""]);
+  const m = faror.slice(1).map((h) => h.line.map(([lon, lat]) => tillSweref(lon, lat)).map(([x, y]) => [Math.round((x - O[0]) / 50) * 50 + 0, Math.round((y - O[1]) / 50) * 50 + 0]));
+  assert.deepEqual(m.map((x) => x.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1])), [[[-150, 7000], [150, 7000]], [[100, 1000], [100, 5000], [150, 5000]]]);
+  assert.ok(Math.abs(r.utfall.tystaKm - 4.35) < 0.1, String(r.utfall.tystaKm));
+  assert.deepEqual(bygg([...l].reverse(), [het([[0, 0], [0, 10000]])]).fil.tysta.length, 2);
+});
+
+test("viltröstens fil: en bit utan nummer som ingår i sträckan är inte en väg intill", () => {
+  const l = [vag("E22", [[0, 0], [0, 3000]]), vag("", [[0, 3000], [0, 5000]]), vag("E22", [[0, 5000], [0, 8000]])];
+  const r = bygg(l, [het([[0, 0], [0, 3000]]), het([[0, 5000], [0, 8000]])]);
+  assert.deepEqual([r.utfall.langder, r.fil.tysta], [[8000], []]);
+});

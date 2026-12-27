@@ -1,6 +1,6 @@
 {
  "name": "En varning tre sekunder efter viltropet kommer i tid",
- "description": "TROSKLAR-VILT §5.1. Viltrösten talar vid t=64. En fartkamera når 500 m vid t=67, inom spärrens 10 sekunder, och talar då: viltrösten står sist i ordningen och kan aldrig tysta eller försena en annan varning.",
+ "description": "TROSKLAR-VILT §5.1. Viltrösten talar vid t=87. En fartkamera når 500 m vid t=90, inom spärrens 10 sekunder, och talar då: viltrösten står sist i ordningen och kan aldrig tysta eller försena en annan varning.",
  "hazards": [
   {
    "id": "vst:276-1",
@@ -21,7 +21,7 @@
    "id": "cam:a",
    "kind": "camera",
    "lon": 15,
-   "lat": 58.017768595041325
+   "lat": 58.02235896514553
   }
  ],
  "trace": [
@@ -1834,17 +1834,17 @@
  ],
  "expected": [
   {
-   "t": 64,
+   "t": 87,
    "hazardId": "vst:276-1",
    "kind": "viltstracka",
-   "distanceM": 17190,
+   "distanceM": 16748,
    "text": "Många viltolyckor på väg 276 de närmaste 17 kilometerna."
   },
   {
-   "t": 67,
+   "t": 90,
    "hazardId": "cam:a",
    "kind": "camera",
-   "distanceM": 489,
+   "distanceM": 488,
    "text": "Fartkamera om 500 meter."
   }
  ]

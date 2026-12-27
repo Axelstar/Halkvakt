@@ -1112,8 +1112,8 @@ const scenarios: Scenario[] = [
     file: "v93_vilt_borjan_av_strackan", name: "Viltrösten talar när bilen kommer in på sträckan och säger hur lång den är",
     description:
       "TROSKLAR-VILT §1 och §3. Sträckan på väg 276 börjar 1 491 m fram och är 17 209 m lång. Solen är nere (26 december kl. 20 UTC). " +
-      "Vid t=63 är bilen 91 m från början och tyst, vid t=64 är den 69 m från den och rösten säger 17 kilometer. Sedan tiger den: " +
-      "ingen upprepning inom 20 minuter och inget talat slut.",
+      "Vid t=64 är bilen 69 m från början och på sträckan. Vid t=86 har den följt den i 489 m och tiger, vid t=87 i 511 m, och rösten " +
+      "säger vad som är kvar: 16 767 m, 17 kilometer (#1197). Sedan tiger den: ingen upprepning inom 20 minuter och inget talat slut.",
     hazards: [viltstracka("vst:276-1", "276", 1491, 18700)],
     trace: medTid(northTrace(300, 80), KVALL),
   },
@@ -1121,8 +1121,8 @@ const scenarios: Scenario[] = [
     file: "v94_vilt_svanger_in_mitt_pa", name: "Den som svänger in mitt på sträckan får höra vad som är kvar därifrån",
     description:
       "TROSKLAR-VILT §1.1 (Bengt 26/12). Bilen kör österut på en annan väg och svänger norrut på väg 276 vid t=45, 5 000 m in på en " +
-      "sträcka som är 17 209 m. Före svängen är den inom 80 m från linjen men 90 grader från dess riktning och tyst. Vid t=46 är " +
-      "12 187 m kvar, och rösten säger 12 kilometer.",
+      "sträcka som är 17 209 m. Före svängen är den inom 80 m från linjen men 90 grader från dess riktning. Den följer " +
+      "sträckan från t=46, och vid t=69 är 11 676 m kvar och rösten säger 12 kilometer.",
     hazards: [viltstracka("vst:276-1", "276", 1000, 18209)],
     trace: medTid(svangTrace(200, 80, 6000), KVALL),
   },
@@ -1130,8 +1130,8 @@ const scenarios: Scenario[] = [
     file: "v95_vilt_motsatt_hall", name: "Åt andra hållet räknas kilometrarna till sträckans andra ände",
     description:
       "TROSKLAR-VILT §1.1. En sträcka på väg 276 som är 17 209 m, men bilen kör söderut och kommer in från norr. Linjen ligger i den andra " +
-      "körbanan, 60 m västerut, på andra sidan en gräns i motorns rutnät. Vid t=78 är bilen 88 m från sträckans norra ände och tyst, " +
-      "vid t=79 är den 73 m från den och rösten säger 17 kilometer. En port som alltid räknar till linjens slut säger 0 här och tiger.",
+      "körbanan, 60 m västerut, på andra sidan en gräns i motorns rutnät. Vid t=79 är bilen 73 m från sträckans norra ände och på den, " +
+      "och vid t=102 säger rösten 17 kilometer. En port som alltid räknar till linjens slut säger 0 här och tiger.",
     hazards: [viltstracka("vst:276-1", "276", 1000, 18209, -60)],
     trace: medTid(southTrace(300, 80, 20006), KVALL),
   },
@@ -1139,7 +1139,7 @@ const scenarios: Scenario[] = [
     file: "v96_vilt_bara_din_vag", name: "Viltrösten talar bara om vägen bilen är på: inom 80 m, inom 30 grader och den närmaste",
     description:
       "TROSKLAR-VILT §3.2. Väg 84 går tvärs över bilens väg och tiger (90 grader). Väg 225 ligger längs bilens väg 100 m österut och " +
-      "tiger (20 m utanför de 80). Väg 276 är bilens egen, börjar 6 758 m fram och talar vid t=301 med 10 kilometer. Väg 900 ligger " +
+      "tiger (20 m utanför de 80). Väg 276 är bilens egen, börjar 6 758 m fram och talar vid t=324 med 10 kilometer. Väg 900 ligger " +
       "längs den 60 m österut, inom de 80, och tiger: bara den närmaste sträckan som klarar vägtestet får tala.",
     hazards: [
       { id: "vst:84-1", kind: "viltstracka", road: "84", line: [[eastOf(-5000), northOf(2050)], [eastOf(5000), northOf(2050)]] },
@@ -1168,40 +1168,40 @@ const scenarios: Scenario[] = [
     file: "v99_vilt_varje_stracka_sitt_rop", name: "En ny sträcka på samma väg får sitt rop, fast den förra nyss har sagts",
     description:
       "TROSKLAR-VILT §2.3 och §3 (Bengt 26/12: varje ny sträcka får sitt rop). Två sträckor på väg 276 med 6 013 m emellan, över de " +
-      "5 km som gör två till en. Den första talar vid t=64 med 4 kilometer, den andra vid t=524 med 7, knappt 8 minuter senare.",
+      "5 km som gör två till en. Den första talar vid t=87 med 4 kilometer, den andra vid t=547 med 7, knappt 8 minuter senare.",
     hazards: [viltstracka("vst:276-1", "276", 1491, 5700), viltstracka("vst:276-2", "276", 11713, 18922)],
     trace: medTid(northTrace(700, 80), KVALL),
   },
   {
-    file: "v100_vilt_under_tva_kilometer", name: "Med mindre än två kilometer kvar tiger viltrösten",
+    file: "v100_vilt_en_och_en_halv_kilometer", name: "Med mindre än en och en halv kilometer kvar tiger viltrösten",
     description:
-      "TROSKLAR-VILT §2.4. Bilen börjar på en lång sträcka med 1 311 m kvar och tiger. Nästa sträcka är 1 500 m och tiger. Den tredje " +
-      "är 2 209 m, börjar 5 024 m fram och talar vid t=223 med 2 kilometer.",
-    hazards: [viltstracka("vst:276-1", "276", -10000, 1311), viltstracka("vst:276-2", "276", 1991, 3491), viltstracka("vst:276-3", "276", 5024, 7233)],
+      "TROSKLAR-VILT §2.4 (#1197). Bilen börjar på en lång sträcka, och när den har följt den i 500 m är 1 389 m kvar: tystnad. Den andra " +
+      "sträckan är 2 209 m och börjar 5 024 m fram. Bilen är på den från t=223, och vid t=246 är 1 766 m kvar och rösten säger 2 kilometer.",
+    hazards: [viltstracka("vst:276-1", "276", -10000, 1900), viltstracka("vst:276-2", "276", 5024, 7233)],
     trace: medTid(northTrace(400, 80), KVALL),
   },
   {
     file: "v101_vilt_upprepningen", name: "Efter 20 minuter på sträckan kommer ropet igen, om minst fem kilometer är kvar",
     description:
-      "TROSKLAR-VILT §4. En sträcka på 57 209 m. Ropet kommer vid t=64 med 57 kilometer och igen vid t=1264, 20 minuter senare, med 31. " +
-      "Vid t=2464 har 20 minuter gått igen, men bara 3 945 m är kvar, och rösten tiger.",
+      "TROSKLAR-VILT §4. En sträcka på 57 209 m. Ropet kommer vid t=87 med 57 kilometer och igen vid t=1287, 20 minuter senare, med 30. " +
+      "Vid t=2487 har 20 minuter gått igen, men bara 3 433 m är kvar, och rösten tiger.",
     hazards: [viltstracka("vst:276-1", "276", 1491, 58700)],
     trace: medTid(northTrace(2640, 80), KVALL),
   },
   {
     file: "v102_vilt_vantar_pa_en_viktigare", name: "En annan varning går före, och viltropet kommer en minut senare med rätt kilometer",
     description:
-      "TROSKLAR-VILT §5. En fartkamera når 500 m vid t=64, samma fix som bilen kommer in på sträckan. Kameran talar. Viltrösten väntar " +
-      "60 sekunder och talar vid t=124 med det som är kvar då: 15 944 m, 16 kilometer. Ropet försvinner inte.",
+      "TROSKLAR-VILT §5. En fartkamera når 500 m vid t=64, samma fix som bilen kommer in på sträckan. Kameran talar. Viltrösten har " +
+      "följt sträckan i 500 m vid t=87 men väntar 60 sekunder efter kameran och talar vid t=124 med det som är kvar då: 15 944 m, 16 kilometer. Ropet försvinner inte.",
     hazards: [viltstracka("vst:276-1", "276", 1491, 18700), { id: "cam:a", kind: "camera", lon: LON0, lat: northOf(1911) }],
     trace: medTid(northTrace(300, 80), KVALL),
   },
   {
     file: "v103_vilt_fordrojer_inget", name: "En varning tre sekunder efter viltropet kommer i tid",
     description:
-      "TROSKLAR-VILT §5.1. Viltrösten talar vid t=64. En fartkamera når 500 m vid t=67, inom spärrens 10 sekunder, och talar då: " +
+      "TROSKLAR-VILT §5.1. Viltrösten talar vid t=87. En fartkamera når 500 m vid t=90, inom spärrens 10 sekunder, och talar då: " +
       "viltrösten står sist i ordningen och kan aldrig tysta eller försena en annan varning.",
-    hazards: [viltstracka("vst:276-1", "276", 1491, 18700), { id: "cam:a", kind: "camera", lon: LON0, lat: northOf(1978) }],
+    hazards: [viltstracka("vst:276-1", "276", 1491, 18700), { id: "cam:a", kind: "camera", lon: LON0, lat: northOf(2489) }],
     trace: medTid(northTrace(300, 80), KVALL),
   },
   {
@@ -1209,6 +1209,27 @@ const scenarios: Scenario[] = [
     description: "Samma väg och sträcka som i v93, men fixarna bär inget klockslag (utcS). Tystnad: osäkert är tyst.",
     hazards: [viltstracka("vst:276-1", "276", 1491, 18700)],
     trace: northTrace(300, 80),
+  },
+  {
+    file: "v105_vilt_vagen_intill", name: "En väg intill sträckan är inte sträckan: den närmaste vägen vinner, också när den inte är märkt",
+    description:
+      "TROSKLAR-VILT §3.2 (#1197). Bilen kör på en väg som inte är märkt, och väg 832 går 40 m öster om den i 9 000 m, som en gammal " +
+      "landsväg bredvid en motorväg. Den omärkta vägen har inget nummer i filen: den vinner, och rösten tiger. Från 12 000 m är bilens " +
+      "egen väg en sträcka på väg 276. Den ligger närmast från t=538, och rösten säger 8 kilometer vid t=561. En port utan de omärkta vägarna säger väg 832.",
+    hazards: [viltstracka("vst:832-1", "832", 1000, 10000, 40), viltstracka("tyst:0", "", -1000, 11900), viltstracka("vst:276-1", "276", 12000, 20200)],
+    trace: medTid(northTrace(700, 80), KVALL),
+  },
+  {
+    file: "v106_vilt_korsar_snett", name: "En väg som korsar snett följs inte i 500 meter, och viltrösten tiger om den",
+    description:
+      "TROSKLAR-VILT §3.2 (#1197). Väg 205 korsar bilens väg i 25 graders vinkel 3 000 m fram, inom vägtestets 30. Bilen är inom 80 m från den " +
+      "från t=127 till t=143, 356 m, och rösten tiger. Bilens egen sträcka på väg 276 börjar 5 000 m fram och talar vid t=245 med 10 " +
+      "kilometer. En port som inte väntar på att sträckan har följts säger väg 205.",
+    hazards: [
+      { id: "vst:205-1", kind: "viltstracka", road: "205", line: [[eastOf(-1690), northOf(-625)], [eastOf(1690), northOf(6625)]] },
+      viltstracka("vst:276-1", "276", 5000, 15000),
+    ],
+    trace: medTid(northTrace(400, 80), KVALL),
   },
 ];
 

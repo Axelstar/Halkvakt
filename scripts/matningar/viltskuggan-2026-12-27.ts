@@ -22,6 +22,9 @@
 //       vägen  rop där den sagda vägen inte är vägen bilen kör på. Facit är Trafikverkets hela vägnät: vägnumret på den länk som ligger
 //              närmast och går åt samma håll, det vanligaste inom 500 m längs rutten. Högst 0.
 //
+// ANDRA LÄSNINGEN (DECISIONS #1197, 27/12). Den första föll på vägen. Rättelsen ligger i motorn och i sträckfilen: vägarna intill
+// sträckorna, 500 m följd och 1,5 km kvar. Läsreglerna, gränserna, rutterna och lägesfilerna ovan är desamma i båda läsningarna.
+//
 // Kör i delar samtidigt och läs sedan ihop dem:
 //   node --experimental-strip-types scripts/matningar/viltskuggan-2026-12-27.ts --karta <halkvakt-karta> --strackor <viltstrackor.json>
 //        --vagnat <vilt-strackor_2020-2024.json> --fran 2026-12-13 --till 2026-12-26 --del 0/4 --ut del0.json
@@ -236,7 +239,8 @@ function huvud() {
 
   const text = readFileSync(strackfil), strackor = viltstrackHazards(JSON.parse(text.toString()));
   if (!strackor.length) throw new Error("sträckfilen gav inga sträckor");
-  if (del === 0) console.log(`sträckfilen: ${strackor.length} sträckor, sha256 ${createHash("sha256").update(text).digest("hex")}`);
+  const sagda = strackor.filter((s) => s.road).length;
+  if (del === 0) console.log(`sträckfilen: ${sagda} sträckor och ${strackor.length - sagda} vägar intill, sha256 ${createHash("sha256").update(text).digest("hex")}`);
   const lankar = JSON.parse(readFileSync(vagnat, "utf8")).lankar as Lank[];
   const rutter = Object.entries(lasRutterOsrm()).flatMap(([namn, p]) => ([0, 1] as const).map((hall): Rutt => {
     const { fixar, langs } = korLangs(hall ? [...p].reverse() : p);

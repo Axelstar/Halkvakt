@@ -690,11 +690,18 @@ export const KONTRAKT: Kontrakt[] = [
     golv: 3,
   },
   {
-    namn: "Viltrösten tiger om en sträcka som är kortare än så här många meter",
-    varfor: "Generatorn lämnar bort de korta sträckorna och motorns tre portar tiger när mindre är kvar (DECISIONS #1190).",
-    former: [/\b(?:viltMinKvarM|MIN_STRACKA_M)(?::\s*\w+)?\s*[:=]\s*(\d+)(?:\.0)?(?![\d.])/],
-    filer: /engine\/src\/types\.ts|engine\/Types\.kt|HalkvaktEngine\/Engine\.swift|publish\/viltrosten-fil\.ts/,
-    golv: 4,
+    namn: "Viltrösten tiger när mindre än så här många meter av sträckan är kvar",
+    varfor: "Motorns tre portar ska tiga om samma sträckor (DECISIONS #1190, #1197).",
+    former: [/\bviltMinKvarM(?::\s*\w+)?\s*[:=]\s*(\d+)(?:\.0)?(?![\d.])/],
+    filer: /engine\/src\/types\.ts|engine\/Types\.kt|HalkvaktEngine\/Engine\.swift/,
+    golv: 3,
+  },
+  {
+    namn: "Viltrösten talar först när bilen har följt sträckan i så här många meter",
+    varfor: "Motorns tre portar ska vänta lika länge på att en korsande väg skiljer sig från bilens egen (DECISIONS #1197).",
+    former: [/\bviltFoljtM(?::\s*\w+)?\s*[:=]\s*(\d+)(?:\.0)?(?![\d.])/],
+    filer: /engine\/src\/types\.ts|engine\/Types\.kt|HalkvaktEngine\/Engine\.swift/,
+    golv: 3,
   },
   {
     namn: "Broarnas vägtest — så här många meter från brons linje eller dess raka förlängning",
