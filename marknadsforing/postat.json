@@ -3255,6 +3255,16 @@
       "facebook": "1636515348244471",
       "instagram": "18423419653083473",
       "kopia": true
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-12-27-lunch",
+      "typ": "vecka",
+      "nyckel": "vecka",
+      "tid": "2026-12-27T10:30:49.471Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-27-lunch.jpg",
+      "facebook": "1312515671952967_122122392519516187",
+      "instagram": "18186055138476749"
     }
   ]
 }
