@@ -1,6 +1,6 @@
 {
  "name": "Åt andra hållet räknas kilometrarna till sträckans andra ände",
- "description": "TROSKLAR-VILT §1.1. En sträcka på väg 276 som är 17 209 m, men bilen kör söderut och kommer in från norr. Linjen ligger i den andra körbanan, 60 m västerut, på andra sidan en gräns i motorns rutnät. Vid t=78 är bilen 88 m från sträckans norra ände och tyst, vid t=79 är den 73 m från den och rösten säger 17 kilometer. En port som alltid räknar till linjens slut säger 0 här och tiger.",
+ "description": "TROSKLAR-VILT §1.1. En sträcka på väg 276 som är 17 209 m, men bilen kör söderut och kommer in från norr. Linjen ligger i den andra körbanan, 60 m västerut, på andra sidan en gräns i motorns rutnät. Vid t=79 är bilen 73 m från sträckans norra ände och på den, och vid t=102 säger rösten 17 kilometer. En port som alltid räknar till linjens slut säger 0 här och tiger.",
  "hazards": [
   {
    "id": "vst:276-1",
@@ -1828,10 +1828,10 @@
  ],
  "expected": [
   {
-   "t": 79,
+   "t": 102,
    "hazardId": "vst:276-1",
    "kind": "viltstracka",
-   "distanceM": 17190,
+   "distanceM": 16721,
    "text": "Många viltolyckor på väg 276 de närmaste 17 kilometerna."
   }
  ]

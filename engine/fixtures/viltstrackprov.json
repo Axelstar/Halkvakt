@@ -35,7 +35,8 @@
        1000
       ]
      }
-    ]
+    ],
+    "tysta": []
    },
    "vantat": [
     {
@@ -73,6 +74,125 @@
    ]
   },
   {
+   "namn": "vägar intill",
+   "_varfor": "En väg intill en sträcka har inget nummer och sägs aldrig, men den kommer med så att den närmaste vägen vinner (#1197). Den står efter sträckorna.",
+   "fil": {
+    "schema": 1,
+    "kalla": "x",
+    "licens": "CC0",
+    "period": [
+     2020,
+     2024
+    ],
+    "strackor": [
+     {
+      "id": "276-01-1",
+      "vag": "276",
+      "linje": [
+       1850000,
+       5970000,
+       1000,
+       -500,
+       -250,
+       2000
+      ]
+     },
+     {
+      "id": "E22-08-3",
+      "vag": "E22",
+      "linje": [
+       1620000,
+       5680000,
+       0,
+       1000
+      ]
+     }
+    ],
+    "tysta": [
+     [
+      1850000,
+      5970100,
+      1000,
+      0
+     ],
+     [
+      1620100,
+      5680000,
+      0,
+      500,
+      10,
+      500
+     ]
+    ]
+   },
+   "vantat": [
+    {
+     "id": "vst:276-01-1",
+     "road": "276",
+     "line": [
+      [
+       18.5,
+       59.7
+      ],
+      [
+       18.51,
+       59.695
+      ],
+      [
+       18.5075,
+       59.715
+      ]
+     ]
+    },
+    {
+     "id": "vst:E22-08-3",
+     "road": "E22",
+     "line": [
+      [
+       16.2,
+       56.8
+      ],
+      [
+       16.2,
+       56.81
+      ]
+     ]
+    },
+    {
+     "id": "tyst:0",
+     "road": "",
+     "line": [
+      [
+       18.5,
+       59.701
+      ],
+      [
+       18.51,
+       59.701
+      ]
+     ]
+    },
+    {
+     "id": "tyst:1",
+     "road": "",
+     "line": [
+      [
+       16.201,
+       56.8
+      ],
+      [
+       16.201,
+       56.805
+      ],
+      [
+       16.2011,
+       56.81
+      ]
+     ]
+    }
+   ]
+  },
+  {
    "namn": "extra fält",
    "_varfor": "Ett fält som läsaren inte känner till ändrar inget: en ny fil får bära mer.",
    "fil": {
@@ -91,7 +211,8 @@
       ],
       "nytt": 7
      }
-    ]
+    ],
+    "tysta": []
    },
    "vantat": [
     {
@@ -119,7 +240,8 @@
    "_varfor": "Inga sträckor är ett giltigt besked.",
    "fil": {
     "schema": 1,
-    "strackor": []
+    "strackor": [],
+    "tysta": []
    },
    "vantat": []
   },
@@ -141,7 +263,8 @@
        2000
       ]
      }
-    ]
+    ],
+    "tysta": []
    },
    "vantat": []
   },
@@ -149,7 +272,8 @@
    "namn": "utan sträckor",
    "_varfor": "Listan saknas: tystnad.",
    "fil": {
-    "schema": 1
+    "schema": 1,
+    "tysta": []
    },
    "vantat": []
   },
@@ -183,7 +307,8 @@
        2000
       ]
      }
-    ]
+    ],
+    "tysta": []
    },
    "vantat": []
   },
@@ -217,7 +342,8 @@
        2000
       ]
      }
-    ]
+    ],
+    "tysta": []
    },
    "vantat": []
   },
@@ -239,7 +365,8 @@
        2000
       ]
      }
-    ]
+    ],
+    "tysta": []
    },
    "vantat": []
   },
@@ -258,7 +385,8 @@
        1000
       ]
      }
-    ]
+    ],
+    "tysta": []
    },
    "vantat": []
   },
@@ -276,7 +404,8 @@
        5970000
       ]
      }
-    ]
+    ],
+    "tysta": []
    },
    "vantat": []
   },
@@ -296,7 +425,8 @@
        -500
       ]
      }
-    ]
+    ],
+    "tysta": []
    },
    "vantat": []
   },
@@ -316,7 +446,8 @@
        -1
       ]
      }
-    ]
+    ],
+    "tysta": []
    },
    "vantat": []
   },
@@ -336,7 +467,8 @@
        -500
       ]
      }
-    ]
+    ],
+    "tysta": []
    },
    "vantat": []
   },
@@ -358,6 +490,136 @@
        0
       ]
      }
+    ],
+    "tysta": []
+   },
+   "vantat": []
+  },
+  {
+   "namn": "utan vägarna intill",
+   "_varfor": "Utan de vägarna kan rösten säga en väg bilen inte kör på: tystnad (#1197).",
+   "fil": {
+    "schema": 1,
+    "kalla": "x",
+    "licens": "CC0",
+    "period": [
+     2020,
+     2024
+    ],
+    "strackor": [
+     {
+      "id": "276-01-1",
+      "vag": "276",
+      "linje": [
+       1850000,
+       5970000,
+       1000,
+       -500,
+       -250,
+       2000
+      ]
+     },
+     {
+      "id": "E22-08-3",
+      "vag": "E22",
+      "linje": [
+       1620000,
+       5680000,
+       0,
+       1000
+      ]
+     }
+    ]
+   },
+   "vantat": []
+  },
+  {
+   "namn": "en trasig väg intill",
+   "_varfor": "En enda linje som inte går att läsa förkastar hela filen, som för sträckorna.",
+   "fil": {
+    "schema": 1,
+    "kalla": "x",
+    "licens": "CC0",
+    "period": [
+     2020,
+     2024
+    ],
+    "strackor": [
+     {
+      "id": "276-01-1",
+      "vag": "276",
+      "linje": [
+       1850000,
+       5970000,
+       1000,
+       -500,
+       -250,
+       2000
+      ]
+     },
+     {
+      "id": "E22-08-3",
+      "vag": "E22",
+      "linje": [
+       1620000,
+       5680000,
+       0,
+       1000
+      ]
+     }
+    ],
+    "tysta": [
+     [
+      1850000,
+      5970100,
+      1000,
+      0
+     ],
+     [
+      1850000,
+      5970100
+     ]
+    ]
+   },
+   "vantat": []
+  },
+  {
+   "namn": "vägarna intill är inte linjer",
+   "_varfor": "En linje som inte är en lista är inte en linje: tystnad.",
+   "fil": {
+    "schema": 1,
+    "kalla": "x",
+    "licens": "CC0",
+    "period": [
+     2020,
+     2024
+    ],
+    "strackor": [
+     {
+      "id": "276-01-1",
+      "vag": "276",
+      "linje": [
+       1850000,
+       5970000,
+       1000,
+       -500,
+       -250,
+       2000
+      ]
+     },
+     {
+      "id": "E22-08-3",
+      "vag": "E22",
+      "linje": [
+       1620000,
+       5680000,
+       0,
+       1000
+      ]
+     }
+    ],
+    "tysta": [
+     7
     ]
    },
    "vantat": []

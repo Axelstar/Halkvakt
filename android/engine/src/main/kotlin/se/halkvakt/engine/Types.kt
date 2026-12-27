@@ -121,7 +121,7 @@ data class SmavagHazard(
  *  ViltstrackaHazard in types.ts. It warns while the car is ON it, not ahead of it, and says how much of it is left. */
 data class ViltstrackaHazard(
     override val id: String,
-    /** The road's number, "E22" or "276"; the voice says it. */
+    /** The road's number, "E22" or "276"; the voice says it. "" is a state road beside a stretch, never spoken (DECISIONS #1197). */
     val road: String,
     val line: List<DoubleArray>, // [lon, lat], from one end of the stretch to the other
 ) : Hazard { override val kind = HazardKind.VILTSTRACKA }
@@ -204,13 +204,14 @@ data class EngineConfig(
     val broPaGrader: Double = 30.0,
     val broStationTystS: Double = 1800.0,
     val broTakS: Double = 600.0,
-    // V, viltrösten (docs/TROSKLAR-VILT.md §2–§5, DECISIONS #1190): solen är nere under viltSolGrader, vägtestet i meter och grader,
-    // minst viltMinKvarM kvar, upprepning efter viltUpprepaS om viltUpprepaKvarM är kvar, och viltVantaS efter en annan varning —
-    // samma tal som engine/src/types.ts (kontraktsgrinden).
+    // V, viltrösten (docs/TROSKLAR-VILT.md §2–§5, DECISIONS #1190, #1197): solen är nere under viltSolGrader, vägtestet i meter och
+    // grader, sträckan följd i viltFoljtM, minst viltMinKvarM kvar, upprepning efter viltUpprepaS om viltUpprepaKvarM är kvar, och
+    // viltVantaS efter en annan varning — samma tal som engine/src/types.ts (kontraktsgrinden).
     val viltSolGrader: Double = -0.833,
     val viltPaM: Double = 80.0,
     val viltPaGrader: Double = 30.0,
-    val viltMinKvarM: Double = 2000.0,
+    val viltFoljtM: Double = 500.0,
+    val viltMinKvarM: Double = 1500.0,
     val viltUpprepaS: Double = 1200.0,
     val viltUpprepaKvarM: Double = 5000.0,
     val viltVantaS: Double = 60.0,

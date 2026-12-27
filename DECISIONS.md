@@ -26713,3 +26713,32 @@ i beta blir de första som hör den i bil.
 **Alternativ:** behålla grinden (avvalt av Bengt: körningarna blir inte av, och då hade rösten aldrig kunnat släppas).
 
 **Stomdokument:** APP 3
+
+## #1197 (27/12 2026) Viltrösten: den närmaste vägen avgör också när den inte är märkt, bilen ska ha följt sträckan i 500 meter, och rösten tiger först under 1,5 km (kort #689)
+
+**Bengt och Axel, genom Bengt i chatten:** *"Ja, Axel och jag"*, på frågan om att bygga rättelsen *"med vägarna intill, 500 meter före ropet och gränsen 1,5 km
+kvar, och sedan kör om provet"*.
+
+**Varför.** Det tysta provet V-A föll 27/12: 2 549 av 13 470 rop nämnde en annan väg än den bilen kör på, och gränsen är 0. `docs/TROSKLAR-VILT.md` §3.2 säger
+att bilen ska vara på sträckans egen väg, men sträckfilen bar bara de märkta sträckorna. En väg som korsar i en trafikplats, eller en gammal landsväg bredvid
+motorvägen, blev då närmast fast bilen körde på en annan.
+
+**Beslutet:**
+1. **Vägarna intill.** Sträckfilen får också de andra statliga vägarna inom 160 m från en sträcka, som linjer utan nummer (`tysta`). De deltar i frågan om vilken väg
+   som är närmast och sägs aldrig. En fil utan dem ger ingen röst alls.
+2. **500 meter följd.** Rösten talar först när bilen har följt samma sträcka i 500 m. En väg som korsar i liten vinkel ligger nära i några hundra meter.
+3. **1,5 km kvar** i stället för 2. Annars hade de 500 metrarna tystat 175 av 1 657 sträckor för den som kör hela sträckan. Räknat i en kopia före bygget hörs 1 599
+   med 1,5 km, mot 1 617 före ändringen. En sträcka under 2 km är fortfarande inte med i filen.
+
+**Sagt högt:** ändringsregeln i §11 säger att ett tal aldrig ändras efter att grindens utfall är läst. Det här är gjort efter att V-A var läst. Det är rättelsen
+som §7 kräver när en grind faller, gränserna i §7 är oförändrade, och hela grinden mäts om, också det som höll. Rättelsen är utformad på samma rutter som provet
+mäts på. Därför mäts den också på alla numrerade vägar i Trafikverkets karta.
+
+**Priset:** ropet kommer omkring 550 m senare, och kilometertalet är det som är kvar då.
+
+**Reservation:** bara statliga vägar är kända. En kommunal gata eller en enskild väg tätt bredvid en sträcka kan fortfarande få sträckans rop.
+
+**Alternativ:** 300 m följd (ett av 211 rop på fel väg kvar i kopian); bara de 500 metrarna utan vägarna intill (13 av 219 kvar); bara vägarna intill (28 av 246
+kvar); 2 km kvar (inga fel, men 175 tysta sträckor).
+
+**Stomdokument:** APP 3, KAR 4

@@ -167,6 +167,9 @@ export class AlertEngine {
   private lastSpokenKind: HazardKind | null = null;
   /** V: when another kind of warning last spoke — the wildlife stretches wait viltVantaS after it. */
   private lastAnnatT: number | null = null;
+  /** V: the line the car follows now, marked or not, and the odometer when it came onto it (DECISIONS #1197). */
+  private viltVid: string | null = null;
+  private viltVidOdoM = 0;
   /** När kandidaten senast talade — taket räknas därifrån, oavsett sträcka (DECISIONS #606). */
   private lastKandidatT: number | null = null;
   /** S, the road test (DECISIONS #844): the road the car followed on the last fixes and for how many fixes in a row. Kept by id,
@@ -720,12 +723,13 @@ export class AlertEngine {
 
   /**
    * V — viltrösten (docs/TROSKLAR-VILT.md, DECISIONS #1190): many wildlife accidents on the stretch the car is on, while the sun is
-   * down. The car's stretch is the one with the nearest line that passes the road test (viltPaM, viltPaGrader), so only one road
-   * can speak at a time. What is left runs along the line in the driving direction, and the call is made while at least
-   * viltMinKvarM is left. The call is not lost when it has to wait: the car is still on the stretch at the next fix.
+   * down. The car's road is the one with the nearest line that passes the road test (viltPaM, viltPaGrader), so only one road can
+   * speak at a time, and a road without a number, one beside a stretch, never does. The car must have followed the stretch for
+   * viltFoljtM: a road that crosses at a small angle is near for a few hundred metres (DECISIONS #1197). What is left runs along the
+   * line in the driving direction, and the call is made while at least viltMinKvarM is left. The call is not lost when it has to
+   * wait: the car is still on the stretch at the next fix.
    */
   private evaluateViltstracka(fix: Fix, heading: number): Candidate | null {
-    if (fix.utcS === undefined || (this.lastAnnatT !== null && fix.t - this.lastAnnatT < this.cfg.viltVantaS)) return null;
     let best: { h: ViltstrackaHazard; kvarM: number } | null = null, bestD = Infinity;
     for (const i of this.bruteForce ? this.viltGrid.all : this.viltGrid.near(fix)) {
       const { h, pts, langs } = this.viltstrackor[i];
@@ -739,7 +743,10 @@ export class AlertEngine {
         bestD = d;
       }
     }
-    if (best === null || best.kvarM < this.cfg.viltMinKvarM) return null;
+    const vid = best === null ? null : best.h.id;
+    if (vid !== this.viltVid) { this.viltVid = vid; this.viltVidOdoM = this.odometerM; }
+    if (best === null || best.h.road === "" || this.odometerM - this.viltVidOdoM < this.cfg.viltFoljtM || best.kvarM < this.cfg.viltMinKvarM) return null;
+    if (fix.utcS === undefined || (this.lastAnnatT !== null && fix.t - this.lastAnnatT < this.cfg.viltVantaS)) return null;
     const f = this.fired.get(best.h.id);
     if (f && (fix.t - f.t < this.cfg.viltUpprepaS || best.kvarM < this.cfg.viltUpprepaKvarM)) return null;
     if (!(solhojdDeg(fix.utcS, fix.lon, fix.lat) < this.cfg.viltSolGrader)) return null;

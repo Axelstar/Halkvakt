@@ -1,6 +1,6 @@
 {
  "name": "Viltrösten talar bara om vägen bilen är på: inom 80 m, inom 30 grader och den närmaste",
- "description": "TROSKLAR-VILT §3.2. Väg 84 går tvärs över bilens väg och tiger (90 grader). Väg 225 ligger längs bilens väg 100 m österut och tiger (20 m utanför de 80). Väg 276 är bilens egen, börjar 6 758 m fram och talar vid t=301 med 10 kilometer. Väg 900 ligger längs den 60 m österut, inom de 80, och tiger: bara den närmaste sträckan som klarar vägtestet får tala.",
+ "description": "TROSKLAR-VILT §3.2. Väg 84 går tvärs över bilens väg och tiger (90 grader). Väg 225 ligger längs bilens väg 100 m österut och tiger (20 m utanför de 80). Väg 276 är bilens egen, börjar 6 758 m fram och talar vid t=324 med 10 kilometer. Väg 900 ligger längs den 60 m österut, inom de 80, och tiger: bara den närmaste sträckan som klarar vägtestet får tala.",
  "hazards": [
   {
    "id": "vst:84-1",
@@ -3073,10 +3073,10 @@
  ],
  "expected": [
   {
-   "t": 301,
+   "t": 324,
    "hazardId": "vst:276-1",
    "kind": "viltstracka",
-   "distanceM": 10198,
+   "distanceM": 9756,
    "text": "Många viltolyckor på väg 276 de närmaste 10 kilometerna."
   }
  ]

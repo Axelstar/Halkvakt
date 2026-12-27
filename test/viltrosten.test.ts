@@ -6,7 +6,7 @@ import { solhojdDeg } from "../engine/src/sol.ts";
 import { viltstrackHazards } from "../engine/src/viltstrackfil.ts";
 import type { Alert, Fix, Hazard } from "../engine/src/types.ts";
 
-// Viltrösten i motorn (docs/TROSKLAR-VILT.md, DECISIONS #1190). Reglerna själva ligger fast i vektorerna v93–v104; här prövas läsaren,
+// Viltrösten i motorn (docs/TROSKLAR-VILT.md, DECISIONS #1190). Reglerna själva ligger fast i vektorerna v93–v106; här prövas läsaren,
 // solen och att ingen annan varning ändras.
 const KVALL = Date.UTC(2026, 11, 26, 20) / 1000;
 interface Vektor { name: string; hazards: Hazard[]; trace: Fix[]; updates?: { atT: number; hazards: Hazard[] }[]; config?: Record<string, number> }
@@ -57,7 +57,7 @@ test("viltrösten tystar, försenar eller ändrar ingen annan varning (§5.1, gr
       const del = trace.slice(i, i + 41).filter((_, k) => k % 5 === 0).map((f) => [f.lon, f.lat] as [number, number]);
       if (del.length > 1) strackor.push({ id: `vst:${i}`, kind: "viltstracka", road: "276", line: del });
     }
-    for (const cfg of [{}, { viltMinKvarM: 0, viltUpprepaKvarM: 0, viltUpprepaS: 0, viltVantaS: 0, viltPaGrader: 90 }]) {
+    for (const cfg of [{}, { viltFoljtM: 0, viltMinKvarM: 0, viltUpprepaKvarM: 0, viltUpprepaS: 0, viltVantaS: 0, viltPaGrader: 90 }]) {
       const kor = (extra: Hazard[]): Alert[] => {
         const e = new AlertEngine([...v.hazards, ...extra], { ...v.config, ...cfg }), ut: Alert[] = [], byten = [...(v.updates ?? [])];
         for (const f of trace) {
@@ -80,16 +80,17 @@ const vid = (t: number, m: number, o: { ost?: number } = {}): Fix => ({ t, utcS:
 const STRACKA: Hazard = { id: "vst:276-1", kind: "viltstracka", road: "276", line: [[15, 58], [15, 58 + 40_000 / 111_320]] };
 
 test("den som lämnar vägen och kommer tillbaka får ropet igen först efter 20 minuter (§4)", () => {
-  const kor = (borta: number) => {
+  const kor = (borta: number, sedan = 20) => {
     const e = new AlertEngine([STRACKA]), ut: Alert[] = [];
-    // 6 km on the stretch, `borta` seconds on a road 2 km east of it, and back on it.
+    // 6 km on the stretch, spoken when 500 m of it has been followed; `borta` seconds on a road 2 km east of it, and back on it.
     for (let t = 0; t <= 270; t++) { const a = e.step(vid(t, t * 22.2)); if (a) ut.push(a); }
     for (let t = 271; t < 271 + borta; t++) { const a = e.step(vid(t, t * 22.2, { ost: 2000 })); if (a) ut.push(a); }
-    for (let t = 271 + borta; t < 291 + borta; t++) { const a = e.step(vid(t, t * 22.2)); if (a) ut.push(a); }
+    for (let t = 271 + borta; t < 271 + borta + sedan; t++) { const a = e.step(vid(t, t * 22.2)); if (a) ut.push(a); }
     return ut.map((a) => a.t);
   };
-  assert.deepEqual(kor(600), [0]);
-  assert.deepEqual(kor(1000), [0, 1271]);
+  assert.deepEqual(kor(600), [23]);
+  assert.deepEqual(kor(1000), [23]);   // 20 minutes have passed, but only 20 s of the stretch has been followed again
+  assert.deepEqual(kor(1000, 30), [23, 1294]);
 });
 
 test("två lägesfiler i rad med samma sträcka ger inget nytt rop", () => {
@@ -99,5 +100,18 @@ test("två lägesfiler i rad med samma sträcka ger inget nytt rop", () => {
     const a = e.step(vid(t, t * 22.2));
     if (a) ut.push(a);
   }
-  assert.deepEqual(ut.map((a) => [a.t, a.text]), [[0, "Många viltolyckor på väg 276 de närmaste 40 kilometerna."]]);
+  assert.deepEqual(ut.map((a) => [a.t, a.text]), [[23, "Många viltolyckor på väg 276 de närmaste 39 kilometerna."]]);
+});
+
+test("den omärkta vägen intill får aldrig tala, och en kort bit av den bryter inte sträckan i onödan (§3.2, #1197)", () => {
+  const tyst = (ost: number, fran: number, till: number): Hazard =>
+    ({ id: "tyst:0", kind: "viltstracka", road: "", line: [[15 + ost / 59_000, 58 + fran / 111_320], [15 + ost / 59_000, 58 + till / 111_320]] });
+  const kor = (faror: Hazard[]) => { const e = new AlertEngine(faror), ut: Alert[] = []; for (let t = 0; t <= 600; t++) { const a = e.step(vid(t, t * 22.2)); if (a) ut.push(a); } return ut.map((a) => a.t); };
+  // The car's own road is the unmarked one, the stretch 30 m beside it: silence. The other way round: the stretch speaks as before.
+  const bredvid: Hazard = { ...STRACKA, line: [[15 + 30 / 59_000, 58], [15 + 30 / 59_000, 58 + 40_000 / 111_320]] };
+  assert.deepEqual(kor([bredvid]), [23]);
+  assert.deepEqual(kor([bredvid, tyst(0, -100, 41_000)]), []);
+  assert.deepEqual(kor([STRACKA, tyst(30, -100, 41_000)]), [23]);
+  // An unmarked piece on the car's own line for 300 m starts the 500 metres again; the call is late, not lost.
+  assert.deepEqual(kor([bredvid, tyst(0, 200, 500)]), [47]);
 });

@@ -1,6 +1,6 @@
 {
  "name": "Viltrösten talar när bilen kommer in på sträckan och säger hur lång den är",
- "description": "TROSKLAR-VILT §1 och §3. Sträckan på väg 276 börjar 1 491 m fram och är 17 209 m lång. Solen är nere (26 december kl. 20 UTC). Vid t=63 är bilen 91 m från början och tyst, vid t=64 är den 69 m från den och rösten säger 17 kilometer. Sedan tiger den: ingen upprepning inom 20 minuter och inget talat slut.",
+ "description": "TROSKLAR-VILT §1 och §3. Sträckan på väg 276 börjar 1 491 m fram och är 17 209 m lång. Solen är nere (26 december kl. 20 UTC). Vid t=64 är bilen 69 m från början och på sträckan. Vid t=86 har den följt den i 489 m och tiger, vid t=87 i 511 m, och rösten säger vad som är kvar: 16 767 m, 17 kilometer (#1197). Sedan tiger den: ingen upprepning inom 20 minuter och inget talat slut.",
  "hazards": [
   {
    "id": "vst:276-1",
@@ -1828,10 +1828,10 @@
  ],
  "expected": [
   {
-   "t": 64,
+   "t": 87,
    "hazardId": "vst:276-1",
    "kind": "viltstracka",
-   "distanceM": 17190,
+   "distanceM": 16748,
    "text": "Många viltolyckor på väg 276 de närmaste 17 kilometerna."
   }
  ]

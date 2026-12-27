@@ -1,6 +1,6 @@
 {
  "name": "En ny sträcka på samma väg får sitt rop, fast den förra nyss har sagts",
- "description": "TROSKLAR-VILT §2.3 och §3 (Bengt 26/12: varje ny sträcka får sitt rop). Två sträckor på väg 276 med 6 013 m emellan, över de 5 km som gör två till en. Den första talar vid t=64 med 4 kilometer, den andra vid t=524 med 7, knappt 8 minuter senare.",
+ "description": "TROSKLAR-VILT §2.3 och §3 (Bengt 26/12: varje ny sträcka får sitt rop). Två sträckor på väg 276 med 6 013 m emellan, över de 5 km som gör två till en. Den första talar vid t=87 med 4 kilometer, den andra vid t=547 med 7, knappt 8 minuter senare.",
  "hazards": [
   {
    "id": "vst:276-1",
@@ -4243,17 +4243,17 @@
  ],
  "expected": [
   {
-   "t": 64,
+   "t": 87,
    "hazardId": "vst:276-1",
    "kind": "viltstracka",
-   "distanceM": 4204,
+   "distanceM": 3762,
    "text": "Många viltolyckor på väg 276 de närmaste 4 kilometerna."
   },
   {
-   "t": 524,
+   "t": 547,
    "hazardId": "vst:276-2",
    "kind": "viltstracka",
-   "distanceM": 7201,
+   "distanceM": 6759,
    "text": "Många viltolyckor på väg 276 de närmaste 7 kilometerna."
   }
  ]

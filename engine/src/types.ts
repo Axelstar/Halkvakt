@@ -123,7 +123,8 @@ export interface SmavagHazard {
 export interface ViltstrackaHazard {
   id: string;
   kind: "viltstracka";
-  /** The road's number, "E22" or "276"; the voice says it. */
+  /** The road's number, "E22" or "276"; the voice says it. "" is a state road beside a stretch that is not one itself: never
+   *  spoken, only there so that the road nearest the car wins (DECISIONS #1197). */
   road: string;
   /** WGS84 [lon, lat] polyline along the road from one end of the stretch to the other, the gaps included. */
   line: [number, number][];
@@ -243,12 +244,13 @@ export interface EngineConfig {
   broTakS: number;
   /** V, the wildlife stretches (docs/TROSKLAR-VILT.md §2–§5, DECISIONS #1190; a number changes only with a new decision by Bengt
    *  and Axel). The sun is down when its height at the car is below viltSolGrader. The car is on the stretch's road when the fix
-   *  lies within viltPaM of its line and the heading within viltPaGrader of the line's direction, either way. The voice speaks
-   *  only while at least viltMinKvarM of the stretch is left, again after viltUpprepaS when at least viltUpprepaKvarM is left, and
+   *  lies within viltPaM of its line and the heading within viltPaGrader of the line's direction, either way, and no other line is
+   *  nearer. The voice speaks when the car has followed the stretch for viltFoljtM (#1197), only while at least viltMinKvarM is left, again after viltUpprepaS when at least viltUpprepaKvarM is left, and
    *  not until viltVantaS after another kind of warning. */
   viltSolGrader: number;
   viltPaM: number;
   viltPaGrader: number;
+  viltFoljtM: number;
   viltMinKvarM: number;
   viltUpprepaS: number;
   viltUpprepaKvarM: number;
@@ -317,11 +319,12 @@ export const DEFAULT_CONFIG: EngineConfig = {
   broPaGrader: 30,
   broStationTystS: 1800,
   broTakS: 600,
-  // V (docs/TROSKLAR-VILT.md, DECISIONS #1190). Samma tal i Types.kt och Engine.swift (kontraktsgrinden).
+  // V (docs/TROSKLAR-VILT.md, DECISIONS #1190, #1197). Samma tal i Types.kt och Engine.swift (kontraktsgrinden).
   viltSolGrader: -0.833,
   viltPaM: 80,
   viltPaGrader: 30,
-  viltMinKvarM: 2000,
+  viltFoljtM: 500,
+  viltMinKvarM: 1500,
   viltUpprepaS: 1200,
   viltUpprepaKvarM: 5000,
   viltVantaS: 60,

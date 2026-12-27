@@ -1,6 +1,6 @@
 {
  "name": "Den som svänger in mitt på sträckan får höra vad som är kvar därifrån",
- "description": "TROSKLAR-VILT §1.1 (Bengt 26/12). Bilen kör österut på en annan väg och svänger norrut på väg 276 vid t=45, 5 000 m in på en sträcka som är 17 209 m. Före svängen är den inom 80 m från linjen men 90 grader från dess riktning och tyst. Vid t=46 är 12 187 m kvar, och rösten säger 12 kilometer.",
+ "description": "TROSKLAR-VILT §1.1 (Bengt 26/12). Bilen kör österut på en annan väg och svänger norrut på väg 276 vid t=45, 5 000 m in på en sträcka som är 17 209 m. Före svängen är den inom 80 m från linjen men 90 grader från dess riktning. Den följer sträckan från t=46, och vid t=69 är 11 676 m kvar och rösten säger 12 kilometer.",
  "hazards": [
   {
    "id": "vst:276-1",
@@ -1228,10 +1228,10 @@
  ],
  "expected": [
   {
-   "t": 46,
+   "t": 69,
    "hazardId": "vst:276-1",
    "kind": "viltstracka",
-   "distanceM": 12173,
+   "distanceM": 11663,
    "text": "Många viltolyckor på väg 276 de närmaste 12 kilometerna."
   }
  ]
