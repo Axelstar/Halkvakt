@@ -129,6 +129,10 @@ Allt nedan är destillat av projektets beslut (DECISIONS.md) och Play-dossiern.
   Räknaren skickar aldrig ur en mottagare. På en telefon där självstarten är av går vakten inte, så ett ord som `BootReceiver` köar
   (`sjalvstart_notis visad`) skickas bara om föraren öppnar appen: talet är ett golv och säger inget om de tysta telefonerna. Det som
   ska mäta dem räknas där föraren är i appen (trycket, påslaget) och skickas då direkt, för den som ger upp öppnar kanske aldrig appen igen.
+- **En gräns för GPS-hopp räknas i fart, inte bara i meter (27/12).** Resans kilometer kastade varje steg på 500 m eller mer. Långt från
+  faror kommer positionen var 15:e sekund (`CadencePolicy.FAR_MS`), och i 120 km/h är det 500 m; efter en tunnel är steget hela
+  tunneln. Bilens egna steg kastades som hopp. `TripDistance` prövar steget mot tiden som gått. Prova varje regel om steg mellan
+  lägen i alla tre takterna och över ett glapp.
 
 ## 6 · Innan du kodar
 1. Läs bedömningen (`docs/BEDOMNING-*.md`) + relevant kort på tavlan (BACKLOG avvecklad 26/9).
