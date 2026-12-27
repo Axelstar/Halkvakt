@@ -1,0 +1,28 @@
+{
+  "typ": "smhi",
+  "nyckel": "smhi:Isbeläggning:Stora delar av södra Norrland och delar av Dalarna:YELLOW",
+  "alla": [
+    "smhi:Isbeläggning:Stora delar av södra Norrland och delar av Dalarna:YELLOW",
+    "smhi:Isbeläggning:Östra Västerbottens län samt Norrbottens kustland:YELLOW",
+    "smhi:Isbeläggning:Södra och mellersta Norrlandskusten samt delar av Dalarna:YELLOW"
+  ],
+  "film": "smhi",
+  "rubrik": "Gul varning: Isbeläggning",
+  "underrad": "Stora delar av södra Norrland och delar av Dalarna och 2 till",
+  "text": "SMHI har utfärdat en gul varning för isbeläggning i Stora delar av södra Norrland och delar av Dalarna. Det finns 2 varningar till för snö eller halka.\n\nHalkläget kl. 11:30:\nNorrbotten: halka på 59 av 59 vägavsnitt, 52 stationer under noll, kallast −8,6 °C vid Bergfors.\nVästerbotten: halka på 46 av 46 vägavsnitt, 33 stationer under noll, kallast −6,3 °C vid Ammarnäs, 1 olycka.\nGävleborg: halka på 22 av 27 vägavsnitt, 2 stationer under noll, kallast −0,1 °C vid Furuberg, 1 olycka.\nDalarna: halka på 19 av 38 vägavsnitt, 4 stationer under noll, kallast −0,6 °C vid Storbo/Idre.\nVästernorrland: halka på 17 av 23 vägavsnitt, 14 stationer under noll, kallast −0,8 °C vid Flyn.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Gävleborg #Dalarna #Västernorrland #halkvakt",
+  "textIg": "SMHI har utfärdat en gul varning för isbeläggning i Stora delar av södra Norrland och delar av Dalarna. Det finns 2 varningar till för snö eller halka.\n\nHalkläget kl. 11:30:\nNorrbotten: halka på 59 av 59 vägavsnitt, 52 stationer under noll, kallast −8,6 °C vid Bergfors.\nVästerbotten: halka på 46 av 46 vägavsnitt, 33 stationer under noll, kallast −6,3 °C vid Ammarnäs, 1 olycka.\nGävleborg: halka på 22 av 27 vägavsnitt, 2 stationer under noll, kallast −0,1 °C vid Furuberg, 1 olycka.\nDalarna: halka på 19 av 38 vägavsnitt, 4 stationer under noll, kallast −0,6 °C vid Storbo/Idre.\nVästernorrland: halka på 17 av 23 vägavsnitt, 14 stationer under noll, kallast −0,8 °C vid Flyn.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Gävleborg #Dalarna #Västernorrland #halkvakt",
+  "pass": "live",
+  "antal": 3,
+  "datum": "2026-12-27",
+  "generated_at": "2026-12-27T10:30:08.086Z",
+  "lan": [
+    "norrbotten",
+    "vasterbotten",
+    "gavleborg",
+    "dalarna",
+    "vasternorrland",
+    "jamtland",
+    "vastra-gotaland",
+    "varmland"
+  ]
+}
