@@ -139,12 +139,12 @@ Trafikverkets (CC0).
 | | Andra varningar som uteblir, flyttas eller ändras när viltrösten är med på samma rutter | 0 |
 | | Rop där det sagda kilometertalet är högst 1 km från det verkliga | minst 95 % |
 | | Rop i dagsljus, eller på en annan väg än den sagda | 0 |
-| **V-B, i bil** | Körningar i mörker av Bengt eller Axel med ett testbygge, minst en med insväng mitt på en sträcka | minst 3, alla med rätt väg och rätt kilometer |
 | **V-C, bokslutet** | DECISIONS #1064, med priset, olyckorna per fordonskilometer och förarens öra | risken på sträckorna i mörker klart över tiden utan varning: intervallets nedre gräns över basen |
 
 - Gränsen 5 per 100 km är satt strax över bakåttestets 4,2–4,5 (1,67–1,81 per 40 km). Den vaktar att skuggan ger samma takt, inte att takten är lagom.
   Det avgör Bengt och Axel i Beslut B (DECISIONS #200).
-- V-B antecknar också hur långt in på sträckan ropet kommer. Hur snabbt telefonen känner igen vägen efter en sväng är inte mätt.
+- **V-B, körningarna i bil, är borttagen** (DECISIONS #1196, 27/12 2026), innan någon körning hade gjorts. Hur ropet låter i en riktig telefon, och hur snabbt
+  telefonen känner igen vägen efter en sväng, är därför inte mätt före Beslut B.
 - Faller en grind talar rösten inte. Felet rättas, och samma grind mäts om.
 
 **Före skuggan:** nya fält går genom värdevakten, sträckfilen läggs i manifestet med kontrollsumma, och motorn får ett nytt slag med gemensamma
@@ -186,3 +186,6 @@ Efter underskriften ändras ett tal i §2–§5 eller §7 bara med ett nytt besl
 
 - Bengt: **signerat 26/12 2026** (*"Ja o gör nästa steg"*, på frågan om jaet gällde alla sex punkterna och bådas underskrifter)
 - Axel: **signerat 26/12 2026**, genom Bengt i chatten (*"Axel och jag säger ja"*, och samma svar som ovan)
+
+**Ändring 27/12 2026, V-B borttagen (DECISIONS #1196):** Bengt: *"du kan ta bort den där regeln om minst tre körningar i mörker med en testversion den kommer vi
+aldrig att genomföra"*. Axel, genom Bengt i chatten samma dag: *"jag och axel beslutar att ändra den regeln"*.

@@ -26698,3 +26698,18 @@ där rösten hörs, annars nekas ordet och varningen syns inte i admin.
 (avvalt, se punkt 6), och att räkna viltrösten som *Vilt* (avvalt: då går rapporterade djur och sträckorna inte att skilja åt).
 
 **Stomdokument:** APP 3, SYS
+
+## #1196 (27/12 2026) Viltröstens grind V-B, körningarna i bil, tas bort (kort #689)
+
+**Bengt:** *"du kan ta bort den där regeln om minst tre körningar i mörker med en testversion den kommer vi aldrig att genomföra"*. **Axel, genom Bengt i chatten samma dag:** *"jag och axel beslutar att ändra den regeln"*.
+
+`docs/TROSKLAR-VILT.md` §7 krävde minst tre körningar i mörker med ett testbygge före Beslut B. Ändringsregeln (§11) kräver ett nytt beslut av båda, och att
+grindens utfall inte är läst. Ingen körning är gjord. V-A (skuggan) och V-C (bokslutet) står kvar oförändrade, med sina namn.
+
+**Vad som inte längre mäts före rösten:** hur ropet låter i en riktig telefon, om en ny varning bryter viltropet på iPhone, och hur snabbt telefonen känner
+igen vägen efter en sväng. Skuggan spelar upp rutter på servern och prövar vägen, kilometertalet och takten, men inte telefonens läge eller ljud. Testarna
+i beta blir de första som hör den i bil.
+
+**Alternativ:** behålla grinden (avvalt av Bengt: körningarna blir inte av, och då hade rösten aldrig kunnat släppas).
+
+**Stomdokument:** APP 3
