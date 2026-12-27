@@ -40,6 +40,7 @@ jobs:
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
           META_IG_ID: ${{ secrets.META_IG_ID }}
         run: |
+          command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }   # a tip's film (ikapp)
           fel=0; node marknadsforing/posta.mjs ikapp || fel=$?
           git config user.name "Halkvakt live"
           git config user.email "motor@halkvakt.dev"

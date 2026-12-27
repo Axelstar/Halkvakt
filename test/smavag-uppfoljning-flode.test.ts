@@ -2,7 +2,10 @@
 // ärendet läste bara dygnet som väntade. Provet håller flödet i den rättade formen: tiden efter filen, och larmet för varje räknat dygn.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 
 const las = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 const flode = las(".github/workflows/kuvos-smavag-uppfoljning.yml");
@@ -44,4 +47,41 @@ test("F103 the issue tells a failed check from a missing file, and a day can be 
   assert.doesNotMatch(efter, /uppfoljning_/u, "the daily report is not rewritten");
   assert.match(efter, /rosten_drift\.py --sparren/u, "the lock is tried before any file is read");
   assert.match(efter, /smavag-uppfoljning\.ts efterhand drift_status\.txt/u, "the alarm is decided by larmet()");
+});
+
+// DECISIONS #1194: 24–26/12 2026 the issue blamed the clock, but MET's 06Z run was missing from the live catalogue. The two pieces are
+// run as they stand in the flow file, with the bucket and gh replaced.
+const stycke = (fran: string, till: string) => {
+  const i = flode.indexOf(fran), j = flode.indexOf(till, i);
+  assert.ok(i > 0 && j > i, `the flow has the piece from "${fran.trim().slice(0, 50)}"`);
+  return flode.slice(i, j).split("\n").map((r) => r.replace(/^ {10}/u, "")).join("\n");
+};
+const bash = (kod: string) => {
+  const mapp = mkdtempSync(join(tmpdir(), "uppf-"));
+  writeFileSync(join(mapp, "prov.sh"), `set -euo pipefail\n${kod}`);
+  return spawnSync("bash", ["prov.sh"], { cwd: mapp, encoding: "utf8", env: { ...process.env, GITHUB_ENV: "miljo" } });
+};
+const saknar = (finns: string, lage = "vantar") => bash(`D=2026-12-24; P2=p2hink; LAGE=${lage}; : > miljo
+h() { case "$2" in ${finns}) return 0 ;; *) return 3 ;; esac; }
+${stycke('          if [ "$LAGE" = vantar ]; then\n            B0=', "          # 4. De sex")}
+cat miljo`);
+
+test("#1194 the flow names the runs that are missing from the bucket, for the day that waits", () => {
+  const r = saknar(["20261223T18Z", "20261224T00Z", "20261224T12Z", "20261224T18Z"].map((x) => `p2hink/p2_ph_${x}.csv.gz`).join("|"));
+  assert.equal(r.stdout, "SAKNAR=20261224T06Z\n", r.stderr);
+  assert.equal(saknar("*20261223T18Z*|*20261224T00Z*").stdout, "SAKNAR=20261224T06Z, 20261224T12Z, 20261224T18Z\n");
+  assert.equal(saknar("*").stdout, "SAKNAR=\n", "all five are there");
+  assert.equal(saknar("*", "fel").stdout, "", "a day that does not wait is not looked at");
+});
+
+test("#1194 the issue names the missing run, and the clock only when every run is there", () => {
+  const text = (saknas: string) => bash(`TEXT=""; DYGN=2026-12-24; VANTAR=ja; ${saknas}
+${stycke('          if [ -n "$VANTAR" ]; then\n', "          NR=$(gh issue list")}
+printf '%s' "$TEXT"`);
+  const med = text('SAKNAR="20261224T06Z"');
+  assert.ok(med.stdout.includes("det här saknas: 20261224T06Z.") && !/pulsklock|före filen/u.test(med.stdout), med.stdout + med.stderr);
+  for (const utan of ['SAKNAR=""', ""]) {
+    const t = text(utan).stdout;
+    assert.ok(t.includes("Alla fem körningarna") && t.includes("puls-smavag-uppfoljning") && !t.includes("det här saknas"), t);
+  }
 });

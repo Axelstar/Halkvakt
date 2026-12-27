@@ -3197,6 +3197,64 @@
       "facebook": "2727310267705440",
       "instagram": "18085294409403675",
       "kopia": true
+    },
+    {
+      "pass": "tips",
+      "namn": "2026-12-26-tips",
+      "typ": "tips",
+      "nyckel": "tips:29",
+      "tid": "2026-12-26T17:17:43.192Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-26-tips.jpg",
+      "film": "j1",
+      "facebook": "1763320722033228",
+      "instagram": "18380570404211400"
+    }
+  ],
+  "2026-12-27": [
+    {
+      "pass": "morgon",
+      "namn": "2026-12-27-morgon",
+      "typ": "svep",
+      "nyckel": "svep:morgon",
+      "tid": "2026-12-27T04:50:34.903Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-27-morgon-01.jpg",
+      "facebook": "1312515671952967_122122336011516187",
+      "instagram": "18122236877112460"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-27-live-0708",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Stora delar av södra Norrland:YELLOW",
+      "tid": "2026-12-27T06:09:09.736Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-27-live-0708-01.jpg",
+      "film": "smhi",
+      "facebook": "1636515348244471",
+      "instagram": "18423419653083473"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-27-live-0708",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Östra Västerbottens län samt Norrbottens kustland:YELLOW",
+      "tid": "2026-12-27T06:09:09.736Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-27-live-0708-01.jpg",
+      "film": "smhi",
+      "facebook": "1636515348244471",
+      "instagram": "18423419653083473",
+      "kopia": true
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-27-live-0708",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Södra och mellersta Norrlandskusten:YELLOW",
+      "tid": "2026-12-27T06:09:09.736Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-27-live-0708-01.jpg",
+      "film": "smhi",
+      "facebook": "1636515348244471",
+      "instagram": "18423419653083473",
+      "kopia": true
     }
   ]
 }
