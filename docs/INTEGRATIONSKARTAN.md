@@ -91,7 +91,7 @@ ligger på +1…+3 °C, har fallit minst 0,8 °C på 30 minuter och mätaren set
 - [Rapporterad halka (A1)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-halka): klar
 - [Frysrisk vid stationer och broar (A2)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-frysrisk): klar
 - [Djur på vägen (A4)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-vilt): klar
-- [Viltsträckan (statistik per sträcka)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-viltstracka): delvis, 78 % · kvar: Viltrutan för jägarförbunden (väntar på Bengts ord, DECISIONS #1173), appens första steg och var hela landets sträckfil ska ligga (kort #687, frist vilt-formen 8/1 2027)
+- [Viltsträckan (statistik per sträcka)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-viltstracka): delvis, 78 % · kvar: Viltrutan för jägarförbunden (väntar på Bengts ord, DECISIONS #1173), om och när sträckorna ska visas i Planera resa, och var hela landets sträckfil ska ligga (kort #687, frist vilt-formen 8/1 2027)
 - [Fartkameror (A5)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-kameror): klar
 - [Storstäderna: B och C som K](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-storstaderna): delvis, 89 % · kvar: Fuktskuggan ett helt dygn i drift och friktionens läsfråga körd, tidigast 6/12 (körlistan C4, kort #672)
 
@@ -121,7 +121,8 @@ högst en kandidat per **600 s** (#606). S3:s fyra tal (1,0 · 3,0 · 0,8 · 2,0
 **Viltsidorna är webben, inte motorn** (22/12, DECISIONS #1173, kort #687). halkvakt.se visar sedan 22/12 viltolyckor ur Nationella
 viltolycksrådets uppgifter: en sida för landet, en rådsida och 290 kommunsidor, med de sju senaste rapporterade dygnen hämtade varje
 natt. Motorns rad 4 läser fortfarande bara Trafikverkets djur på vägen, och ingen statistik når rösten. En röst för sträckor med många
-viltolyckor är ett eget steg med eget tröskeldokument (kort #688, #689). 2026 års fil från rådet är öppnad, så olycksprovet av
+viltolyckor är ett eget steg: reglerna i `docs/TROSKLAR-VILT.md` är signerade 26/12 (DECISIONS #1190, kort #689), med ett nytt slag sist
+i ordningen, efter småvägsrösten, och en sträckfil i manifestet. Inget av det är i drift, och det är avstängt till Beslut B. 2026 års fil från rådet är öppnad, så olycksprovet av
 stängselsluten (DECISIONS #1139) är inte längre blint; gränserna fastställdes innan och ändras inte.
 
 ### 4.2 Vad motorn inte har — och varför "räckvidd" betyder två olika saker
