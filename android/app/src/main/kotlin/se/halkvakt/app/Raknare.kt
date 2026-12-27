@@ -81,7 +81,7 @@ object Raknare {
 
     /** Rösten talade (#787): faran och avståndet i hinkar, och faran vars kort byttes ut om ett kort syntes. */
     suspend fun varning(ctx: Context, kind: String, avstandM: Int, ersatte: String?) {
-        lagg(ctx, "varning", "$kind:${avstandHink(avstandM)}")
+        lagg(ctx, "varning", varningsord(kind, avstandM))
         if (ersatte != null) lagg(ctx, "varning_ersatt", ersatte)
     }
 
@@ -203,6 +203,10 @@ object Raknare {
     }
     fun dagarHink(ms: Long): String { val d = ms / 86_400_000L; return when { d <= 0 -> "0"; d <= 7 -> "1-7"; d <= 30 -> "8-30"; else -> "over30" } }
     fun langdHink(ms: Long): String = when { ms < 180_000 -> "under3"; ms < 900_000 -> "3-15"; ms < 2_700_000 -> "15-45"; else -> "over45" }
+    /** The word for a spoken warning. The wildlife voice (#1190) speaks of the road the car is already on: its metres are what is
+     *  left of the stretch, not the distance to a hazard, so it has a word of its own. */
+    fun varningsord(kind: String, avstandM: Int): String =
+        if (kind == "viltstracka") "viltstracka:pa_strackan" else "$kind:${avstandHink(avstandM)}"
     fun avstandHink(m: Int): String = when { m < 400 -> "under400"; m < 800 -> "400-800"; m < 1200 -> "800-1200"; m < 3000 -> "1200-3000"; else -> "over3000" }
 
     suspend fun forstaVarningen(ctx: Context) = raknaEnGang(ctx, "forsta_varningen")

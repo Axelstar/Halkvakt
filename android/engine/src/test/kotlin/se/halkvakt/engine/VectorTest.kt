@@ -46,6 +46,13 @@ class VectorTest {
             return SmavagHazard(id = o.getString("id"), points = points, warn = warn,
                 road = if (o.has("road") && !o.isNull("road")) o.getString("road") else null)
         }
+        if (kind == HazardKind.VILTSTRACKA) {
+            // V (DECISIONS #1190): one wildlife stretch, its road and its line.
+            val line = o.getJSONArray("line").let { arr ->
+                (0 until arr.length()).map { i -> arr.getJSONArray(i).let { p -> doubleArrayOf(p.getDouble(0), p.getDouble(1)) } }
+            }
+            return ViltstrackaHazard(id = o.getString("id"), road = o.getString("road"), line = line)
+        }
         if (kind == HazardKind.SLIPPERY_SEGMENT) {
             val line = o.getJSONArray("line").let { arr ->
                 (0 until arr.length()).map { i ->
@@ -86,6 +93,7 @@ class VectorTest {
                         (0 until l.length()).map { j -> l.getJSONArray(j).let { q -> doubleArrayOf(q.getDouble(0), q.getDouble(1)) } }
                     }
                 } ?: emptyList(),
+                art = m?.let { if (it.has("art") && !it.isNull("art")) it.getString("art") else null },
             ),
         )
     }
@@ -96,6 +104,7 @@ class VectorTest {
         headingDeg = if (o.has("headingDeg") && !o.isNull("headingDeg")) o.getDouble("headingDeg") else null,
         altitudeM = if (o.has("altitudeM") && !o.isNull("altitudeM")) o.getDouble("altitudeM") else null,
         accuracyM = if (o.has("accuracyM") && !o.isNull("accuracyM")) o.getDouble("accuracyM") else null,
+        utcS = if (o.has("utcS") && !o.isNull("utcS")) o.getDouble("utcS") else null,
     )
 
     private fun runFile(f: File): Pair<List<Alert>, JSONArray> {

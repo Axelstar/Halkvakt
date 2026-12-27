@@ -63,6 +63,19 @@ function broTvars(id: string, station: string, atM: number): Hazard {
   return { id, kind: "icing_point", lon: LON0, lat: northOf(atM),
     meta: { surfaceTempC: null, moisture: true, bridge: true, station, lines: [[[eastOf(-100), northOf(atM)], [eastOf(100), northOf(atM)]]] } };
 }
+/** V (docs/TROSKLAR-VILT.md, DECISIONS #1190): a wildlife stretch due north, eastM east of the drive, fromM to toM north of the start. */
+const viltstracka = (id: string, road: string, fromM: number, toM: number, eastM = 0): Hazard =>
+  ({ id, kind: "viltstracka", road, line: [[eastOf(eastM), northOf(fromM)], [eastOf(eastM), northOf(toM)]] });
+/** V: the same drive with the clock on, utc0 at t = 0. */
+const medTid = (trace: Fix[], utc0: number): Fix[] => trace.map((f) => ({ ...f, utcS: utc0 + f.t }));
+/** V: 26 December 2026. The sun is down at 20.00 UTC and up at 11.00 UTC, and passes −0.833° at 14.14.48 UTC 4.4 km up the drive. */
+const KVALL = Date.UTC(2026, 11, 26, 20) / 1000, DAG = Date.UTC(2026, 11, 26, 11) / 1000, SOLNED = Date.UTC(2026, 11, 26, 14, 14, 48) / 1000;
+/** V: due east on another road for 45 s, up to the drive's road atM north of the start, then due north on it. */
+function svangTrace(seconds: number, kmh: number, atM: number): Fix[] {
+  const mps = (kmh * 1000) / 3600;
+  return Array.from({ length: seconds + 1 }, (_, t) => (t < 45
+    ? { t, lon: eastOf((t - 45) * mps), lat: northOf(atM) } : { t, lon: LON0, lat: northOf(atM + (t - 45) * mps) }));
+}
 // v05:s kamera B och hela v23 byggdes 13/9 för hand med 111 000 m per latitudgrad (v23 med nio decimaler), inte med
 // northOf:s 111 320. De återskapas exakt så: en frusen vektor ändras inte för att generatorn ska se prydligare ut (#195).
 const n9 = (m: number) => +(LAT0 + m / 111_000).toFixed(9);
@@ -568,11 +581,11 @@ const scenarios: Scenario[] = [
     description:
       "Två djur ur live.json:s nyckel `djur` (DECISIONS #318), 80 km/h norrut. djur:A1 1 500 m fram talar när det " +
       "kommer inom förvarningen 667 m (30 s): t=38 vid 656 m (t=37 låg 678 m — marginal 11 m åt båda håll). " +
-      "Texten är #266:s utan art: \"Viltrisk framöver.\" (punktkälla ⇒ \"framöver\"). djur:A2 300 m BAKOM bilen " +
+      "Texten säger djuret i rapporten: \"Älg vid vägen framöver.\" (#1190; punktkälla ⇒ \"framöver\"). djur:A2 300 m BAKOM bilen " +
       "tiger hela vägen — ett djur man redan passerat är ingen varning.",
     hazards: [
-      { id: "djur:A1", kind: "wildlife", lon: LON0, lat: northOf(1500) },
-      { id: "djur:A2", kind: "wildlife", lon: LON0, lat: northOf(-300) },
+      { id: "djur:A1", kind: "wildlife", lon: LON0, lat: northOf(1500), meta: { art: "älg" } },
+      { id: "djur:A2", kind: "wildlife", lon: LON0, lat: northOf(-300), meta: { art: "ren" } },
     ],
     trace: northTrace(120, 80),
   },
@@ -1091,6 +1104,111 @@ const scenarios: Scenario[] = [
       bro("bro:x", "S1", 8050), bro("bro:y", "S2", 12545),
     ],
     trace: northTrace(600, 80),
+  },
+  // VILTRÖSTEN (docs/TROSKLAR-VILT.md, DECISIONS #1190): många viltolyckor på sträckan bilen är på, medan solen är nere. Bilen kör
+  // norrut i 80 km/h (22,2 m per fix). En sträcka som börjar mitt framför talar vid första fixen inom 80 m från början, och varje
+  // början är lagd så att gränsen faller 11 m från närmaste fix. De sagda kilometrarna ligger minst 100 m från en avrundningsgräns.
+  {
+    file: "v93_vilt_borjan_av_strackan", name: "Viltrösten talar när bilen kommer in på sträckan och säger hur lång den är",
+    description:
+      "TROSKLAR-VILT §1 och §3. Sträckan på väg 276 börjar 1 491 m fram och är 17 209 m lång. Solen är nere (26 december kl. 20 UTC). " +
+      "Vid t=63 är bilen 91 m från början och tyst, vid t=64 är den 69 m från den och rösten säger 17 kilometer. Sedan tiger den: " +
+      "ingen upprepning inom 20 minuter och inget talat slut.",
+    hazards: [viltstracka("vst:276-1", "276", 1491, 18700)],
+    trace: medTid(northTrace(300, 80), KVALL),
+  },
+  {
+    file: "v94_vilt_svanger_in_mitt_pa", name: "Den som svänger in mitt på sträckan får höra vad som är kvar därifrån",
+    description:
+      "TROSKLAR-VILT §1.1 (Bengt 26/12). Bilen kör österut på en annan väg och svänger norrut på väg 276 vid t=45, 5 000 m in på en " +
+      "sträcka som är 17 209 m. Före svängen är den inom 80 m från linjen men 90 grader från dess riktning och tyst. Vid t=46 är " +
+      "12 187 m kvar, och rösten säger 12 kilometer.",
+    hazards: [viltstracka("vst:276-1", "276", 1000, 18209)],
+    trace: medTid(svangTrace(200, 80, 6000), KVALL),
+  },
+  {
+    file: "v95_vilt_motsatt_hall", name: "Åt andra hållet räknas kilometrarna till sträckans andra ände",
+    description:
+      "TROSKLAR-VILT §1.1. En sträcka på väg 276 som är 17 209 m, men bilen kör söderut och kommer in från norr. Linjen ligger i den andra " +
+      "körbanan, 60 m västerut, på andra sidan en gräns i motorns rutnät. Vid t=78 är bilen 88 m från sträckans norra ände och tyst, " +
+      "vid t=79 är den 73 m från den och rösten säger 17 kilometer. En port som alltid räknar till linjens slut säger 0 här och tiger.",
+    hazards: [viltstracka("vst:276-1", "276", 1000, 18209, -60)],
+    trace: medTid(southTrace(300, 80, 20006), KVALL),
+  },
+  {
+    file: "v96_vilt_bara_din_vag", name: "Viltrösten talar bara om vägen bilen är på: inom 80 m, inom 30 grader och den närmaste",
+    description:
+      "TROSKLAR-VILT §3.2. Väg 84 går tvärs över bilens väg och tiger (90 grader). Väg 225 ligger längs bilens väg 100 m österut och " +
+      "tiger (20 m utanför de 80). Väg 276 är bilens egen, börjar 6 758 m fram och talar vid t=301 med 10 kilometer. Väg 900 ligger " +
+      "längs den 60 m österut, inom de 80, och tiger: bara den närmaste sträckan som klarar vägtestet får tala.",
+    hazards: [
+      { id: "vst:84-1", kind: "viltstracka", road: "84", line: [[eastOf(-5000), northOf(2050)], [eastOf(5000), northOf(2050)]] },
+      viltstracka("vst:225-1", "225", 1000, 12000, 100),
+      viltstracka("vst:900-1", "900", 7500, 18000, 60),
+      viltstracka("vst:276-1", "276", 6758, 16967),
+    ],
+    trace: medTid(northTrace(500, 80), KVALL),
+  },
+  {
+    file: "v97_vilt_dagsljus", name: "I dagsljus tiger viltrösten",
+    description: "TROSKLAR-VILT §3.1. Samma väg och sträcka som i v93, men klockan är 11 UTC och solen är uppe. Tystnad hela vägen.",
+    hazards: [viltstracka("vst:276-1", "276", 1491, 18700)],
+    trace: medTid(northTrace(300, 80), DAG),
+  },
+  {
+    file: "v98_vilt_solen_gar_ned", name: "Går solen ned medan bilen är på sträckan kommer ropet då, med det som är kvar",
+    description:
+      "TROSKLAR-VILT §3. Bilen är på sträckan från t=64 i dagsljus och tiger. Solhöjden passerar −0,833 grader mellan t=199 " +
+      "och t=200, och vid t=200 säger rösten vad som är kvar: 14 256 m, 14 kilometer. Solen sjunker 0,0015 grader per fix, långt över " +
+      "det som skiljer plattformarnas räkning (uppmätt: −0,8318 vid t=199 och −0,8333 vid t=200).",
+    hazards: [viltstracka("vst:276-1", "276", 1491, 18700)],
+    trace: medTid(northTrace(400, 80), SOLNED - 200),
+  },
+  {
+    file: "v99_vilt_varje_stracka_sitt_rop", name: "En ny sträcka på samma väg får sitt rop, fast den förra nyss har sagts",
+    description:
+      "TROSKLAR-VILT §2.3 och §3 (Bengt 26/12: varje ny sträcka får sitt rop). Två sträckor på väg 276 med 6 013 m emellan, över de " +
+      "5 km som gör två till en. Den första talar vid t=64 med 4 kilometer, den andra vid t=524 med 7, knappt 8 minuter senare.",
+    hazards: [viltstracka("vst:276-1", "276", 1491, 5700), viltstracka("vst:276-2", "276", 11713, 18922)],
+    trace: medTid(northTrace(700, 80), KVALL),
+  },
+  {
+    file: "v100_vilt_under_tva_kilometer", name: "Med mindre än två kilometer kvar tiger viltrösten",
+    description:
+      "TROSKLAR-VILT §2.4. Bilen börjar på en lång sträcka med 1 311 m kvar och tiger. Nästa sträcka är 1 500 m och tiger. Den tredje " +
+      "är 2 209 m, börjar 5 024 m fram och talar vid t=223 med 2 kilometer.",
+    hazards: [viltstracka("vst:276-1", "276", -10000, 1311), viltstracka("vst:276-2", "276", 1991, 3491), viltstracka("vst:276-3", "276", 5024, 7233)],
+    trace: medTid(northTrace(400, 80), KVALL),
+  },
+  {
+    file: "v101_vilt_upprepningen", name: "Efter 20 minuter på sträckan kommer ropet igen, om minst fem kilometer är kvar",
+    description:
+      "TROSKLAR-VILT §4. En sträcka på 57 209 m. Ropet kommer vid t=64 med 57 kilometer och igen vid t=1264, 20 minuter senare, med 31. " +
+      "Vid t=2464 har 20 minuter gått igen, men bara 3 945 m är kvar, och rösten tiger.",
+    hazards: [viltstracka("vst:276-1", "276", 1491, 58700)],
+    trace: medTid(northTrace(2640, 80), KVALL),
+  },
+  {
+    file: "v102_vilt_vantar_pa_en_viktigare", name: "En annan varning går före, och viltropet kommer en minut senare med rätt kilometer",
+    description:
+      "TROSKLAR-VILT §5. En fartkamera når 500 m vid t=64, samma fix som bilen kommer in på sträckan. Kameran talar. Viltrösten väntar " +
+      "60 sekunder och talar vid t=124 med det som är kvar då: 15 944 m, 16 kilometer. Ropet försvinner inte.",
+    hazards: [viltstracka("vst:276-1", "276", 1491, 18700), { id: "cam:a", kind: "camera", lon: LON0, lat: northOf(1911) }],
+    trace: medTid(northTrace(300, 80), KVALL),
+  },
+  {
+    file: "v103_vilt_fordrojer_inget", name: "En varning tre sekunder efter viltropet kommer i tid",
+    description:
+      "TROSKLAR-VILT §5.1. Viltrösten talar vid t=64. En fartkamera når 500 m vid t=67, inom spärrens 10 sekunder, och talar då: " +
+      "viltrösten står sist i ordningen och kan aldrig tysta eller försena en annan varning.",
+    hazards: [viltstracka("vst:276-1", "276", 1491, 18700), { id: "cam:a", kind: "camera", lon: LON0, lat: northOf(1978) }],
+    trace: medTid(northTrace(300, 80), KVALL),
+  },
+  {
+    file: "v104_vilt_utan_klockslag", name: "Utan klockslag vet telefonen inte om solen är nere, och viltrösten tiger",
+    description: "Samma väg och sträcka som i v93, men fixarna bär inget klockslag (utcS). Tystnad: osäkert är tyst.",
+    hazards: [viltstracka("vst:276-1", "276", 1491, 18700)],
+    trace: northTrace(300, 80),
   },
 ];
 

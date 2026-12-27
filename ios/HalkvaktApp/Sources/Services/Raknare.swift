@@ -118,7 +118,7 @@ enum Raknare {
 
     /// Rösten talade (#787): faran och avståndet i hinkar; och faran vars kort byttes ut, om ett kort syntes.
     @MainActor static func varning(_ kind: String, avstandM: Int, ersatte: String?) {
-        lagg("varning", "\(kind):\(avstandHink(avstandM))")
+        lagg("varning", varningsord(kind, avstandM))
         if let ersatte { lagg("varning_ersatt", ersatte) }
     }
 
@@ -182,6 +182,11 @@ enum Raknare {
     }
     static func langdHink(_ s: TimeInterval) -> String {
         s < 180 ? "under3" : s < 900 ? "3-15" : s < 2700 ? "15-45" : "over45"
+    }
+    /// The word for a spoken warning. The wildlife voice (#1190) speaks of the road the car is already on: its metres are what is
+    /// left of the stretch, not the distance to a hazard, so it has a word of its own.
+    static func varningsord(_ kind: String, _ avstandM: Int) -> String {
+        kind == "viltstracka" ? "viltstracka:pa_strackan" : "\(kind):\(avstandHink(avstandM))"
     }
     static func avstandHink(_ m: Int) -> String {
         m < 400 ? "under400" : m < 800 ? "400-800" : m < 1200 ? "800-1200" : m < 3000 ? "1200-3000" : "over3000"

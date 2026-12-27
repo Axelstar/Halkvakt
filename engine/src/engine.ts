@@ -4,7 +4,8 @@
 //
 //   1. Within 10 s of an utterance only a MORE important hazard may speak (priority-aware
 //      cooldown, globalCooldownS; kort #127, v23 — replaced the blind 45 s). Priority
-//      accident > slippery > icing > wildlife > camera > kandidat (the beta candidate: #577) > smavag (the small roads: #828).
+//      accident > slippery > icing > wildlife > camera > kandidat (the beta candidate: #577) > smavag (the small roads: #828) >
+//      viltstracka (the wildlife stretches: #1190).
 //      Losers are DROPPED, not queued. No exceptions, not even for accidents (logged in
 //      DECISIONS — revisit only on beta evidence).
 //   2. Same hazard never repeats until BOTH 10 min have passed AND 5 km been driven. Slippery stretches whose lines lie
@@ -18,15 +19,16 @@
 //   4. Silence is the default. No hazard in corridor ⇒ no sound. Ever.
 
 import type {
-  Alert, EngineConfig, Fix, Hazard, HazardKind, KandidatHazard, PointHazard, SegmentHazard, SmavagHazard,
+  Alert, EngineConfig, Fix, Hazard, HazardKind, KandidatHazard, PointHazard, SegmentHazard, SmavagHazard, ViltstrackaHazard,
 } from "./types.ts";
 import { DEFAULT_CONFIG, PRIORITY } from "./types.ts";
 import {
-  angDiffDeg, bearingDeg, boxOf, distToSegmentM, haversineM, isAhead, minDistToBoxM, reachWindow, samplePolyline, type Box,
+  andelLangs, angDiffDeg, bearingDeg, boxOf, distToSegmentM, haversineM, isAhead, minDistToBoxM, reachWindow, samplePolyline, type Box,
   type LonLat,
 } from "./geo.ts";
-import { alertText, EFTERHALKA_TEXT, halkaText, smavagText, type AccidentStep } from "./texts.ts";
+import { alertText, EFTERHALKA_TEXT, halkaText, smavagText, viltstrackaText, type AccidentStep } from "./texts.ts";
 import { farorLangsRutten } from "./rutfilter.ts";
+import { solhojdDeg } from "./sol.ts";
 
 interface FiredState { t: number; odometerM: number; }
 
@@ -150,6 +152,9 @@ export class AlertEngine {
   private smavagar: { h: SmavagHazard; pts: LonLat[]; linje: boolean[] }[] = [];
   private smavagGrid = new HazardGrid();
   private smavagById = new Map<string, number>();
+  /** V (DECISIONS #1190): the wildlife stretches, each with the metres along its line up to every point, in the grid as the small roads. */
+  private viltstrackor: { h: ViltstrackaHazard; pts: LonLat[]; langs: number[] }[] = [];
+  private viltGrid = new HazardGrid();
   /** Test only (DECISIONS #795): evaluate every hazard on every fix, as before the grid. The differential test runs both paths
    *  side by side; their answers are the same by construction, so nothing else sets it. */
   bruteForce = false;
@@ -160,6 +165,8 @@ export class AlertEngine {
   private lastSpokenT: number | null = null;
   /** Vad som senast sades — spärren får bara tysta något som INTE är viktigare (#127). */
   private lastSpokenKind: HazardKind | null = null;
+  /** V: when another kind of warning last spoke — the wildlife stretches wait viltVantaS after it. */
+  private lastAnnatT: number | null = null;
   /** När kandidaten senast talade — taket räknas därifrån, oavsett sträcka (DECISIONS #606). */
   private lastKandidatT: number | null = null;
   /** S, the road test (DECISIONS #844): the road the car followed on the last fixes and for how many fixes in a row. Kept by id,
@@ -207,6 +214,8 @@ export class AlertEngine {
     this.smavagar = [];
     this.smavagGrid = new HazardGrid();
     this.smavagById = new Map();
+    this.viltstrackor = [];
+    this.viltGrid = new HazardGrid();
     this.broPa = new Map();
     for (const h of hazards) {
       if (h.kind === "slippery_segment") {
@@ -223,6 +232,11 @@ export class AlertEngine {
         this.smavagGrid.add(this.smavagar.length, samplePolyline(h.points, this.cfg.segmentSampleM), this.reachOf(h.kind));
         this.smavagById.set(h.id, this.smavagar.length);
         this.smavagar.push({ h, pts, linje });
+      } else if (h.kind === "viltstracka") {
+        const pts = h.line.map(([lon, lat]) => ({ lon, lat })), langs = [0];
+        for (let k = 1; k < pts.length; k++) langs.push(langs[k - 1] + haversineM(pts[k - 1], pts[k]));
+        this.viltGrid.add(this.viltstrackor.length, samplePolyline(h.line, this.cfg.segmentSampleM), this.reachOf(h.kind));
+        this.viltstrackor.push({ h, pts, langs });
       } else {
         this.pointGrid.add(this.points.length, [h], this.reachOf(h.kind));
         this.points.push(h);
@@ -269,6 +283,7 @@ export class AlertEngine {
         return Math.max(this.cfg.leadMaxM, DEFAULT_CONFIG.leadMaxM);
       // S: the road test needs a line within smavagPaM, and every point of a line lies within half a sample step of a sample.
       case "smavag": return this.cfg.smavagPaM + this.cfg.segmentSampleM;
+      case "viltstracka": return this.cfg.viltPaM + this.cfg.segmentSampleM;   // V: the same
       default: return Infinity;
     }
   }
@@ -338,6 +353,8 @@ export class AlertEngine {
     }
     const sv = this.evaluateSmavag(fix, heading, lead);
     if (sv) candidates.push(sv);
+    const vs = this.evaluateViltstracka(fix, heading);
+    if (vs) candidates.push(vs);
     if (candidates.length === 0) return null;
 
     // Rule 2: per-hazard repeat suppression (both time AND distance must have elapsed).
@@ -396,12 +413,13 @@ export class AlertEngine {
 
     this.lastSpokenT = fix.t;
     this.lastSpokenKind = win.kind;
+    if (win.kind !== "viltstracka") this.lastAnnatT = fix.t;
     if (win.kind === "kandidat") this.lastKandidatT = fix.t;
     if (win.alertKey.startsWith("bro@")) this.lastBroT = fix.t;
     if (win.kind === "smavag") { this.lastSmavagT = fix.t; this.lastSmavagOdoM = this.odometerM; }
     this.fired.set(win.alertKey, { t: fix.t, odometerM: this.odometerM });
-    const pointHazard = win.hazard.kind === "slippery_segment" || win.hazard.kind === "kandidat" || win.hazard.kind === "smavag"
-      ? undefined : (win.hazard as PointHazard);
+    const pointHazard = win.hazard.kind === "slippery_segment" || win.hazard.kind === "kandidat" || win.hazard.kind === "smavag" ||
+      win.hazard.kind === "viltstracka" ? undefined : (win.hazard as PointHazard);
     return {
       t: fix.t,
       hazardId: win.hazard.id,
@@ -410,6 +428,7 @@ export class AlertEngine {
       text: win.beta && win.kind === "icing_point" ? EFTERHALKA_TEXT
         : win.hazard.kind === "slippery_segment" ? halkaText(halkaRapporterad(win.hazard.meta), win.hazard.meta?.road)
         : win.hazard.kind === "smavag" ? smavagText(win.hazard.road)
+        : win.hazard.kind === "viltstracka" ? viltstrackaText(win.hazard.road, win.distM)
         : alertText(win.kind, win.distM, pointHazard, win.step),
       ...(win.step ? { step: win.step } : {}),
       ...(win.beta ? { beta: true as const } : {}),
@@ -697,5 +716,33 @@ export class AlertEngine {
     }
     if (best === null) return null;
     return { hazard: v.h, kind: "smavag", distM: best, alertKey: v.h.id, beta: true };
+  }
+
+  /**
+   * V — viltrösten (docs/TROSKLAR-VILT.md, DECISIONS #1190): many wildlife accidents on the stretch the car is on, while the sun is
+   * down. The car's stretch is the one with the nearest line that passes the road test (viltPaM, viltPaGrader), so only one road
+   * can speak at a time. What is left runs along the line in the driving direction, and the call is made while at least
+   * viltMinKvarM is left. The call is not lost when it has to wait: the car is still on the stretch at the next fix.
+   */
+  private evaluateViltstracka(fix: Fix, heading: number): Candidate | null {
+    if (fix.utcS === undefined || (this.lastAnnatT !== null && fix.t - this.lastAnnatT < this.cfg.viltVantaS)) return null;
+    let best: { h: ViltstrackaHazard; kvarM: number } | null = null, bestD = Infinity;
+    for (const i of this.bruteForce ? this.viltGrid.all : this.viltGrid.near(fix)) {
+      const { h, pts, langs } = this.viltstrackor[i];
+      for (let k = 1; k < pts.length; k++) {
+        const d = distToSegmentM(fix, pts[k - 1], pts[k]);
+        if (!(d <= this.cfg.viltPaM) || !(d < bestD)) continue;
+        const r = bearingDeg(pts[k - 1], pts[k]), framat = angDiffDeg(r, heading) <= this.cfg.viltPaGrader;
+        if (!framat && angDiffDeg((r + 180) % 360, heading) > this.cfg.viltPaGrader) continue;
+        const vid = langs[k - 1] + andelLangs(fix, pts[k - 1], pts[k]) * (langs[k] - langs[k - 1]);
+        best = { h, kvarM: framat ? langs[langs.length - 1] - vid : vid };
+        bestD = d;
+      }
+    }
+    if (best === null || best.kvarM < this.cfg.viltMinKvarM) return null;
+    const f = this.fired.get(best.h.id);
+    if (f && (fix.t - f.t < this.cfg.viltUpprepaS || best.kvarM < this.cfg.viltUpprepaKvarM)) return null;
+    if (!(solhojdDeg(fix.utcS, fix.lon, fix.lat) < this.cfg.viltSolGrader)) return null;
+    return { hazard: best.h, kind: "viltstracka", distM: best.kvarM, alertKey: best.h.id };
   }
 }

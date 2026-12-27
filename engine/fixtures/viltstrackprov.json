@@ -1,0 +1,366 @@
+{
+ "_om": "VILTSTRÄCKPROVET (docs/TROSKLAR-VILT.md, DECISIONS #1190). Sträckfilen och de faror varje läsare ska ge: TS (test/viltrosten.test.ts), Kotlin (ViltstrackFilTest.kt) och Swift (ViltstrackFilTests.swift). Sträckorna är påhittade. Allt tvivel ger tystnad.",
+ "fall": [
+  {
+   "namn": "vanligt",
+   "_varfor": "Första talen är punkten och resten är steg till nästa punkt, i hundratusendels grader. Två sträckor i filens ordning, en E-väg och en med nummer.",
+   "fil": {
+    "schema": 1,
+    "kalla": "x",
+    "licens": "CC0",
+    "period": [
+     2020,
+     2024
+    ],
+    "strackor": [
+     {
+      "id": "276-01-1",
+      "vag": "276",
+      "linje": [
+       1850000,
+       5970000,
+       1000,
+       -500,
+       -250,
+       2000
+      ]
+     },
+     {
+      "id": "E22-08-3",
+      "vag": "E22",
+      "linje": [
+       1620000,
+       5680000,
+       0,
+       1000
+      ]
+     }
+    ]
+   },
+   "vantat": [
+    {
+     "id": "vst:276-01-1",
+     "road": "276",
+     "line": [
+      [
+       18.5,
+       59.7
+      ],
+      [
+       18.51,
+       59.695
+      ],
+      [
+       18.5075,
+       59.715
+      ]
+     ]
+    },
+    {
+     "id": "vst:E22-08-3",
+     "road": "E22",
+     "line": [
+      [
+       16.2,
+       56.8
+      ],
+      [
+       16.2,
+       56.81
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "namn": "extra fält",
+   "_varfor": "Ett fält som läsaren inte känner till ändrar inget: en ny fil får bära mer.",
+   "fil": {
+    "schema": 1,
+    "strackor": [
+     {
+      "id": "276-01-1",
+      "vag": "276",
+      "linje": [
+       1850000,
+       5970000,
+       1000,
+       -500,
+       -250,
+       2000
+      ],
+      "nytt": 7
+     }
+    ]
+   },
+   "vantat": [
+    {
+     "id": "vst:276-01-1",
+     "road": "276",
+     "line": [
+      [
+       18.5,
+       59.7
+      ],
+      [
+       18.51,
+       59.695
+      ],
+      [
+       18.5075,
+       59.715
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "namn": "tom fil",
+   "_varfor": "Inga sträckor är ett giltigt besked.",
+   "fil": {
+    "schema": 1,
+    "strackor": []
+   },
+   "vantat": []
+  },
+  {
+   "namn": "annat schema",
+   "_varfor": "En fil med ett annat schema kan betyda något annat: tystnad.",
+   "fil": {
+    "schema": 2,
+    "strackor": [
+     {
+      "id": "276-01-1",
+      "vag": "276",
+      "linje": [
+       1850000,
+       5970000,
+       1000,
+       -500,
+       -250,
+       2000
+      ]
+     }
+    ]
+   },
+   "vantat": []
+  },
+  {
+   "namn": "utan sträckor",
+   "_varfor": "Listan saknas: tystnad.",
+   "fil": {
+    "schema": 1
+   },
+   "vantat": []
+  },
+  {
+   "namn": "samma namn två gånger",
+   "_varfor": "Upprepningsregeln går på namnet, så två sträckor med samma namn skulle tysta varandra: hela filen förkastas.",
+   "fil": {
+    "schema": 1,
+    "strackor": [
+     {
+      "id": "276-01-1",
+      "vag": "276",
+      "linje": [
+       1850000,
+       5970000,
+       1000,
+       -500,
+       -250,
+       2000
+      ]
+     },
+     {
+      "id": "276-01-1",
+      "vag": "276",
+      "linje": [
+       1850000,
+       5970000,
+       1000,
+       -500,
+       -250,
+       2000
+      ]
+     }
+    ]
+   },
+   "vantat": []
+  },
+  {
+   "namn": "vägnummer med punkt",
+   "_varfor": "276.1 är ett delnummer som rösten inte kan säga. En sträcka fel förkastar hela filen, aldrig en gissning.",
+   "fil": {
+    "schema": 1,
+    "strackor": [
+     {
+      "id": "276-01-1",
+      "vag": "276",
+      "linje": [
+       1850000,
+       5970000,
+       1000,
+       -500,
+       -250,
+       2000
+      ]
+     },
+     {
+      "id": "276-01-2",
+      "vag": "276.1",
+      "linje": [
+       1850000,
+       5970000,
+       1000,
+       -500,
+       -250,
+       2000
+      ]
+     }
+    ]
+   },
+   "vantat": []
+  },
+  {
+   "namn": "utan vägnummer",
+   "_varfor": "En väg utan nummer har ingen sträcka.",
+   "fil": {
+    "schema": 1,
+    "strackor": [
+     {
+      "id": "x-01-1",
+      "vag": "",
+      "linje": [
+       1850000,
+       5970000,
+       1000,
+       -500,
+       -250,
+       2000
+      ]
+     }
+    ]
+   },
+   "vantat": []
+  },
+  {
+   "namn": "udda antal tal",
+   "_varfor": "Ett tal utan sin andra halva: filen är avklippt.",
+   "fil": {
+    "schema": 1,
+    "strackor": [
+     {
+      "id": "276-01-1",
+      "vag": "276",
+      "linje": [
+       1850000,
+       5970000,
+       1000
+      ]
+     }
+    ]
+   },
+   "vantat": []
+  },
+  {
+   "namn": "en enda punkt",
+   "_varfor": "En punkt är ingen linje.",
+   "fil": {
+    "schema": 1,
+    "strackor": [
+     {
+      "id": "276-01-1",
+      "vag": "276",
+      "linje": [
+       1850000,
+       5970000
+      ]
+     }
+    ]
+   },
+   "vantat": []
+  },
+  {
+   "namn": "decimaltal",
+   "_varfor": "Talen är hela. Ett decimaltal inom spannet betyder att filen är skriven av något annat än byggaren.",
+   "fil": {
+    "schema": 1,
+    "strackor": [
+     {
+      "id": "276-01-1",
+      "vag": "276",
+      "linje": [
+       1850000.5,
+       5970000,
+       1000,
+       -500
+      ]
+     }
+    ]
+   },
+   "vantat": []
+  },
+  {
+   "namn": "grader",
+   "_varfor": "Vanliga grader i stället för hundratusendelar hamnar utanför spannet.",
+   "fil": {
+    "schema": 1,
+    "strackor": [
+     {
+      "id": "276-01-1",
+      "vag": "276",
+      "linje": [
+       18,
+       59,
+       1,
+       -1
+      ]
+     }
+    ]
+   },
+   "vantat": []
+  },
+  {
+   "namn": "utanför Sverige från början",
+   "_varfor": "Bytta lon och lat hamnar utanför spannet.",
+   "fil": {
+    "schema": 1,
+    "strackor": [
+     {
+      "id": "276-01-1",
+      "vag": "276",
+      "linje": [
+       5970000,
+       1850000,
+       1000,
+       -500
+      ]
+     }
+    ]
+   },
+   "vantat": []
+  },
+  {
+   "namn": "utanför Sverige längs vägen",
+   "_varfor": "Ett steg som för linjen ut ur spannet.",
+   "fil": {
+    "schema": 1,
+    "strackor": [
+     {
+      "id": "276-01-1",
+      "vag": "276",
+      "linje": [
+       1850000,
+       5970000,
+       1000,
+       -500,
+       900000,
+       0
+      ]
+     }
+    ]
+   },
+   "vantat": []
+  }
+ ]
+}

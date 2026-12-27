@@ -26668,3 +26668,33 @@ den levande katalogen är den källa som kandidaterna har räknat på hela vinte
 **Tillbaka.** Återställ PR:en.
 
 **Stomdokument:** SYS 2 kedjorna mot MET hämtar ur arkivet när katalogen har en lucka, MAT 5 kedjans dygn
+
+## #1195 (26/12 2026) Viltröstens sträckfil, slaget i motorn och varningens ord i statistiken: formen (kort #689)
+
+Bygget efter #1190. Reglerna och deras tal är oförändrade; här står det som reglerna lämnade öppet. Beslutet hette #1191 på grenen; numret togs
+på main samma dag, så grenens commits och utkasten i halkvakt-admin och halkvakt-karta säger #1191.
+1. **Sträckfilen** (`publish/viltrosten-fil.ts`) är en linje per sträcka, i hela hundratusendels grader, med sträckans namn och vägens nummer. Den
+   innehåller 1 657 sträckor på 1 131 vägar, 17 764 km med mellanrummen. Tröskeldokumentet säger 1 661 på 1 134. Skillnaden kommer av att linjen dras
+   längs vägnätet: några sträckor som delas av en länsgräns blir en, och någon blir två eller försvinner under 2 km. Längderna stämmer inom 0,1 km för
+   99,6 % av kilometrarna. Filen ligger inte i repot och laddas inte ner av någon app. Var den ska ligga är fristen 8/1 2027.
+2. **Bara den närmaste vägen talar.** Ligger två märkta vägar inom 80 m från bilen gäller den vars linje är närmast.
+3. **Motorns allmänna regel står kvar:** samma fara sägs inte om inom 10 minuter och 5 km. Upprepningen efter 20 minuter (#1190) kräver därför också att
+   bilen har kört 5 km sedan förra ropet. Det skiljer bara i mycket långsam trafik.
+4. **Djurets namn** gäller alla arter som Trafikverkets text ger, inte bara älg och ren: *"Vildsvin vid vägen framöver."*
+5. **Kortet i appen** är ett förslag: *Många viltolyckor*, *De närmaste 17 kilometerna*. Orden är Axels att avgöra före det första testbygget.
+6. **Räknaren** får ordet `viltstracka:pa_strackan`. Bilen är redan på sträckan, så varningen har inget avstånd till faran, och ett sådant hade
+   förvrängt avståndsdiagrammet i admin. Det egna reglaget får `viltstracka:pa` och `viltstracka:av`. Inget av orden skickas än, för slaget är avstängt.
+   De fyra texterna om vad appen skickar (CLAUDE.md, `docs/PLAY-DATASAFETY.md`, `integritet.html` och produktboken) ändras i samma commit som slår på
+   det (#1190, §5 punkt 4).
+7. **Den ska synas överallt där varningar räknas** (Bengt 26/12: *"kommer du ihåg att lägga in den här varningar i statistiken i admin och på alla andra
+   ställen de ska vara"*). Ett prov fäller om motorn får ett slag som räknaren, veckorapporten eller Claude-kopplingen inte känner till.
+8. **En annan varning bryter viltropet.** Android bryter alltid det som sägs när nästa varning kommer, men iPhone ställer den i kö. Ett viltrop hade
+   därför kunnat försena en viktigare varning med några sekunder, mot §5 punkt 1. På iPhone bryts nu viltropet, och bara det, av nästa replik.
+
+**Läge:** sammanslaget 27/12 (Bengt: *"Ja, slå ihop viltrösten"*; PR #2413). Ingen förare hör rösten: apparna läser ingen sträckfil, och slaget är avstängt i båda. Räknaren måste läggas ut före det första bygget
+där rösten hörs, annars nekas ordet och varningen syns inte i admin.
+
+**Alternativ:** tre lägen i rad på vägen som småvägsrösten (står inte i reglerna och hade gett ropet senare), meter kvar i samma hinkar som de andras avstånd
+(avvalt, se punkt 6), och att räkna viltrösten som *Vilt* (avvalt: då går rapporterade djur och sträckorna inte att skilja åt).
+
+**Stomdokument:** APP 3, SYS

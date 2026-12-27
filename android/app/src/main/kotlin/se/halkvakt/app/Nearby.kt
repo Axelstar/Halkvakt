@@ -10,6 +10,7 @@ import se.halkvakt.engine.KandidatHazard
 import se.halkvakt.engine.PointHazard
 import se.halkvakt.engine.SegmentHazard
 import se.halkvakt.engine.SmavagHazard
+import se.halkvakt.engine.ViltstrackaHazard
 import se.halkvakt.engine.frysriskGaller
 import kotlin.math.roundToInt
 
@@ -28,6 +29,8 @@ object Nearby {
                 if (h is KandidatHazard) return@mapNotNull null
                 // Småvägsrösten (#828) inte heller: en modell på vägar utan mätning, som K.
                 if (h is SmavagHazard) return@mapNotNull null
+                // Viltrösten (#1190) inte heller: olyckor under fem år, inte ett läge.
+                if (h is ViltstrackaHazard) return@mapNotNull null
                 // Frysrisken står bara när den uppfyller röstens regel (DECISIONS #922): filen bär varje station på +3 eller kallare.
                 if (h is PointHazard && h.kind == HazardKind.ICING_POINT && !h.meta.frysriskGaller()) return@mapNotNull null
                 val d = distanceM(h, lon, lat)
@@ -65,7 +68,7 @@ object Nearby {
         val halka = ArrayList<DoubleArray>(); val frysrisk = ArrayList<DoubleArray>(); val ovrigt = ArrayList<DoubleArray>()
         var narmast: Double? = null
         for (h in hazards) {
-            if (h is KandidatHazard || h is SmavagHazard || h.kind == HazardKind.CAMERA) continue
+            if (h is KandidatHazard || h is SmavagHazard || h is ViltstrackaHazard || h.kind == HazardKind.CAMERA) continue
             if (h is PointHazard && h.kind == HazardKind.ICING_POINT && !h.meta.frysriskGaller()) continue
             val d = distanceM(h, lon, lat)
             if (d > MAX_M) continue
@@ -93,6 +96,7 @@ object Nearby {
         is KandidatHazard -> h.points.minOf { Geo.haversineM(lon, lat, it[0], it[1]) }
         is SmavagHazard -> h.warn.mapNotNull { h.points.getOrNull(it) }.minOfOrNull { Geo.haversineM(lon, lat, it[0], it[1]) }
             ?: Double.POSITIVE_INFINITY
+        is ViltstrackaHazard -> h.line.minOfOrNull { Geo.haversineM(lon, lat, it[0], it[1]) } ?: Double.POSITIVE_INFINITY
     }
 
     /** Detaljrad, eller null när källraden räcker (vilt/olycka). */
@@ -100,6 +104,7 @@ object Nearby {
         is SegmentHazard -> h.meta.info.firstOrNull()
         is KandidatHazard -> null
         is SmavagHazard -> null
+        is ViltstrackaHazard -> null
         is PointHazard -> when (h.kind) {
             HazardKind.ICING_POINT -> buildString {
                 val t = h.meta.surfaceTempC

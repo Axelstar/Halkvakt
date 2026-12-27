@@ -20,6 +20,8 @@ const kors = (...delar: string[][]): string[] =>
   delar.reduce<string[]>((acc, d) => acc.flatMap((a) => d.map((b) => (a ? `${a}:${b}` : b))), [""]);
 // smavag: småvägsrösten (DECISIONS #828, tillägg 15/11), sist så att installning:s fem egna reglage inte ändras
 const FAROR = ["accident", "slippery_segment", "icing_point", "wildlife", "camera", "kandidat", "smavag"];
+// Viltrösten (DECISIONS #1190): bilen är redan på sträckan, så den har ett eget ord i stället för ett avstånd. Reglaget är det egna.
+const VILTSTRACKA = "viltstracka";
 const INTROVERSIONER = Array.from({ length: 20 }, (_, i) => String(i + 1));
 // Kommunnotisens slag (DECISIONS #1141), samma lista som NOTISORD i app-push/regler.ts.
 const NOTISORD = ["halka", "frysrisk", "period_start", "paminnelse", "period_slut", "smhi", "ny_kommun"];
@@ -61,11 +63,11 @@ const HANDELSER: Record<string, Set<string>> = {
   resa_slut: new Set(kors(["sjalv", "knapp", "intent"], ["under3", "3-15", "15-45", "over45", "okand"],
     ["parkerad", "sjalv", "hand", "avbruten"])),
   // 4 · varningarna: fara och avstånd när rösten talade, ett kort som ersattes, och om bannern kom fram
-  varning: new Set(kors(FAROR, ["under400", "400-800", "800-1200", "1200-3000", "over3000"])),
-  varning_ersatt: new Set(FAROR),
+  varning: new Set([...kors(FAROR, ["under400", "400-800", "800-1200", "1200-3000", "over3000"]), `${VILTSTRACKA}:pa_strackan`]),
+  varning_ersatt: new Set([...FAROR, VILTSTRACKA]),
   banner: new Set(["visad", "tyst"]),
   // 5 · inställningarna föraren ändrar
-  installning: new Set([...kors(FAROR.slice(0, 5), ["pa", "av"]), ...kors(["forvarning"], ["400", "800", "1200"]),
+  installning: new Set([...kors([...FAROR.slice(0, 5), VILTSTRACKA], ["pa", "av"]), ...kors(["forvarning"], ["400", "800", "1200"]),
     ...kors(["autostart", "kommunvarning"], ["pa", "av"])]),
   // kommunnotisen (DECISIONS #1141): visad, öppnad (rutan visades), hållen medan vakten gick (Android), och vakten startad inom två
   // timmar efter att rutan öppnades. Bara slaget, aldrig kommunen.

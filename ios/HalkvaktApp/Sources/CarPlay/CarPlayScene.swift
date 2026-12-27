@@ -136,7 +136,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         case .accident: "exclamationmark.triangle.fill"
         case .slippery_segment, .kandidat, .smavag: "snowflake"
         case .icing_point: "thermometer.snowflake"
-        case .wildlife: "pawprint.fill"
+        case .wildlife, .viltstracka: "pawprint.fill"
         case .camera: "camera.fill"
         }
     }

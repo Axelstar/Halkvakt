@@ -195,9 +195,9 @@ const PERIODER = [["veckan", (r: Bool) => r.vecka], ["säsongen", () => true]] a
 
 /** The alert kinds by the id's prefix (engine/src), for the drivers' answers. */
 export const SLAG: Record<string, string> = { seg: "hal sträcka (A1)", wx: "halkrisk vid en station (A2)", kand: "kandidaten (K)", smv: "småvägsrösten",
-  bro: "bro", dev: "olycka eller hinder", cam: "kamera", vilt: "vilt", djur: "djur på vägen" };
+  bro: "bro", dev: "olycka eller hinder", cam: "kamera", vilt: "vilt", djur: "djur på vägen", vst: "viltsträcka" };
 const FAROR: Record<string, string> = { accident: "olycka", slippery_segment: "hal sträcka", icing_point: "halkrisk vid en station", wildlife: "vilt",
-  camera: "kamera", kandidat: "kandidaten (K)", smavag: "småvägsrösten" };
+  camera: "kamera", kandidat: "kandidaten (K)", smavag: "småvägsrösten", viltstracka: "viltsträcka" };
 
 /** The report in Markdown, after granska(). stad is the cities' section, or null. */
 export function rapport(db: Db, stad: string | null): string {

@@ -216,8 +216,8 @@ async function notiser(data: Data) {
 }
 
 const FARA: Record<string, string> = { accident: "Olycka", slippery_segment: "Halka", icing_point: "Frysrisk", wildlife: "Vilt",
-  camera: "Fartkamera", kandidat: "Prognos", smavag: "Småvägar" };
-const AVSTAND: Record<string, string> = { under400: "under 400 m", "400-800": "400–800 m", "800-1200": "800–1 200 m", "1200-3000": "1,2–3 km", over3000: "över 3 km" };
+  camera: "Fartkamera", kandidat: "Prognos", smavag: "Småvägar", viltstracka: "Viltsträcka" };
+const AVSTAND: Record<string, string> = { pa_strackan: "redan på sträckan", under400: "under 400 m", "400-800": "400–800 m", "800-1200": "800–1 200 m", "1200-3000": "1,2–3 km", over3000: "över 3 km" };
 type Detaljer = {
   idag: string; versioner: { app: string; version: string | null; vaktdagar: number; senaste_dygnet: number }[];
   fel_per_version: { app: string; version: string | null; fel: string; antal: number }[];

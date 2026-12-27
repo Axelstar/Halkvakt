@@ -38,6 +38,7 @@ struct FaraKort: View {
             default: return VaktenView.rubrik(kind.rawValue)
             }
         case .kandidat, .smavag: return "Halka"
+        case .viltstracka: return "Viltolyckor"   // #1190: står inte i listan (Nearby.visas)
         }
     }
 
@@ -68,7 +69,7 @@ struct FaraKort: View {
             default:
                 break
             }
-        case .kandidat, .smavag:
+        case .kandidat, .smavag, .viltstracka:
             break
         }
         if let distM { ut.append("\(Nearby.distText(distM)) bort, fågelvägen.") }

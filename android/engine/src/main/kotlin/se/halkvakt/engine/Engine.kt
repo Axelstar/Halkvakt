@@ -88,6 +88,9 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
     private var segmentGrid = HazardGrid()
     private var kandidatGrid = HazardGrid()
     private var smavagGrid = HazardGrid()
+    /** V (DECISIONS #1190), mirror of engine.ts: each wildlife stretch with the metres along its line up to every point. */
+    private var viltstrackor: List<Pair<ViltstrackaHazard, DoubleArray>> = emptyList()
+    private var viltGrid = HazardGrid()
     /** S, the road test (DECISIONS #844): the road the car followed on the last fixes and for how many fixes in a row, by id.
      *  Declared before init for the same reason as the grids. */
     private var smavagVag: String? = null
@@ -135,6 +138,15 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
             smavagar.forEachIndexed { i, (h, _) -> add(i, Geo.samplePolyline(h.points, cfg.segmentSampleM), reachOf(HazardKind.SMAVAG)) }
             freeze()
         }
+        viltstrackor = hazards.filterIsInstance<ViltstrackaHazard>().map { h ->
+            val langs = DoubleArray(h.line.size)
+            for (k in 1 until h.line.size) langs[k] = langs[k - 1] + Geo.haversineM(h.line[k - 1][0], h.line[k - 1][1], h.line[k][0], h.line[k][1])
+            h to langs
+        }
+        viltGrid = HazardGrid().apply {
+            viltstrackor.forEachIndexed { i, (h, _) -> add(i, Geo.samplePolyline(h.line, cfg.segmentSampleM), reachOf(HazardKind.VILTSTRACKA)) }
+            freeze()
+        }
     }
 
     /** The grid's reach (DECISIONS #795), mirror of reachOf in engine.ts — the derivation is there. maxOf keeps a NaN, and NaN or
@@ -146,6 +158,7 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
             maxOf(cfg.leadMaxM, EngineConfig().leadMaxM)
         // S: the road test needs a line within smavagPaM, and every point of a line lies within half a sample step of a sample.
         HazardKind.SMAVAG -> cfg.smavagPaM + cfg.segmentSampleM
+        HazardKind.VILTSTRACKA -> cfg.viltPaM + cfg.segmentSampleM   // V: the same
     }
 
     /**
@@ -172,6 +185,8 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
     private var lastSpokenT: Double? = null
     /** Vad som senast sades — spärren får bara tysta något som INTE är viktigare (#127). */
     private var lastSpokenKind: HazardKind? = null
+    /** V: when another kind of warning last spoke — the wildlife stretches wait viltVantaS after it. */
+    private var lastAnnatT: Double? = null
     /** När kandidaten senast talade — taket räknas därifrån, oavsett sträcka (DECISIONS #606). */
     private var lastKandidatT: Double? = null
     /** Broarna, villkor 3 (DECISIONS #1101): när en bro senast talade — skyddsnätet räknas därifrån, vilken station det än gäller. */
@@ -232,6 +247,7 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
             evaluateKandidat(fix, heading, kandidater[i], leadM)?.let { candidates.add(it) }
         }
         evaluateSmavag(fix, heading, leadM)?.let { candidates.add(it) }
+        evaluateViltstracka(fix, heading)?.let { candidates.add(it) }
         if (candidates.isEmpty()) return null
 
         val rearmed = { f: Pair<Double, Double> -> fix.t - f.first >= cfg.repeatMinS && odometerM - f.second >= cfg.repeatMinM }
@@ -263,6 +279,7 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
 
         lastSpokenT = fix.t
         lastSpokenKind = win.kind
+        if (win.kind != HazardKind.VILTSTRACKA) lastAnnatT = fix.t
         if (win.kind == HazardKind.KANDIDAT) lastKandidatT = fix.t
         if (win.alertKey.startsWith("bro@")) lastBroT = fix.t
         if (win.kind == HazardKind.SMAVAG) { lastSmavagT = fix.t; lastSmavagOdoM = odometerM }
@@ -270,12 +287,14 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
         val ph = win.hazard as? PointHazard
         val seg = win.hazard as? SegmentHazard
         val smv = win.hazard as? SmavagHazard
+        val vst = win.hazard as? ViltstrackaHazard
         return Alert(
             t = fix.t, hazardId = win.hazard.id, kind = win.kind,
             distanceM = Math.round(win.distM),
             text = if (win.beta && win.kind == HazardKind.ICING_POINT) Texts.EFTERHALKA_TEXT
                    else if (seg != null) Texts.halkaText(seg.meta.halkaRapporterad, seg.meta.road)
                    else if (smv != null) Texts.smavagText(smv.road)
+                   else if (vst != null) Texts.viltstrackaText(vst.road, win.distM)
                    else Texts.alertText(win.kind, win.distM, ph, win.step),
             step = win.step,
             beta = win.beta,
@@ -520,5 +539,35 @@ class AlertEngine(hazards: List<Hazard>, private val cfg: EngineConfig = EngineC
         }
         val b = best ?: return null
         return Candidate(h, HazardKind.SMAVAG, b, h.id, beta = true)
+    }
+
+    /**
+     * V — viltrösten (docs/TROSKLAR-VILT.md, DECISIONS #1190), mirror of evaluateViltstracka in engine.ts: the stretch with the
+     * nearest line that passes the road test, while the sun is down and at least viltMinKvarM is left in the driving direction.
+     */
+    private fun evaluateViltstracka(fix: Fix, heading: Double): Candidate? {
+        val utcS = fix.utcS ?: return null
+        lastAnnatT?.let { if (fix.t - it < cfg.viltVantaS) return null }
+        var best: ViltstrackaHazard? = null
+        var kvarM = 0.0
+        var bestD = Double.POSITIVE_INFINITY
+        for (i in if (bruteForce) viltGrid.all else viltGrid.near(fix.lon, fix.lat)) {
+            val (h, langs) = viltstrackor[i]
+            for (k in 1 until h.line.size) {
+                val a = h.line[k - 1]; val b = h.line[k]
+                val d = Geo.distToSegmentM(fix.lon, fix.lat, a[0], a[1], b[0], b[1])
+                if (!(d <= cfg.viltPaM) || !(d < bestD)) continue
+                val r = Geo.bearingDeg(a[0], a[1], b[0], b[1])
+                val framat = Geo.angDiffDeg(r, heading) <= cfg.viltPaGrader
+                if (!framat && Geo.angDiffDeg((r + 180.0) % 360.0, heading) > cfg.viltPaGrader) continue
+                val vid = langs[k - 1] + Geo.andelLangs(fix.lon, fix.lat, a[0], a[1], b[0], b[1]) * (langs[k] - langs[k - 1])
+                best = h; kvarM = if (framat) langs[langs.size - 1] - vid else vid; bestD = d
+            }
+        }
+        val h = best ?: return null
+        if (kvarM < cfg.viltMinKvarM) return null
+        fired[h.id]?.let { if (fix.t - it.first < cfg.viltUpprepaS || kvarM < cfg.viltUpprepaKvarM) return null }
+        if (!(Geo.solhojdDeg(utcS, fix.lon, fix.lat) < cfg.viltSolGrader)) return null
+        return Candidate(h, HazardKind.VILTSTRACKA, kvarM, h.id)
     }
 }
