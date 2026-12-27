@@ -185,7 +185,8 @@ export type Rapport = { dygn: string; fonster: string[]; niva: string; brytarna:
   vantar_i_rad: number };
 
 /** Så många dygn i rad som driftkontrollen får vänta innan ärendet går (kort #685). Ett dygn kan vänta när stadsflödet är sent, och
- *  räknas då ikapp nästa dag. Två i rad betyder att uppföljningen går före P-II:s dygnsfil: så stod det alla 16 dygnen 15–30/11. */
+ *  räknas då ikapp nästa dag. Två i rad betyder att uppföljningen går före P-II:s dygnsfil (alla 16 dygnen 15–30/11) eller att en
+ *  av dygnets körningar inte är räknad (MET:s 06Z 24–26/12, DECISIONS #1194). Ärendet säger vilket. */
 export const VANTAR_LARM = 2;
 
 /** Halkalägets andel av punkt-timmarna över fönstret: dygnens andelar vägda med timmarna med underlag. Null utan något dygn. */
@@ -278,7 +279,7 @@ export function markdown(r: Rapport): string {
   const s = r.driftkontrollen as any;
   if (!s.utslag) ut.push(s.lage === "sparrad" ? "Spärrad: posten 16/11 i förregistreringen är inte signerad av Bengt och Axel. Ingenting är läst."
     : s.lage === "vantar" ? "Väntar: dygnets fil från P-II finns inte än. Dygnet räknas ikapp i nästa dags körning, och larmet prövar det då."
-      + (r.vantar_i_rad >= VANTAR_LARM ? ` Driftkontrollen har väntat ${r.vantar_i_rad} dygn i rad: uppföljningen går före P-II:s dygnsfil, och Bengt har fått ett ärende (kort #685).` : "")
+      + (r.vantar_i_rad >= VANTAR_LARM ? ` Driftkontrollen har väntat ${r.vantar_i_rad} dygn i rad, och Bengt har fått ett ärende som säger vad som saknas (kort #685).` : "")
     : "Fel: driftkontrollen gick inte att räkna. Se flödets logg.", "");
   else {
     const tabell = (kand: string, utslag: Record<string, string>) => {

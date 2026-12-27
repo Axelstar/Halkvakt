@@ -26611,3 +26611,60 @@ se i svaret, så när en färdig film postas kodas den nu om som en inspelad: bi
 **Alternativ:** koda om filerna i repot. Avvalt: filmerna görs om ofta, och felet skulle komma tillbaka med nästa fil.
 
 **Stomdokument:** inga — ljudspåret i filmerna som postas, och flödet är oförändrat
+
+## #1194 (27/12 2026) MET:s prognos hämtas ur arkivet när den saknas i den vanliga katalogen (kort #730, körlistan B32)
+
+**Beslut (Bengt 27/12: *"Ok bygg"*, på förslaget om två rättelser efter ärende 2272):** byggt på en egen gren. Bengt och Axel
+skrev under tillägget till de två signerade proven (halkvakt-kuvos F120) och godkände ihopslagningen samma dag (*"Ja jag o Axel signerar"*).
+Flödena läser koden ur main, så ändringen gäller från ihopslagningen, utan någon driftsättning.
+
+**Varför.** Körningen 06 UTC saknades i MET:s levande katalog (`metpplatest`) den 24, 25 och 26/12, medan alla andra timmar fanns. Den låg i MET:s
+arkiv (`metpparchive`) 06.26 UTC alla tre dagarna. Ingenting i driften frågade arkivet. Följden:
+- Reservtimmarna (#1133) räddade talet: alla 18 timmarna 12–17 UTC räknades för modellen, storstäderna och småvägsrösten, på en prognos som var
+  sex timmar äldre.
+- `kandidat-fysik` och `ny-kandidat-fysik` föll tre gånger per dygn och `ny-kandidat-reserv` en gång, och `kuvos-stad` hoppades.
+- Proven på småvägarna och i storstäderna tappar hela dygn. Dygnet 24/12 skrevs 27/12 utan den körningen, och en skriven dygnsfil skrivs aldrig om.
+- Ärende 2272 skyllde på klockslaget, som var rätt.
+
+**Vad som är byggt.**
+1. **Hämtningen** (`ingest/metnordic-live.ts`): saknas en körning i den levande katalogen frågas arkivets katalog för dygnet, och samma körning
+   hämtas därifrån. Det gäller den ordinarie hämtningen och reservens steg 18–29. En analystimme som saknas fast katalogen bär en senare tas också
+   ur arkivet: analysen 06 UTC den 26/12 saknades på samma sätt hela dagen. Finns körningen i den levande katalogen frågas arkivet aldrig. Svarar
+   arkivet inte går kedjan som i dag, med omförsöken och reserven. Varje hämtning ur arkivet ger en varning i körningen.
+2. **Efterräkningen** (`.github/actions/stadens-reserv`): körningen söks i arkivet när den levande katalogen inte har den.
+3. **Ärendets text** (`kuvos-smavag-uppfoljning.yml`): den säger vilka av dygnets fem körningar som saknas. Klockslaget nämns bara när alla fem finns.
+
+**Arkivets fil är inte densamma, men nästan** (mätt 27/12 på ett glest urval av rutnätet över Sverige). MET skriver två filer ur samma körning med
+omkring en halv minuts mellanrum. Tre körningar som finns i båda katalogerna jämfördes, och 06-körningen ur arkivet mot reservens prognos för
+samma timmar:
+
+| Lufttemperaturen i timmarna som räknas (steg 6–11) | Skillnad i snitt | Störst |
+|---|---|---|
+| Arkivet mot den levande katalogen, samma körning | 0,002 °: under 0,0001 ° i två av tre, 0,005 ° i den tredje | 0,21 ° |
+| Reservens förra körning mot 06-körningen, 24–26/12 | 0,24–0,31 ° | 4,3 ° |
+
+Alla andra fält är lika i de timmarna. I steg 0–17 skiljer sig också molnen något i två av körningarna. I analysen är skillnaden större i en av
+tre timmar: lufttemperaturen 0,027 ° i snitt och 0,64 ° som mest, och nederbörden 0,008 mm i snitt och 1,4 mm som mest. I de två andra timmarna är
+den nästan ingen i de fälten. Historiken läser redan arkivets analyser.
+
+**Det som ändras för de signerade proven.** Posterna 17/11 i halkvakt-kuvos säger att en körning räknas i efterhand medan MET har den kvar i sin
+katalog, och valde bort arkivet för två dygn i november för att det inte var prövat. Därför krävdes ett tillägg med båda underskrifterna innan
+ihopslagningen, signerat 27/12. Gränsen 60 timmar och regeln att en skriven dygnsfil aldrig skrivs om står kvar.
+
+**Mot #1064 (bokslut per regeländring).** Ingen regel för när en varning ges ändras. Under en lucka räknas varningarna på den ordinarie körningen i
+stället för på reserven.
+
+**Proven.** Självtestet kör luckan 24–26/12 mot en låtsad källa, och åtta inlagda fel fångades alla. Den riktiga hämtningen mot MET gav körningen
+20261226T06Z ur arkivet med reservens steg. Efterräkningens val kördes med låtsade svar i fem fall. Ärendets två stycken körs ur flödesfilen i
+`test/smavag-uppfoljning-flode.test.ts`, och fem inlagda fel fångades. **Inte provat utanför driften:** hela kedjan med alla punkter på en fil ur
+arkivet. Det första beviset är den första luckan efter ihopslagningen.
+
+**Det som inte löses.** Varför MET:s katalog tappar 06-körningen är inte känt. Är hela servern nere hjälper inte arkivet, för det ligger på samma
+server; då gäller reservtimmarna. Småvägskedjans körning blir fortfarande grön när körningen inte finns någonstans.
+
+**Alternativ.** Bara reservtimmarna, som i dag (inte valt: proven tappar dygn, och rösterna räknar på en äldre prognos). Arkivet först (inte valt:
+den levande katalogen är den källa som kandidaterna har räknat på hela vintern). En väljare per flöde (inte vald: samma lucka drabbar alla kedjorna).
+
+**Tillbaka.** Återställ PR:en.
+
+**Stomdokument:** SYS 2 kedjorna mot MET hämtar ur arkivet när katalogen har en lucka, MAT 5 kedjans dygn
