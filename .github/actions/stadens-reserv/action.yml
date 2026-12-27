@@ -56,8 +56,11 @@ runs:
         VAL=""
         for S in $KAND; do
           if finns "$S"; then continue; fi
-          if curl -sS --fail --max-time 30 -o /dev/null -A "Halkvakt-live/0.1 (+https://github.com/Axelstar/Halkvakt)" \
-              "https://thredds.met.no/thredds/dodsC/metpplatest/met_forecast_1_0km_nordic_${S}.nc.dds" 2> /dev/null; then VAL="$S"; break; fi
+          # Den levande katalogen först och sedan MET:s arkiv, som hämtningen i kuvos-stad (metnordic-live.ts, DECISIONS #1194).
+          for MAPP in metpplatest "metpparchive/${S:0:4}/${S:4:2}/${S:6:2}"; do
+            if curl -sS --fail --max-time 30 -o /dev/null -A "Halkvakt-live/0.1 (+https://github.com/Axelstar/Halkvakt)" \
+                "https://thredds.met.no/thredds/dodsC/$MAPP/met_forecast_1_0km_nordic_${S}.nc.dds" 2> /dev/null; then VAL="$S"; break 2; fi
+          done
           echo "reserven: körningen $S saknas i hinken, men MET svarar inte för den. Den prövas vid nästa körning"
         done
         rm -rf res

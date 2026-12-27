@@ -191,6 +191,18 @@ jobs:
             done
           fi
 
+          # Väntar dygnet på P-II:s fil säger ärendet vilka av dygnets fem körningar som saknas i hinken (kuvos-stad.yml, P-II-steget).
+          # Förut skyllde det på klockslaget, och 24–26/12 2026 saknades i stället MET:s körning 06Z (DECISIONS #1194).
+          if [ "$LAGE" = vantar ]; then
+            B0=$(date -u -d "$D" +%s); SAKNAR=""
+            for T in -6 0 6 12 18; do
+              S=$(date -u -d "@$((B0 + T * 3600))" +%Y%m%dT%HZ)
+              set +e; h finns "$P2/p2_ph_$S.csv.gz"; F=$?; set -e
+              if [ "$F" = 3 ]; then SAKNAR="${SAKNAR:+$SAKNAR, }$S"; elif [ "$F" != 0 ]; then echo "::error::hinken svarade inte"; exit 1; fi
+            done
+            echo "SAKNAR=$SAKNAR" >> "$GITHUB_ENV"
+          fi
+
           # 4. De sex föregående dygnens rapporter, för halkalägets andel över fönstret.
           mkdir -p tid
           for B in 6 5 4 3 2 1; do
@@ -224,7 +236,11 @@ jobs:
           if [ -n "$OVER" ]; then TEXT="Driftkontrollen av småvägsrösten låg över larmgränsen (UTC-dygn: regioner) i $OVER. Gränsen prövas på de sju dygnen till och med varje dygn, vid stationerna långt från väglagsnätet: röstens regel har fel oftare än rätt, eller säger mindre än regeln för frysning ensam. Läget: $LAGE. Talen står i den privata hinken (rosten_drift_<dygn>.json), inte här (#768)."; fi
           if [ -n "$TAPPADE" ]; then TEXT="${TEXT:+$TEXT }Driftkontrollen gick inte att räkna för $TAPPADE (UTC): P-II:s dygnsfil fanns inte heller två dygn senare, och dygnet räknas inte av sig självt. Se P-II-steget i kuvos-stad; när filen finns räknar flödets knapp dygnet i efterhand (fältet efterhand)."; fi
           if [ -n "$FOLL" ]; then TEXT="${TEXT:+$TEXT }Driftkontrollen föll för $FOLL (UTC-dygn: provet som föll). Det är ett av driftkontrollens prov på indata som föll, inte P-II:s dygnsfil, och dygnet räknas inte av sig självt. När orsaken är rättad räknar flödets knapp dygnet i efterhand (fältet efterhand). Körningen: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; fi
-          if [ -n "$VANTAR" ]; then TEXT="${TEXT:+$TEXT }Driftkontrollen för $DYGN (UTC) väntade på P-II:s dygnsfil, och har väntat flera dygn i rad: uppföljningen går före filen, så dygnsrapporten bär inte sitt utslag (kort #685). Jämför pulsklockans tid för puls-smavag-uppfoljning med när kuvos-stad blir klar med körningen för MET:s analys 06Z."; fi
+          if [ -n "$VANTAR" ]; then
+            TEXT="${TEXT:+$TEXT }Driftkontrollen för $DYGN (UTC) väntade på P-II:s dygnsfil, och har väntat flera dygn i rad, så dygnsrapporten bär inte sitt utslag (kort #685)."
+            if [ -n "${SAKNAR:-}" ]; then TEXT="$TEXT Filen skrivs när dygnets fem körningar av MET:s prognos är räknade, och det här saknas: $SAKNAR. Se om ny-kandidat-fysik och kuvos-stad föll eller hoppades för den, och om MET har den i sina två kataloger (metpplatest och metpparchive)."
+            else TEXT="$TEXT Alla fem körningarna av MET:s prognos är räknade, så uppföljningen gick före filen eller P-II-steget föll. Se P-II-steget i kuvos-stad, och jämför pulsklockans tid för puls-smavag-uppfoljning med när kuvos-stad blir klar med körningen för MET:s analys 06Z."; fi
+          fi
           NR=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "Småvägsrösten: driftkontrollen in:title" --json number --jq '.[0].number // empty')
           if [ -n "$NR" ]; then gh issue comment "$NR" --repo "$GITHUB_REPOSITORY" --body "$TEXT"
           else
