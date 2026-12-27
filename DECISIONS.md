@@ -26614,8 +26614,9 @@ se i svaret, så när en färdig film postas kodas den nu om som en inspelad: bi
 
 ## #1194 (27/12 2026) MET:s prognos hämtas ur arkivet när den saknas i den vanliga katalogen (kort #730, körlistan B32)
 
-**Beslut (Bengt 27/12: *"Ok bygg"*, på förslaget om två rättelser efter ärende 2272):** byggt på en egen gren. **Det är inte i drift.** Ihopslagningen
-väntar på Bengts och Axels ord, och på deras underskrift av tillägget till de två signerade proven (halkvakt-kuvos F120).
+**Beslut (Bengt 27/12: *"Ok bygg"*, på förslaget om två rättelser efter ärende 2272):** byggt på en egen gren. Bengt och Axel
+skrev under tillägget till de två signerade proven (halkvakt-kuvos F120) och godkände ihopslagningen samma dag (*"Ja jag o Axel signerar"*).
+Flödena läser koden ur main, så ändringen gäller från ihopslagningen, utan någon driftsättning.
 
 **Varför.** Körningen 06 UTC saknades i MET:s levande katalog (`metpplatest`) den 24, 25 och 26/12, medan alla andra timmar fanns. Den låg i MET:s
 arkiv (`metpparchive`) 06.26 UTC alla tre dagarna. Ingenting i driften frågade arkivet. Följden:
@@ -26647,8 +26648,8 @@ tre timmar: lufttemperaturen 0,027 ° i snitt och 0,64 ° som mest, och nederbö
 den nästan ingen i de fälten. Historiken läser redan arkivets analyser.
 
 **Det som ändras för de signerade proven.** Posterna 17/11 i halkvakt-kuvos säger att en körning räknas i efterhand medan MET har den kvar i sin
-katalog, och valde bort arkivet för två dygn i november för att det inte var prövat. Därför krävs ett tillägg med båda underskrifterna innan
-ihopslagningen. Gränsen 60 timmar och regeln att en skriven dygnsfil aldrig skrivs om står kvar.
+katalog, och valde bort arkivet för två dygn i november för att det inte var prövat. Därför krävdes ett tillägg med båda underskrifterna innan
+ihopslagningen, signerat 27/12. Gränsen 60 timmar och regeln att en skriven dygnsfil aldrig skrivs om står kvar.
 
 **Mot #1064 (bokslut per regeländring).** Ingen regel för när en varning ges ändras. Under en lucka räknas varningarna på den ordinarie körningen i
 stället för på reserven.
@@ -26666,4 +26667,4 @@ den levande katalogen är den källa som kandidaterna har räknat på hela vinte
 
 **Tillbaka.** Återställ PR:en.
 
-**Stomdokument:** SYS 2 kedjorna mot MET hämtar ur arkivet när katalogen har en lucka, MAT 5 kedjans dygn, BED §4.2 underskriften av tillägget
+**Stomdokument:** SYS 2 kedjorna mot MET hämtar ur arkivet när katalogen har en lucka, MAT 5 kedjans dygn
