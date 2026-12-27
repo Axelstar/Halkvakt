@@ -198,7 +198,8 @@ jobs:
             for T in -6 0 6 12 18; do
               S=$(date -u -d "@$((B0 + T * 3600))" +%Y%m%dT%HZ)
               set +e; h finns "$P2/p2_ph_$S.csv.gz"; F=$?; set -e
-              if [ "$F" = 3 ]; then SAKNAR="${SAKNAR:+$SAKNAR, }$S"; elif [ "$F" != 0 ]; then echo "::error::hinken svarade inte"; exit 1; fi
+              [ "$F" = 0 ] || [ "$F" = 3 ] || { echo "::error::hinken svarade inte"; exit 1; }
+              if [ "$F" = 3 ]; then SAKNAR="${SAKNAR:+$SAKNAR, }$S"; fi
             done
             echo "SAKNAR=$SAKNAR" >> "$GITHUB_ENV"
           fi
