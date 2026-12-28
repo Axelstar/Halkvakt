@@ -604,6 +604,15 @@ rad_E7() {   # Android frågar inte längre om platsen: telefonens inställninga
 rad_E8() {   # Tillåt alltid valt på Androids sida, och appen bortsvept innan föraren backat: på när appen öppnas igen
   start_fran E8; till_platssidan; alltid; svep_bort; oppna; tap "INSTÄLLNINGAR"; tap "Start"; vippan_pa "E8"; shot E8-pa
 }
+rad_E9() {   # backar från Androids sida utan att välja: sidan säger att det inte gick, vippan leder samma väg, och efter två gånger står stegen under knappen
+  start_fran E9; till_platssidan; bakat 3
+  ser "Självstarten är inte på än. Tryck Slå på självstart igen och välj Tillåt alltid på telefonens sida."; ser "Slå på självstart"; shot E9-inte-an
+  tap "Vaknar själv när du kör"; ser "Sista steget: Tillåt alltid"; tap "Fortsätt"; sleep 3; bakat 3
+  ser "Självstarten är inte på än. Följ stegen här under."; ser "Öppna Inställningar"; shot E9-stegen
+  svep; ser "Välj Behörigheter (rulla ned om det inte syns), sedan Plats"; ser "Välj Tillåt alltid"; ser "Gå tillbaka till Halkvakt"; shot E9-stegen-nedre; upp
+  tap "Öppna Inställningar"; vanta_system "behörigheter"; tap_any "Behörigheter" "Permissions"; tap_any "Plats" "Location"; alltid
+  for i in 1 2 3; do adb shell input keyevent 4; sleep 1; done; sleep 2; vippan_pa "E9"; shot E9-pa
+}
 
 # The screen as the dumps count it (not wm size: the emulators report 320x640 there, and the Android 14 one dumps 1080x1920,
 # the Android 12 one 640x1280). Sweeps and taps are counted in percent of it, and a screen that is not 1080 wide gets the
@@ -623,7 +632,7 @@ case "$DEL" in
   c) rad_V3; rad_V4; rad_V5;;
   d) rad_V6; rad_V7; rad_V8; rad_G8; rad_U;;
   aldre) rad_A1; rad_A2;;
-  e) rad_E1; rad_E2; rad_E3; rad_E4; rad_E5; rad_E6; rad_E7; rad_E8;;
+  e) rad_E1; rad_E2; rad_E3; rad_E4; rad_E5; rad_E6; rad_E7; rad_E8; rad_E9;;
   *) echo "okänd del: $DEL"; FEL=$((FEL+1));;
 esac
 grep -c . "$UT/steg.tsv" | sed 's/^/steg i steg.tsv: /'

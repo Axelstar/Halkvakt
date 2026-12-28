@@ -285,12 +285,12 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
   sägs, vilka inställningar som ändras och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du
   kör eller vem du är."*, på Android utan introduktionen; från 0.4.5 med *om notiserna om kommunen visas och öppnas* före *och vad
   som går fel*, DECISIONS #1141, och på Android från versionen efter 0.4.6 med *om notiserna om kommunen och om självstarten visas
-  och öppnas*, DECISIONS #1185), sedan *"Slår du på Erbjud att spara
+  och öppnas*, DECISIONS #1185, och från Android 0.4.8 (110) med *om den startar av sig själv* efter *vakten är på*, DECISIONS #1193), sedan *"Slår du på Erbjud att spara
   resor under Favoriter sparas vägarna du väljer, bara i telefonen och aldrig i en säkerhetskopia. Du tar bort dem där."*
   (18/10; *"ingen spårning"* ströks, för en sparad resa är ett spår, även om det bara finns hos föraren, #616),
   raden till Betatest och Integritetspolicyn.
 
-  ![Integritet på Android med meningen om räknaren, ur introprovet 25/12](produktbok/android-integritet-1185.png)
+  ![Integritet på Android 0.4.8 med meningen om räknaren, ur introprovet 28/12](produktbok/android-integritet-1193.png)
 - *Visa introduktionen igen* (iOS).
 - *Om Halkvakt* — Livekartan, Om appen & vanliga frågor, *Ansvar och källor* (halkvakt.se/ansvar.html) och Press & material;
   sedan texten om var Halkvakt varnar och ansvaret (18/11, DECISIONS #899): omkring 800 vägsträckor där Trafikverket
@@ -492,6 +492,16 @@ Tillåt alltid*, och *Fortsätt* öppnar Androids sida om platsen. Tillbaka i ap
 Har föraren sagt nej två gånger heter knappen *Öppna Inställningar* eller *Gå till Inställningar* och öppnar telefonens sida för appen, som
 förut; är allt givet där är vippan på när föraren är tillbaka i appen. Vippan *Vaknar själv när du kör* frågar om enheter i närheten högst en
 gång. Notisen om självstarten visas en gång till efter den uppdateringen, också för den som fick den i 0.4.6.
+
+**Från Android 0.4.8 (110) (DECISIONS #1198): sidan Start säger till när självstarten inte blev på.** Kommer föraren tillbaka från Androids
+ruta eller sida utan det som behövs står ovanför knappen *Självstarten är inte på än. Tryck Slå på självstart igen och välj Tillåt alltid på
+telefonens sida.* (eller *välj Tillåt när telefonen frågar*). Vippan *Vaknar själv när du kör* är av tills allt är givet men går att trycka
+på, och leder samma väg som knappen; förut var den grå. När knappen heter *Öppna Inställningar* står stegen under den: *Tryck Öppna
+Inställningar*, *Välj Behörigheter (rulla ned om det inte syns), sedan Plats*, *Välj Tillåt alltid* och *Gå tillbaka till Halkvakt*, med
+*Slå på Använd exakt plats* och *Fysisk aktivitet* när de saknas. Skärmbilderna är ur introprovets rad E9, körning 52322782159 och, för
+stegen, 52338726581.
+
+![Start när föraren kom tillbaka utan att välja](produktbok/android-v2-start-inte-pa-an.png) ![Start med stegen under Öppna Inställningar](produktbok/android-v2-start-stegen.png)
 
 **Från Android 0.4.6 (108) (DECISIONS #1169): appens vila.** När Android kan försätta appen i vila visas raden *Låt appen vara vaken.*
 under *För bästa upplevelse* på startsidan och på sidan *Start*, med länken *Stäng av Pausa appaktivitet →* till Androids egen
@@ -1408,7 +1418,7 @@ vakten startar (för hand eller av sig själv) och vid enhetens första varning.
 in (också notisbehörigheten och första starten), en gång per dygn som vakten gick (och från versionen efter 0.4.4 en gång per kalendervecka och -månad, DECISIONS #1138), varje vaktpass med startsätt, längd i fyra hinkar
 och hur det slutade, varje varning med fara och avstånd i hinkar (viltrösten, som är avstängd, har ordet *pa_strackan* i stället för ett avstånd, DECISIONS #1195), ändrade inställningar och fel (positionen borta, gammal väglagsdata,
 misslyckad hämtning). Från versionen efter 0.4.3 (DECISIONS #1081, Axel 9/12) också varje steg i introduktionen du når, och när du
-gått igenom den första gången vad du valde om platsen, notiserna och kommundata, med introduktionens versionsnummer. Från 0.4.5 (DECISIONS #1141) också om en notis om kommunen visas, öppnas, hålls medan vakten går (Android) eller följs av att vakten startar inom två timmar, med notisens slag men aldrig vilken kommun, och när du ändrar reglaget *Varningar inom kommunen*. Varje ord bär appens version och om installationen är ny eller fanns före räknaren. Servern räknar upp en rad per
+gått igenom den första gången vad du valde om platsen, notiserna och kommundata, med introduktionens versionsnummer. Från 0.4.5 (DECISIONS #1141) också om en notis om kommunen visas, öppnas, hålls medan vakten går (Android) eller följs av att vakten startar inom två timmar, med notisens slag men aldrig vilken kommun, och när du ändrar reglaget *Varningar inom kommunen*. På Android från Android 0.4.8 (110) (DECISIONS #1193) också, en gång per telefon, vad självstartens sju första dygn gav: om vakten startade av sig själv, om telefonen bara märkte bilen eller om ingetdera hände. Det ordet skickas en vecka efter att självstarten slogs på, också om appen är stängd. Varje ord bär appens version och om installationen är ny eller fanns före räknaren. Servern räknar upp en rad per
 dygn, version, kohort och händelse; inget id, ingen tid, ingen position och ingen sträcka — talen säger *hur många*, aldrig *vem*. Alltid på, och det står i Integritet och i
 integritetspolicyn. Vägar du kört sparas bara om du slår på
 det under Favoriter, och bara i telefonen. Hela ärliga

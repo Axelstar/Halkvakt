@@ -216,15 +216,15 @@ fun ReceiptRow(label: String, value: String, valueColor: Color = Brand.text, div
 }
 
 @Composable
-fun GreenToggleRow(title: String, sub: String?, checked: Boolean, subColor: Color = Brand.dim, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+fun GreenToggleRow(title: String, sub: String?, checked: Boolean, subColor: Color = Brand.dim, onChange: (Boolean) -> Unit) {
     // The whole row is the switch: the line under it can say "Tryck för att läsa mer" (variant 2).
-    Row(Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange).padding(vertical = 14.dp),
+    Row(Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
             Text(title, color = Brand.text, fontFamily = Typo.sans, fontWeight = FontWeight.Medium, fontSize = 16.sp)
             sub?.let { Text(it, color = subColor, fontFamily = Typo.sans, fontSize = 13.sp, lineHeight = 18.sp) }
         }
-        Switch(checked = checked, onCheckedChange = null, enabled = enabled,
+        Switch(checked = checked, onCheckedChange = null,
             colors = SwitchDefaults.colors(checkedTrackColor = Brand.green, checkedThumbColor = Brand.text,
                 uncheckedTrackColor = TrackOff, uncheckedThumbColor = Brand.text, uncheckedBorderColor = TrackOff))
     }
@@ -747,20 +747,25 @@ private fun Undersida(sida: Sida, activity: MainActivity, back: () -> Unit) {
                 Spacer(Modifier.height(24.dp))
                 // Å4 (kort #262): rörelseigenkänningen är huvudspåret (Autostart.kt), bilens Bluetooth startar direkt.
                 // Utan "Tillåt alltid" kan vakten inte starta själv, och hälften av Android-förarna saknar det: raden säger det rakt ut.
-                // When the phone has not given what the self-start needs, the toggle never looks on: it is off and greyed, the
-                // line says what is missing, and the button leads there. The stored choice is kept, so the
+                // When the phone has not given what the self-start needs, the toggle never looks on: it is off, the line says what
+                // is missing, and both the toggle and the button lead there (greyed and dead until 0.4.7). The stored choice is kept, so the
                 // self-start comes back by itself when the phone gives it (Axel 4/12 19.04, DECISIONS #1051).
                 val behorighet by activity.behorighetLage.collectAsStateWithLifecycle()
                 val saknas = remember(behorighet) { activity.sjalvstartSaknas() }
                 if (saknas.isEmpty()) RowPanel { GreenToggleRow("Vaknar själv när du kör",
                     "Startar när telefonen märker att du åker bil, direkt om bilens Bluetooth kopplas", autostart) { activity.onAutostartToggle() } }
                 else {
-                    RowPanel { GreenToggleRow("Vaknar själv när du kör", Ord.sjalvstartSaknas(saknas), false, Brand.yellow, enabled = false) {} }
+                    RowPanel { GreenToggleRow("Vaknar själv när du kör", Ord.sjalvstartSaknas(saknas), false, Brand.yellow) { activity.sjalvstartAtgard() } }
                     // DECISIONS #1162, #1184: Android's own dialog or page where it still shows one, otherwise the phone's page for the app.
                     val direkt = remember(behorighet) { activity.sjalvstartDirekt() }
+                    val uteblev by activity.sjalvstartUteblev.collectAsStateWithLifecycle()
+                    if (uteblev) Text(remember(behorighet) { activity.sjalvstartInteAn() }, color = Brand.text, fontFamily = Typo.sans, fontSize = 15.sp,
+                        lineHeight = 21.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
                     Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
                         YellowPill(if (direkt) Ord.SLA_PA_SJALVSTART else Ord.OPPNA_INSTALLNINGAR) { activity.sjalvstartAtgard() }
                     }
+                    // Under the button, so that the button stays on the first screen of a small phone.
+                    if (!direkt) { Spacer(Modifier.height(16.dp)); Atgardslista(remember(behorighet) { activity.sjalvstartSteg() }) }
                 }
                 MonoLabel("Stoppar själv efter 15 min parkerad", Muted2, modifier = Modifier.padding(top = 16.dp, start = 4.dp))
                 VilaRader(activity)   // DECISIONS #1169

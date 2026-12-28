@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Självstartens vecka (DECISIONS #1193): från targetSdk 34 krävs den för ett jobb som väntar på nät. Firebase bär den redan. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
@@ -38,6 +40,9 @@
         <receiver android:name=".FavoritSvarReceiver" android:exported="false"/>
         <receiver android:name=".StoppaVaktenReceiver" android:exported="false"/>
         <receiver android:name=".AvreseReceiver" android:exported="false"/>
+        <!-- Självstartens vecka (DECISIONS #1193): ett enda jobb per telefon, sju dygn efter att självstarten slogs på. -->
+        <service android:name=".SjalvstartsveckanJobb" android:exported="false"
+                 android:permission="android.permission.BIND_JOB_SERVICE"/>
         <receiver android:name=".BluetoothCarReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.bluetooth.device.action.ACL_CONNECTED"/>

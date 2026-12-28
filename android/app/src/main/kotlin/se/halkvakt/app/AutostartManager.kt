@@ -57,9 +57,10 @@ object AutostartManager {
     }
 
     fun setEnabled(ctx: Context, on: Boolean) {
+        val forsta = !ctx.getSharedPreferences(PREFS, 0).contains(KEY_ENABLED)   // never on before on this phone (DECISIONS #1193)
         // On: the wish is fulfilled. Off: the driver took it back. Either way it must not turn the self-start on later.
         ctx.getSharedPreferences(PREFS, 0).edit().putBoolean(KEY_ENABLED, on).remove(KEY_ONSKAD).apply()
-        if (on) registerTransitions(ctx) else unregisterTransitions(ctx)
+        if (on) registerTransitions(ctx, ny = forsta) else { unregisterTransitions(ctx); Sjalvstartsveckan.avbryt(ctx) }
         if (on) SjalvstartNotis.slogsPa(ctx)   // DECISIONS #1185: the turn-on that follows a tap on the notice is counted, once
     }
 
@@ -94,6 +95,7 @@ object AutostartManager {
 
     fun noteSignal(ctx: Context) {
         ctx.getSharedPreferences(PREFS, 0).edit().putLong(KEY_SIGNAL, System.currentTimeMillis()).apply()
+        Sjalvstartsveckan.signal(ctx)   // DECISIONS #1193
     }
 
     /** A sampled reading (DrivingSampleReceiver). True when it started, or tried to start, the guard. */
@@ -147,7 +149,7 @@ object AutostartManager {
         }
     }
 
-    fun registerTransitions(ctx: Context) {
+    fun registerTransitions(ctx: Context, ny: Boolean = false) {
         val transitions = listOf(
             ActivityTransition.Builder()
                 .setActivityType(DetectedActivity.IN_VEHICLE)
@@ -169,6 +171,7 @@ object AutostartManager {
             // The second road (sampleStarts in Autostart.kt).
             client.requestActivityUpdates(SAMPLE_INTERVAL_MS, samplePI(app)).addOnFailureListener(fel)
         } catch (e: SecurityException) { fel(e) /* permission revoked; setup flow re-asks */ }
+        runCatching { Sjalvstartsveckan.borja(app, ny) }   // DECISIONS #1193: the counting must never stop the self-start
     }
 
     private fun unregisterTransitions(ctx: Context) {
@@ -216,6 +219,7 @@ object AutostartManager {
     /** [vag] is null for a start by hand or a restart: then only fel:start_nekad is counted, as before. */
     fun raknaNekad(ctx: Context, vag: String?, skal: String) {
         val app = ctx.applicationContext
+        if (Sjalvstartsveckan.egenStart(vag)) Sjalvstartsveckan.signal(app)   // DECISIONS #1193: the car was noticed, the start refused
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             runCatching { Raknare.startNekad(app) }
             if (vag in Raknare.NEJ_VAGAR) runCatching { Raknare.startNej(app, vag!!, skal) }   // DECISIONS #1165

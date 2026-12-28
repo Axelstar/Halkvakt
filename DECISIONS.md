@@ -26612,6 +26612,40 @@ se i svaret, så när en färdig film postas kodas den nu om som en inspelad: bi
 
 **Stomdokument:** inga — ljudspåret i filmerna som postas, och flödet är oförändrat
 
+## #1193 (26/12 2026) Android — självstartens första vecka räknas, en gång per telefon (kort #729)
+
+**Varför.** Bengt 26/12, på frågan varför så många Androidtelefoner aldrig får en första varning. Rösten säger lika mycket på båda telefonerna;
+skillnaden är att nya Androidtelefoner har vakten i gång mer sällan. Den troligaste orsaken går inte att se: är självstarten på men telefonen
+aldrig märker bilen, startar ingenting och räknas ingenting. Bengt: *"Räkna på egen gren"*. Tanken var att Axel skulle granska före
+sammanslagningen; Bengt gav ordet 28/12 (#1198), innan Axel hade svarat på utkastet.
+
+**Beslutet.**
+1. **Ett ord per telefon**, händelsen `sjalvstart_vecka` (bara Android), sju dygn efter att självstarten slogs på:
+   - `startad`: vakten startade av sig själv minst en gång (rörelsen, avläsningen, bilens Bluetooth eller startringen). Ett tryck på notisen
+     *Kör du?* och en omstart av tjänsten räknas inte dit.
+   - `signal`: telefonen märkte bilen, men vakten startade aldrig av sig själv.
+   - `ingen`: ingetdera.
+2. **Två slag telefoner** hålls isär i samma ord: `ny_` när självstarten slås på för första gången, `tidigare_` när den redan har varit på.
+   Annars dränker alla som redan har appen de nya den första tiden efter släppet, och det är de nya frågan gäller.
+3. **Ett jobb skickar ordet.** Räknarens kö lämnar telefonen när appen öppnas eller bilen står still med vakten på, och en tyst telefon gör
+   inget av det. Android kör därför ett enda jobb när veckan är slut och det finns nät. Det skickar inte medan vakten går. Det är första gången
+   räknaren skickar med appen stängd, och det står i texterna.
+4. **Slår föraren av självstarten under veckan räknas inget**, och veckan börjar om när den slås på igen.
+5. **Integriteten.** Bara ordet: inget id, ingen tid, ingen plats, ingen sträcka. Klockslagen stannar i telefonen. CLAUDE.md, Data Safety-filen,
+   produktboken och appens mening under *Integritet* ändras här; integritet.html har en egen gren i kartrepot.
+6. **Driftsättningen.** `app-raknare` driftsätts från main före släppet, annars kastas orden (svar 400), och integritet.html går ut samma dag.
+
+**Vad talen inte säger.** `ingen` är både en telefon som inte märkte bilen och en som inte åkte bil den veckan. En start kan vara falsk, till
+exempel av ett par hörlurar. Den som avinstallerar inom veckan räknas inte; `sjalvstart_pa` minus de tre orden för `ny_` visar ungefär hur många
+det är, tillsammans med dem som slog av och telefoner där Android har stoppat appen.
+
+**Alternativ:** räkna när appen öppnas (avvalt: de tysta telefonerna syns aldrig, som `visad` i #1185); ett larm i stället för ett jobb (avvalt: ett
+larm väntar inte på nät); räkna varje vecka (avvalt: en vecka räcker för att välja åtgärd, och ett ord per telefon går att räkna utan id).
+
+**Gäller från** versionen efter Android 0.4.7. iPhone berörs inte.
+
+**Stomdokument:** APP 5, APP 7
+
 ## #1194 (27/12 2026) MET:s prognos hämtas ur arkivet när den saknas i den vanliga katalogen (kort #730, körlistan B32)
 
 **Beslut (Bengt 27/12: *"Ok bygg"*, på förslaget om två rättelser efter ärende 2272):** byggt på en egen gren. Bengt och Axel
@@ -26742,3 +26776,33 @@ mäts på. Därför mäts den också på alla numrerade vägar i Trafikverkets k
 kvar); 2 km kvar (inga fel, men 175 tysta sträckor).
 
 **Stomdokument:** APP 3, KAR 4
+
+## #1198 (28/12 2026) Android 0.4.8 — sidan Start säger till när självstarten inte blev på, och vippan går att trycka på när något saknas (kort #733)
+
+**Bengt 28/12:** *"vi kör med det som du föreslår"* om orden i steg 2, och *"jag vill att vi gör klart och publicerar 2416, 2427 och 2435"*, och
+samma dag *"ta med kraschrättelsen också"*, och sedan *"Slå ihop 0.4.8 och skicka in den till Google Play"*. Axel hade inte svarat på utkasten då.
+
+**Varför.** Vägen från notisen *Halkvakt startar inte av sig själv hos dig* provades i emulatorn 28/12 med 0.4.7 (109). Med rätt val varje gång slås självstarten på.
+Den som backade från telefonens sida utan att välja såg samma sida som före trycket, vippan var grå fast notisen säger *Tryck för att slå på*, och efter två försök öppnades
+telefonens allmänna sida för appen utan ett ord om vad som ska väljas där.
+
+**Beslutet:**
+1. **Beskedet.** Ovanför knappen står *Självstarten är inte på än.* och vad föraren gör nu: trycker igen och väljer det telefonen kallar *Tillåt alltid*, väljer *Tillåt* när
+   telefonen frågar, eller följer stegen under knappen.
+2. **Vippan** är av tills allt är givet, som förut, men går att trycka på och leder samma väg som knappen. Det ändrar den del av #1051 punkt 1 som gjorde den grå.
+   Resten av #1051 står kvar: vippan ser aldrig påslagen ut när något saknas, och raden under säger vad.
+3. **Stegen** står utskrivna när knappen heter *Öppna Inställningar*, bara de som saknas. Steg 2 är *Välj Behörigheter (rulla ned om det inte syns), sedan Plats*: på en Samsung
+   med Android 10 ligger raden nedanför skärmkanten och heter *Behörighet*. Introduktionens steg är orörda.
+4. **Versionen** 0.4.8 (110) bär också den tysta självstartens vecka (#1193, kort #729), resans långa steg (kort #731) och rättningen av kraschen när raden om
+   appens vila läses på Android 10 och äldre (kort #732).
+
+Appen skickar inget nytt för punkterna 1–3.
+
+**Prov.** `SjalvstartsvagenTest` och introprovets rad E9 (android 52322782159 och, med orden om att rulla ned, 52338726581), och samma väg på en Samsung J6 med
+Android 10 28/12, före orden om att rulla ned. Självstartens vecka (#1193) i emulatorn (52337995860): jobbet räknar inte i förtid, räknar en gång med appen stängd och
+tas bort när självstarten slås av. Kraschen (kort #732) på samma J6: 10 rivna kopplingar på 9 varv utan rättningen, 0 på 18 varv med.
+
+**Alternativ:** *det översta alternativet* i stället för valets namn (avvalt: ordningen kan skilja mellan telefoner); beskedet också i rutan *För bästa upplevelse* på
+startsidan (inte med, en fråga till Axel).
+
+**Stomdokument:** APP 5

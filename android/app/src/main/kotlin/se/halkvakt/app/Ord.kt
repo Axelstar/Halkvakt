@@ -153,6 +153,23 @@ object Ord {
         val lista = if (saknas.size > 1) saknas.dropLast(1).joinToString(", ") + " och " + saknas.last() else saknas.first()
         return "Vakten kan inte starta själv. Det här saknas i telefonens inställningar för Halkvakt: $lista."
     }
+    /** The page Start when the driver came back from the button's way without what the self-start needs: what to press next. */
+    fun sjalvstartInteAn(steg: Sjalvstartsvagen.Steg, alltid: String): String = "Självstarten är inte på än. " + when (steg) {
+        Sjalvstartsvagen.Steg.FRAGA_ALLTID -> "Tryck $SLA_PA_SJALVSTART igen och välj $alltid på telefonens sida."
+        Sjalvstartsvagen.Steg.FRAGA_RORELSE -> "Tryck $SLA_PA_SJALVSTART igen och välj Tillåt när telefonen frågar."
+        else -> "Följ stegen här under."
+    }
+    /** The way on the phone's own pages, where Android no longer asks: only what is missing (saknas, the words of the yellow line).
+     *  What Android will still ask about (rorelseFragas) is left to the button. On a Samsung with Android 10 the row lies below the
+     *  edge of the screen (J6, 28/12). */
+    fun sjalvstartSteg(saknas: List<String>, alltid: String, ungefarlig: Boolean, rorelseFragas: Boolean): List<String> = buildList {
+        add("Tryck $OPPNA_INSTALLNINGAR")
+        val platsen = listOfNotNull("Välj $alltid".takeIf { "Plats: $alltid" in saknas }, "Slå på Använd exakt plats".takeIf { ungefarlig })
+        if (platsen.isNotEmpty()) { add("Välj Behörigheter (rulla ned om det inte syns), sedan Plats"); addAll(platsen) }
+        if (!rorelseFragas) for (namn in listOf("Fysisk aktivitet", "Enheter i närheten")) if (namn in saknas)
+            add(if (size == 1) "Välj Behörigheter (rulla ned om det inte syns), sedan $namn och Tillåt" else "Gå tillbaka, välj $namn och Tillåt")
+        add("Gå tillbaka till Halkvakt")
+    }
     const val GA_TILL_INSTALLNINGAR = "Gå till Inställningar"
     const val KVITTO = "Klart. Varningar inom kommunen är på."
 
@@ -235,7 +252,7 @@ object Ord {
     // Betatestet är borttaget (DECISIONS #1044): platsdelningen är det enda undantaget.
     const val LOFTET_UNDANTAG = "All matchning mot vägdata sker lokalt i appen. Inget konto. Ett undantag, bara om du själv säger ja: platsdelningen, som sparar vilken kommun du är i."
     const val LOFTET_UTAN_UNDANTAG = "All matchning mot vägdata sker lokalt i appen. Inget konto."
-    const val RAKNAREN = "Appen räknar anonymt hur många som går igenom introduktionen, vilka behörigheter som väljs, hur ofta och ungefär hur länge vakten är på, vilka varningar som sägs, vilka inställningar som ändras, om notiserna om kommunen och om självstarten visas och öppnas och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du kör eller vem du är."
+    const val RAKNAREN = "Appen räknar anonymt hur många som går igenom introduktionen, vilka behörigheter som väljs, hur ofta och ungefär hur länge vakten är på, om den startar av sig själv, vilka varningar som sägs, vilka inställningar som ändras, om notiserna om kommunen och om självstarten visas och öppnas och vad som går fel. Ett ord per händelse, med appens version. Aldrig var du är, hur långt du kör eller vem du är."
     const val KOMMUNDATA = "Kommundata"
     const val DELA_MIN_KOMMUN = "Dela min kommun"
     const val DELA_TEXT = "Vi sparar kommunen där telefonen är när du öppnar appen och när vakten stannar, kopplat till ett slumpat nummer. Ger en notis när det är halt i din kommun och när SMHI varnar."

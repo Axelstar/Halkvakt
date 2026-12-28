@@ -63,8 +63,11 @@ object Vilan {
         (vilaPa || samsungOkvitterad) && (forstaEfterUppdatering || dagarSedanSedd >= DAGAR) &&
             (dagarSedanNotis == null || dagarSedanNotis >= DAGAR) && notiserOk
 
-    /** Blocks on the ListenableFuture: call off the main thread. null = could not be read. */
-    fun status(ctx: Context): Int? = runCatching { PackageManagerCompat.getUnusedAppRestrictionsStatus(ctx).get() }.getOrNull()
+    /** Blocks on the ListenableFuture: call off the main thread. null = could not be read. Always asked with the app's own context:
+     *  on Android 10 and older the answer comes over a connection to Google Play, and Android drops that connection together with
+     *  the page that opened it. The library then disconnects once more on a thread of its own, where no runCatching reaches, and
+     *  the app dies with "Service not registered" (Bengt's J6, 28/12). */
+    fun status(ctx: Context): Int? = runCatching { PackageManagerCompat.getUnusedAppRestrictionsStatus(ctx.applicationContext).get() }.getOrNull()
 
     fun samsungOkvitterad(ctx: Context): Boolean = arSamsung() && !ctx.getSharedPreferences(PREFS, 0).getBoolean(SAMSUNG_KLAR, false)
     fun samsungKlar(ctx: Context) { ctx.getSharedPreferences(PREFS, 0).edit().putBoolean(SAMSUNG_KLAR, true).apply(); lage.value++ }
