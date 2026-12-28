@@ -122,7 +122,9 @@ högst en kandidat per **600 s** (#606). S3:s fyra tal (1,0 · 3,0 · 0,8 · 2,0
 viltolycksrådets uppgifter: en sida för landet, en rådsida och 290 kommunsidor, med de sju senaste rapporterade dygnen hämtade varje
 natt. Motorns rad 4 läser fortfarande bara Trafikverkets djur på vägen, och ingen statistik når rösten. En röst för sträckor med många
 viltolyckor är ett eget steg: reglerna i `docs/TROSKLAR-VILT.md` är signerade 26/12 (DECISIONS #1190, kort #689), med ett nytt slag sist
-i ordningen, efter småvägsrösten, och en sträckfil i manifestet. Inget av det är i drift, och det är avstängt till Beslut B. 2026 års fil från rådet är öppnad, så olycksprovet av
+i ordningen, efter småvägsrösten. Slaget `viltstracka` ligger i motorns tre portar sedan 27/12, avstängt till Beslut B, och ingen app
+läser sträckfilen (DECISIONS #1195). Den närmaste statliga vägen avgör, också när den inte är märkt; bilen ska ha följt sträckan i **500 m**,
+och rösten tiger under **1,5 km** kvar (DECISIONS #1197). 2026 års fil från rådet är öppnad, så olycksprovet av
 stängselsluten (DECISIONS #1139) är inte längre blint; gränserna fastställdes innan och ändras inte.
 
 ### 4.2 Vad motorn inte har — och varför "räckvidd" betyder två olika saker
