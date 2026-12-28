@@ -436,10 +436,17 @@ class MainActivity : ComponentActivity() {
                 requestPermissions(rorelseKanFragas().toTypedArray(), 15)
             }
             Sjalvstartsvagen.Steg.FRAGA_ALLTID -> fragaAlltid(16)
-            Sjalvstartsvagen.Steg.INSTALLNINGAR -> openAppSettings()
+            Sjalvstartsvagen.Steg.INSTALLNINGAR -> { sjalvstartUteblev.value = true; openAppSettings() }
         }
     }
     private var sjalvstartFragadMs = 0L
+    /** The driver has been on the way from the button and come back without what the self-start needs. Before, nothing said that
+     *  the press had not worked (found on an emulator 28/12 with 0.4.7): the page Start now says it, and what to press. */
+    val sjalvstartUteblev = MutableStateFlow(false)
+    fun sjalvstartInteAn(): String = Ord.sjalvstartInteAn(sjalvstartNasta(), alltidEtikett())
+    /** The steps on the phone's pages, shown on the page Start where the button opens them (not sjalvstartDirekt). */
+    fun sjalvstartSteg(): List<String> =
+        Ord.sjalvstartSteg(sjalvstartSaknas(), alltidEtikett(), platsLage() == Plats.UNGEFARLIG, rorelseKanFragas().isNotEmpty())
     /** true when sjalvstartAtgard turns the self-start on or shows Android's dialog or page, rather than opening the phone's
      *  settings: the button then says Slå på självstart. */
     fun sjalvstartDirekt(): Boolean = when (sjalvstartNasta()) {
@@ -546,7 +553,10 @@ class MainActivity : ComponentActivity() {
                 val ja = if (code == 15) sjalvstartBehorigheter() else bakgrundOk()
                 if (ja && sjalvstartSaknas().isEmpty()) introSlaPaSjalvstart()   // already on: nothing more to do
                 else if (ja) sjalvstartAtgard()
-                else if (android.os.SystemClock.elapsedRealtime() - sjalvstartFragadMs < 400) openAppSettings()
+                else {
+                    sjalvstartUteblev.value = true
+                    if (android.os.SystemClock.elapsedRealtime() - sjalvstartFragadMs < 400) openAppSettings()
+                }
             }
         }
     }

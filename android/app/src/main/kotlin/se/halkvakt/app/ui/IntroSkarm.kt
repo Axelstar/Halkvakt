@@ -422,7 +422,7 @@ private fun ValLista(rader: List<Pair<String, Boolean>>) {
 }
 
 @Composable
-private fun Atgardslista(rader: List<String>) = RowPanel {
+fun Atgardslista(rader: List<String>) = RowPanel {
     rader.forEachIndexed { i, r -> StegRad({ Nummer(i + 1) }, r, null, divider = i < rader.size - 1) }
 }
 

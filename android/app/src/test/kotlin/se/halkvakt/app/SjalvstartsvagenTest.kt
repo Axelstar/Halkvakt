@@ -46,4 +46,27 @@ class SjalvstartsvagenTest {
         assertFalse(Sjalvstartsvagen.slasPaVidAterkomst(onskad = true, saknas = true, pa = false), "came back without choosing")
         assertFalse(Sjalvstartsvagen.slasPaVidAterkomst(onskad = true, saknas = false, pa = true))
     }
+
+    /** 0.4.7: back from Android's page without a choice, the page Start looked the same as before the press. */
+    @Test fun tillbakaUtanValSagerVadSomSkaTryckas() {
+        assertEquals("Självstarten är inte på än. Tryck Slå på självstart igen och välj Tillåt alltid på telefonens sida.",
+            Ord.sjalvstartInteAn(Steg.FRAGA_ALLTID, "Tillåt alltid"))
+        assertEquals("Självstarten är inte på än. Tryck Slå på självstart igen och välj Tillåt när telefonen frågar.",
+            Ord.sjalvstartInteAn(Steg.FRAGA_RORELSE, "Tillåt alltid"))
+        assertEquals("Självstarten är inte på än. Följ stegen här under.", Ord.sjalvstartInteAn(Steg.INSTALLNINGAR, "Tillåt alltid"))
+    }
+
+    /** The phone's page for the app says nothing about the way: the steps name only what is missing, with the phone's own word. */
+    @Test fun stegenNamnerBaraDetSomSaknas() {
+        fun steg(vararg saknas: String, ungefarlig: Boolean = false, rorelseFragas: Boolean = false) =
+            Ord.sjalvstartSteg(saknas.toList(), "Tillåt alltid", ungefarlig, rorelseFragas)
+        val alltid = "Plats: Tillåt alltid"
+        assertEquals(listOf("Tryck Öppna Inställningar", "Välj Behörigheter (rulla ned om det inte syns), sedan Plats", "Välj Tillåt alltid", "Gå tillbaka till Halkvakt"), steg(alltid))
+        assertEquals(listOf("Tryck Öppna Inställningar", "Välj Behörigheter (rulla ned om det inte syns), sedan Plats", "Välj Tillåt alltid", "Slå på Använd exakt plats",
+            "Gå tillbaka till Halkvakt"), steg("Exakt plats", alltid, "Fysisk aktivitet", ungefarlig = true, rorelseFragas = true), "movement: the button asks")
+        assertEquals(listOf("Tryck Öppna Inställningar", "Välj Behörigheter (rulla ned om det inte syns), sedan Plats", "Välj Tillåt alltid", "Gå tillbaka, välj Fysisk aktivitet och Tillåt",
+            "Gå tillbaka till Halkvakt"), steg(alltid, "Fysisk aktivitet"))
+        assertEquals(listOf("Tryck Öppna Inställningar", "Välj Behörigheter (rulla ned om det inte syns), sedan Fysisk aktivitet och Tillåt", "Gå tillbaka till Halkvakt"), steg("Fysisk aktivitet"))
+        assertEquals("Välj Tillåt alltid", steg("Exakt plats", alltid)[2], "no location at all: Android's page turns the exact location on with it")
+    }
 }
