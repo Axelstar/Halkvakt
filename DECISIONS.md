@@ -26775,3 +26775,29 @@ mäts på. Därför mäts den också på alla numrerade vägar i Trafikverkets k
 kvar); 2 km kvar (inga fel, men 175 tysta sträckor).
 
 **Stomdokument:** APP 3, KAR 4
+
+## #1198 (28/12 2026) Android 0.4.8 — sidan Start säger till när självstarten inte blev på, och vippan går att trycka på när något saknas (kort #733)
+
+**Bengt 28/12:** *"vi kör med det som du föreslår"* om orden i steg 2, och *"jag vill att vi gör klart och publicerar 2416, 2427 och 2435"*.
+
+**Varför.** Vägen från notisen *Halkvakt startar inte av sig själv hos dig* provades i emulatorn 28/12 med 0.4.7 (109). Med rätt val varje gång slås självstarten på.
+Den som backade från telefonens sida utan att välja såg samma sida som före trycket, vippan var grå fast notisen säger *Tryck för att slå på*, och efter två försök öppnades
+telefonens allmänna sida för appen utan ett ord om vad som ska väljas där.
+
+**Beslutet:**
+1. **Beskedet.** Ovanför knappen står *Självstarten är inte på än.* och vad föraren gör nu: trycker igen och väljer det telefonen kallar *Tillåt alltid*, väljer *Tillåt* när
+   telefonen frågar, eller följer stegen under knappen.
+2. **Vippan** är av tills allt är givet, som förut, men går att trycka på och leder samma väg som knappen. Det ändrar den del av #1051 punkt 1 som gjorde den grå.
+   Resten av #1051 står kvar: vippan ser aldrig påslagen ut när något saknas, och raden under säger vad.
+3. **Stegen** står utskrivna när knappen heter *Öppna Inställningar*, bara de som saknas. Steg 2 är *Välj Behörigheter (rulla ned om det inte syns), sedan Plats*: på en Samsung
+   med Android 10 ligger raden nedanför skärmkanten och heter *Behörighet*. Introduktionens steg är orörda.
+4. **Versionen** 0.4.8 (110) bär också den tysta självstartens vecka (#1193, kort #729) och resans långa steg (kort #731).
+
+Appen skickar inget nytt för punkterna 1–3.
+
+**Prov.** `SjalvstartsvagenTest` och introprovets rad E9 (android 52322782159), och samma väg på en Samsung J6 med Android 10 28/12, före orden om att rulla ned.
+
+**Alternativ:** *det översta alternativet* i stället för valets namn (avvalt: ordningen kan skilja mellan telefoner); beskedet också i rutan *För bästa upplevelse* på
+startsidan (inte med, en fråga till Axel).
+
+**Stomdokument:** APP 5
