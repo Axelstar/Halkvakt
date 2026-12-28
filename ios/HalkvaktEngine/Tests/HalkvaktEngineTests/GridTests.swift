@@ -254,8 +254,9 @@ struct GridTests {
             }
         }
         // Not a vacuous comparison: every kind spoke, every accident step and the beta occurred, many alerts sat on a bound.
-        // The small roads (S, DECISIONS #844) need a road the drive follows, so they are compared in skaneFixtureWithSmallRoads below.
-        for k in HazardKind.allCases where k != .smavag { #expect(kinds[k, default: 0] >= 20, "only \(kinds[k, default: 0]) \(k) alerts") }
+        // The small roads (S, DECISIONS #844) need a road the drive follows, so they are compared in skaneFixtureWithSmallRoads below,
+        // and the wildlife stretches (V, #1190) in skaneFixtureWithWildlifeStretches.
+        for k in HazardKind.allCases where k != .smavag && k != .viltstracka { #expect(kinds[k, default: 0] >= 20, "only \(kinds[k, default: 0]) \(k) alerts") }
         for st in ["early", "reminder", "late", "beta"] { #expect(steps.contains(st), "no \(st) alert") }
         #expect(alerts >= 800, "only \(alerts) alerts")
         #expect(edgeCamera >= 30 && edgeAccident >= 30 && edgeLead >= 30,
@@ -354,6 +355,45 @@ struct GridTests {
         let alerts = try GridTests.runBoth(Scenario(name: "Skåne + småvägar", cfg: tyst, hazards: hazards, trace: trace, updates: []))
         #expect(alerts.filter { $0.kind == .smavag }.count >= 3, "the small roads along the drive must speak")
         _ = try GridTests.runBoth(Scenario(name: "Skåne + småvägar, standardtystnaden", cfg: EngineConfig(), hazards: hazards, trace: trace, updates: []))
+    }
+
+    /// V (docs/TROSKLAR-VILT.md, DECISIONS #1190), mirror of the TS test: wildlife stretches along the Skåne drive — on it, at the road
+    /// test's margin (40, 70, 90 m) and beside it (150 m) — and across it, in the dark. The wait after another warning and the repeat
+    /// are switched off to see many.
+    @Test func skaneFixtureWithWildlifeStretches() throws {
+        let url = GridTests.repoRoot().appendingPathComponent("engine/fixtures/skane_vag108.json")
+        let doc = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+        let trace: [Fix] = (doc["trace"] as! [[String: Any]]).map { f in
+            let t = (f["t"] as! NSNumber).doubleValue
+            return Fix(t: t, lon: (f["lon"] as! NSNumber).doubleValue, lat: (f["lat"] as! NSNumber).doubleValue,
+                       speedKmh: (f["speedKmh"] as? NSNumber)?.doubleValue, utcS: 1_798_315_200 + t)
+        }
+        var hazards: [Hazard] = []
+        let r = Rng(1190)
+        let steg = 20
+        var s = 0
+        while s + steg * 6 < trace.count {
+            let av = r.pick([0.0, 0.0, 40.0, 70.0, 90.0, 150.0])
+            var line: [[Double]] = []
+            for k in 0..<6 {
+                let a = trace[s + k * steg], b = trace[s + k * steg + 1]
+                line.append(GridTests.dest(a.lon, a.lat, av, Geo.bearingDeg(a.lon, a.lat, b.lon, b.lat) + 90))
+            }
+            hazards.append(.viltstracka(id: "vst:l\(s)", road: "\(100 + s)", line: line))
+            let f = trace[s + 3 * steg], g = trace[s + 3 * steg + 1]
+            let tvars = [-3000.0, 3000.0].map { m in GridTests.dest(f.lon, f.lat, m, Geo.bearingDeg(f.lon, f.lat, g.lon, g.lat) + 90) }
+            hazards.append(.viltstracka(id: "vst:t\(s)", road: "84", line: tvars))
+            s += steg * 3
+        }
+        var tata = EngineConfig()
+        tata.viltMinKvarM = 200
+        tata.viltUpprepaS = 0
+        tata.viltVantaS = 0
+        let alerts = try GridTests.runBoth(Scenario(name: "Skåne + viltsträckor", cfg: tata, hazards: hazards, trace: trace, updates: []))
+        let talade = Set(alerts.filter { $0.kind == .viltstracka }.map(\.hazardId))
+        #expect(talade.count >= 3, "the stretches along the drive must speak")
+        #expect(!talade.contains { $0.hasPrefix("vst:t") }, "a stretch across the drive is another road")
+        _ = try GridTests.runBoth(Scenario(name: "Skåne + viltsträckor, reglernas tal", cfg: EngineConfig(), hazards: hazards, trace: trace, updates: []))
     }
 
     @Test func theWindowsNorthAndSouthEdges() throws {

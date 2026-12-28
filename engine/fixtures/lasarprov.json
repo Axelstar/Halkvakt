@@ -30,7 +30,7 @@
   ],
   "smhi": [],
   "wildlife": [{ "id": "v1", "lon": 15.9, "lat": 60.9, "art": null }],
-  "djur": [{ "id": "j1", "lon": 16.1, "lat": 61.1, "art": "Älg", "slut": null }],
+  "djur": [{ "id": "j1", "lon": 16.1, "lat": 61.1, "art": "älg", "slut": null }],
   "bridges": [{ "id": "b1", "lon": 16.0, "lat": 61.0, "road": null, "yta": 2.5, "fukt": true }],
   "broar": [
    { "id": "b2", "s": "215100", "road": "E4", "lon": 16.2, "lat": 61.2 },
@@ -53,7 +53,7 @@
   { "id": "dev:d3", "kind": "accident", "road": null, "severityCode": null, "endTimeLocal": null, "_varfor": "helt SAKNADE fält — samma utfall som null, och sev null får inte bli 0 (0 finns inte i SeverityCode)" },
   { "id": "dev:4711", "kind": "accident", "road": "25", "severityCode": 4, "endTimeLocal": null, "_varfor": "id som TAL, inte sträng. Ska bli \"dev:4711\" — det är därför fallback-grenen i iOS str() finns kvar" },
   { "id": "vilt:v1", "kind": "wildlife" },
-  { "id": "djur:j1", "kind": "wildlife", "_varfor": "#318: Trafikverkets djur på vägen ersätter wildlife, som publiceras tom" },
+  { "id": "djur:j1", "kind": "wildlife", "art": "älg", "_varfor": "#318: Trafikverkets djur på vägen ersätter wildlife, som publiceras tom; rösten säger djuret (#1190)" },
   { "id": "bro:b1", "kind": "icing_point", "surfaceTempC": 2.5, "bridge": true },
   { "id": "bro:b2", "kind": "icing_point", "surfaceTempC": null, "bridge": true, "station": "215100", "road": "E4", "antalLinjer": 2, "linjeLon0": 16.2, "linjeLat0": 61.199, "_varfor": "#1101: broarna som talar bär stationen som ord (aldrig ett tal: 215100 är ett id) och linjerna med lon först, ur static.json per id (DECISIONS #1110 punkt 6); ytan finns inte, för publiceringen har redan avgjort att bron talar. b9 står bara i static.json och blir ingen fara" },
   { "id": "bro:b3", "kind": "icing_point", "surfaceTempC": null, "bridge": true, "station": "215101", "road": null, "antalLinjer": 0, "linjeLon0": null, "linjeLat0": null, "_varfor": "#1110 punkt 6: en bro som talar men saknas i static.json får inga linjer och tiger i vägtestet — linjerna lånas aldrig från en annan bro" },

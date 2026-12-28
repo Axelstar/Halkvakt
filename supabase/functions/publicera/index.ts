@@ -937,7 +937,7 @@ export async function buildSnapshot(qIn: Q, bridgesIn: Bridge[], now: Date = new
     })),
     smhi: smhi.map((r) => ({ id: Number(r.area_id), event: r.event_sv, niva: r.level_code, geom: r.g })),
     // Tom med flit (#318): polisens länspunkter bort (DECISIONS #13). Appar som bara läser `wildlife`
-    // tystnar för vilt; de nya läser `djur` och säger "Viltrisk framöver." (#266).
+    // tystnar för vilt; de nya läser `djur` och säger djuret, "Älg vid vägen framöver." (#1190).
     wildlife: [] as unknown[],
     djur: djurRader.map((r) => ({
       id: String(r.deviation_id), lon: Number(r.lon), lat: Number(r.lat),
@@ -951,7 +951,7 @@ export async function buildSnapshot(qIn: Q, bridgesIn: Bridge[], now: Date = new
 }
 
 /** Djurslaget ur Trafikverkets fritext ("Älg i vägområdet …"), grundform eller null. Samma artlista som
- *  ingest/sources/polisen.ts. Visas inte och sägs inte i dag — rösten säger #266 utan art (DECISIONS #318). */
+ *  ingest/sources/polisen.ts. Rösten säger den: "Älg vid vägen framöver." (DECISIONS #1190). */
 const DJURART =
   /(?<![a-zåäö])(älg|rådjur|vildsvin|kronhjort|dovhjort|hjort|ren|björn|varg|lodjur|utter|mufflonfår)(?:ar|en|et|arna|na)?(?![a-zåäö])/i;
 export function djurart(text: unknown): string | null {

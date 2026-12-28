@@ -51,7 +51,7 @@ struct KorlageView: View {
                             HStack(spacing: 0) {
                                 Stat(value: "\(guardM.alertCount)", label: "Varningar")
                                 Stat(value: "\(count(.slippery_segment))", label: "Halka", leftRule: true)
-                                Stat(value: "\(count(.wildlife))", label: "Vilt", leftRule: true)
+                                Stat(value: "\(count(.wildlife) + count(.viltstracka))", label: "Vilt", leftRule: true)
                             }
                             .padding(.top, 16)
                         }

@@ -57,8 +57,15 @@ class WarningCardTest {
         assertNull(r.sub); assertEquals("Risk för halka på vägen framför dig.", r.quote)
         val c = WarningCard.make(alert(HazardKind.ICING_POINT, 700, "x"), PointMeta())
         assertEquals(WarningCard.Icon.FRYS, c.icon); assertEquals("Vägbanan nära noll grader", c.sub); assertEquals(words("FRAMÖVER"), c.distance)
-        val d = WarningCard.make(alert(HazardKind.WILDLIFE, 650, "Viltrisk framöver."), null)
+        val d = WarningCard.make(alert(HazardKind.WILDLIFE, 650, "Älg vid vägen framöver."), null)
         assertEquals("Vilt", d.title); assertEquals(words("FRAMÖVER"), d.distance)
+    }
+
+    @Test fun theWildlifeStretchSaysTheVoicesKilometres() {   // V, DECISIONS #1190
+        val c = WarningCard.make(alert(HazardKind.VILTSTRACKA, 17_190, "Många viltolyckor på väg 276 de närmaste 17 kilometerna."), null)
+        assertEquals(WarningCard.Icon.VILT, c.icon); assertNull(c.stage); assertEquals("Många viltolyckor", c.title)
+        assertEquals("De närmaste 17 kilometerna", c.sub); assertEquals(words("PÅ VÄGEN"), c.distance)
+        assertEquals("Många viltolyckor på väg 276 de närmaste 17 kilometerna.", c.quote)
     }
 
     @Test fun postRainBetaIsMarked() {   // S3, DECISIONS #524

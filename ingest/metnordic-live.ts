@@ -26,6 +26,11 @@ import { SPANN } from "../scripts/vardevakten.ts";
 const UA = "Halkvakt-live/0.1 (+https://github.com/Axelstar/Halkvakt)";
 const KATALOG = "https://thredds.met.no/thredds/catalog/metpplatest/catalog.html";
 const BAS = "https://thredds.met.no/thredds/dodsC/metpplatest";
+/** MET:S ARKIV när en fil saknas i den levande katalogen (DECISIONS #1194): 24–26/12 2026 saknades körningen 06Z där tre dygn i rad,
+ *  men låg i arkivet 06.26 UTC. Arkivets fil är samma körning, skriven för sig: lufttemperaturen skiljer sig 0,002 ° i snitt i
+ *  stegen 6–11 och resten är lika (mätt 27/12), mot 0,24–0,31 ° för den förra körningen, som reservtimmarna (#1133) räknar på. */
+const ARKIVKATALOG = "https://thredds.met.no/thredds/catalog/metpparchive";
+const ARKIVBAS = "https://thredds.met.no/thredds/dodsC/metpparchive";
 /** Timstegen 0–17 ur en körning: +6 h-klassen är stegen 6–11 (DECISIONS #519), med marginal för en körning som kommer sent. */
 export const STEG_LIVE = 18;
 /** Timsteg per anrop mot MET:s levande körning. Tre, inte kuvösens sex (Bengt 14/10, DECISIONS #561): ett anrop om sex steg är
@@ -56,6 +61,8 @@ export function senasteIKatalog(html: string, typ: Typ): { stamp: string; iso: s
   return { stamp: s, iso: isoAv(s), antal: stamplar.length };
 }
 export const filnamnLive = (typ: Typ, stamp: string) => `${BAS}/met_${typ}_1_0km_nordic_${stamp}.nc.dods`;
+const arkivmapp = (stamp: string) => `${stamp.slice(0, 4)}/${stamp.slice(4, 6)}/${stamp.slice(6, 8)}`;
+export const filnamnArkivet = (typ: Typ, stamp: string) => `${ARKIVBAS}/${arkivmapp(stamp)}/met_${typ}_1_0km_nordic_${stamp}.nc.dods`;
 
 /** Närmaste rutmitt till (lat, lon) i ett krökt rutnät: grovsökning på var tionde ruta, sedan fullständig sökning ±20 rutor runt
  *  grovträffen. Avståndet räknas på planet med cos(lat) — rutorna är 1 km, så felet är försumbart. (kuvos/metnordic.ts, ec30eff) */
@@ -186,6 +193,32 @@ async function hamtaKatalog(f: typeof fetch = fetch, paus = 10_000): Promise<str
   }
 }
 
+/** Arkivets katalog för stämpelns dygn. Saknas dygnet (404), eller svarar arkivet inte på tre försök, är svaret tomt: då gör anroparen
+ *  som förut, och frågar igen vid nästa körning. Arkivet får aldrig fälla en körning som den levande katalogen bär. */
+async function hamtaArkivkatalog(stamp: string, f: typeof fetch = fetch, paus = 10_000): Promise<string> {
+  for (let forsok = 0; forsok < 3; forsok++) {
+    try {
+      const r = await f(`${ARKIVKATALOG}/${arkivmapp(stamp)}/catalog.html`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(60_000) });
+      if (r.status === 404) return "";
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return await r.text();
+    } catch (e) {
+      console.log(`  arkivets katalog, försök ${forsok + 1}: ${(e as Error).message}`);
+      if (forsok < 2) await new Promise((ok) => setTimeout(ok, vantan(paus, forsok)));
+    }
+  }
+  return "";
+}
+export type Arkivkatalog = (stamp: string) => Promise<string>;
+
+/** Filen för en stämpel: den levande katalogens, annars arkivets, annars null. */
+async function filFor(typ: Typ, stamp: string, levande: string, arkiv: Arkivkatalog): Promise<string | null> {
+  if (allaStamplar(levande, typ).includes(stamp)) return filnamnLive(typ, stamp);
+  if (!allaStamplar(await arkiv(stamp), typ).includes(stamp)) return null;
+  console.log(`::warning::MET: ${typ === "forecast" ? "körningen" : "analysen"} ${stamp} saknas i den levande katalogen och hämtas ur arkivet`);
+  return filnamnArkivet(typ, stamp);
+}
+
 export type Hamtare = (u: string) => Promise<{ buf: Uint8Array; ms: number }>;
 /** Mätningen. Källan (h, katalog) och pausen är utbytbara så att självtestet kör HELA vägen mot en fejkad källa — den andra
  *  tryckningen 14/10 06:46 hämtade allt och föll på sammanfattningens sista rad, som inget prov hade kört. */
@@ -256,21 +289,25 @@ export async function mat(rot: string, ut: string, h: Hamtare = hamta, katalog: 
 
 /** ETT DYGNS ANALYSTIMMAR ur den levande katalogen, de som saknas i dagfilen (steg 3, kandidat-fysik.yml): läser dagfilen, hämtar de
  *  timmar katalogen bär och filen inte har, skriver om filen atomärt. Raderna i analysfilens form utan rubrik, som historiken
- *  (metnordic-historik.ts), med samma rutor ur releasens punktfil. Timmar som inte finns i katalogen än räknas och tas nästa gång. */
-export async function dygn(ut: string, dag: string, punkterCsv: string, h: Hamtare = hamta, katalog: () => Promise<string> = hamtaKatalog, paus = 5000) {
+ *  (metnordic-historik.ts), med samma rutor ur releasens punktfil. Timmar som inte finns i katalogen än räknas och tas nästa gång.
+ *  En lucka, alltså en timme som saknas fast katalogen bär en senare, tas ur arkivet (DECISIONS #1194). */
+export async function dygn(ut: string, dag: string, punkterCsv: string, h: Hamtare = hamta, katalog: () => Promise<string> = hamtaKatalog, paus = 5000, arkiv: Arkivkatalog = hamtaArkivkatalog) {
   const { rutor, box } = rutorUrFil(punkterCsv);
   mkdirSync(join(ut, "dagar"), { recursive: true });
   const fil = join(ut, "dagar", `${dag}.csv.gz`);
   const befintliga = existsSync(fil) ? gunzipSync(readFileSync(fil)).toString("utf8").split("\n").filter(Boolean) : [];
   const finns = new Set(befintliga.map((r) => r.split(",")[1]));
-  const stamplar = new Set(allaStamplar(await katalog(), "analysis"));
+  const html = await katalog(), senaste = senasteIKatalog(html, "analysis")?.stamp ?? "";
+  let dagensArkiv: string | null = null;
+  const arkivet = async (stamp: string) => (dagensArkiv ??= await arkiv(stamp));
   const urval = urvalFor(box), nya: string[] = [];
   let hamtade = 0, saknade = 0;
   for (let t = 0; t < 24; t++) {
     const stamp = `${dag.replace(/-/g, "")}T${String(t).padStart(2, "0")}Z`, tid = isoAv(stamp);
     if (finns.has(tid)) continue;
-    if (!stamplar.has(stamp)) { saknade++; continue; }
-    const s = kravs(await hamtaTolkat(`${filnamnLive("analysis", stamp)}?${urval(0, 0)}`, tid, h, paus), tid);
+    const kalla = stamp <= senaste ? await filFor("analysis", stamp, html, arkivet) : null;
+    if (!kalla) { saknade++; continue; }
+    const s = kravs(await hamtaTolkat(`${kalla}?${urval(0, 0)}`, tid, h, paus), tid);
     const fm = kontrollera(s.falt, 1, box, tid);
     for (const r of rutor) nya.push(`${r.id},${tid},${FALT.map(([f, kol]) => varde(kol, fm.get(f)!.data[(r.y - box.y0) * box.bx + (r.x - box.x0)])).join(",")}`);
     hamtade++;
@@ -288,12 +325,14 @@ export function korningFor(nu: Date): string {
 }
 
 /** EN KÖRNINGS STEG 0–17 ur den levande katalogen (steg 3, kandidat-fysik.yml), i prognosfilens form (RUBRIK) till
- *  <ut>/metnordic_korning_<stamp>.csv.gz och stämpeln i <ut>/korning.txt. Saknas körningen i katalogen: kod 3, inget skrivs. */
-export async function korning(ut: string, punkterCsv: string, stamp: string, h: Hamtare = hamta, katalog: () => Promise<string> = hamtaKatalog, paus = 5000) {
+ *  <ut>/metnordic_korning_<stamp>.csv.gz och stämpeln i <ut>/korning.txt. Saknas körningen i katalogen tas den ur arkivet
+ *  (DECISIONS #1194); saknas den där också: kod 3, inget skrivs. */
+export async function korning(ut: string, punkterCsv: string, stamp: string, h: Hamtare = hamta, katalog: () => Promise<string> = hamtaKatalog, paus = 5000, arkiv: Arkivkatalog = hamtaArkivkatalog) {
   const { rutor, box } = rutorUrFil(punkterCsv);
   mkdirSync(ut, { recursive: true });
-  if (!allaStamplar(await katalog(), "forecast").includes(stamp)) { console.log(`körningen ${stamp} finns inte i katalogen än`); return null; }
-  const urval = urvalFor(box), fil = filnamnLive("forecast", stamp), steg: Map<string, Falt>[] = [];
+  const fil = await filFor("forecast", stamp, await katalog(), arkiv);
+  if (!fil) { console.log(`körningen ${stamp} finns inte i katalogen än, och inte i arkivet`); return null; }
+  const urval = urvalFor(box), steg: Map<string, Falt>[] = [];
   let byte = 0;
   for (let s = 0; s < STEG_LIVE; s += PER_ANROP_LIVE) {
     const r = kravs(await hamtaTolkat(`${fil}?${urval(s, s + PER_ANROP_LIVE - 1)}`, `${stamp} steg ${s}`, h, paus), `${stamp} steg ${s}`);
@@ -328,8 +367,8 @@ export function flyttaSteg(rad: string, bas: number, korningIso: string): string
  *  ett fel lämnar den som den var. Strålningen och nederbörden är summor från körningens start, och timvärdet är skillnaden mot
  *  steget före (raderForKorning). Steg 17 hämtas därför en gång till, ensamt, som bas för steg 18; dess egen rad står redan i filen.
  *  Raderna för 18–29 blir därmed desamma som i en hämtning av alla trettio stegen (självtestet). Bär filen redan steg 0–29 görs
- *  ingenting. Finns körningen inte längre i katalogen: null. */
-export async function reservsteg(ut: string, punkterCsv: string, stamp: string, h: Hamtare = hamta, katalog: () => Promise<string> = hamtaKatalog, paus = 5000) {
+ *  ingenting. Finns körningen varken i katalogen eller i arkivet: null. */
+export async function reservsteg(ut: string, punkterCsv: string, stamp: string, h: Hamtare = hamta, katalog: () => Promise<string> = hamtaKatalog, paus = 5000, arkiv: Arkivkatalog = hamtaArkivkatalog) {
   const { rutor, box } = rutorUrFil(punkterCsv);
   const utfil = join(ut, `metnordic_korning_${stamp}.csv.gz`), iso = isoAv(stamp);
   if (!existsSync(utfil)) throw new Error(`körningsfilen för ${stamp} finns inte i ${ut}: reservens steg läggs till den ordinarie filen`);
@@ -338,8 +377,9 @@ export async function reservsteg(ut: string, punkterCsv: string, stamp: string, 
   if (befintliga[0] !== RUBRIK || (n !== STEG_LIVE && n !== STEG_RESERV) || sista[1] !== iso || sista[2] !== String(n - 1))
     throw new Error(`körningsfilen för ${stamp} bär inte steg 0–${STEG_LIVE - 1} för punktfilens ${rutor.length} punkter (${befintliga.length - 1} rader)`);
   if (n === STEG_RESERV) { console.log(`körningen ${stamp}: filen bär redan steg 0–${STEG_RESERV - 1}`); return { stamp, steg: n, hamtade: 0, byte: 0, fil: utfil }; }
-  if (!allaStamplar(await katalog(), "forecast").includes(stamp)) { console.log(`körningen ${stamp} finns inte längre i katalogen`); return null; }
-  const urval = urvalFor(box), fil = filnamnLive("forecast", stamp), steg: Map<string, Falt>[] = [], rutan = box.by * box.bx;
+  const fil = await filFor("forecast", stamp, await katalog(), arkiv);
+  if (!fil) { console.log(`körningen ${stamp} finns inte längre i katalogen, och inte i arkivet`); return null; }
+  const urval = urvalFor(box), steg: Map<string, Falt>[] = [], rutan = box.by * box.bx;
   let byte = 0;
   const hamtaSteg = async (a: number, b: number) => {
     const r = kravs(await hamtaTolkat(`${fil}?${urval(a, b)}`, `${stamp} steg ${a}`, h, paus), `${stamp} steg ${a}`);
@@ -493,7 +533,30 @@ async function sjalvtest() {
   const krader = gunzipSync(readFileSync(kr!.fil)).toString("utf8").trim().split("\n");
   k(!!kr && kr.rader === 36 && anrop2 === 6 && krader[0] === RUBRIK && krader.length === 37 && readFileSync(join(rot2, "korning.txt"), "utf8").trim() === "20261014T00Z",
     `körningen: ${JSON.stringify(kr)}, ${krader.length} rader`);
-  k((await korning(rot2, join(rot2, "punkter.csv"), "20261014T06Z", fejk2, async () => kat, 0)) === null, "en körning som inte finns i katalogen ger null");
+  k((await korning(rot2, join(rot2, "punkter.csv"), "20261014T06Z", fejk2, async () => kat, 0, async () => "")) === null, "en körning som varken finns i katalogen eller i arkivet ger null");
+  // MET:S ARKIV (DECISIONS #1194), luckan 24–26/12: den levande katalogen bär 05 och 07 men inte 06, och arkivet bär 06.
+  const rotA = mkdtempSync(join(tmpdir(), "mnla-")), punkterA = join(rot2, "punkter.csv"), fraga: string[] = [], hamtat: string[] = [];
+  const levandeA = ["05", "07"].map((t) => `"met_analysis_1_0km_nordic_20261014T${t}Z.nc" "met_forecast_1_0km_nordic_20261014T${t}Z.nc"`).join(" ");
+  const arkivA = ["05", "06", "08"].map((t) => `"met_analysis_1_0km_nordic_20261014T${t}Z.nc"`).join(" ") + ` "met_forecast_1_0km_nordic_20261014T06Z.nc"`;
+  const arkA: Arkivkatalog = async (s) => { fraga.push(s); return arkivA; };
+  const fejkA: Hamtare = async (u) => { hamtat.push(u.split("?")[0]); return fejk2(u); };
+  const ka = await korning(rotA, punkterA, "20261014T06Z", fejkA, async () => levandeA, 0, arkA);
+  k(ka?.rader === 36 && fraga.join() === "20261014T06Z" && hamtat.length === 6 && hamtat.every((u) => u === "https://thredds.met.no/thredds/dodsC/metpparchive/2026/10/14/met_forecast_1_0km_nordic_20261014T06Z.nc.dods"),
+    `körningen som saknas i den levande katalogen hämtas ur arkivet: ${JSON.stringify(ka)}, ${hamtat[0]}`);
+  fraga.length = hamtat.length = 0;
+  await korning(rotA, punkterA, "20261014T05Z", fejkA, async () => levandeA, 0, arkA);
+  k(fraga.length === 0 && hamtat.every((u) => u === filnamnLive("forecast", "20261014T05Z").split("?")[0]), "en körning som finns i den levande katalogen frågar aldrig arkivet");
+  hamtat.length = 0;
+  const da = await dygn(rotA, "2026-10-14", punkterA, fejkA, async () => levandeA, 0, arkA);
+  k(da.hamtade === 3 && da.saknade === 21 && fraga.length === 1 && hamtat.filter((u) => u.includes("metpparchive")).join() === filnamnArkivet("analysis", "20261014T06Z"),
+    `dygnet: bara luckan 06 ur arkivet, en fråga, och 08 som katalogen inte nått än tas inte: ${JSON.stringify(da)}, ${fraga.length} frågor, ${hamtat.join()}`);
+  let af = 0;
+  const arkFejk = (svar: () => Response) => (async () => { af++; return svar(); }) as unknown as typeof fetch;
+  k((await hamtaArkivkatalog("20261014T06Z", arkFejk(() => new Response("", { status: 404 })), 0)) === "" && af === 1, "ett dygn som saknas i arkivet (404) är tomt på första försöket");
+  af = 0;
+  k((await hamtaArkivkatalog("20261014T06Z", arkFejk(() => new Response("nere", { status: 503 })), 0)) === "" && af === 3, "ett arkiv som inte svarar är tomt efter tre försök och fäller ingenting");
+  af = 0;
+  k((await hamtaArkivkatalog("20261014T06Z", arkFejk(() => (af < 2 ? new Response("nere", { status: 503 }) : new Response(arkivA))), 0)) === arkivA && af === 2, "ett fel och sedan ett svar ger svaret");
   // RESERVENS STEG (DECISIONS #1133) mot en källa där summorna växer med steget, som MET:s: filen efter det ordinarie och reservens
   // steg är rad för rad en hämtning av alla trettio stegen, och de arton första raderna är orörda.
   const rot3 = mkdtempSync(join(tmpdir(), "mnl3-"));
@@ -528,7 +591,10 @@ async function sjalvtest() {
     "ett fel mitt i reservens hämtning lämnar den ordinarie filen orörd");
   let foll5 = false;
   try { await reservsteg(rot4, join(rot4, "punkter.csv"), "20261014T06Z", fejk3, async () => kat, 0); } catch { foll5 = true; }
-  k(foll5 && (await reservsteg(rot4, join(rot4, "punkter.csv"), "20261014T00Z", fejk3, async () => "", 0)) === null, "reservens steg utan ordinarie fil fälls, och en körning som lämnat katalogen ger null");
+  k(foll5 && (await reservsteg(rot4, join(rot4, "punkter.csv"), "20261014T00Z", fejk3, async () => "", 0, async () => "")) === null, "reservens steg utan ordinarie fil fälls, och en körning som lämnat katalogen och saknas i arkivet ger null");
+  const urArkiv: string[] = [];
+  const ra = await reservsteg(rot4, join(rot4, "punkter.csv"), "20261014T00Z", async (u) => { urArkiv.push(u); return fejk3(u); }, async () => "", 0, async () => kat);
+  k(ra?.hamtade === 12 && urArkiv.length === 5 && urArkiv.every((u) => u.startsWith(filnamnArkivet("forecast", "20261014T00Z"))), "reservens steg hämtas ur arkivet när körningen saknas i den levande katalogen");
   k(reservKorningarFor(new Date("2026-10-14T14:00:00Z")).join() === "20261014T00Z,20261013T18Z,20261013T12Z" && reservKorningarFor(new Date("2026-10-14T12:00:00Z"))[0] === "20261014T00Z"
     && reservKorningarFor(new Date("2026-10-14T11:00:00Z"))[0] === "20261013T18Z", "reservens körningar för timmen: de tre före den ordinarie");
   const { ordinarieKorning, stampel, RESERV_SISTA_LEDTID } = await import("./reservtimme.ts");
@@ -536,7 +602,7 @@ async function sjalvtest() {
   k(Array.from({ length: 60 }, (_, i) => new Date(Date.parse("2026-10-13T22:00:00Z") + i * 3600_000)).every((t) => stampel(ordinarieKorning(t.toISOString())) === korningFor(t)),
     "timjobbets ordinarie körning (reservtimme.ts) är korningFor för varje timme");
   if (fel) process.exit(1);
-  console.log("✓ självtest: avkortade svar, katalogens senaste fil, filnamnet, närmaste rutan, rutan, spannen, volymen, och hela mätningen mot en fejkad källa");
+  console.log("✓ självtest: arkivet när körningen saknas, avkortade svar, katalogens senaste fil, filnamnet, närmaste rutan, rutan, spannen, volymen, och hela mätningen mot en fejkad källa");
 }
 
 const korsSjalv = !!process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/").split("/").pop()!);

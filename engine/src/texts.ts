@@ -54,6 +54,13 @@ export function smavagText(road?: string | null): string {
   return on ? `Risk för halka${on} framöver.` : SMAVAG_TEXT;
 }
 
+/** V, the wildlife stretches (docs/TROSKLAR-VILT.md §1, DECISIONS #1190; Axel's text). A line source knows its own length, so it
+ *  may say it: the whole kilometres left in the driving direction. "Många viltolyckor", never a raised risk: the stretches are
+ *  chosen by accidents per kilometre of road, not per car (DECISIONS #1131). */
+export function viltstrackaText(road: string, kvarM: number): string {
+  return `Många viltolyckor${roadPhrase(road)} de närmaste ${Math.round(kvarM / 1000)} kilometerna.`;
+}
+
 export function alertText(
   kind: HazardKind,
   distanceM: number,
@@ -91,8 +98,12 @@ export function alertText(
         return `Frysrisk framöver — bro om ${m} meter.`;
       }
       return "Isrisk framöver — vägbanan nära noll grader.";
-    case "wildlife":
-      return "Viltrisk framöver."; // DECISIONS #266/#318 — punktkälla ⇒ "framöver"
+    case "wildlife": {
+      // An animal reported right now (DECISIONS #318), by its name when the report has one (Axel, DECISIONS #1190; before that
+      // "Viltrisk framöver.", #266). Point source ⇒ "framöver".
+      const art = (hazard?.meta?.art ?? "").trim() || "djur";
+      return `${art[0].toUpperCase()}${art.slice(1)} vid vägen framöver.`;
+    }
     case "camera": {
       const limit = hazard?.meta?.speedLimitKmh;
       return limit != null
@@ -103,5 +114,7 @@ export function alertText(
       return KANDIDAT_TEXT;
     case "smavag":
       return SMAVAG_TEXT;
+    case "viltstracka":
+      return "";   // needs the road and what is left: viltstrackaText, called by the engine
   }
 }

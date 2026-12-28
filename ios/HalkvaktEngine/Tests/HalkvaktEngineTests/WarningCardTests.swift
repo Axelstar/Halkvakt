@@ -53,8 +53,15 @@ final class WarningCardTests: XCTestCase {
         XCTAssertNil(r.sub); XCTAssertEqual(r.quote, "Risk för halka på vägen framför dig.")
         let c = WarningCard.make(alert(.icing_point, 700, "x"), meta: PointMeta())
         XCTAssertEqual(c.icon, .frys); XCTAssertEqual(c.sub, "Vägbanan nära noll grader"); XCTAssertEqual(c.distance, .words("FRAMÖVER"))
-        let d = WarningCard.make(alert(.wildlife, 650, "Viltrisk framöver."), meta: nil)
+        let d = WarningCard.make(alert(.wildlife, 650, "Älg vid vägen framöver."), meta: nil)
         XCTAssertEqual(d.title, "Vilt"); XCTAssertEqual(d.distance, .words("FRAMÖVER"))
+    }
+
+    func testTheWildlifeStretchSaysTheVoicesKilometres() {   // V, DECISIONS #1190
+        let c = WarningCard.make(alert(.viltstracka, 17_190, "Många viltolyckor på väg 276 de närmaste 17 kilometerna."), meta: nil)
+        XCTAssertEqual(c.icon, .vilt); XCTAssertNil(c.stage); XCTAssertEqual(c.title, "Många viltolyckor")
+        XCTAssertEqual(c.sub, "De närmaste 17 kilometerna"); XCTAssertEqual(c.distance, .words("PÅ VÄGEN"))
+        XCTAssertEqual(c.quote, "Många viltolyckor på väg 276 de närmaste 17 kilometerna.")
     }
 
     func testPostRainBetaIsMarked() {   // S3, DECISIONS #524

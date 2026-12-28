@@ -67,6 +67,11 @@ function assertInvariants(alerts: Alert[], trace: Fix[], label: string): void {
       assert.equal(a.text, "Halkvakt tror: halka framöver.", `${label}: kandidatens text`);
       assert.equal(a.beta, true, `${label}: kandidaten är alltid beta`);
     }
+    // Viltrösten (docs/TROSKLAR-VILT.md §1, DECISIONS #1190): vägen och de hela kilometer som är kvar, minst två, och inget annat.
+    if (a.kind === "viltstracka") {
+      const m = /^Många viltolyckor på (E\d+|väg \d+) de närmaste (\d+) kilometerna\.$/.exec(a.text);
+      assert.ok(m && Number(m[2]) === Math.round(a.distanceM / 1000) && a.distanceM >= cfg.viltMinKvarM, `${label}: viltröstens rad: "${a.text}", ${a.distanceM} m kvar`);
+    }
     assert.ok(PRIORITY.includes(a.kind), `${label}: unknown kind ${a.kind}`);
     const fixTimes = new Set(trace.map((f) => f.t));
     assert.ok(fixTimes.has(a.t), `${label}: alert at t=${a.t} has no matching fix`);

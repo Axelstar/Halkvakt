@@ -91,7 +91,7 @@ ligger på +1…+3 °C, har fallit minst 0,8 °C på 30 minuter och mätaren set
 - [Rapporterad halka (A1)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-halka): klar
 - [Frysrisk vid stationer och broar (A2)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-frysrisk): klar
 - [Djur på vägen (A4)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-vilt): klar
-- [Viltsträckan (statistik per sträcka)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-viltstracka): delvis, 78 % · kvar: Viltrutan för jägarförbunden (väntar på Bengts ord, DECISIONS #1173), appens första steg och var hela landets sträckfil ska ligga (kort #687, frist vilt-formen 8/1 2027)
+- [Viltsträckan (statistik per sträcka)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-viltstracka): delvis, 85 % · kvar: Viltrutan för jägarförbunden (väntar på Bengts ord, DECISIONS #1173), om och när sträckorna ska visas i Planera resa, och var hela landets sträckfil ska ligga (kort #687, frist vilt-formen 8/1 2027)
 - [Fartkameror (A5)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-kameror): klar
 - [Storstäderna: B och C som K](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-storstaderna): delvis, 89 % · kvar: Fuktskuggan ett helt dygn i drift och friktionens läsfråga körd, tidigast 6/12 (körlistan C4, kort #672)
 
@@ -121,7 +121,10 @@ högst en kandidat per **600 s** (#606). S3:s fyra tal (1,0 · 3,0 · 0,8 · 2,0
 **Viltsidorna är webben, inte motorn** (22/12, DECISIONS #1173, kort #687). halkvakt.se visar sedan 22/12 viltolyckor ur Nationella
 viltolycksrådets uppgifter: en sida för landet, en rådsida och 290 kommunsidor, med de sju senaste rapporterade dygnen hämtade varje
 natt. Motorns rad 4 läser fortfarande bara Trafikverkets djur på vägen, och ingen statistik når rösten. En röst för sträckor med många
-viltolyckor är ett eget steg med eget tröskeldokument (kort #688, #689). 2026 års fil från rådet är öppnad, så olycksprovet av
+viltolyckor är ett eget steg: reglerna i `docs/TROSKLAR-VILT.md` är signerade 26/12 (DECISIONS #1190, kort #689), med ett nytt slag sist
+i ordningen, efter småvägsrösten. Slaget `viltstracka` ligger i motorns tre portar sedan 27/12, avstängt till Beslut B, och ingen app
+läser sträckfilen (DECISIONS #1195). Den närmaste statliga vägen avgör, också när den inte är märkt; bilen ska ha följt sträckan i **500 m**,
+och rösten tiger under **1,5 km** kvar (DECISIONS #1197). 2026 års fil från rådet är öppnad, så olycksprovet av
 stängselsluten (DECISIONS #1139) är inte längre blint; gränserna fastställdes innan och ändras inte.
 
 ### 4.2 Vad motorn inte har — och varför "räckvidd" betyder två olika saker
@@ -433,7 +436,7 @@ till tre (v42–v44, #577). Taket var i båda fallen långt över kostnaden.
 *Läget i projektkartan:*
 
 - [L2 tillståndet (skattaren S1–S3)](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-tillstand): delvis, 100 % · kvar: Skattarens träffsäkerhet mot operatörens klasser, dömbar först med vinterfacit
-- [L4 räckvidden: segmentprognosen](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-segmentprognos): väntar, 76 % · Domen i mars 2027 (grind A–C) på kandidaten NIVÅ 2+BLANDNING som ny fråga, RÅ kontroll och reserv (#547), val d på kort #270 struket 21/10, domslut (b) döms per band (#655).
+- [L4 räckvidden: segmentprognosen](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-segmentprognos): väntar, 77 % · Domen i mars 2027 (grind A–C) på kandidaten NIVÅ 2+BLANDNING som ny fråga, RÅ kontroll och reserv (#547), val d på kort #270 struket 21/10, domslut (b) döms per band (#655).
 - [L5 allvar som försprång](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-forsprang): delvis, 56 % · kvar: FS-A: nivå 2-fall i vinter (kod 3–4, eller yta ≤ 0 °C med väta ≥ 3); kod 3 och 4 finns i arkivet sedan 20–21/10 (kodgrinden 39617620449: 75 och 5 rader), andelen döms i mars
 - [RÅ: kontroll och reserv](https://895845.github.io/halkvakt-sidor/PROJEKTKARTAN.html#del-m-prognoslagret): väntar, 88 % · Premissläsningen tisdag 24/11 (DECISIONS #435), som kunskap om RÅ; RÅ:s dom i mars redovisas bredvid kandidatens som kontroll och reserv (#547).
 

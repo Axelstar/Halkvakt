@@ -34,7 +34,7 @@ listan nedan.
 2. **Vad som krävs för att vara utmärkt.** De 9 594 utmärkta sträckorna har alla minst fem viltolyckor på fem år och ungefär en eller fler per
    kilometer och år (lägst 0,95, hälften över 1,87). Trafikverket drar gränsen där olyckorna ligger tätt, inte vid kommun eller korsning.
 3. Sträckor på samma väg med **högst 5 km** emellan räknas som en. Mellanrummet ingår i kilometertalet.
-4. En sträcka kortare än **2 km** talar inte. Den tiger också när mindre än 2 km är kvar.
+4. En sträcka kortare än **2 km** talar inte. Den tiger också när mindre än **1,5 km** är kvar (2 km fram till 27/12, DECISIONS #1197).
 5. **Det blir 1 661 sträckor på 1 134 vägar,** 16 124 km utan mellanrummen: 15 % av vägnätet i Trafikverkets karta och 59 % av viltolyckorna där
    2020–2024. 695 korta sträckor (733 km) är tysta. Exempel: väg 276 mellan Åkersberga och Norrtälje är en sträcka på 48 km, och E22 mellan Ålem och
    Västervik en på 97 km.
@@ -84,6 +84,7 @@ Alla villkor ska vara uppfyllda:
 1. **Solen är nere (Bengt):** från solnedgång till soluppgång på bilens plats (solhöjd under −0,833°, som i bakåttestet). Telefonen räknar det
    själv ur klockan och platsen, så att regeln fungerar utan nät.
 2. **Bilen är på sträckans egen väg:** högst 80 m från linjen och högst 30° från dess riktning, som vägtestet för halka (DECISIONS #963).
+   **Den närmaste statliga vägen avgör, också när den inte är märkt,** och bilen ska ha **följt sträckan i 500 meter** före ropet (DECISIONS #1197, 27/12).
 3. Farten är mellan 15 och 160 km/h, som för de andra varningarna.
 4. Sträckan har inte sagts förut under resan, eller så gäller §4.
 
@@ -139,17 +140,18 @@ Trafikverkets (CC0).
 | | Andra varningar som uteblir, flyttas eller ändras när viltrösten är med på samma rutter | 0 |
 | | Rop där det sagda kilometertalet är högst 1 km från det verkliga | minst 95 % |
 | | Rop i dagsljus, eller på en annan väg än den sagda | 0 |
-| **V-B, i bil** | Körningar i mörker av Bengt eller Axel med ett testbygge, minst en med insväng mitt på en sträcka | minst 3, alla med rätt väg och rätt kilometer |
 | **V-C, bokslutet** | DECISIONS #1064, med priset, olyckorna per fordonskilometer och förarens öra | risken på sträckorna i mörker klart över tiden utan varning: intervallets nedre gräns över basen |
 
 - Gränsen 5 per 100 km är satt strax över bakåttestets 4,2–4,5 (1,67–1,81 per 40 km). Den vaktar att skuggan ger samma takt, inte att takten är lagom.
   Det avgör Bengt och Axel i Beslut B (DECISIONS #200).
-- V-B antecknar också hur långt in på sträckan ropet kommer. Hur snabbt telefonen känner igen vägen efter en sväng är inte mätt.
+- **V-B, körningarna i bil, är borttagen** (DECISIONS #1196, 27/12 2026), innan någon körning hade gjorts. Hur ropet låter i en riktig telefon, och hur snabbt
+  telefonen känner igen vägen efter en sväng, är därför inte mätt före Beslut B.
 - Faller en grind talar rösten inte. Felet rättas, och samma grind mäts om.
 
 **Före skuggan:** nya fält går genom värdevakten, sträckfilen läggs i manifestet med kontrollsumma, och motorn får ett nytt slag med gemensamma
 vektorer i TS, Swift och Kotlin. Vektorerna täcker minst: början av en sträcka, insväng mitt på, motsatt håll, korsande och parallell väg, dagsljus,
-solnedgång under resan, mellanrum under och över 5 km, under 2 km kvar, upprepningen, och en viktigare varning samtidigt.
+solnedgång under resan, mellanrum under och över 5 km, under 1,5 km kvar, upprepningen, en viktigare varning samtidigt, en omärkt väg intill och en väg som
+korsar snett (de två sista sedan DECISIONS #1197).
 
 ## 8. Ingår inte
 
@@ -186,3 +188,10 @@ Efter underskriften ändras ett tal i §2–§5 eller §7 bara med ett nytt besl
 
 - Bengt: **signerat 26/12 2026** (*"Ja o gör nästa steg"*, på frågan om jaet gällde alla sex punkterna och bådas underskrifter)
 - Axel: **signerat 26/12 2026**, genom Bengt i chatten (*"Axel och jag säger ja"*, och samma svar som ovan)
+
+**Ändring 27/12 2026, V-B borttagen (DECISIONS #1196):** Bengt: *"du kan ta bort den där regeln om minst tre körningar i mörker med en testversion den kommer vi
+aldrig att genomföra"*. Axel, genom Bengt i chatten samma dag: *"jag och axel beslutar att ändra den regeln"*.
+
+**Ändring 27/12 2026, vägen och tystnaden på slutet (DECISIONS #1197):** §2.4 och §3.2. Bengt och Axel: *"Ja, Axel och jag"*, på frågan om vägarna intill, 500 meter
+före ropet och gränsen 1,5 km kvar. **Ändringen är gjord efter att V-A hade lästs första gången och fallit** (2 549 av 13 470 rop nämnde en annan väg). Det är
+rättelsen som §7 kräver (*"Felet rättas, och samma grind mäts om"*). Gränserna i §7 är oförändrade.

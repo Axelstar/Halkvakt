@@ -26644,3 +26644,134 @@ larm väntar inte på nät); räkna varje vecka (avvalt: en vecka räcker för a
 **Gäller från** versionen efter Android 0.4.7. iPhone berörs inte.
 
 **Stomdokument:** APP 5, APP 7
+
+## #1194 (27/12 2026) MET:s prognos hämtas ur arkivet när den saknas i den vanliga katalogen (kort #730, körlistan B32)
+
+**Beslut (Bengt 27/12: *"Ok bygg"*, på förslaget om två rättelser efter ärende 2272):** byggt på en egen gren. Bengt och Axel
+skrev under tillägget till de två signerade proven (halkvakt-kuvos F120) och godkände ihopslagningen samma dag (*"Ja jag o Axel signerar"*).
+Flödena läser koden ur main, så ändringen gäller från ihopslagningen, utan någon driftsättning.
+
+**Varför.** Körningen 06 UTC saknades i MET:s levande katalog (`metpplatest`) den 24, 25 och 26/12, medan alla andra timmar fanns. Den låg i MET:s
+arkiv (`metpparchive`) 06.26 UTC alla tre dagarna. Ingenting i driften frågade arkivet. Följden:
+- Reservtimmarna (#1133) räddade talet: alla 18 timmarna 12–17 UTC räknades för modellen, storstäderna och småvägsrösten, på en prognos som var
+  sex timmar äldre.
+- `kandidat-fysik` och `ny-kandidat-fysik` föll tre gånger per dygn och `ny-kandidat-reserv` en gång, och `kuvos-stad` hoppades.
+- Proven på småvägarna och i storstäderna tappar hela dygn. Dygnet 24/12 skrevs 27/12 utan den körningen, och en skriven dygnsfil skrivs aldrig om.
+- Ärende 2272 skyllde på klockslaget, som var rätt.
+
+**Vad som är byggt.**
+1. **Hämtningen** (`ingest/metnordic-live.ts`): saknas en körning i den levande katalogen frågas arkivets katalog för dygnet, och samma körning
+   hämtas därifrån. Det gäller den ordinarie hämtningen och reservens steg 18–29. En analystimme som saknas fast katalogen bär en senare tas också
+   ur arkivet: analysen 06 UTC den 26/12 saknades på samma sätt hela dagen. Finns körningen i den levande katalogen frågas arkivet aldrig. Svarar
+   arkivet inte går kedjan som i dag, med omförsöken och reserven. Varje hämtning ur arkivet ger en varning i körningen.
+2. **Efterräkningen** (`.github/actions/stadens-reserv`): körningen söks i arkivet när den levande katalogen inte har den.
+3. **Ärendets text** (`kuvos-smavag-uppfoljning.yml`): den säger vilka av dygnets fem körningar som saknas. Klockslaget nämns bara när alla fem finns.
+
+**Arkivets fil är inte densamma, men nästan** (mätt 27/12 på ett glest urval av rutnätet över Sverige). MET skriver två filer ur samma körning med
+omkring en halv minuts mellanrum. Tre körningar som finns i båda katalogerna jämfördes, och 06-körningen ur arkivet mot reservens prognos för
+samma timmar:
+
+| Lufttemperaturen i timmarna som räknas (steg 6–11) | Skillnad i snitt | Störst |
+|---|---|---|
+| Arkivet mot den levande katalogen, samma körning | 0,002 °: under 0,0001 ° i två av tre, 0,005 ° i den tredje | 0,21 ° |
+| Reservens förra körning mot 06-körningen, 24–26/12 | 0,24–0,31 ° | 4,3 ° |
+
+Alla andra fält är lika i de timmarna. I steg 0–17 skiljer sig också molnen något i två av körningarna. I analysen är skillnaden större i en av
+tre timmar: lufttemperaturen 0,027 ° i snitt och 0,64 ° som mest, och nederbörden 0,008 mm i snitt och 1,4 mm som mest. I de två andra timmarna är
+den nästan ingen i de fälten. Historiken läser redan arkivets analyser.
+
+**Det som ändras för de signerade proven.** Posterna 17/11 i halkvakt-kuvos säger att en körning räknas i efterhand medan MET har den kvar i sin
+katalog, och valde bort arkivet för två dygn i november för att det inte var prövat. Därför krävdes ett tillägg med båda underskrifterna innan
+ihopslagningen, signerat 27/12. Gränsen 60 timmar och regeln att en skriven dygnsfil aldrig skrivs om står kvar.
+
+**Mot #1064 (bokslut per regeländring).** Ingen regel för när en varning ges ändras. Under en lucka räknas varningarna på den ordinarie körningen i
+stället för på reserven.
+
+**Proven.** Självtestet kör luckan 24–26/12 mot en låtsad källa, och åtta inlagda fel fångades alla. Den riktiga hämtningen mot MET gav körningen
+20261226T06Z ur arkivet med reservens steg. Efterräkningens val kördes med låtsade svar i fem fall. Ärendets två stycken körs ur flödesfilen i
+`test/smavag-uppfoljning-flode.test.ts`, och fem inlagda fel fångades. **Inte provat utanför driften:** hela kedjan med alla punkter på en fil ur
+arkivet. Det första beviset är den första luckan efter ihopslagningen.
+
+**Det som inte löses.** Varför MET:s katalog tappar 06-körningen är inte känt. Är hela servern nere hjälper inte arkivet, för det ligger på samma
+server; då gäller reservtimmarna. Småvägskedjans körning blir fortfarande grön när körningen inte finns någonstans.
+
+**Alternativ.** Bara reservtimmarna, som i dag (inte valt: proven tappar dygn, och rösterna räknar på en äldre prognos). Arkivet först (inte valt:
+den levande katalogen är den källa som kandidaterna har räknat på hela vintern). En väljare per flöde (inte vald: samma lucka drabbar alla kedjorna).
+
+**Tillbaka.** Återställ PR:en.
+
+**Stomdokument:** SYS 2 kedjorna mot MET hämtar ur arkivet när katalogen har en lucka, MAT 5 kedjans dygn
+
+## #1195 (26/12 2026) Viltröstens sträckfil, slaget i motorn och varningens ord i statistiken: formen (kort #689)
+
+Bygget efter #1190. Reglerna och deras tal är oförändrade; här står det som reglerna lämnade öppet. Beslutet hette #1191 på grenen; numret togs
+på main samma dag, så grenens commits och utkasten i halkvakt-admin och halkvakt-karta säger #1191.
+1. **Sträckfilen** (`publish/viltrosten-fil.ts`) är en linje per sträcka, i hela hundratusendels grader, med sträckans namn och vägens nummer. Den
+   innehåller 1 657 sträckor på 1 131 vägar, 17 764 km med mellanrummen. Tröskeldokumentet säger 1 661 på 1 134. Skillnaden kommer av att linjen dras
+   längs vägnätet: några sträckor som delas av en länsgräns blir en, och någon blir två eller försvinner under 2 km. Längderna stämmer inom 0,1 km för
+   99,6 % av kilometrarna. Filen ligger inte i repot och laddas inte ner av någon app. Var den ska ligga är fristen 8/1 2027.
+2. **Bara den närmaste vägen talar.** Ligger två märkta vägar inom 80 m från bilen gäller den vars linje är närmast.
+3. **Motorns allmänna regel står kvar:** samma fara sägs inte om inom 10 minuter och 5 km. Upprepningen efter 20 minuter (#1190) kräver därför också att
+   bilen har kört 5 km sedan förra ropet. Det skiljer bara i mycket långsam trafik.
+4. **Djurets namn** gäller alla arter som Trafikverkets text ger, inte bara älg och ren: *"Vildsvin vid vägen framöver."*
+5. **Kortet i appen** är ett förslag: *Många viltolyckor*, *De närmaste 17 kilometerna*. Orden är Axels att avgöra före det första testbygget.
+6. **Räknaren** får ordet `viltstracka:pa_strackan`. Bilen är redan på sträckan, så varningen har inget avstånd till faran, och ett sådant hade
+   förvrängt avståndsdiagrammet i admin. Det egna reglaget får `viltstracka:pa` och `viltstracka:av`. Inget av orden skickas än, för slaget är avstängt.
+   De fyra texterna om vad appen skickar (CLAUDE.md, `docs/PLAY-DATASAFETY.md`, `integritet.html` och produktboken) ändras i samma commit som slår på
+   det (#1190, §5 punkt 4).
+7. **Den ska synas överallt där varningar räknas** (Bengt 26/12: *"kommer du ihåg att lägga in den här varningar i statistiken i admin och på alla andra
+   ställen de ska vara"*). Ett prov fäller om motorn får ett slag som räknaren, veckorapporten eller Claude-kopplingen inte känner till.
+8. **En annan varning bryter viltropet.** Android bryter alltid det som sägs när nästa varning kommer, men iPhone ställer den i kö. Ett viltrop hade
+   därför kunnat försena en viktigare varning med några sekunder, mot §5 punkt 1. På iPhone bryts nu viltropet, och bara det, av nästa replik.
+
+**Läge:** sammanslaget 27/12 (Bengt: *"Ja, slå ihop viltrösten"*; PR #2413). Ingen förare hör rösten: apparna läser ingen sträckfil, och slaget är avstängt i båda. Räknaren måste läggas ut före det första bygget
+där rösten hörs, annars nekas ordet och varningen syns inte i admin.
+
+**Alternativ:** tre lägen i rad på vägen som småvägsrösten (står inte i reglerna och hade gett ropet senare), meter kvar i samma hinkar som de andras avstånd
+(avvalt, se punkt 6), och att räkna viltrösten som *Vilt* (avvalt: då går rapporterade djur och sträckorna inte att skilja åt).
+
+**Stomdokument:** APP 3, SYS
+
+## #1196 (27/12 2026) Viltröstens grind V-B, körningarna i bil, tas bort (kort #689)
+
+**Bengt:** *"du kan ta bort den där regeln om minst tre körningar i mörker med en testversion den kommer vi aldrig att genomföra"*. **Axel, genom Bengt i chatten samma dag:** *"jag och axel beslutar att ändra den regeln"*.
+
+`docs/TROSKLAR-VILT.md` §7 krävde minst tre körningar i mörker med ett testbygge före Beslut B. Ändringsregeln (§11) kräver ett nytt beslut av båda, och att
+grindens utfall inte är läst. Ingen körning är gjord. V-A (skuggan) och V-C (bokslutet) står kvar oförändrade, med sina namn.
+
+**Vad som inte längre mäts före rösten:** hur ropet låter i en riktig telefon, om en ny varning bryter viltropet på iPhone, och hur snabbt telefonen känner
+igen vägen efter en sväng. Skuggan spelar upp rutter på servern och prövar vägen, kilometertalet och takten, men inte telefonens läge eller ljud. Testarna
+i beta blir de första som hör den i bil.
+
+**Alternativ:** behålla grinden (avvalt av Bengt: körningarna blir inte av, och då hade rösten aldrig kunnat släppas).
+
+**Stomdokument:** APP 3
+
+## #1197 (27/12 2026) Viltrösten: den närmaste vägen avgör också när den inte är märkt, bilen ska ha följt sträckan i 500 meter, och rösten tiger först under 1,5 km (kort #689)
+
+**Bengt och Axel, genom Bengt i chatten:** *"Ja, Axel och jag"*, på frågan om att bygga rättelsen *"med vägarna intill, 500 meter före ropet och gränsen 1,5 km
+kvar, och sedan kör om provet"*.
+
+**Varför.** Det tysta provet V-A föll 27/12: 2 549 av 13 470 rop nämnde en annan väg än den bilen kör på, och gränsen är 0. `docs/TROSKLAR-VILT.md` §3.2 säger
+att bilen ska vara på sträckans egen väg, men sträckfilen bar bara de märkta sträckorna. En väg som korsar i en trafikplats, eller en gammal landsväg bredvid
+motorvägen, blev då närmast fast bilen körde på en annan.
+
+**Beslutet:**
+1. **Vägarna intill.** Sträckfilen får också de andra statliga vägarna inom 160 m från en sträcka, som linjer utan nummer (`tysta`). De deltar i frågan om vilken väg
+   som är närmast och sägs aldrig. En fil utan dem ger ingen röst alls.
+2. **500 meter följd.** Rösten talar först när bilen har följt samma sträcka i 500 m. En väg som korsar i liten vinkel ligger nära i några hundra meter.
+3. **1,5 km kvar** i stället för 2. Annars hade de 500 metrarna tystat 175 av 1 657 sträckor för den som kör hela sträckan. Räknat i en kopia före bygget hörs 1 599
+   med 1,5 km, mot 1 617 före ändringen. En sträcka under 2 km är fortfarande inte med i filen.
+
+**Sagt högt:** ändringsregeln i §11 säger att ett tal aldrig ändras efter att grindens utfall är läst. Det här är gjort efter att V-A var läst. Det är rättelsen
+som §7 kräver när en grind faller, gränserna i §7 är oförändrade, och hela grinden mäts om, också det som höll. Rättelsen är utformad på samma rutter som provet
+mäts på. Därför mäts den också på alla numrerade vägar i Trafikverkets karta.
+
+**Priset:** ropet kommer omkring 550 m senare, och kilometertalet är det som är kvar då.
+
+**Reservation:** bara statliga vägar är kända. En kommunal gata eller en enskild väg tätt bredvid en sträcka kan fortfarande få sträckans rop.
+
+**Alternativ:** 300 m följd (ett av 211 rop på fel väg kvar i kopian); bara de 500 metrarna utan vägarna intill (13 av 219 kvar); bara vägarna intill (28 av 246
+kvar); 2 km kvar (inga fel, men 175 tysta sträckor).
+
+**Stomdokument:** APP 3, KAR 4
