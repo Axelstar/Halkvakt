@@ -498,7 +498,9 @@ ruta eller sida utan det som behövs står ovanför knappen *Självstarten är i
 telefonens sida.* (eller *välj Tillåt när telefonen frågar*). Vippan *Vaknar själv när du kör* är av tills allt är givet men går att trycka
 på, och leder samma väg som knappen; förut var den grå. När knappen heter *Öppna Inställningar* står stegen under den: *Tryck Öppna
 Inställningar*, *Välj Behörigheter, sedan Plats*, *Välj Tillåt alltid* och *Gå tillbaka till Halkvakt*, med *Slå på Använd exakt plats* och
-*Fysisk aktivitet* när de saknas. Skärmbilderna följer med nästa körning av introprovet.
+*Fysisk aktivitet* när de saknas. Skärmbilderna är ur introprovets rad E9, körning 52322782159.
+
+![Start när föraren kom tillbaka utan att välja](produktbok/android-v2-start-inte-pa-an.png) ![Start med stegen under Öppna Inställningar](produktbok/android-v2-start-stegen.png)
 
 **Från Android 0.4.6 (108) (DECISIONS #1169): appens vila.** När Android kan försätta appen i vila visas raden *Låt appen vara vaken.*
 under *För bästa upplevelse* på startsidan och på sidan *Start*, med länken *Stäng av Pausa appaktivitet →* till Androids egen
