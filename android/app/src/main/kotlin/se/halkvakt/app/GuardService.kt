@@ -62,7 +62,7 @@ class GuardService : Service() {
     private var favoritFragadThisStop = false
     private var flushedThisStop = false
     @Volatile private var disabledKinds: Set<HazardKind> = emptySet()
-    private var prevLon = Double.NaN; private var prevLat = Double.NaN
+    private var prevLon = Double.NaN; private var prevLat = Double.NaN; private var prevNs = 0L
     @Volatile private var guard: Guard? = null   // made on the loader thread, read on the main thread
     private lateinit var fused: FusedLocationProviderClient
     private var tts: TextToSpeech? = null
@@ -246,12 +246,11 @@ class GuardService : Service() {
             val fresh = SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos <= MAX_FIX_AGE_MS * 1_000_000L
             val exact = fresh && loc.hasAccuracy() && loc.accuracy <= EngineConfig().maxAccuracyM
             if (exact && !prevLon.isNaN()) {
-                val d = Geo.haversineM(prevLon, prevLat, loc.longitude, loc.latitude)
-                if (d < 500) session.value = session.value.let { it.copy(
-                    km = it.km + d / 1000.0, lon = loc.longitude, lat = loc.latitude) }
-                else session.value = session.value.copy(lon = loc.longitude, lat = loc.latitude)
+                val d = TripDistance.countedM(Geo.haversineM(prevLon, prevLat, loc.longitude, loc.latitude),
+                    (loc.elapsedRealtimeNanos - prevNs) / 1e9)
+                session.value = session.value.let { it.copy(km = it.km + d / 1000.0, lon = loc.longitude, lat = loc.latitude) }
             } else session.value = session.value.copy(lon = loc.longitude, lat = loc.latitude)
-            if (exact) { prevLon = loc.longitude; prevLat = loc.latitude }
+            if (exact) { prevLon = loc.longitude; prevLat = loc.latitude; prevNs = loc.elapsedRealtimeNanos }
             if (loc.hasAccuracy()) Favoriter.lager(this@GuardService).fix(loc.longitude, loc.latitude)   // kort #357
             loadSnapshotAsync()   // the schedule decides; most fixes start nothing
             if (!fresh) return   // GPS-kvalitet: an old position says where the car was, not where it is
