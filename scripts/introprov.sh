@@ -609,7 +609,7 @@ rad_E9() {   # backar från Androids sida utan att välja: sidan säger att det 
   ser "Självstarten är inte på än. Tryck Slå på självstart igen och välj Tillåt alltid på telefonens sida."; ser "Slå på självstart"; shot E9-inte-an
   tap "Vaknar själv när du kör"; ser "Sista steget: Tillåt alltid"; tap "Fortsätt"; sleep 3; bakat 3
   ser "Självstarten är inte på än. Följ stegen här under."; ser "Öppna Inställningar"; shot E9-stegen
-  svep; ser "Välj Behörigheter, sedan Plats"; ser "Välj Tillåt alltid"; ser "Gå tillbaka till Halkvakt"; shot E9-stegen-nedre; upp
+  svep; ser "Välj Behörigheter (rulla ned om det inte syns), sedan Plats"; ser "Välj Tillåt alltid"; ser "Gå tillbaka till Halkvakt"; shot E9-stegen-nedre; upp
   tap "Öppna Inställningar"; vanta_system "behörigheter"; tap_any "Behörigheter" "Permissions"; tap_any "Plats" "Location"; alltid
   for i in 1 2 3; do adb shell input keyevent 4; sleep 1; done; sleep 2; vippan_pa "E9"; shot E9-pa
 }

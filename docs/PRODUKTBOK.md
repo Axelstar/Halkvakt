@@ -497,8 +497,9 @@ gång. Notisen om självstarten visas en gång till efter den uppdateringen, ock
 ruta eller sida utan det som behövs står ovanför knappen *Självstarten är inte på än. Tryck Slå på självstart igen och välj Tillåt alltid på
 telefonens sida.* (eller *välj Tillåt när telefonen frågar*). Vippan *Vaknar själv när du kör* är av tills allt är givet men går att trycka
 på, och leder samma väg som knappen; förut var den grå. När knappen heter *Öppna Inställningar* står stegen under den: *Tryck Öppna
-Inställningar*, *Välj Behörigheter, sedan Plats*, *Välj Tillåt alltid* och *Gå tillbaka till Halkvakt*, med *Slå på Använd exakt plats* och
-*Fysisk aktivitet* när de saknas. Skärmbilderna är ur introprovets rad E9, körning 52322782159.
+Inställningar*, *Välj Behörigheter (rulla ned om det inte syns), sedan Plats*, *Välj Tillåt alltid* och *Gå tillbaka till Halkvakt*, med
+*Slå på Använd exakt plats* och *Fysisk aktivitet* när de saknas. Skärmbilderna är ur introprovets rad E9, körning 52322782159; bilden av
+stegen togs innan parentesen i steg 2 kom till.
 
 ![Start när föraren kom tillbaka utan att välja](produktbok/android-v2-start-inte-pa-an.png) ![Start med stegen under Öppna Inställningar](produktbok/android-v2-start-stegen.png)
 

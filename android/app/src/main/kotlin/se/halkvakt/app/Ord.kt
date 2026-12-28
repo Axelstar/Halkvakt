@@ -160,13 +160,14 @@ object Ord {
         else -> "Följ stegen här under."
     }
     /** The way on the phone's own pages, where Android no longer asks: only what is missing (saknas, the words of the yellow line).
-     *  What Android will still ask about (rorelseFragas) is left to the button. */
+     *  What Android will still ask about (rorelseFragas) is left to the button. On a Samsung with Android 10 the row lies below the
+     *  edge of the screen (J6, 28/12). */
     fun sjalvstartSteg(saknas: List<String>, alltid: String, ungefarlig: Boolean, rorelseFragas: Boolean): List<String> = buildList {
         add("Tryck $OPPNA_INSTALLNINGAR")
         val platsen = listOfNotNull("Välj $alltid".takeIf { "Plats: $alltid" in saknas }, "Slå på Använd exakt plats".takeIf { ungefarlig })
-        if (platsen.isNotEmpty()) { add("Välj Behörigheter, sedan Plats"); addAll(platsen) }
+        if (platsen.isNotEmpty()) { add("Välj Behörigheter (rulla ned om det inte syns), sedan Plats"); addAll(platsen) }
         if (!rorelseFragas) for (namn in listOf("Fysisk aktivitet", "Enheter i närheten")) if (namn in saknas)
-            add(if (size == 1) "Välj Behörigheter, sedan $namn och Tillåt" else "Gå tillbaka, välj $namn och Tillåt")
+            add(if (size == 1) "Välj Behörigheter (rulla ned om det inte syns), sedan $namn och Tillåt" else "Gå tillbaka, välj $namn och Tillåt")
         add("Gå tillbaka till Halkvakt")
     }
     const val GA_TILL_INSTALLNINGAR = "Gå till Inställningar"

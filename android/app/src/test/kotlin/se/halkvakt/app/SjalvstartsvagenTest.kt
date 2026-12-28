@@ -61,12 +61,12 @@ class SjalvstartsvagenTest {
         fun steg(vararg saknas: String, ungefarlig: Boolean = false, rorelseFragas: Boolean = false) =
             Ord.sjalvstartSteg(saknas.toList(), "Tillåt alltid", ungefarlig, rorelseFragas)
         val alltid = "Plats: Tillåt alltid"
-        assertEquals(listOf("Tryck Öppna Inställningar", "Välj Behörigheter, sedan Plats", "Välj Tillåt alltid", "Gå tillbaka till Halkvakt"), steg(alltid))
-        assertEquals(listOf("Tryck Öppna Inställningar", "Välj Behörigheter, sedan Plats", "Välj Tillåt alltid", "Slå på Använd exakt plats",
+        assertEquals(listOf("Tryck Öppna Inställningar", "Välj Behörigheter (rulla ned om det inte syns), sedan Plats", "Välj Tillåt alltid", "Gå tillbaka till Halkvakt"), steg(alltid))
+        assertEquals(listOf("Tryck Öppna Inställningar", "Välj Behörigheter (rulla ned om det inte syns), sedan Plats", "Välj Tillåt alltid", "Slå på Använd exakt plats",
             "Gå tillbaka till Halkvakt"), steg("Exakt plats", alltid, "Fysisk aktivitet", ungefarlig = true, rorelseFragas = true), "movement: the button asks")
-        assertEquals(listOf("Tryck Öppna Inställningar", "Välj Behörigheter, sedan Plats", "Välj Tillåt alltid", "Gå tillbaka, välj Fysisk aktivitet och Tillåt",
+        assertEquals(listOf("Tryck Öppna Inställningar", "Välj Behörigheter (rulla ned om det inte syns), sedan Plats", "Välj Tillåt alltid", "Gå tillbaka, välj Fysisk aktivitet och Tillåt",
             "Gå tillbaka till Halkvakt"), steg(alltid, "Fysisk aktivitet"))
-        assertEquals(listOf("Tryck Öppna Inställningar", "Välj Behörigheter, sedan Fysisk aktivitet och Tillåt", "Gå tillbaka till Halkvakt"), steg("Fysisk aktivitet"))
+        assertEquals(listOf("Tryck Öppna Inställningar", "Välj Behörigheter (rulla ned om det inte syns), sedan Fysisk aktivitet och Tillåt", "Gå tillbaka till Halkvakt"), steg("Fysisk aktivitet"))
         assertEquals("Välj Tillåt alltid", steg("Exakt plats", alltid)[2], "no location at all: Android's page turns the exact location on with it")
     }
 }
