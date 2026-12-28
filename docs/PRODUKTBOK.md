@@ -493,6 +493,13 @@ Har föraren sagt nej två gånger heter knappen *Öppna Inställningar* eller *
 förut; är allt givet där är vippan på när föraren är tillbaka i appen. Vippan *Vaknar själv när du kör* frågar om enheter i närheten högst en
 gång. Notisen om självstarten visas en gång till efter den uppdateringen, också för den som fick den i 0.4.6.
 
+**Från nästa Android-version efter 0.4.7 (109): sidan Start säger till när självstarten inte blev på.** Kommer föraren tillbaka från Androids
+ruta eller sida utan det som behövs står ovanför knappen *Självstarten är inte på än. Tryck Slå på självstart igen och välj Tillåt alltid på
+telefonens sida.* (eller *välj Tillåt när telefonen frågar*). Vippan *Vaknar själv när du kör* är av tills allt är givet men går att trycka
+på, och leder samma väg som knappen; förut var den grå. När knappen heter *Öppna Inställningar* står stegen under den: *Tryck Öppna
+Inställningar*, *Välj Behörigheter, sedan Plats*, *Välj Tillåt alltid* och *Gå tillbaka till Halkvakt*, med *Slå på Använd exakt plats* och
+*Fysisk aktivitet* när de saknas. Skärmbilderna följer med nästa körning av introprovet.
+
 **Från Android 0.4.6 (108) (DECISIONS #1169): appens vila.** När Android kan försätta appen i vila visas raden *Låt appen vara vaken.*
 under *För bästa upplevelse* på startsidan och på sidan *Start*, med länken *Stäng av Pausa appaktivitet →* till Androids egen
 inställning. På en Samsung visas *Samsung: låt appen vara vaken.* med *Öppna listan →* (Samsungs lista över appar som aldrig vilar)
