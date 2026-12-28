@@ -290,7 +290,7 @@ och *fartkamera* (en låda på stolpe med blixtlinjer). Svarta på kortet, ljusa
   (18/10; *"ingen spårning"* ströks, för en sparad resa är ett spår, även om det bara finns hos föraren, #616),
   raden till Betatest och Integritetspolicyn.
 
-  ![Integritet på Android med meningen om räknaren, ur introprovet 25/12](produktbok/android-integritet-1185.png)
+  ![Integritet på Android 0.4.8 med meningen om räknaren, ur introprovet 28/12](produktbok/android-integritet-1193.png)
 - *Visa introduktionen igen* (iOS).
 - *Om Halkvakt* — Livekartan, Om appen & vanliga frågor, *Ansvar och källor* (halkvakt.se/ansvar.html) och Press & material;
   sedan texten om var Halkvakt varnar och ansvaret (18/11, DECISIONS #899): omkring 800 vägsträckor där Trafikverket
@@ -498,8 +498,8 @@ ruta eller sida utan det som behövs står ovanför knappen *Självstarten är i
 telefonens sida.* (eller *välj Tillåt när telefonen frågar*). Vippan *Vaknar själv när du kör* är av tills allt är givet men går att trycka
 på, och leder samma väg som knappen; förut var den grå. När knappen heter *Öppna Inställningar* står stegen under den: *Tryck Öppna
 Inställningar*, *Välj Behörigheter (rulla ned om det inte syns), sedan Plats*, *Välj Tillåt alltid* och *Gå tillbaka till Halkvakt*, med
-*Slå på Använd exakt plats* och *Fysisk aktivitet* när de saknas. Skärmbilderna är ur introprovets rad E9, körning 52322782159; bilden av
-stegen togs innan parentesen i steg 2 kom till.
+*Slå på Använd exakt plats* och *Fysisk aktivitet* när de saknas. Skärmbilderna är ur introprovets rad E9, körning 52322782159 och, för
+stegen, 52338726581.
 
 ![Start när föraren kom tillbaka utan att välja](produktbok/android-v2-start-inte-pa-an.png) ![Start med stegen under Öppna Inställningar](produktbok/android-v2-start-stegen.png)
 
