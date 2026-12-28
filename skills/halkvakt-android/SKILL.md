@@ -138,6 +138,11 @@ Allt nedan är destillat av projektets beslut (DECISIONS.md) och Play-dossiern.
   faror kommer positionen var 15:e sekund (`CadencePolicy.FAR_MS`), och i 120 km/h är det 500 m; efter en tunnel är steget hela
   tunneln. Bilens egna steg kastades som hopp. `TripDistance` prövar steget mot tiden som gått. Prova varje regel om steg mellan
   lägen i alla tre takterna och över ett glapp.
+- **En koppling till en annan app öppnas med appens eget sammanhang, aldrig med skärmens (28/12, kort #732).** Raden *Låt appen vara vaken*
+  frågade Google Play om appens vila med skärmen som avsändare. På Android 10 och äldre går frågan över en tjänstekoppling, och Android
+  river den när skärmen byggs om (vridning, upplåsning). Kommer svaret efteråt kopplar biblioteket ner en gång till på en egen tråd, och
+  appen dör: `runCatching` runt anropet hjälper inte. Bengts J6 väntade 1 min 26 s på svaret när den var nyväckt. Emulatorn är API 30 och
+  går aldrig den vägen, så felet provas på en telefon med Android 10: skärmen vrids medan telefonen är belastad och Google Play startar kallt.
 
 ## 6 · Innan du kodar
 1. Läs bedömningen (`docs/BEDOMNING-*.md`) + relevant kort på tavlan (BACKLOG avvecklad 26/9).

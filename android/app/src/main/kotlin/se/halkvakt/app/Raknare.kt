@@ -191,7 +191,7 @@ object Raknare {
             ?: runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime }.getOrDefault(System.currentTimeMillis())
         val tillverkare = if (android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)) "samsung" else "annan"
         lagg(ctx, "oppnad_sedan", "${tillverkare}_${oppnadHink((System.currentTimeMillis() - sedan) / 86_400_000L)}")
-        val status = runCatching { androidx.core.content.PackageManagerCompat.getUnusedAppRestrictionsStatus(ctx).get() }.getOrNull()
+        val status = Vilan.status(ctx)
         lagg(ctx, "vila", status?.let { vilaOrd(it) } ?: "saknas")
     }
     /** Startringen (DECISIONS #1166): lagd | kom | fel. */
