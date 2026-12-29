@@ -3370,6 +3370,16 @@
       "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-29-morgon-01.jpg",
       "facebook": "1312515671952967_122122745931516187",
       "instagram": "18111677096637886"
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-12-29-lunch",
+      "typ": "forandring",
+      "nyckel": "forandring",
+      "tid": "2026-12-29T10:30:39.781Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-29-lunch.jpg",
+      "facebook": "1312515671952967_122122806033516187",
+      "instagram": "18152333587594655"
     }
   ]
 }
