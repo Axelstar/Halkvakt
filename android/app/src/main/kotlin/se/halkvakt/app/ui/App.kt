@@ -136,7 +136,13 @@ fun HalkvaktApp(activity: MainActivity) {
             IntroScreen(activity, startSteg = fotoIntro ?: introStart, sparaSteg = fotoIntro == null) { visaIntro = false; introStart = 0; activity.fotostudioIntro.value = null }
             return@MaterialTheme
         }
-        ruta?.takeIf { !running }?.let { KommunRuta(it) { se.halkvakt.app.Kommunnotis.ruta.value = null } }
+        ruta?.takeIf { !running }?.let {
+            // Read again when the driver comes back from the phone's settings: a self-start that works needs no button (DECISIONS #1200).
+            val autostart by activity.autostartOn.collectAsStateWithLifecycle()
+            val behorighet by activity.behorighetLage.collectAsStateWithLifecycle()
+            val knapp = remember(autostart, behorighet) { activity.rutansSjalvstart() }
+            KommunRuta(it, if (knapp) activity::rutansSjalvstartTryck else null) { se.halkvakt.app.Kommunnotis.ruta.value = null }
+        }
         Box(Modifier.fillMaxSize().background(Natt)) {
             Box(Modifier.fillMaxSize().statusBarsPadding()) {
                 // Ingen flikrad medan vakten kör: körläget täcker allt (designen v2, DECISIONS #444).
