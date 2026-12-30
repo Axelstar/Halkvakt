@@ -507,6 +507,8 @@ stegen, 52338726581.
 självstarten men fick den aldrig på, kommer en till efter nästa uppdatering, en gång: *Självstarten är inte på än. Tryck, så visar Halkvakt vad
 som är kvar.* Trycket öppnar sidan *Start*. Den som lät den första notisen vara eller själv har slagit av självstarten får ingen.
 
+![Den sista notisen](produktbok/android-v2-notisen-inte-pa-an.png)
+
 **Från Android 0.4.6 (108) (DECISIONS #1169): appens vila.** När Android kan försätta appen i vila visas raden *Låt appen vara vaken.*
 under *För bästa upplevelse* på startsidan och på sidan *Start*, med länken *Stäng av Pausa appaktivitet →* till Androids egen
 inställning. På en Samsung visas *Samsung: låt appen vara vaken.* med *Öppna listan →* (Samsungs lista över appar som aldrig vilar)
@@ -1546,8 +1548,10 @@ avsnitten ovan, och skärmbilderna visar de gamla orden tills versionen är bygg
 
 **Från nästa Android-version efter 0.4.8 (110) (DECISIONS #1200): knappen i rutan.** Kan vakten inte starta själv har rutan som en kommunnotis
 öppnar knappen *Låt vakten starta själv* över *Okej*. Trycket öppnar *Inställningar → Start* och Androids egna rutor över den, och sidan visar
-om självstarten blev på eller vad som är kvar. Knappen syns inte när självstarten är på eller när föraren själv har slagit av den. Skärmbilden
-kommer ur introprovets rad E10. iPhone berörs inte.
+om självstarten blev på eller vad som är kvar. Knappen syns inte när självstarten är på eller när föraren själv har slagit av den. iPhone berörs
+inte. Texten om halkan på bilden är provets, inte serverns.
+
+![Kommunnotisens ruta med knappen](produktbok/android-v2-kommunrutan-sjalvstart.png)
 
 ## Bannern över kartappen
 

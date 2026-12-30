@@ -26855,9 +26855,9 @@ kan få samma två rader senare); en kortare tidsgräns för hela jobbet (avvalt
 3. **Räkningen.** Samma tre ord som i #1185. Appen skickar inget nytt, och version och ord räcker för att skilja notiserna åt. Trycket på knappen räknas inte för sig.
 
 **Prov.** `SjalvstartNotisTest` (4 nya) och `SjalvstartsvagenTest` (1 ny) för reglerna, och introprovets rader E10 (knappen) och E11 (notisen över tre uppdateringar, och att den som lät den
-första vara inte får en till). Resultatet står i PR:en. Android går inte att bygga på Bengts dator, så inget av det är kört när beslutet skrivs.
+första vara inte får en till): alla gröna 30/12 på en emulator med Android 14 (android 52845060509, på Bengts ord), liksom introprovets övriga delar. Inte provat på en telefon.
 
-**Villkor.** Byggt på en egen gren. Bengts ord för provet på GitHub och för sammanslagningen, och Axels ja till orden innan något släpps. Versionsnumret höjs sist, före bygget.
+**Villkor.** Byggt på en egen gren. Axels ja till orden och Bengts ord för sammanslagningen innan något släpps. Versionsnumret höjs sist, före bygget.
 
 **Alternativ:** notisen till alla som har självstarten av (avvalt: den som lät den vara har svarat); knappen också för den som slagit av självstarten för hand (avvalt: det är ett val);
 knappen direkt till telefonens inställningar (avvalt: stegen på sidan *Start* syns då aldrig); ett eget räknarord för knappen (inte nu: det kräver en ändring på servern och i
