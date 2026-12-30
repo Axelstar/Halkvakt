@@ -3392,6 +3392,17 @@
       "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-30-morgon-01.jpg",
       "facebook": "1312515671952967_122122946433516187",
       "instagram": "18135033667855716"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-30-live-1537",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Västerbottens läns kustband samt nordostligaste Västernorrlands län och sydostligaste Norrbottens län.:YELLOW",
+      "tid": "2026-12-30T14:38:39.568Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-30-live-1537.jpg",
+      "film": "smhi",
+      "facebook": "1679414286534361",
+      "instagram": "18056202488820501"
     }
   ]
 }
