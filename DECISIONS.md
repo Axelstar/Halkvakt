@@ -26806,3 +26806,32 @@ tas bort när självstarten slås av. Kraschen (kort #732) på samma J6: 10 rivn
 startsidan (inte med, en fråga till Axel).
 
 **Stomdokument:** APP 5
+
+## #1199 (30/12 2026) Hämtningen av repot ger upp efter 30 sekunder och försöker igen, i tre flöden (kort #734)
+
+**Bengt 30/12:** *"Ja"* till att bygga gränsen på en egen gren, för de två timflödena och radarflödet, och till ett gemensamt kort för driftlarmen
+#2437 och #2442. Sammanslagningen väntar på hans ord.
+
+**Varför.** GitHubs hämtning av repot (`actions/checkout`) stannar ibland utan att ge fel, och git väntar tills jobbet avbryts. 28/12 15.47 och 29/12
+04.47 UTC hände det i `ny-kandidat-timme`: jobbet avbröts efter 15 minuter innan någon av vår kod hade startat, timmen räknades aldrig, och småvägsrösten
+teg knappt 50 minuter båda gångerna (läst i `live.json`). Vakten larmade för dygnen (ärende #2444), och driftlarmen #2437 och #2442 har samma orsak.
+Kandidaten och de andra varningarna talade som vanligt. Samma stopp syntes i nio körningar 26–29/12, i fem olika flöden.
+
+**Beslutet:** `ny-kandidat-timme`, `kuvos-smavag-timme` och `radar-stad` bär gits egen gräns. Kommer det mindre än 1 000 byte per sekund i 30 sekunder
+ger git upp, och `actions/checkout` försöker igen, högst tre gånger. Gränsen står på hela flödet, så att den också gäller hämtningen av det privata repot,
+där en av hängningarna låg.
+
+**Varför 30 sekunder.** 472 normala hämtningar 27–30/12 i de tre flödena tog högst 20 sekunder, och de som hängde stod i mellan 5 och 15 minuter. Tre
+försök med pauser tar som mest 130 sekunder och ryms i alla jobbens tidsgränser.
+
+**Prov.** PR #2447 (840fc027): `test/hamtningens-grans.test.ts`, med tre motprov som fällde det. På GitHubs egen maskin (körning 52737881823, en tillfällig gren) släppte en
+liten server git vidare till github.com men stod still första gången, vid första frågan, vid hämtningen och mitt i paketet: alla tre bröts av gränsen, och
+nästa försök lyckades. Utan gränsen stod hämtningen kvar tills provet avbröt den efter tre minuter.
+
+**Hjälper inte mot** väntan på en ledig maskin hos GitHub (fyra körningar väntade 23–47 minuter 29/12), eller ett stopp som håller i sig i alla tre
+försöken. Reserven `timme-reserv` (#971) frågar bara om timmens körning finns, inte om den står still.
+
+**Alternativ:** gränsen i alla omkring 130 flöden som hämtar repot (inte nu: beställningen gäller de tre som småvägsröstens timme vilar på, och de andra
+kan få samma två rader senare); en kortare tidsgräns för hela jobbet (avvalt: den avbryter också en långsam men frisk körning, och ingen försöker igen).
+
+**Stomdokument:** inga — ett tekniskt skydd i tre flöden; ingen regel, varning, data eller app ändras
