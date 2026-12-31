@@ -26866,8 +26866,18 @@ annat strax före. Ett pass räknas först när vakten startar nästa gång, så
 är lästa i en emulator med Android 14 och 0.4.8 som provbygge. Introprovet har tre nya delar, `avbrott` (Android 14), `avbrott12` (Android 12) och `avbrott17` (Android 17, Bengt 31/12), som gör sju
 sorters avbrott och läser ordet. Första körningen 31/12 (android 52944287309, på Bengts ord): bygget och enhetsproven gröna, sex av sju rätt på Android 14 och 12, men
 ett tvångsstopp en halv minut efter installationen räknades som en uppdatering. Regeln tog allt inom fem minuter. Rättat: Android 14 och senare skiljer
-dem åt själv, och på äldre telefoner ska uppdateringen komma inom en minut efter döden. Omkörningen återstår. Minnesdöden går inte att
-framkalla där och är bara prövad som regel. På Bengts ord 31/12 går också introduktionens delar på Android 17 i samma prov.
+dem åt själv, och på äldre telefoner ska uppdateringen komma inom en minut efter döden. Omkörningen 31/12 (android 52951922005, på Bengts ord): alla sju rätt på
+Android 12, 14 och 17. Minnesdöden går inte att framkalla där och är bara prövad som regel.
+
+**Öppet efter omkörningen.** På Android 12 kom ordet `uppdaterad` rätt, men Androids senaste dödsfall i den raden låg tio sekunder efter installationen.
+Om det var vaktens eget eller en process som startade efter uppdateringen gick inte att se: provet skrev bara ut det senaste dödsfallet, och på
+Android 12 utan skälet. Det skriver nu ut vaktens pid och de fyra senaste dödsfallen med skäl (a18c2b1f, inte kört), så att nästa körning visar vad som dog där. Frågan gäller bara
+telefoner äldre än Android 14.
+
+**Introduktionen på Android 17** (Bengts ord 31/12) går i samma prov, sex delar. I omkörningen var den grön på Android 12 och 14 och i fem av sex
+delar på Android 17. I den sjätte saknades ett steg av 122: när platsen är nekad ligger *Plats* under skärmkanten på Android 17:s sida
+Appbehörigheter, och provet letade efter ordet innan det rullade. Appen gick rätt vidare, och resten av raden var rätt. Provet känner nu igen sidan
+på rubriken (a18c2b1f, inte kört).
 
 **Villkor.** Byggt på en egen gren. Bengts ord för provet på GitHub och för sammanslagningen, och Axels ja, eftersom det ändrar vad appen skickar.
 Versionsnumret höjs sist, före bygget.
