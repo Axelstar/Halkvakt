@@ -26835,3 +26835,25 @@ försöken. Reserven `timme-reserv` (#971) frågar bara om timmens körning finn
 kan få samma två rader senare); en kortare tidsgräns för hela jobbet (avvalt: den avbryter också en långsam men frisk körning, och ingen försöker igen).
 
 **Stomdokument:** inga — ett tekniskt skydd i tre flöden; ingen regel, varning, data eller app ändras
+
+## #1202 (31/12 2026) Ortssidorna: appens ruta före kartan
+
+**Beslut** (Bengt 31/12: *"bygg om alla ortssidorna enligt ditt förslag axel säger ja"*). På ortssidorna står appens ruta direkt under svaret och
+före kartan. Sedan DECISIONS #1075 stod den under kartan. Länssidorna har kartan först som förut, vägsidorna har ingen karta, och på en skärm från
+1 100 px står appen i högerspalten som förut (DECISIONS #1076). Rutans text, knappar och spårkod (`ort`) är oförändrade, och listen längst ned på
+mobilen (DECISIONS #1077) kommer som förut först när rutan har rullat förbi.
+
+**Varför.** Under kartan låg rutan nedanför skärmkanten på en mobil. Mätt 31/12 på dagens sidor för Göteborg och Norrtälje, 375 px bred skärm:
+rutan började 919 och 864 px ned, och efter flytten 577 och 522 px. På en skärm som är 812 px hög syns hela rutan utan att rulla. På en skärm som är 390 px bred
+och visar 664 px syns knappen helt i Norrtälje och till drygt hälften i Göteborg, där svaret är längre.
+
+**Prov.** `test/lanssidor.test.ts`: på varje ortssida står svaret, sedan rutan och sedan kartan (provet föll före ändringen), och länssidorna har
+kartan före rutan. Sidan läst i webbläsaren före och efter, med listen prövad på båda.
+
+**Mätningen.** Tryck på rutans knapp (`ort`) per visning av ortssidorna läses två veckor före och två veckor efter utläggningen. Alla orter ändras
+samtidigt, så jämförelsen är före mot efter och inte två grupper sida vid sida: väder och annonser under de två perioderna påverkar talet.
+
+**Alternativ.** Varannan ort i två veckor, så att grupperna kan jämföras samma dagar (rådet 31/12; Bengt valde alla). Kortare svar, så att
+kartan ryms högre upp: inte nu, svaret är det besökaren kom för.
+
+**Stomdokument:** inga — sajtens layout, ingen del av appen, motorn eller mätningarna
