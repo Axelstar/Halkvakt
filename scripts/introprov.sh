@@ -14,7 +14,7 @@
 # (DECISIONS #1201), på Android 14 och 12. Brädans ord prövas med stor och liten bokstav; `^` framför ett ord prövar utan
 # (appens små versaler), `~` att texten finns någonstans på skärmen, `reglage:Namn=på` ett reglages läge.
 set -u
-DEL="${1:-sidor}"
+DEL="${1:-sidor}"; DEL="${DEL%17}"   # `sidor17` är vägarna i `sidor` på Android 17, och så för varje del
 mkdir -p /tmp/introprov
 APK=android/app/build/outputs/apk/debug/app-debug.apk
 PKG=se.halkvakt.app
@@ -670,7 +670,7 @@ echo "skärm: ${BR}x${HO}"
 echo "android: $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r')), del $DEL" | tee "$UT/android.txt"
 case "$DEL" in
   sidor) sidovagar;;
-  avbrott|avbrott12|avbrott17) avbrotten;;
+  avbrott|avbrott12) avbrotten;;
   a) rad_V1; rad_V2; rad_G2a;;
   b) rad_G2b; rad_G2c; rad_G2d; rad_G2e; rad_G2f;;
   c) rad_V3; rad_V4; rad_V5;;

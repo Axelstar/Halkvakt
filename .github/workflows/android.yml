@@ -152,6 +152,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
+      max-parallel: 10   # GitHub kör 20 jobb åt gången; resten är till för de flöden som går på schema
       matrix:
         include:
           - { del: sidor, api: 34 }
@@ -164,6 +165,13 @@ jobs:
           - { del: d, api: 34 }
           - { del: e, api: 34 }   # introduktionen avbruten (DECISIONS #1162)
           - { del: aldre, api: 32 }
+          # introduktionen på Android 17 (Bengt 31/12): samma delar som ovan, 17 sist i namnet
+          - { del: sidor17, api: '37.0' }
+          - { del: a17, api: '37.0' }
+          - { del: b17, api: '37.0' }
+          - { del: c17, api: '37.0' }
+          - { del: d17, api: '37.0' }
+          - { del: e17, api: '37.0' }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }

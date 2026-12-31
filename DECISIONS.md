@@ -26867,7 +26867,7 @@ annat strax före. Ett pass räknas först när vakten startar nästa gång, så
 sorters avbrott och läser ordet. Första körningen 31/12 (android 52944287309, på Bengts ord): bygget och enhetsproven gröna, sex av sju rätt på Android 14 och 12, men
 ett tvångsstopp en halv minut efter installationen räknades som en uppdatering. Regeln tog allt inom fem minuter. Rättat: Android 14 och senare skiljer
 dem åt själv, och på äldre telefoner ska uppdateringen komma inom en minut efter döden. Omkörningen återstår. Minnesdöden går inte att
-framkalla där och är bara prövad som regel.
+framkalla där och är bara prövad som regel. På Bengts ord 31/12 går också introduktionens delar på Android 17 i samma prov.
 
 **Villkor.** Byggt på en egen gren. Bengts ord för provet på GitHub och för sammanslagningen, och Axels ja, eftersom det ändrar vad appen skickar.
 Versionsnumret höjs sist, före bygget.
