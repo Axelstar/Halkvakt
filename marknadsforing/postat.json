@@ -3438,6 +3438,16 @@
       "facebook": "1163658229838611",
       "instagram": "17973641286234291",
       "kopia": true
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-12-31-lunch",
+      "typ": "forandring",
+      "nyckel": "forandring",
+      "tid": "2026-12-31T10:30:43.461Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-31-lunch.jpg",
+      "facebook": "1312515671952967_122123251785516187",
+      "instagram": "18087250751349486"
     }
   ]
 }
