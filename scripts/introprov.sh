@@ -10,7 +10,7 @@
 # Android-brädans rader (Väg 1–8, grenarna från 4b och 1e, Ungefärlig plats) och `aldre` raderna för Android 12 och äldre,
 # var och en från en nollställd app. Varje skärm får en bild och en textfil med allt som står på den, döpta
 # <rad>-<steg>-<skärm>, och en rad i steg.tsv (raden, steget, skärmen, brädans namn på den, trycket som ledde dit och om
-# skärmens rubrik, knapp och rader stämde). `avbrott` och `avbrott12` prövar i stället ordet för varför ett vaktpass avbröts
+# skärmens rubrik, knapp och rader stämde). `avbrott`, `avbrott12` och `avbrott17` prövar i stället ordet för varför ett vaktpass avbröts
 # (DECISIONS #1201), på Android 14 och 12. Brädans ord prövas med stor och liten bokstav; `^` framför ett ord prövar utan
 # (appens små versaler), `~` att texten finns någonstans på skärmen, `reglage:Namn=på` ett reglages läge.
 set -u
@@ -670,7 +670,7 @@ echo "skärm: ${BR}x${HO}"
 echo "android: $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r')), del $DEL" | tee "$UT/android.txt"
 case "$DEL" in
   sidor) sidovagar;;
-  avbrott|avbrott12) avbrotten;;
+  avbrott|avbrott12|avbrott17) avbrotten;;
   a) rad_V1; rad_V2; rad_G2a;;
   b) rad_G2b; rad_G2c; rad_G2d; rad_G2e; rad_G2f;;
   c) rad_V3; rad_V4; rad_V5;;

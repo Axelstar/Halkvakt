@@ -157,6 +157,7 @@ jobs:
           - { del: sidor, api: 34 }
           - { del: avbrott, api: 34 }     # varför ett vaktpass avbröts (DECISIONS #1201)
           - { del: avbrott12, api: 32 }   # samma rader på Android 12, som skriver en uppdatering som ett tvångsstopp
+          - { del: avbrott17, api: '37.0' }   # och på Android 17 (Bengt 31/12); citattecknen behövs, annars blir det 37
           - { del: a, api: 34 }
           - { del: b, api: 34 }
           - { del: c, api: 34 }
