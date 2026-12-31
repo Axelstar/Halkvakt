@@ -3448,6 +3448,29 @@
       "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-31-lunch.jpg",
       "facebook": "1312515671952967_122123251785516187",
       "instagram": "18087250751349486"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-31-live-1137",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Västerbottens läns kustland och sydligaste Norrbottens läns kustland.:YELLOW",
+      "tid": "2026-12-31T10:38:28.914Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-31-live-1137-01.jpg",
+      "film": "smhi",
+      "facebook": "4128156614158366",
+      "instagram": "18019230563763088"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-31-live-1137",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Kustbandet i Gävleborgs och södra Västernorrlands län:YELLOW",
+      "tid": "2026-12-31T10:38:28.914Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-31-live-1137-01.jpg",
+      "film": "smhi",
+      "facebook": "4128156614158366",
+      "instagram": "18019230563763088",
+      "kopia": true
     }
   ]
 }
