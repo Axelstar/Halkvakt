@@ -26857,3 +26857,34 @@ samtidigt, så jämförelsen är före mot efter och inte två grupper sida vid 
 kartan ryms högre upp: inte nu, svaret är det besökaren kom för.
 
 **Stomdokument:** inga — sajtens layout, ingen del av appen, motorn eller mätningarna
+
+## #1203 (31/12 2026) Android: ingen ny version före läsningen 8/1 — knappen, den sista notisen och Androids skäl avgörs då (kort #735, #736)
+
+Bengt 31/12, efter en genomgång av de två utkasten som väntar (PR #2450 med DECISIONS #1200, och PR #2455 med DECISIONS #1201, ingen av dem på
+main): *"påminna om läsningen den 8 januari och den eventuella uppdateringen vi ska göra då"*.
+
+**Beslutet.** Ingen ny Androidversion släpps före läsningen 8/1 2027. Då läses 0.4.7 mot 0.4.8 per version på hela dygn — självstartens notis
+(visad, tryckt, på efteråt), första varningen för nya telefoner, avbrutna pass per 100 långa resor och `oppnad_sedan` för Samsung mot övriga —
+tillsammans med självstartsveckans ord från 7/1 (#1193). Sedan avgör Bengt och Axel om en version släpps med båda utkasten, om den väntar till
+ett nytt datum eller om den inte släpps. Fristen `android-lasning-och-version-2027-01-08` påminner.
+
+**Skälen.** 0.4.8 gick ut 28/12, och en ny notis före läsningen blandar ihop vad 0.4.7 och 0.4.8 gav. Inget i utkasten är bråttom för förarna:
+den väntade nyttan för självstarten är liten, och det som ger mest är att räknaren säger varför ett vaktpass avbröts. Räkningen av självstartens
+första vecka rubbas inte av en uppdatering: början sparas i telefonen och jobbet läggs tillbaka (`Sjalvstartsveckan`). Talen står i admin och i
+genomgången till Bengt och Axel, inte här.
+
+**Före ett släpp** återstår: Axels ja till knappens och notisens ord och till att appen skickar ett nytt räknarord; frågan på Android 12 (ett
+dödsfall tio sekunder efter en uppdatering, okänt vems; android 52961466304, startad 31/12 på Bengts ord, ska visa det); ett prov på en riktig
+telefon, eftersom allt hittills är provat i emulator; `app-raknare` utlagd från main och integritetssidan ute samma dag (#1201); krockarna sist
+i DECISIONS lösta och versionsnumret höjt sist.
+
+**Undantag.** Stiger de avbrutna passen tydligt före 8/1 kan Androids skäl släppas ensamma tidigare, på Bengts och Axels ord.
+
+**Också 8/1** (Bengt 31/12: *"och titta på detta"*): om frågan efter en handstartad resa och introduktionens steg *Tillåt alltid* ska byggas.
+Inget av det är byggt. Läsningen 31/12 av introduktionens steg: skillnaden mot iPhone i platsvalet är för liten i antal telefoner för att bära
+en ombyggnad av steget, som dessutom förloras på Androids egen sida. Frågan efter en handstartad resa når de förare som slutar introduktionen
+utan *Tillåt alltid*, vid ett lugnare tillfälle.
+
+**Alternativ.** Släppa en version nu med båda utkasten: avvisat, se skälen. Släppa Androids skäl ensamma nu: först om avbrotten stiger.
+
+**Stomdokument:** inga — tidpunkten för ett släpp ändrar inget i appen eller i det stomdokumenten beskriver; korten #735 och #736 bär läget
