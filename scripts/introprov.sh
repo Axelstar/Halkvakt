@@ -312,7 +312,8 @@ utan_alltid() { platssidan "Fortsätt"; bakat 3; p1d "Tillåt bara när appen an
 # From the app into the phone's settings and Tillåt alltid there, then back to the app
 alltid_i_installningarna() {
   system appinfo "Telefonens inställningar: Appinformation" "$1" "Behörigheter"; tryck "Behörigheter"
-  system appbehorigheter "Telefonens inställningar: Appbehörigheter" "Behörigheter" "Plats"; tryck "Plats"
+  # Known by its title: on Android 17 Plats lies below the edge of the screen, and only `tryck` scrolls
+  system appbehorigheter "Telefonens inställningar: Appbehörigheter" "Behörigheter" "Appbehörigheter"; tryck "Plats"
   system platsbehorighet "Telefonens inställningar: Behörighet till Plats" "Plats" "tillåt"; valj_alltid
   bakat 1; bakat 1; bakat 3
 }
@@ -550,11 +551,17 @@ ord_ar() {
   printf '%s\t%s\t%s\t%s\n' "$RAD" "$2" "$1" "$o" >> "$UT/avbrott.tsv"
   case " $1 " in *" ${o:-tomt} "*) echo "$RAD $2: $o";; *) echo "MISSING $RAD $2: ordet är '${o:-tomt}', väntat $1"; FEL=$((FEL+1));; esac
 }
+# The last four deaths as Android wrote them, one a line. Android 12 puts every field on a line of its own.
+dodsfall() {
+  adb shell dumpsys activity exit-info $PKG | tr -d '\r' | grep -oE '\b(timestamp=[0-9-]+ [0-9:.]+|pid=[0-9]+|reason=[0-9]+|status=[0-9]+)' \
+    | tr '\n' ' ' | sed 's/timestamp=/\n  /g' | sed 1d | head -4; echo
+}
 avbrott() {   # RAD VAD "ORD ..." KOMMANDO...
   RAD=$1; local vad=$2 vantat=$3; shift 3; echo "=== rad $RAD: $vad"
   adb logcat -c; starta_vakten; ord_ar inget "starten före"
+  local pid; pid=$(adb shell pidof $PKG | tr -d '\r')
   adb logcat -c; "$@"; ord_ar "$vantat" "$vad"
-  echo "$RAD Android: $(adb shell dumpsys activity exit-info $PKG | tr -d '\r' | grep -m1 -A2 'timestamp=' | tr -s ' \n' ' ' | cut -c1-330) $(adb shell dumpsys package $PKG | tr -d '\r' | grep -m1 -o 'lastUpdateTime=.*')"
+  echo "$RAD: vakten hade pid ${pid:-okänd}, $(adb shell dumpsys package $PKG | tr -d '\r' | grep -m1 -o 'lastUpdateTime=.*'), Androids dödsfall, nyast först:"; dodsfall
   adb shell am stopservice -n $PKG/.GuardService >/dev/null; sleep 3
 }
 doda() { adb shell kill -9 "$(adb shell pidof $PKG | tr -d '\r')"; }
