@@ -26923,13 +26923,22 @@ frågar igen, men då är föraren på väg att köra. Efter resan står bilen. 
 att frågan avgörs 8/1; Bengt beställde bygget på gren samma dag, så att det finns att visa Axel före dess. Talen bakom står i admin och i
 genomgången till Bengt och Axel, inte här.
 
-**Inte prövat.** Appens kod är inte kompilerad och introprovets rad H1 är inte körd: Androids prov på GitHub körs bara på Bengts ord. Prövat
-är det som går utan bygge: ordlistan mot servern (`test/sjalvstartnotis-ord.test.ts`), brytarnas namn (`test/appbrytare.test.ts`),
-brytarskriptets självtest, publiceras bunt och provskriptets syntax.
+**Prövat 31/12** (android 52970966189, 8c4937e3, på Bengts ord). Bygget är grönt: appens kod kompilerar och enhetsproven går igenom, med
+elva nya i `HandstartFragaTest`. Den första körningen (52970383199, 4dd876ed) föll på `BrytareTest`, som räknade tolv brytare; provet räknar
+nu tretton. Raden H1 är grön i emulatorn med Android 14: ingen fråga efter ett pass utan resa, frågan efter tio steg om 400 m, och trycket
+på notisen öppnar sidan Start. Delen `e` slutade ändå röd: 41 steg saknades i sju av de nio äldre raderna (E1–E5, E8 och E9). I E8 står
+Androids ruta om fysisk aktivitet kvar på skärmen efter provets tryck på både *Tillåt* och *Tillåt inte*, och de andra raderna faller på
+samma ställe, efter ett tryck i en av Androids behörighetsrutor (tolkning: trycken tog inte). Delen `sidor` gick igenom rutan om platsen
+tre gånger i samma körning med samma bygge, och delen `e` var grön i de sex körningarna före. Orsaken är inte utredd, och delen är inte
+körd om. Övriga delar (sidor, a–d, aldre, emulator, butiksbilder och demovideo) var gröna. Prövat utan bygge: ordlistan mot servern
+(`test/sjalvstartnotis-ord.test.ts`), brytarnas namn (`test/appbrytare.test.ts`), brytarskriptets självtest och publiceras bunt.
+
+**Inte prövat.** De tre räknarorden: emulatorn kör felsökningsbygget, som inte räknar. De äldre raderna i delen `e` med den här koden.
+En riktig telefon.
 
 **Före ett släpp:** Axels ja till orden och till de tre räknarorden; `app-raknare` utlagd från main före släppet, annars svarar servern 400
 på de nya orden och appen kastar dem; `publicera` utlagd, så att brytaren går att trycka på; integritetssidan ute samma dag (utkast i
-halkvakt-karta); raden H1 grön och ett prov på en riktig telefon; krocken med PR #2450 i `SjalvstartNotis.kt` (kanalens beskrivning) löst.
+halkvakt-karta); delen `e` grön i sin helhet och ett prov på en riktig telefon; krocken med PR #2450 i `SjalvstartNotis.kt` (kanalens beskrivning) löst.
 
 **Alternativ.** En ruta i appen efter resan i stället för en notis (avvalt: en ruta syns först när appen öppnas igen, och
 notisen ligger kvar tills föraren ser den). Fråga efter varje handstartad resa tills föraren svarat (avvalt: tystnad är en funktion, en gång räcker).
