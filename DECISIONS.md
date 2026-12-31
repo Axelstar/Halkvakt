@@ -26879,6 +26879,16 @@ delar på Android 17. I den sjätte saknades ett steg av 122: när platsen är n
 Appbehörigheter, och provet letade efter ordet innan det rullade. Appen gick rätt vidare, och resten av raden var rätt. Provet känner nu igen sidan
 på rubriken (a18c2b1f, inte kört).
 
+**Tredje körningen 31/12** (android 52961466304, bee8cb9b, på Bengts ord), med det rättade provskriptet. Bygget och enhetsproven gröna, och alla
+sju avbrott fick rätt ord på Android 12, 14 och 17. *Frågan på Android 12 är besvarad:* efter uppdateringen är det senaste dödsfallet vaktens
+eget (samma pid), med skäl 10 och i samma sekund som uppdateringen, så ordet `uppdaterad` är rätt. Android 14 och 17 skriver skäl 16 för vaktens
+pid. Dödsfallet tio sekunder efter uppdateringen i förra körningen kom inte igen och är oförklarat; det låg inom regelns fönster. Efter en
+uppdatering startade Android inte om vakten inom 15 sekunder på någon av de tre versionerna (provraden startade den); efter krasch, signal 9
+och borttagen behörighet startade Android om den själv. Det gäller emulatorn och är inte prövat på en telefon. Introduktionen: delen `d17` är
+grön med det rättade skriptet, och allt annat är grönt utom delen `c17`, där två steg av 97 föll i raden V5: bladet bakom raden *Du kör, du
+bedömer väglaget* öppnades inte efter provets tryck. Samma appkod gick igenom samma steg i förra körningen, och trycket landade åtta pixlar
+högre den här gången, strax efter att rutan ovanför hade fällts ihop. Tolkning: provets tryck missade medan sidan rörde sig. Inte kört om.
+
 **Villkor.** Byggt på en egen gren. Bengts ord för provet på GitHub och för sammanslagningen, och Axels ja, eftersom det ändrar vad appen skickar.
 Versionsnumret höjs sist, före bygget.
 
