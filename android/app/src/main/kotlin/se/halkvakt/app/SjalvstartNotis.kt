@@ -21,9 +21,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 object SjalvstartNotis {
-    /** Own id: the guard has 1 and 2, Efter resan 3, Spara resan 4, Avresan 5, Kommunnotisen 6, Volymen 7, "Kör du?" 42. */
+    /** Own id: the guard has 1 and 2, Efter resan 3, Spara resan 4, Avresan 5, Kommunnotisen 6, Volymen 7, "Kör du?" 42,
+     *  and the question after a trip started by hand 9 (HandstartFraga). */
     private const val NOTIF_ID = 8
-    private const val KANAL = "sjalvstart"
+    const val KANAL = "sjalvstart"
     private const val PREFS = "sjalvstart_notis"
     private const val VISAD = "visad_047"   // "visad" in 0.4.6 (#1164): a new name gives every phone that is still off one more notice
     const val EXTRA = "sjalvstart_notis"
@@ -59,17 +60,21 @@ object SjalvstartNotis {
         if (lage != INGET) null to lage else ORD_TRYCKT to (if (sjalvstartPa) KLART else VANTAR)
     fun vidPaslag(lage: Int): Pair<String?, Int> = if (lage == VANTAR) ORD_PA_EFTER to KLART else null to lage
 
+    /** The channel, shared with the question after a trip started by hand (HandstartFraga, DECISIONS #1204). Created every
+     *  time: a phone that has the channel from an earlier version gets the new description, and nothing else changes. */
+    fun kanal(nm: NotificationManager) = nm.createNotificationChannel(
+        NotificationChannel(KANAL, "Självstart", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "När självstarten är av."
+            setShowBadge(false)
+        })
+
     fun efterUppdatering(ctx: Context) {
         if (!Brytare.pa(ctx, "sjalvstart_notis")) return   // DECISIONS #1168
         val p = ctx.getSharedPreferences(PREFS, 0)
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (!skaVisas(AutostartManager.isEnabled(ctx), AutostartManager.avslagenForHand(ctx), p.getBoolean(VISAD, false),
                 nm.areNotificationsEnabled())) return
-        if (nm.getNotificationChannel(KANAL) == null) nm.createNotificationChannel(
-            NotificationChannel(KANAL, "Självstart", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "En gång, när självstarten är av."
-                setShowBadge(false)
-            })
+        kanal(nm)
         val oppna = PendingIntent.getActivity(ctx, 8,
             Intent(ctx, MainActivity::class.java).putExtra(EXTRA, true)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),

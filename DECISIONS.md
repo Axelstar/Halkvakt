@@ -26888,3 +26888,52 @@ utan *Tillåt alltid*, vid ett lugnare tillfälle.
 **Alternativ.** Släppa en version nu med båda utkasten: avvisat, se skälen. Släppa Androids skäl ensamma nu: först om avbrotten stiger.
 
 **Stomdokument:** inga — tidpunkten för ett släpp ändrar inget i appen eller i det stomdokumenten beskriver; korten #735 och #736 bär läget
+
+## #1204 (31/12 2026) Android — en fråga efter en resa som startades för hand: ska vakten starta själv nästa gång? (kort #738)
+
+**Beslut** (Bengt 31/12: *"Ja, bygg på gren"*). Byggt som utkast. Inget slås ihop eller släpps före Axels ja, och en version släpps tidigast
+efter läsningen 8/1 2027 (DECISIONS #1203). När ett vaktpass som föraren startade med knappen har slutat, och passet blev en resa, visar
+telefonen en notis en gång: *Ska vakten starta själv nästa gång?* med texten *Tryck för att slå på. Då behöver du inte öppna appen före
+resan.* Ett tryck öppnar sidan *Start*, där knappen *Slå på självstart* leder hela vägen (DECISIONS #1184).
+
+**Regeln** (`HandstartFraga.skaFragas`, prövad i `HandstartFragaTest`). Frågan visas när allt det här gäller:
+- passet startades för hand, inte av självstarten;
+- vakten räknade minst 3 km under passet. Ett prov hemma är ingen resa. Talet är ett antagande och ingen mätning: vakten räknar varje
+  steg under 500 m, så en telefon som ligger still inomhus kan samla några hundra meter;
+- självstarten är av, och föraren har aldrig själv slagit av den (ett avslaget reglage är ett val, som i #1164);
+- frågan har inte visats förut på telefonen;
+- telefonen visar notiser. Annars sparas frågan till en senare resa.
+
+Notisen kommer när passet slutar: när föraren avslutar vakten, eller när vakten stannar av sig själv efter resan. Den kommer inte medan
+vakten går.
+
+**Räknaren.** Tre nya ord under händelsen `sjalvstart_notis`, som notisen efter en uppdatering redan använder (#1185): `resa_visad`,
+`resa_tryckt` och `resa_pa_efter`. Orden är egna, så att frågan går att läsa för sig. `resa_visad` köas när passet slutar och lämnar
+telefonen när appen öppnas nästa gång eller vakten nästa gång står still, så talet är ett golv. Gränsen på 3 km prövas i telefonen: ingen
+sträcka, ingen plats och ingen tid skickas. En förare som har tryckt på båda notiserna och sedan slår på självstarten räknas under båda
+orden för påslaget, så de två ska inte läggas ihop.
+
+**Kanalen.** Notisen går i samma kanal som notisen efter en uppdatering (*Självstart*). Kanalens beskrivning i telefonens inställningar byts
+från *En gång, när självstarten är av.* till *När självstarten är av.*, eftersom en telefon nu kan få två notiser där.
+
+**Brytaren.** `fraga_efter_handstart`, på som standard som de andra (#1168). Av betyder ingen fråga.
+
+**Varför.** De förare som går ur introduktionen utan *Tillåt alltid* startar vakten för hand. Sidan *Start* och rutan *För bästa upplevelse*
+frågar igen, men då är föraren på väg att köra. Efter resan står bilen. I #1203 stod
+att frågan avgörs 8/1; Bengt beställde bygget på gren samma dag, så att det finns att visa Axel före dess. Talen bakom står i admin och i
+genomgången till Bengt och Axel, inte här.
+
+**Inte prövat.** Appens kod är inte kompilerad och introprovets rad H1 är inte körd: Androids prov på GitHub körs bara på Bengts ord. Prövat
+är det som går utan bygge: ordlistan mot servern (`test/sjalvstartnotis-ord.test.ts`), brytarnas namn (`test/appbrytare.test.ts`),
+brytarskriptets självtest, publiceras bunt och provskriptets syntax.
+
+**Före ett släpp:** Axels ja till orden och till de tre räknarorden; `app-raknare` utlagd från main före släppet, annars svarar servern 400
+på de nya orden och appen kastar dem; `publicera` utlagd, så att brytaren går att trycka på; integritetssidan ute samma dag (utkast i
+halkvakt-karta); raden H1 grön och ett prov på en riktig telefon; krocken med PR #2450 i `SjalvstartNotis.kt` (kanalens beskrivning) löst.
+
+**Alternativ.** En ruta i appen efter resan i stället för en notis (avvalt: en ruta syns först när appen öppnas igen, och
+notisen ligger kvar tills föraren ser den). Fråga efter varje handstartad resa tills föraren svarat (avvalt: tystnad är en funktion, en gång räcker).
+En gräns i minuter i stället för i km (avvalt: ett pass som står på hemma i en kvart är ingen resa). Bygga om introduktionens steg *Tillåt
+alltid* (#1203: skillnaden mot iPhone är för liten för att bära det).
+
+**Stomdokument:** APP 5, APP 7

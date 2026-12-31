@@ -433,6 +433,7 @@ class GuardService : Service() {
         CoroutineScope(Dispatchers.IO).launch { runCatching { Raknare.vaktStoppad(app, orsak) } }
         CoroutineScope(Dispatchers.IO).launch { runCatching { Prefs.raknaVaktPass(app) } }   // #829: kortet Tipsa en vän
         if (passSjalv) CoroutineScope(Dispatchers.IO).launch { runCatching { Vilan.efterSjalvstartadResa(app) } }   // #1169
+        runCatching { HandstartFraga.efterPasset(app, passSjalv, session.value.km) }   // DECISIONS #1204: once, after a trip started by hand
         sparaTuren()
         favoritResanSlut(this)   // kort #357, #817: dagens resor och notisen, bara om insamlingen var på
         runCatching { Kommunnotis.visaHallen(app) }   // DECISIONS #1116: the kommun notice held during the drive

@@ -2,15 +2,20 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-// DECISIONS #1185: the self-start notice's counter words stand in two places, the app (SjalvstartNotis.kt) and app-raknare's
-// whitelist. A word the server does not know is answered 400 and thrown away by the app, and nothing says so.
-test("app-raknare knows every word the self-start notice counts, and no other", () => {
-  const kt = readFileSync(new URL("../android/app/src/main/kotlin/se/halkvakt/app/SjalvstartNotis.kt", import.meta.url), "utf8");
+// DECISIONS #1185, #1204: the counter words of the two notices about the self-start stand in two places, the app
+// (SjalvstartNotis.kt and HandstartFraga.kt) and app-raknare's whitelist. A word the server does not know is answered 400 and
+// thrown away by the app, and nothing says so.
+test("app-raknare knows every word the two self-start notices count, and no other", () => {
+  const ord = (fil: string) => [...readFileSync(new URL(`../android/app/src/main/kotlin/se/halkvakt/app/${fil}`, import.meta.url), "utf8")
+    .matchAll(/const val ORD_[A-Z_]+ = "([a-z_]+)"/g)].map((m) => m[1]);
   const vit = readFileSync(new URL("../supabase/functions/app-raknare/index.ts", import.meta.url), "utf8");
-  const app = [...kt.matchAll(/const val ORD_[A-Z_]+ = "([a-z_]+)"/g)].map((m) => m[1]).sort();
+  const uppdatering = ord("SjalvstartNotis.kt");
+  const resa = ord("HandstartFraga.kt");
   const server = (JSON.parse(vit.match(/sjalvstart_notis: new Set\((\[[^\]]*\])\)/)![1]) as string[]).sort();
-  assert.equal(app.length, 3);
-  assert.deepEqual(app, server);
+  assert.equal(uppdatering.length, 3);
+  assert.equal(resa.length, 3);
+  assert.ok(resa.every((o) => o.startsWith("resa_")), "the question after a trip counts under words of its own");
+  assert.deepEqual([...uppdatering, ...resa].sort(), server);
 });
 
 test("the app sends the words under the event name the server knows", () => {

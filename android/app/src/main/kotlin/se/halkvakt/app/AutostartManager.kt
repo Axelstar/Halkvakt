@@ -62,6 +62,7 @@ object AutostartManager {
         ctx.getSharedPreferences(PREFS, 0).edit().putBoolean(KEY_ENABLED, on).remove(KEY_ONSKAD).apply()
         if (on) registerTransitions(ctx, ny = forsta) else { unregisterTransitions(ctx); Sjalvstartsveckan.avbryt(ctx) }
         if (on) SjalvstartNotis.slogsPa(ctx)   // DECISIONS #1185: the turn-on that follows a tap on the notice is counted, once
+        if (on) HandstartFraga.slogsPa(ctx)    // DECISIONS #1204: the same for the question after a trip started by hand
     }
 
     /** The driver wants the self-start on and is on the way through Android's dialogs or the phone's settings. */

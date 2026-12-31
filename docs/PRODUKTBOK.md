@@ -503,6 +503,14 @@ stegen, 52338726581.
 
 ![Start när föraren kom tillbaka utan att välja](produktbok/android-v2-start-inte-pa-an.png) ![Start med stegen under Öppna Inställningar](produktbok/android-v2-start-stegen.png)
 
+**Från nästa Android-version efter 0.4.8 (110) (DECISIONS #1204, utkast som väntar på Axels ja): frågan efter en resa som startades för
+hand.** När ett vaktpass som föraren startade med knappen har slutat, och vakten räknade minst 3 km under passet, får en telefon vars
+självstart är av en notis en gång: *Ska vakten starta själv nästa gång?* med texten *Tryck för att slå på. Då behöver du inte öppna appen
+före resan.* Trycket öppnar *Inställningar → Start*, där knappen *Slå på självstart* leder hela vägen. Ingen notis när föraren själv har
+slagit av självstarten, ingen efter ett pass som startade av sig självt och ingen efter ett pass utan resa. Kanalen *Självstart* i
+telefonens inställningar beskrivs *När självstarten är av.* (förut *En gång, när självstarten är av.*). Ingen skärmbild än: den tas när
+introprovets rad H1 har körts.
+
 **Från Android 0.4.6 (108) (DECISIONS #1169): appens vila.** När Android kan försätta appen i vila visas raden *Låt appen vara vaken.*
 under *För bästa upplevelse* på startsidan och på sidan *Start*, med länken *Stäng av Pausa appaktivitet →* till Androids egen
 inställning. På en Samsung visas *Samsung: låt appen vara vaken.* med *Öppna listan →* (Samsungs lista över appar som aldrig vilar)

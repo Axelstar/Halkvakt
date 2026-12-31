@@ -50,7 +50,9 @@ Define success criteria. Loop until verified.
   first self-start also `oppnad_sedan` (the maker in two classes, samsung | annan, and the days since the app was last on screen in
   the buckets 0-3 | 4-16 | 17-90 | over90; the time stays on the phone) and `vila` (Android's hibernation av | pa | saknas);
   since DECISIONS #1185 (Android, from the version after 0.4.6) also `sjalvstart_notis` (visad | tryckt | pa_efter: the notice about
-  the self-start after an update was shown, it was tapped, and the self-start was turned on after the tap);
+  the self-start after an update was shown, it was tapped, and the self-start was turned on after the tap), and since DECISIONS
+  #1204 (Android, from the version after 0.4.8) the same three for the question after a trip started by hand (resa_visad |
+  resa_tryckt | resa_pa_efter; the trip's length is tested on the phone and never sent);
   since DECISIONS #1193 (Android, from 0.4.8 (110)) also `sjalvstart_vecka` (ny | tidigare, then startad | signal |
   ingen: once per phone, what the first seven days with the self-start on gave), and this is the one time the counter's queue is
   sent with the app closed: one job seven days after the self-start was turned on, never while the guard runs),
