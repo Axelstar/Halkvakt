@@ -20,6 +20,8 @@
 //                    föraren tryckte på den, och självstarten slogs på efter trycket. En gång per telefon och notis.
 //   9 självstartens vecka  sjalvstart_vecka ny|tidigare_startad|signal|ingen (DECISIONS #1193): vad de sju första dygnen med
 //                    självstarten på gav. En gång per telefon. Reglerna bor i Sjalvstartsveckan.
+//  10 avbrottets skäl  avbrott <skäl> (DECISIONS #1201): Androids eget skäl till att ett pass aldrig fick sitt slut, ett ord per
+//                    resa_slut ...:avbruten. Reglerna och orden bor i Avbrottsskal.
 // Område 1 en gång per enhet och värde, resten när det händer.
 // Skickas när appen öppnas (MainActivity) och när bilen står stilla (GuardService, efter 30 s stilla) — aldrig under
 // körning, inga timers (skill §3). Nätet borta ⇒ kön står kvar till nästa tillfälle. En gång per telefon också ur bakgrunden,
@@ -30,6 +32,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Log
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -55,13 +58,14 @@ object Raknare {
     /** Varje start räknas; sjalv = autostarten, hand = knappen. Ett pass som aldrig fick sitt slut (processen dog) räknas först,
      *  som avbrutet (#787); sedan dygnets aktiva dag och den första starten. */
     suspend fun vaktStartad(ctx: Context, sjalv: Boolean, vag: String? = null) {
+        val pass = "${if (sjalv) "sjalv" else "knapp"}|${System.currentTimeMillis()}"
+        egnaPass.add(pass)   // before it is stored: a second start right after must find it
+        avbrutet(ctx, Prefs.raknareBytPass(ctx, pass))
         if (BuildConfig.DEBUG) return
         if (vag != null) lagg(ctx, "start_vag", vag)   // DECISIONS #1165: inte vid en ren handstart
         startEfterNej(ctx)
         if (sjalv) vilaPerDygn(ctx, SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("Europe/Stockholm") }
             .format(System.currentTimeMillis()))   // DECISIONS #1167
-        val metod = if (sjalv) "sjalv" else "knapp"
-        Prefs.raknareBytPass(ctx, "$metod|${System.currentTimeMillis()}")?.substringBefore('|')?.let { lagg(ctx, "resa_slut", "$it:okand:avbruten") }
         felIPasset.clear()
         lagg(ctx, "vakt_startad", if (sjalv) "sjalv" else "hand")
         Prefs.raknareTaNotis(ctx)?.let { vaktEfter(it, System.currentTimeMillis()) }?.let { lagg(ctx, "kommunnotis", "vakt_efter:$it") }   // #1141
@@ -74,9 +78,21 @@ object Raknare {
         if (Prefs.raknareAktivPeriod(ctx, "manad", manad)) lagg(ctx, "aktiv_period", "manad")
     }
 
+    /** The passes this process has begun. An unfinished pass that is one of them did not end with a death (DECISIONS #1201). */
+    private val egnaPass = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    /** The pass before this one, if it never got its end: one resa_slut and one word for why (DECISIONS #1201). A debug build counts
+     *  nothing but writes the word in the log, which is how the emulator test reads it (scripts/introprov.sh, part avbrott). */
+    private suspend fun avbrutet(ctx: Context, pass: String?) {
+        val skal = pass?.let { if (it in egnaPass) Avbrottsskal.DUBBELSTART else Avbrottsskal.las(ctx, it.substringAfter('|').toLongOrNull() ?: Long.MAX_VALUE) }
+        if (BuildConfig.DEBUG) Log.i("Avbrott", skal ?: "inget")
+        if (pass == null || skal == null) return
+        lagg(ctx, "resa_slut", "${pass.substringBefore('|')}:okand:avbruten")
+        lagg(ctx, "avbrott", skal)
+    }
+
     /** Passet slutade (#787): orsak = parkerad | sjalv | hand. Bara längden i hinkar. */
     suspend fun vaktStoppad(ctx: Context, orsak: String) {
-        if (BuildConfig.DEBUG) return
         val pass = Prefs.raknareBytPass(ctx, null) ?: return
         val t0 = pass.substringAfter('|').toLongOrNull() ?: return
         lagg(ctx, "resa_slut", "${pass.substringBefore('|')}:${langdHink(System.currentTimeMillis() - t0)}:$orsak")

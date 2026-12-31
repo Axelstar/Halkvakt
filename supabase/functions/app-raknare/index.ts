@@ -62,6 +62,10 @@ const HANDELSER: Record<string, Set<string>> = {
   vila: new Set(["av", "pa", "saknas"]),
   resa_slut: new Set(kors(["sjalv", "knapp", "intent"], ["under3", "3-15", "15-45", "over45", "okand"],
     ["parkerad", "sjalv", "hand", "avbruten"])),
+  // varför ett pass blev avbrutet (Android, DECISIONS #1201): Androids eget skäl till att appen dog, ett ord per resa_slut ...:avbruten.
+  // Orden och reglerna bor i Avbrottsskal.kt
+  avbrott: new Set(["minne", "minne_trolig", "signal", "krasch", "anr", "resurser", "tvangsstopp", "uppdaterad", "beroende",
+    "behorighet", "frys", "system", "annat", "telefonen", "dubbelstart", "saknas", "okand"]),
   // 4 · varningarna: fara och avstånd när rösten talade, ett kort som ersattes, och om bannern kom fram
   varning: new Set([...kors(FAROR, ["under400", "400-800", "800-1200", "1200-3000", "over3000"]), `${VILTSTRACKA}:pa_strackan`]),
   varning_ersatt: new Set([...FAROR, VILTSTRACKA]),

@@ -155,6 +155,8 @@ jobs:
       matrix:
         include:
           - { del: sidor, api: 34 }
+          - { del: avbrott, api: 34 }     # varför ett vaktpass avbröts (DECISIONS #1201)
+          - { del: avbrott12, api: 32 }   # samma rader på Android 12, som skriver en uppdatering som ett tvångsstopp
           - { del: a, api: 34 }
           - { del: b, api: 34 }
           - { del: c, api: 34 }

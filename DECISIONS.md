@@ -26835,3 +26835,44 @@ försöken. Reserven `timme-reserv` (#971) frågar bara om timmens körning finn
 kan få samma två rader senare); en kortare tidsgräns för hela jobbet (avvalt: den avbryter också en långsam men frisk körning, och ingen försöker igen).
 
 **Stomdokument:** inga — ett tekniskt skydd i tre flöden; ingen regel, varning, data eller app ändras
+
+## #1201 (31/12 2026) Android — ett avbrutet vaktpass får Androids eget skäl i räknaren (kort #736)
+
+**Bengt 31/12:** *"bygg in Androids eget skäl i räknaren på egen gren"*. Axel har inte svarat.
+
+**Varför.** Räknaren har sedan #787 sett att ett vaktpass aldrig fick sitt slut (`resa_slut …:avbruten`): appen dog medan vakten var på. Den har aldrig
+sett varför. Om minnet tog slut, om appen kraschade, om telefonen stängde av den för att spara batteri eller om den bara startades om kräver helt olika
+åtgärder, och i dag går det bara att gissa. Android 11 och senare sparar skälet, och appen får läsa sitt eget utan någon behörighet.
+
+**Beslutet.**
+1. **Ett ord per avbrutet pass**, händelsen `avbrott` (bara Android), i samma stund som passet räknas som avbrutet. Summan av `avbrott` är därför lika med
+   summan av `resa_slut …:avbruten` i varje version som har ordet. Stämmer de inte är räkningen fel.
+2. **Sjutton ord**, i `Avbrottsskal.kt`: `minne`, `minne_trolig`, `signal`, `krasch`, `anr`, `resurser`, `tvangsstopp`, `uppdaterad`, `beroende`,
+   `behorighet`, `frys`, `system` och `annat` är Androids skäl. `telefonen` betyder att telefonen startades om och att inget skäl finns kvar,
+   `dubbelstart` att appen aldrig dog utan att vakten startades en gång till, `saknas` att telefonen har Android 10 eller äldre och `okand` att Android
+   inte har något skäl för tiden.
+3. **Passet hör till den äldsta döden efter att det började.** Android startar ofta om vakten själv, och den nya processen kan också dö innan nästa pass.
+4. **Integriteten.** Bara ordet: ingen tid, inget id, ingen text från Android och inget om andra appar. Appens mening under *Integritet* säger redan *vad som
+   går fel* och ändras inte. CLAUDE.md, Data Safety-filen och produktboken ändras här, integritet.html i en egen gren i kartrepot. Svaren i
+   Google Plays formulär är desamma (*Diagnostics*).
+5. **Driftsättningen.** `app-raknare` driftsätts från main före släppet, annars kastas orden (svar 400), och integritet.html går ut samma dag.
+
+**Vad talen inte säger.** Ordet är Androids, inte vårt: `tvangsstopp` kan vara föraren eller något annat i telefonen som får stoppa appar. `minne_trolig` är en
+telefon som inte kan skilja en minnesdöd från en annan. Efter en omstart är de senaste skälen borta, så `telefonen` rymmer också pass som dog av något
+annat strax före. Ett pass räknas först när vakten startar nästa gång, så en telefon där vakten aldrig startar igen syns inte.
+
+**Prov.** `AvbrottsskalTest` (varje skäl vid sitt nummer, uppdateringen före Android 14, den äldsta döden, telefonens omstart) och `test/avbrott-ord.test.ts`
+(appens ord är serverns ord, med ett motprov som fällde det). Androids skäl för krasch, signal 9, tvångsstopp, uppdatering och borttagen behörighet
+är lästa i en emulator med Android 14 och 0.4.8 som provbygge. Introprovet har två nya delar, `avbrott` (Android 14) och `avbrott12` (Android 12), som gör sju
+sorters avbrott och läser ordet: inte körda än. Minnesdöden går inte att framkalla där och är bara prövad som regel.
+
+**Villkor.** Byggt på en egen gren. Bengts ord för provet på GitHub och för sammanslagningen, och Axels ja, eftersom det ändrar vad appen skickar.
+Versionsnumret höjs sist, före bygget.
+
+**Alternativ:** Google Plays egen statistik (avvalt: den visar krascher och låsningar, men inga avbrott som telefonen själv står för); ett ord per telefontillverkare
+(inte nu: skälet först); också skicka Androids text om dödsfallet (avvalt: fri text kan innehålla vad som helst); att bara räkna skälet och inte
+dubbelstarten (avvalt: då skulle ett pass utan någon död se ut som ett okänt avbrott).
+
+**Gäller från** versionen efter Android 0.4.8. iPhone berörs inte.
+
+**Stomdokument:** APP 5, APP 7

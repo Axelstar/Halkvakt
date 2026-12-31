@@ -10,7 +10,8 @@
 # Android-brädans rader (Väg 1–8, grenarna från 4b och 1e, Ungefärlig plats) och `aldre` raderna för Android 12 och äldre,
 # var och en från en nollställd app. Varje skärm får en bild och en textfil med allt som står på den, döpta
 # <rad>-<steg>-<skärm>, och en rad i steg.tsv (raden, steget, skärmen, brädans namn på den, trycket som ledde dit och om
-# skärmens rubrik, knapp och rader stämde). Brädans ord prövas med stor och liten bokstav; `^` framför ett ord prövar utan
+# skärmens rubrik, knapp och rader stämde). `avbrott` och `avbrott12` prövar i stället ordet för varför ett vaktpass avbröts
+# (DECISIONS #1201), på Android 14 och 12. Brädans ord prövas med stor och liten bokstav; `^` framför ett ord prövar utan
 # (appens små versaler), `~` att texten finns någonstans på skärmen, `reglage:Namn=på` ett reglages läge.
 set -u
 DEL="${1:-sidor}"
@@ -531,6 +532,47 @@ rad_A1() { nyrad A1; borjan; med_alltid; fragan "Tillåt"; tryck "Ja, varna mig"
 rad_A2() { nyrad A2; tyst_till_1b; tryck "Fortsätt"; vanta_system "tillåt"; tryck_any "Tillåt alltid" "Tillåt hela tiden"; bakat 3; tryck "Tillåt"; tryck "Tillåt"; fragan "Som raden ovan fram hit"; tryck "Inte nu"
   n3b "Inte nu"; tryck "Fortsätt"; slut 1 0 1 "Fortsätt"; tryck "Klar"; start 1 "kommun" "Klar"; kommun_fran_startsidan; }
 
+# ---------- Del avbrott: varför ett vaktpass avbröts (Bengt 31/12, DECISIONS #1201) ----------
+# A debug build counts nothing but writes the word in the log (Raknare.avbrutet), or `inget` when the pass before got its end. Every
+# row starts the guard, ends its process in one way and reads the word at the next start, whether Android restarts the guard by itself
+# or the row does it. Then the guard is stopped the right way, and the next row's first start must say `inget`.
+vakten_gar() { local i; for i in $(seq 1 "${1:-10}"); do adb shell dumpsys activity services $PKG | grep -q "isForeground=true" && return 0; sleep 1; done; return 1; }
+starta_vakten() {
+  vakten_gar 1 && return 0
+  adb shell am start -W --activity-clear-task -n $PKG/.MainActivity --ez auto_start true >/dev/null
+  vakten_gar || { echo "MISSING $RAD: vakten startade inte"; FEL=$((FEL+1)); return 1; }
+}
+ordet() { adb logcat -d -s Avbrott:I | tr -d '\r' | sed -n 's/.* Avbrott *: //p' | head -1; }
+# ord_ar "ORD ..." VAD: the first word since the log was emptied. No word in 15 s means that Android did not restart the guard.
+ord_ar() {
+  local i o=""; for i in $(seq 1 15); do o=$(ordet); [ -n "$o" ] && break; sleep 1; done
+  if [ -z "$o" ]; then starta_vakten; for i in $(seq 1 10); do o=$(ordet); [ -n "$o" ] && break; sleep 1; done; else echo "$RAD: ordet kom utan att raden startade vakten"; fi
+  printf '%s\t%s\t%s\t%s\n' "$RAD" "$2" "$1" "$o" >> "$UT/avbrott.tsv"
+  case " $1 " in *" ${o:-tomt} "*) echo "$RAD $2: $o";; *) echo "MISSING $RAD $2: ordet är '${o:-tomt}', väntat $1"; FEL=$((FEL+1));; esac
+}
+avbrott() {   # RAD VAD "ORD ..." KOMMANDO...
+  RAD=$1; local vad=$2 vantat=$3; shift 3; echo "=== rad $RAD: $vad"
+  adb logcat -c; starta_vakten; ord_ar inget "starten före"
+  adb logcat -c; "$@"; ord_ar "$vantat" "$vad"
+  adb shell am stopservice -n $PKG/.GuardService >/dev/null; sleep 3
+}
+doda() { adb shell kill -9 "$(adb shell pidof $PKG | tr -d '\r')"; }
+starta_om() {
+  adb reboot; sleep 10; timeout 240 adb wait-for-device; adb root >/dev/null 2>&1; sleep 3; timeout 60 adb wait-for-device
+  local i; for i in $(seq 1 120); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break; sleep 2; done; sleep 15; adb logcat -c
+}
+avbrotten() {
+  adb shell pm clear $PKG >/dev/null
+  for b in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$b 2>/dev/null; done
+  avbrott S1 "vakten startad en gång till" dubbelstart adb shell am start-foreground-service -n $PKG/.GuardService
+  avbrott S2 "krasch" krasch adb shell am crash $PKG
+  avbrott S3 "dödad utifrån (signal 9)" "signal minne_trolig" doda
+  avbrott S4 "tvångsstoppad" tvangsstopp adb shell am force-stop $PKG
+  avbrott S5 "uppdaterad" uppdaterad adb install -r "$APK"
+  avbrott S6 "en behörighet borttagen" behorighet adb shell pm revoke $PKG android.permission.ACCESS_BACKGROUND_LOCATION
+  avbrott S7 "telefonen omstartad under passet" telefonen starta_om
+}
+
 : > "$UT/steg.tsv"
 # ---------- Del e: introduktionen avbruten (Bengt 18/12, DECISIONS #1162) ----------
 # Each from a nulled app, to the page before Alltid (1b). The app is then closed in three ways, and the introduction must go on
@@ -627,6 +669,7 @@ echo "skärm: ${BR}x${HO}"
 echo "android: $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r')), del $DEL" | tee "$UT/android.txt"
 case "$DEL" in
   sidor) sidovagar;;
+  avbrott|avbrott12) avbrotten;;
   a) rad_V1; rad_V2; rad_G2a;;
   b) rad_G2b; rad_G2c; rad_G2d; rad_G2e; rad_G2f;;
   c) rad_V3; rad_V4; rad_V5;;
