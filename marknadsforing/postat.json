@@ -3471,6 +3471,29 @@
       "facebook": "4128156614158366",
       "instagram": "18019230563763088",
       "kopia": true
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-31-live-1938",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Kustbandet i norra Gävleborgs och södra Västernorrlands län:YELLOW",
+      "tid": "2026-12-31T18:38:50.532Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-31-live-1938-01.jpg",
+      "film": "smhi",
+      "facebook": "2296815345049033",
+      "instagram": "18125707244006193"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-31-live-1938",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Västerbottens läns kustland och sydligaste Norrbottens läns kustland.:YELLOW",
+      "tid": "2026-12-31T18:38:50.532Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-31-live-1938-01.jpg",
+      "film": "smhi",
+      "facebook": "2296815345049033",
+      "instagram": "18125707244006193",
+      "kopia": true
     }
   ]
 }
