@@ -30,7 +30,6 @@ import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
 import android.os.SystemClock
-import kotlin.math.abs
 
 object Avbrottsskal {
     // The words stand in app-raknare's whitelist as well (test/avbrott-ord.test.ts).
@@ -56,15 +55,17 @@ object Avbrottsskal {
     data class Post(val tid: Long, val skal: Int, val status: Int = 0)
 
     private const val SIGKILL = 9
-    /** Before Android 14 an update is written as a force stop. The two are kept apart by when the app was last updated. */
-    private const val UPPDATERING_MS = 5 * 60_000L
+    /** Before Android 14 an update is written as a force stop. The app dies first and is updated within a minute; a stop that comes
+     *  after the update, soon or late, is a stop. */
+    private val UPPDATERING_MS = -10_000L..60_000L
 
     /**
      * The word for a pass that began at [t0]. The pass died with the OLDEST death after it began: Android restarts the guard, or
      * wakes the app for something else, and that process can die too before the next pass begins. A death after the phone
-     * started again ([telefonStart]) is never the pass's own. [minneSkiljs]: the phone reports memory kills as such.
+     * started again ([telefonStart]) is never the pass's own. [uppdaterad]: when the app was last updated, or null on a phone that
+     * writes an update as a reason of its own. [minneSkiljs]: the phone reports memory kills as such.
      */
-    fun ord(t0: Long, poster: List<Post>, telefonStart: Long, uppdaterad: Long, minneSkiljs: Boolean): String {
+    fun ord(t0: Long, poster: List<Post>, telefonStart: Long, uppdaterad: Long?, minneSkiljs: Boolean): String {
         val omstartad = telefonStart > t0
         val p = poster.filter { it.tid >= t0 && (!omstartad || it.tid < telefonStart) }.minByOrNull { it.tid }
             ?: return if (omstartad) TELEFONEN else OKAND
@@ -75,7 +76,8 @@ object Avbrottsskal {
             ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> KRASCH
             ApplicationExitInfo.REASON_ANR -> ANR
             ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE, 18 -> RESURSER   // 18 = ANOMALY, as above
-            ApplicationExitInfo.REASON_USER_REQUESTED -> if (abs(uppdaterad - p.tid) <= UPPDATERING_MS) UPPDATERAD else TVANGSSTOPP
+            ApplicationExitInfo.REASON_USER_REQUESTED ->
+                if (uppdaterad != null && uppdaterad - p.tid in UPPDATERING_MS) UPPDATERAD else TVANGSSTOPP
             ApplicationExitInfo.REASON_PACKAGE_UPDATED -> UPPDATERAD
             ApplicationExitInfo.REASON_DEPENDENCY_DIED -> BEROENDE
             ApplicationExitInfo.REASON_PERMISSION_CHANGE -> BEHORIGHET
@@ -92,7 +94,8 @@ object Avbrottsskal {
             val poster = ctx.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(ctx.packageName, 0, 0)
                 .filter { it.processName == ctx.packageName }.map { Post(it.timestamp, it.reason, it.status) }
             ord(t0, poster, System.currentTimeMillis() - SystemClock.elapsedRealtime(),
-                ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime, ActivityManager.isLowMemoryKillReportSupported())
+                if (Build.VERSION.SDK_INT >= 34) null else ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime,
+                ActivityManager.isLowMemoryKillReportSupported())
         }.getOrDefault(OKAND)
     }
 }

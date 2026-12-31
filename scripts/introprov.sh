@@ -554,6 +554,7 @@ avbrott() {   # RAD VAD "ORD ..." KOMMANDO...
   RAD=$1; local vad=$2 vantat=$3; shift 3; echo "=== rad $RAD: $vad"
   adb logcat -c; starta_vakten; ord_ar inget "starten före"
   adb logcat -c; "$@"; ord_ar "$vantat" "$vad"
+  echo "$RAD Android: $(adb shell dumpsys activity exit-info $PKG | tr -d '\r' | grep -m1 -A2 'timestamp=' | tr -s ' \n' ' ' | cut -c1-330) $(adb shell dumpsys package $PKG | tr -d '\r' | grep -m1 -o 'lastUpdateTime=.*')"
   adb shell am stopservice -n $PKG/.GuardService >/dev/null; sleep 3
 }
 doda() { adb shell kill -9 "$(adb shell pidof $PKG | tr -d '\r')"; }

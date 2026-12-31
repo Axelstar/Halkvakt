@@ -11,7 +11,7 @@ class AvbrottsskalTest {
     private val dygn = 86_400_000L
 
     /** A phone that started a day before the pass, with an app last updated a week before it. */
-    private fun ord(vararg p: Avbrottsskal.Post, telefonStart: Long = t0 - dygn, uppdaterad: Long = t0 - 7 * dygn, minneSkiljs: Boolean = true) =
+    private fun ord(vararg p: Avbrottsskal.Post, telefonStart: Long = t0 - dygn, uppdaterad: Long? = t0 - 7 * dygn, minneSkiljs: Boolean = true) =
         Avbrottsskal.ord(t0, p.toList(), telefonStart, uppdaterad, minneSkiljs)
     private fun dod(skal: Int, efter: Long = 10 * minut, status: Int = 0) = Avbrottsskal.Post(t0 + efter, skal, status)
 
@@ -32,13 +32,20 @@ class AvbrottsskalTest {
         assertEquals("signal", ord(dod(ApplicationExitInfo.REASON_SIGNALED, status = 15), minneSkiljs = false))
     }
 
-    /** Before Android 14 an update is written as a force stop, at the time of the update. */
+    /** Before Android 14 an update is written as a force stop: the app dies, and is updated within a minute. */
     @Test fun anUpdateIsNotAForceStop() {
         val stopp = dod(ApplicationExitInfo.REASON_USER_REQUESTED)
-        assertEquals("uppdaterad", ord(stopp, uppdaterad = stopp.tid + 3_000))
-        assertEquals("uppdaterad", ord(stopp, uppdaterad = stopp.tid - 5 * minut))
-        assertEquals("tvangsstopp", ord(stopp, uppdaterad = stopp.tid - 5 * minut - 1))
-        assertEquals("en uppdatering timmar senare", "tvangsstopp", ord(stopp, uppdaterad = stopp.tid + 4 * 60 * minut))
+        assertEquals("uppdaterad", ord(stopp, uppdaterad = stopp.tid))
+        assertEquals("uppdaterad", ord(stopp, uppdaterad = stopp.tid + minut))
+        assertEquals("uppdaterad", ord(stopp, uppdaterad = stopp.tid - 10_000))
+        assertEquals("en uppdatering senare samma dag", "tvangsstopp", ord(stopp, uppdaterad = stopp.tid + minut + 1))
+    }
+    /** The emulator test found it on 31/12: a stop two minutes after the installation was counted as an update. */
+    @Test fun aForceStopSoonAfterAnUpdateIsAForceStop() {
+        val stopp = dod(ApplicationExitInfo.REASON_USER_REQUESTED)
+        assertEquals("tvangsstopp", ord(stopp, uppdaterad = stopp.tid - 10_001))
+        assertEquals("tvangsstopp", ord(stopp, uppdaterad = stopp.tid - 2 * minut))
+        assertEquals("Android 14 skiljer dem själv", "tvangsstopp", ord(stopp, uppdaterad = null))
     }
 
     /** Android gives the newest first. The pass died with the oldest death after it began, not with what came later. */

@@ -26864,7 +26864,10 @@ annat strax före. Ett pass räknas först när vakten startar nästa gång, så
 **Prov.** `AvbrottsskalTest` (varje skäl vid sitt nummer, uppdateringen före Android 14, den äldsta döden, telefonens omstart) och `test/avbrott-ord.test.ts`
 (appens ord är serverns ord, med ett motprov som fällde det). Androids skäl för krasch, signal 9, tvångsstopp, uppdatering och borttagen behörighet
 är lästa i en emulator med Android 14 och 0.4.8 som provbygge. Introprovet har två nya delar, `avbrott` (Android 14) och `avbrott12` (Android 12), som gör sju
-sorters avbrott och läser ordet: inte körda än. Minnesdöden går inte att framkalla där och är bara prövad som regel.
+sorters avbrott och läser ordet. Första körningen 31/12 (android 52944287309, på Bengts ord): bygget och enhetsproven gröna, sex av sju rätt på båda, men
+ett tvångsstopp en halv minut efter installationen räknades som en uppdatering. Regeln tog allt inom fem minuter. Rättat: Android 14 och senare skiljer
+dem åt själv, och på äldre telefoner ska uppdateringen komma inom en minut efter döden. Omkörningen återstår. Minnesdöden går inte att
+framkalla där och är bara prövad som regel.
 
 **Villkor.** Byggt på en egen gren. Bengts ord för provet på GitHub och för sammanslagningen, och Axels ja, eftersom det ändrar vad appen skickar.
 Versionsnumret höjs sist, före bygget.
