@@ -2,6 +2,8 @@
 // kept the app have never turned the self-start on, and they hear nothing unless the driver opens the app and presses start.
 // Once, right after an update from Play (MY_PACKAGE_REPLACED, BootReceiver), a phone whose self-start is off gets one notice.
 // Once more with the update to 0.4.7 (DECISIONS #1184), for the phones the notice in 0.4.6 did not lead all the way.
+// And one last time, with its own words, for a driver who tapped that notice and still did not get the self-start on
+// (DECISIONS #1200): the next update shows it. A driver who let the notice be gets no more.
 // Its tap opens the page Start, where the toggle asks directly (DECISIONS #1162). The phone decides alone whether to show it.
 // Counted since DECISIONS #1185, three words in the anonymous counter: the notice was shown, it was tapped, and the self-start
 // was turned on after the tap. "visad" is queued by the receiver and leaves the phone when the app is next opened (Raknare
@@ -26,10 +28,13 @@ object SjalvstartNotis {
     private const val KANAL = "sjalvstart"
     private const val PREFS = "sjalvstart_notis"
     private const val VISAD = "visad_047"   // "visad" in 0.4.6 (#1164): a new name gives every phone that is still off one more notice
+    private const val VISAD_IGEN = "visad_igen"   // the last notice, to the driver who tapped and got stuck (#1200)
     const val EXTRA = "sjalvstart_notis"
+    private const val EXTRA_IGEN = "sjalvstart_notis_igen"
     // The counter (DECISIONS #1185). What it has seen of this notice is saved under TRYCK; a new notice (a new name for VISAD)
     // gets a new name here too. The words stand in app-raknare's whitelist as well (test/sjalvstartnotis-ord.test.ts).
     private const val TRYCK = "tryck_047"
+    private const val TRYCK_IGEN = "tryck_igen"
     const val INGET = 0    // no tap yet
     const val VANTAR = 1   // a tap that found the self-start off: the turn-on is still to count
     const val KLART = 2    // nothing more to count
@@ -38,6 +43,8 @@ object SjalvstartNotis {
     const val ORD_PA_EFTER = "pa_efter"
     const val RUBRIK = "Halkvakt startar inte av sig själv hos dig"
     const val TEXT = "Tryck för att slå på."
+    const val RUBRIK_IGEN = "Självstarten är inte på än"
+    const val TEXT_IGEN = "Tryck, så visar Halkvakt vad som är kvar."
 
     /** The tap sets it; Inställningar opens the page Start and clears it. */
     val visaStart = MutableStateFlow(false)
@@ -49,6 +56,10 @@ object SjalvstartNotis {
      */
     fun skaVisas(sjalvstartPa: Boolean, avslagenForHand: Boolean, redanVisad: Boolean, notiserOk: Boolean): Boolean =
         !sjalvstartPa && !avslagenForHand && !redanVisad && notiserOk
+
+    /** Pure rule for the last notice (#1200): the driver tapped the first one with the self-start off, and it never came on. */
+    fun skaVisasIgen(sjalvstartPa: Boolean, avslagenForHand: Boolean, tryck: Int, redanVisadIgen: Boolean, notiserOk: Boolean): Boolean =
+        tryck == VANTAR && skaVisas(sjalvstartPa, avslagenForHand, redanVisadIgen, notiserOk)
 
     /**
      * Pure rules for the counter, tested in SjalvstartNotisTest: the word to count, or null, and the state to save. One notice
@@ -63,20 +74,22 @@ object SjalvstartNotis {
         if (!Brytare.pa(ctx, "sjalvstart_notis")) return   // DECISIONS #1168
         val p = ctx.getSharedPreferences(PREFS, 0)
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        if (!skaVisas(AutostartManager.isEnabled(ctx), AutostartManager.avslagenForHand(ctx), p.getBoolean(VISAD, false),
-                nm.areNotificationsEnabled())) return
-        if (nm.getNotificationChannel(KANAL) == null) nm.createNotificationChannel(
+        val pa = AutostartManager.isEnabled(ctx); val forHand = AutostartManager.avslagenForHand(ctx); val ok = nm.areNotificationsEnabled()
+        val igen = skaVisasIgen(pa, forHand, p.getInt(TRYCK, INGET), p.getBoolean(VISAD_IGEN, false), ok)
+        if (!igen && !skaVisas(pa, forHand, p.getBoolean(VISAD, false), ok)) return
+        nm.createNotificationChannel(   // also on a phone that has the channel: its description is written anew (#1200)
             NotificationChannel(KANAL, "Självstart", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "En gång, när självstarten är av."
+                description = "Högst två gånger, när självstarten är av."
                 setShowBadge(false)
             })
         val oppna = PendingIntent.getActivity(ctx, 8,
-            Intent(ctx, MainActivity::class.java).putExtra(EXTRA, true)
+            Intent(ctx, MainActivity::class.java).putExtra(EXTRA, true).putExtra(EXTRA_IGEN, igen)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         nm.notify(NOTIF_ID, Notification.Builder(ctx, KANAL).setSmallIcon(R.drawable.ikon_mark)
-            .setContentTitle(RUBRIK).setContentText(TEXT).setContentIntent(oppna).setAutoCancel(true).build())
-        p.edit().putBoolean(VISAD, true).apply()
+            .setContentTitle(if (igen) RUBRIK_IGEN else RUBRIK).setContentText(if (igen) TEXT_IGEN else TEXT)
+            .setContentIntent(oppna).setAutoCancel(true).build())
+        p.edit().putBoolean(if (igen) VISAD_IGEN else VISAD, true).apply()
         rakna(ctx, ORD_VISAD, skicka = false)
     }
 
@@ -84,18 +97,21 @@ object SjalvstartNotis {
         if (intent?.getBooleanExtra(EXTRA, false) != true) return
         visaStart.value = true
         val p = ctx.getSharedPreferences(PREFS, 0)
-        val (ord, lage) = vidTryck(p.getInt(TRYCK, INGET), AutostartManager.isEnabled(ctx))
+        // Each notice has its own state: an app opened from the recent apps brings the first notice's tap back, and it counts nothing.
+        val tryck = if (intent.getBooleanExtra(EXTRA_IGEN, false)) TRYCK_IGEN else TRYCK
+        val (ord, lage) = vidTryck(p.getInt(tryck, INGET), AutostartManager.isEnabled(ctx))
         if (ord == null) return
-        p.edit().putInt(TRYCK, lage).apply()
+        p.edit().putInt(tryck, lage).apply()
         rakna(ctx, ord, skicka = true)
     }
 
-    /** The self-start was turned on (AutostartManager.setEnabled). */
+    /** The self-start was turned on (AutostartManager.setEnabled). One turn-on is one word, also after a tap on both notices. */
     fun slogsPa(ctx: Context) {
         val p = ctx.getSharedPreferences(PREFS, 0)
-        val (ord, lage) = vidPaslag(p.getInt(TRYCK, INGET))
-        if (ord == null) return
-        p.edit().putInt(TRYCK, lage).apply()
+        val (forsta, lage) = vidPaslag(p.getInt(TRYCK, INGET))
+        val (sista, lageIgen) = vidPaslag(p.getInt(TRYCK_IGEN, INGET))
+        val ord = forsta ?: sista ?: return
+        p.edit().putInt(TRYCK, lage).putInt(TRYCK_IGEN, lageIgen).apply()
         rakna(ctx, ord, skicka = true)
     }
 

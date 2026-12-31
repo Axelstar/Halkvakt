@@ -22,6 +22,10 @@ object Sjalvstartsvagen {
      *  time, a no brought the same dialog back at every press, and the self-start could not be turned on (0.4.6). */
     fun vippanFragarBluetooth(beviljad: Boolean, krav: Boolean, fragad: Boolean): Boolean = !beviljad && (krav || !fragad)
 
+    /** The button in the box behind a kommun notice (KommunRuta, DECISIONS #1200): when the guard cannot start by itself, and the
+     *  driver has not turned the self-start off by hand. */
+    fun rutansKnapp(pa: Boolean, saknas: Boolean, avslagenForHand: Boolean): Boolean = (!pa || saknas) && !avslagenForHand
+
     /** Back in the app with everything given: on, if the driver has pressed the button and the self-start is still off. */
     fun slasPaVidAterkomst(onskad: Boolean, saknas: Boolean, pa: Boolean): Boolean = onskad && !saknas && !pa
 }

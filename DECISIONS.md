@@ -26835,3 +26835,32 @@ försöken. Reserven `timme-reserv` (#971) frågar bara om timmens körning finn
 kan få samma två rader senare); en kortare tidsgräns för hela jobbet (avvalt: den avbryter också en långsam men frisk körning, och ingen försöker igen).
 
 **Stomdokument:** inga — ett tekniskt skydd i tre flöden; ingen regel, varning, data eller app ändras
+
+## #1200 (30/12 2026) Android — knappen *Låt vakten starta själv* i kommunnotisens ruta, och en sista notis till den som fastnat (kort #735)
+
+**Bengt 30/12:** *"Hur får vi självstarten att fungera för fler"* och *"Ja, bygg knappen och notisen på egen gren"*. Axel har inte svarat.
+
+**Varför.** Utan självstart varnas bara den som själv öppnar appen före resan. Två tillfällen togs inte till vara:
+- Rutan som en kommunnotis öppnar säger *Se till att Halkvakt är igång under körningar* (#1152), men den enda knappen var *Okej*. Föraren har just läst att det är halt och får
+  ingen väg vidare.
+- En del av dem som tryckte på notisen *Halkvakt startar inte av sig själv hos dig* (#1184) kom aldrig hela vägen. Sidan *Start* visar sedan 0.4.8 vad som återstår (#1198),
+  men de öppnar den inte igen, och notisen är redan visad.
+
+**Beslutet:**
+1. **Knappen.** Kan vakten inte starta själv har rutan knappen *Låt vakten starta själv* över *Okej*, utanför den text som rullar. Trycket öppnar sidan *Start* och lägger Androids egen
+   ruta eller sida över den, samma väg som *Slå på självstart*. Därför ser föraren på en gång om vippan blev på eller vad som är kvar. Frågar Android inte längre öppnas bara sidan
+   *Start*, där stegen i telefonens inställningar står. Den som själv har slagit av självstarten får ingen knapp, som i #1164.
+2. **Den sista notisen.** Tryckte föraren på notisen från #1184 och självstarten fortfarande är av, visas en till efter nästa uppdatering: *Självstarten är inte på än. Tryck, så visar
+   Halkvakt vad som är kvar.* En gång. Den som lät den första vara, själv har slagit av självstarten eller sagt nej till notiser får ingen. Brytaren `sjalvstart_notis` gäller också den.
+3. **Räkningen.** Samma tre ord som i #1185. Appen skickar inget nytt, och version och ord räcker för att skilja notiserna åt. Trycket på knappen räknas inte för sig.
+
+**Prov.** `SjalvstartNotisTest` (4 nya) och `SjalvstartsvagenTest` (1 ny) för reglerna, och introprovets rader E10 (knappen) och E11 (notisen över tre uppdateringar, och att den som lät den
+första vara inte får en till): alla gröna 30/12 på en emulator med Android 14 (android 52845060509, på Bengts ord), liksom introprovets övriga delar. Inte provat på en telefon.
+
+**Villkor.** Byggt på en egen gren. Axels ja till orden och Bengts ord för sammanslagningen innan något släpps. Versionsnumret höjs sist, före bygget.
+
+**Alternativ:** notisen till alla som har självstarten av (avvalt: den som lät den vara har svarat); knappen också för den som slagit av självstarten för hand (avvalt: det är ett val);
+knappen direkt till telefonens inställningar (avvalt: stegen på sidan *Start* syns då aldrig); ett eget räknarord för knappen (inte nu: det kräver en ändring på servern och i
+texterna om integritet).
+
+**Stomdokument:** APP 5, APP 7

@@ -439,6 +439,15 @@ class MainActivity : ComponentActivity() {
             Sjalvstartsvagen.Steg.INSTALLNINGAR -> { sjalvstartUteblev.value = true; openAppSettings() }
         }
     }
+    /** The button Låt vakten starta själv in the box behind a kommun notice (DECISIONS #1200): is it shown? */
+    fun rutansSjalvstart(): Boolean =
+        Sjalvstartsvagen.rutansKnapp(AutostartManager.isEnabled(this), sjalvstartSaknas().isNotEmpty(), AutostartManager.avslagenForHand(this))
+    /** The button's press: the page Start, which shows whether it came on and otherwise what is left, and over it Android's own dialog
+     *  or page where it still asks. Where it no longer asks the page alone, for the steps in the phone's settings stand there. */
+    fun rutansSjalvstartTryck() {
+        SjalvstartNotis.visaStart.value = true
+        if (sjalvstartDirekt()) sjalvstartAtgard()
+    }
     private var sjalvstartFragadMs = 0L
     /** The driver has been on the way from the button and come back without what the self-start needs. Before, nothing said that
      *  the press had not worked (found on an emulator 28/12 with 0.4.7): the page Start now says it, and what to press. */

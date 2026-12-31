@@ -503,6 +503,12 @@ stegen, 52338726581.
 
 ![Start när föraren kom tillbaka utan att välja](produktbok/android-v2-start-inte-pa-an.png) ![Start med stegen under Öppna Inställningar](produktbok/android-v2-start-stegen.png)
 
+**Från nästa Android-version efter 0.4.8 (110) (DECISIONS #1200): en sista notis till den som fastnat.** Tryckte föraren på notisen om
+självstarten men fick den aldrig på, kommer en till efter nästa uppdatering, en gång: *Självstarten är inte på än. Tryck, så visar Halkvakt vad
+som är kvar.* Trycket öppnar sidan *Start*. Den som lät den första notisen vara eller själv har slagit av självstarten får ingen.
+
+![Den sista notisen](produktbok/android-v2-notisen-inte-pa-an.png)
+
 **Från Android 0.4.6 (108) (DECISIONS #1169): appens vila.** När Android kan försätta appen i vila visas raden *Låt appen vara vaken.*
 under *För bästa upplevelse* på startsidan och på sidan *Start*, med länken *Stäng av Pausa appaktivitet →* till Androids egen
 inställning. På en Samsung visas *Samsung: låt appen vara vaken.* med *Öppna listan →* (Samsungs lista över appar som aldrig vilar)
@@ -1539,6 +1545,13 @@ avsnitten ovan, och skärmbilderna visar de gamla orden tills versionen är bygg
 - **Bladen bakom ⓘ:** *Högst en om dagen, och när SMHI varnar* i stället för *större varningar*.
 - **Dela min kommun:** *Vi sparar kommunen där telefonen är när du öppnar appen och när vakten stannar, kopplat till ett slumpat nummer. Ger en notis när det är halt i din kommun och när SMHI varnar.*
 - **Rutan som en kommunnotis öppnar** har sist en ruta med gul kant: *Se till att Halkvakt är igång under körningar, så får du varningar längs vägen med röst och notiser.*
+
+**Från nästa Android-version efter 0.4.8 (110) (DECISIONS #1200): knappen i rutan.** Kan vakten inte starta själv har rutan som en kommunnotis
+öppnar knappen *Låt vakten starta själv* över *Okej*. Trycket öppnar *Inställningar → Start* och Androids egna rutor över den, och sidan visar
+om självstarten blev på eller vad som är kvar. Knappen syns inte när självstarten är på eller när föraren själv har slagit av den. iPhone berörs
+inte. Texten om halkan på bilden är provets, inte serverns.
+
+![Kommunnotisens ruta med knappen](produktbok/android-v2-kommunrutan-sjalvstart.png)
 
 ## Bannern över kartappen
 

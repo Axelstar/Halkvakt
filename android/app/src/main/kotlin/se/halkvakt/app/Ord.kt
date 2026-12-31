@@ -258,6 +258,8 @@ object Ord {
     const val DELA_TEXT = "Vi sparar kommunen där telefonen är när du öppnar appen och när vakten stannar, kopplat till ett slumpat nummer. Ger en notis när det är halt i din kommun och när SMHI varnar."
     /** The yellow box in KommunRuta, on every kommun notice (DECISIONS #1152). */
     const val RUTA_IGANG = "Se till att Halkvakt är igång under körningar, så får du varningar längs vägen med röst och notiser."
+    /** The button under it, when the guard cannot start by itself (DECISIONS #1200). */
+    const val RUTA_SJALVSTART = "Låt vakten starta själv"
     const val DIN_DATA = "Din data"
     const val DELAR_INTE = "Du delar inte din kommun. Inget om den här telefonens plats är sparat hos oss."
     const val KOMMUN = "Kommun"

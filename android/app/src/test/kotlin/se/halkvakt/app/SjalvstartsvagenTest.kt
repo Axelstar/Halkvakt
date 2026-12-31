@@ -24,6 +24,15 @@ class SjalvstartsvagenTest {
         assertEquals(Steg.INSTALLNINGAR, nasta(rorelse = false, rorelseFragas = false))
     }
 
+    /** DECISIONS #1200: the button in the box behind a kommun notice. */
+    @Test fun rutansKnappBaraNarVaktenInteStartarSjalv() {
+        assertTrue(Sjalvstartsvagen.rutansKnapp(pa = false, saknas = true, avslagenForHand = false))
+        assertTrue(Sjalvstartsvagen.rutansKnapp(pa = false, saknas = false, avslagenForHand = false), "everything given, never turned on")
+        assertTrue(Sjalvstartsvagen.rutansKnapp(pa = true, saknas = true, avslagenForHand = false), "on, but Alltid taken away")
+        assertFalse(Sjalvstartsvagen.rutansKnapp(pa = true, saknas = false, avslagenForHand = false), "it works")
+        assertFalse(Sjalvstartsvagen.rutansKnapp(pa = false, saknas = false, avslagenForHand = true), "turned off by hand is a choice")
+    }
+
     @Test fun alltGivetSlarPa() = assertEquals(Steg.SLA_PA, nasta())
 
     @Test fun utanExaktPlatsGarVagenGenomInstallningarna() {

@@ -579,9 +579,9 @@ start_fran() {
   for b in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION "$@"; do adb shell pm grant $PKG android.permission.$b; done
   oppna; slang; ser "Planera resa"; tap "INSTÄLLNINGAR"; tap "Start"; ser "Vaknar själv när du kör"; shot "$RAD-start"
 }
-# From the button to Android's page about the location: movement yes, Nearby devices no, the explanation
+# From the button (its name, or Slå på självstart) to Android's page about the location: movement yes, Nearby devices no, the explanation
 till_platssidan() {
-  tap "Slå på självstart"; vanta_system "fysisk aktivitet"; tap_any "Tillåt" "Allow"; sleep 2; vanta_system "enheter i närheten"; tap_any "Tillåt inte" "Don’t allow" "Don't allow"
+  tap "${1:-Slå på självstart}"; vanta_system "fysisk aktivitet"; tap_any "Tillåt" "Allow"; sleep 2; vanta_system "enheter i närheten"; tap_any "Tillåt inte" "Don’t allow" "Don't allow"
   ser "Sista steget: Tillåt alltid"; shot "$RAD-sista-steget"; tap "Fortsätt"; sleep 3; systemtext "$RAD-platssidan"; shot "$RAD-platssidan"
 }
 rad_E5() {   # allt givet men självstarten av: vippan frågar om Bluetooth en gång, ett nej går vidare, och nästa tryck frågar inte igen
@@ -613,6 +613,37 @@ rad_E9() {   # backar från Androids sida utan att välja: sidan säger att det 
   tap "Öppna Inställningar"; vanta_system "behörigheter"; tap_any "Behörigheter" "Permissions"; tap_any "Plats" "Location"; alltid
   for i in 1 2 3; do adb shell input keyevent 4; sleep 1; done; sleep 2; vippan_pa "E9"; shot E9-pa
 }
+# DECISIONS #1200: the box behind a kommun notice, opened with the notice's own extras (no server is asked)
+kommunrutan() {
+  adb shell "am start -S -W -n $PKG/.MainActivity --es kommunnotis_rubrik 'Halt i Norrtälje' --es kommunnotis_text 'Halka på vägar i kommunen just nu.' --es kommunnotis_varfor 'Telefonen var senast i Norrtälje.' --es kommunnotis_sen 'Högst en notis om dagen.'" >/dev/null
+  sleep 4; slang; ser "Okej"
+}
+rad_E10() {   # knappen i kommunnotisens ruta: genom Androids rutor till sidan Start, som säger till när det inte gick; borta när självstarten är på eller avslagen för hand
+  start_fran E10; kommunrutan; ser "Låt vakten starta själv"; shot E10-rutan
+  till_platssidan "Låt vakten starta själv"; bakat 3
+  ser "Självstarten är inte på än. Tryck Slå på självstart igen och välj Tillåt alltid på telefonens sida."; shot E10-inte-an
+  tap "Slå på självstart"; ser "Sista steget: Tillåt alltid"; tap "Fortsätt"; sleep 3; alltid; bakat 3; vippan_pa "E10"; shot E10-pa
+  kommunrutan; saknar "Låt vakten starta själv"; shot E10-rutan-pa; tap "Okej"
+  tap "INSTÄLLNINGAR"; tap "Start"; tap "Vaknar själv när du kör"; kommunrutan; saknar "Låt vakten starta själv"
+}
+# The notice after an update: the same APK installed again is an update to Android, and the app gets MY_PACKAGE_REPLACED
+ny_version() { adb shell input keyevent 3; adb install -r "$APK" >/dev/null; sleep 6; adb shell cmd statusbar expand-notifications; sleep 2; slang; }
+stang_notiser() { adb shell cmd statusbar collapse; sleep 1; }
+# notis_ar JA|NEJ TEXT: asks Android whether the notice (id 8) is up, and minns_igen JA|NEJ the app whether the last one has been shown.
+# Both answers are asked for once as JA, so that a NEJ is not a question that never gets an answer.
+prova() { [ "$1" = "$2" ] && { echo "$3: $1"; return 0; }; echo "MISSING $RAD: $3 är $2, väntat $1"; FEL=$((FEL+1)); }
+notis_ar() { prova "$1" "$(adb shell cmd notification list | grep -q "|$PKG|8|" && echo JA || echo NEJ)" "notis uppe, $2"; }
+minns_igen() { prova "$1" "$(adb shell cat /data/data/$PKG/shared_prefs/sjalvstart_notis.xml | grep -q visad_igen && echo JA || echo NEJ)" "den sista notisen har visats, $2"; }
+rad_E11() {   # notisen om självstarten: en gång, en gång till med egna ord för den som tryckte och inte kom fram, och sedan aldrig mer
+  start_fran E11; adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+  ny_version; notis_ar JA "första uppdateringen"; ser "Halkvakt startar inte av sig själv hos dig"; shot E11-forsta; tap "Halkvakt startar inte av sig själv hos dig"; sleep 2; ser "Vaknar själv när du kör"
+  ny_version; minns_igen JA "andra uppdateringen"; ser "Självstarten är inte på än"; ser "Tryck, så visar Halkvakt vad som är kvar."; shot E11-igen; tap "Självstarten är inte på än"; sleep 2
+  ser "Vakten kan inte starta själv. Det här saknas i telefonens inställningar för Halkvakt: Plats: Tillåt alltid och Fysisk aktivitet."; shot E11-sidan-start
+  ny_version; notis_ar NEJ "tredje uppdateringen"; stang_notiser
+  # a driver who let the first notice be gets no more
+  start_fran E11b; adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+  ny_version; notis_ar JA "första uppdateringen"; stang_notiser; ny_version; minns_igen NEJ "föraren tryckte aldrig på den första"; stang_notiser
+}
 
 # The screen as the dumps count it (not wm size: the emulators report 320x640 there, and the Android 14 one dumps 1080x1920,
 # the Android 12 one 640x1280). Sweeps and taps are counted in percent of it, and a screen that is not 1080 wide gets the
@@ -632,7 +663,7 @@ case "$DEL" in
   c) rad_V3; rad_V4; rad_V5;;
   d) rad_V6; rad_V7; rad_V8; rad_G8; rad_U;;
   aldre) rad_A1; rad_A2;;
-  e) rad_E1; rad_E2; rad_E3; rad_E4; rad_E5; rad_E6; rad_E7; rad_E8; rad_E9;;
+  e) rad_E1; rad_E2; rad_E3; rad_E4; rad_E5; rad_E6; rad_E7; rad_E8; rad_E9; rad_E10; rad_E11;;
   *) echo "okänd del: $DEL"; FEL=$((FEL+1));;
 esac
 grep -c . "$UT/steg.tsv" | sed 's/^/steg i steg.tsv: /'
