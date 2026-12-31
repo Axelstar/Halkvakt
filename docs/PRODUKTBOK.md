@@ -508,8 +508,10 @@ hand.** När ett vaktpass som föraren startade med knappen har slutat, och vakt
 självstart är av en notis en gång: *Ska vakten starta själv nästa gång?* med texten *Tryck för att slå på. Då behöver du inte öppna appen
 före resan.* Trycket öppnar *Inställningar → Start*, där knappen *Slå på självstart* leder hela vägen. Ingen notis när föraren själv har
 slagit av självstarten, ingen efter ett pass som startade av sig självt och ingen efter ett pass utan resa. Kanalen *Självstart* i
-telefonens inställningar beskrivs *När självstarten är av.* (förut *En gång, när självstarten är av.*). Ingen skärmbild än: den tas när
-introprovets rad H1 har körts.
+telefonens inställningar beskrivs *När självstarten är av.* (förut *En gång, när självstarten är av.*). Skärmbilderna är ur
+introprovets rad H1, körning 52970966189.
+
+![Notisen Ska vakten starta själv nästa gång?](produktbok/android-v2-fragan-efter-handstart.png) ![Start efter trycket på notisen](produktbok/android-v2-start-efter-fragan.png)
 
 **Från Android 0.4.6 (108) (DECISIONS #1169): appens vila.** När Android kan försätta appen i vila visas raden *Låt appen vara vaken.*
 under *För bästa upplevelse* på startsidan och på sidan *Start*, med länken *Stäng av Pausa appaktivitet →* till Androids egen

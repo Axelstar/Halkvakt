@@ -26929,16 +26929,17 @@ nu tretton. Raden H1 är grön i emulatorn med Android 14: ingen fråga efter et
 på notisen öppnar sidan Start. Delen `e` slutade ändå röd: 41 steg saknades i sju av de nio äldre raderna (E1–E5, E8 och E9). I E8 står
 Androids ruta om fysisk aktivitet kvar på skärmen efter provets tryck på både *Tillåt* och *Tillåt inte*, och de andra raderna faller på
 samma ställe, efter ett tryck i en av Androids behörighetsrutor (tolkning: trycken tog inte). Delen `sidor` gick igenom rutan om platsen
-tre gånger i samma körning med samma bygge, och delen `e` var grön i de sex körningarna före. Orsaken är inte utredd, och delen är inte
-körd om. Övriga delar (sidor, a–d, aldre, emulator, butiksbilder och demovideo) var gröna. Prövat utan bygge: ordlistan mot servern
+tre gånger i samma körning med samma bygge, och delen `e` var grön i de sex körningarna före. Omkörningen av delen samma dag (andra
+försöket i samma körning, på Bengts ord) gick igenom utan ett saknat steg, med E1–E9 och H1 gröna. Bilderna från första försöket visar
+Androids ruta kvar på skärmen och ingenting över den. Varför trycken inte tog där är inte utrett; emulatorn loggade 35 grafikfel i
+första försöket mot 2 i omkörningen. Övriga delar (sidor, a–d, aldre, emulator, butiksbilder och demovideo) var gröna. Prövat utan bygge: ordlistan mot servern
 (`test/sjalvstartnotis-ord.test.ts`), brytarnas namn (`test/appbrytare.test.ts`), brytarskriptets självtest och publiceras bunt.
 
-**Inte prövat.** De tre räknarorden: emulatorn kör felsökningsbygget, som inte räknar. De äldre raderna i delen `e` med den här koden.
-En riktig telefon.
+**Inte prövat.** De tre räknarorden: emulatorn kör felsökningsbygget, som inte räknar. En riktig telefon.
 
 **Före ett släpp:** Axels ja till orden och till de tre räknarorden; `app-raknare` utlagd från main före släppet, annars svarar servern 400
 på de nya orden och appen kastar dem; `publicera` utlagd, så att brytaren går att trycka på; integritetssidan ute samma dag (utkast i
-halkvakt-karta); delen `e` grön i sin helhet och ett prov på en riktig telefon; krocken med PR #2450 i `SjalvstartNotis.kt` (kanalens beskrivning) löst.
+halkvakt-karta); ett prov på en riktig telefon; krocken med PR #2450 i `SjalvstartNotis.kt` (kanalens beskrivning) löst.
 
 **Alternativ.** En ruta i appen efter resan i stället för en notis (avvalt: en ruta syns först när appen öppnas igen, och
 notisen ligger kvar tills föraren ser den). Fråga efter varje handstartad resa tills föraren svarat (avvalt: tystnad är en funktion, en gång räcker).
