@@ -26888,3 +26888,36 @@ utan *Tillåt alltid*, vid ett lugnare tillfälle.
 **Alternativ.** Släppa en version nu med båda utkasten: avvisat, se skälen. Släppa Androids skäl ensamma nu: först om avbrotten stiger.
 
 **Stomdokument:** inga — tidpunkten för ett släpp ändrar inget i appen eller i det stomdokumenten beskriver; korten #735 och #736 bär läget
+
+## #1205 (1/1 2027) Ortssidorna: avsnitten inom 5 km visas också utan ortens namn, och centralorten står i titeln
+
+**Beslut** (Bengt 1/1: *"Ja jag vill att vi bygger och publicerar på det sätt som du nu föreslår"* och *"Axel o jag godkänner"*). Två ändringar
+på ortssidorna:
+
+1. *Vägarna.* En sida som väljer vägar på namnet (minst två av Trafikverkets avsnitt bär ortens eller centralortens namn, regeln från 28/10)
+   visar nu också varje avsnitt vars linje går inom 5 km från ortens punkt (`LS_FORBI_KM`), fast avsnittet inte bär namnet. De raderna står
+   efter avsnitten med namnet, närmast först, med avståndet utskrivet. Svaret, sökträffens beskrivning och olyckorna räknar på samma avsnitt.
+   Sidorna som väljer på avståndet (inom 10 km, högst åtta) och storstäderna (DECISIONS #1030) är oförändrade.
+2. *Titeln och rubriken.* En sida som heter som kommunen och har en centralort med ett annat namn bär centralortens namn först: *Halka i Tumba
+   och Botkyrka idag* och *Är det halt i Tumba och Botkyrka just nu?*. Det gäller 36 av de 38 sidorna med en sådan centralort. Malung-Sälen
+   och Dals-Ed är oförändrade, eftersom kommunens namn redan bär ortens. Adressen, länkarna, frågorna och resten av texten är oförändrade.
+
+**Varför.** Uppmätt 1/1 på kartans 825 avsnitt: 36 av de 187 sidorna med namnregeln visade inte ett avsnitt inom 5 km från orten, tillsammans
+50 avsnitt. Örebros sida saknade E18 förbi staden, Lunds E22, Östersunds E14 och Sigtunas tre avsnitt på E4. Namnregeln tappade dem av tre
+skäl: vägen går förbi orten utan att nämna den, avsnittet räknas till grannlänet (E22 Valdemarsvik–Gamleby ligger i Kalmar län), eller
+Trafikverket stavar orten på ett annat sätt (*Trolhättan*, *Oskarhamn*). En sida som säger *ingen halka* medan vägen förbi orten är hal
+svarar fel på sin egen rubrik. Titeln: den som söker på orten där folk bor (Tumba, Åkersberga, Bålsta) fick en träff som bara nämnde kommunen.
+
+**Prov.** `test/lanssidor.test.ts` (föll före ändringen): ett avsnitt 3 km bort utan ortens namn står på sidan med avståndet och räknas i
+svaret, ett avsnitt 6 km bort står inte där, avsnitten med ortens namn har inget avstånd, och titeln och rubriken bär centralorten. Före och
+efter på dagens väglagsfil: 36 sidor ändrade, 50 avsnitt tillagda, inget borttaget och ingen sida bytte regel. Urvalet för alla 291 orter
+tog 29 ms före och 42 ms efter.
+
+**Mätningen.** Läsningen 15/1 av apprutans flytt (DECISIONS #1202) jämför 17–30/12 med 1–14/1. Ändringarna här går ut 1/1 och ligger i hela
+efterperioden. Besöken på de 36 sidorna med ny titel läses samma dag. Talen står i admin och i bedömningen till Bengt och Axel, inte här.
+
+**Alternativ.** Avståndsregeln på alla sidor: avvisat, den har ett tak på åtta avsnitt och tappar vägar som bär ortens namn men börjar längre
+bort. Rätta stavningen och länsgränsen i namnregeln: löser två av skälen men inte vägen som går förbi. Kommunens namn först i titeln: avvisat,
+orten är det folk söker på. Egna sidor för fler orter: väntar tills det går att se om folk söker på dem.
+
+**Stomdokument:** inga — sajtens sidor, ingen del av appen, motorn eller mätningarna
