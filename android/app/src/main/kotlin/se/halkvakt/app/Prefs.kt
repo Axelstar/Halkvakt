@@ -167,6 +167,23 @@ object Prefs {
         return ny
     }
 
+    // ── #1210: how many passes the phone found interrupted, one row per day ("day|count"). Only the word for the number is sent ──
+    private val KEY_RAKNARE_AVBROTT = stringPreferencesKey("raknare_avbrott")
+    private fun avbrottsrader(p: Preferences): List<String> = p[KEY_RAKNARE_AVBROTT]?.split("\n")?.filter { it.isNotEmpty() } ?: emptyList()
+    suspend fun raknareAvbrottTill(ctx: Context, dygn: String) {
+        ctx.dataStore.edit { p -> p[KEY_RAKNARE_AVBROTT] = Raknare.avbrottTill(avbrottsrader(p), dygn).joinToString("\n") }
+    }
+    /** The words for the days that are over, once: their rows are taken away. */
+    suspend fun raknareAvbrottKlara(ctx: Context, dygn: String): List<String> {
+        var ord = emptyList<String>()
+        ctx.dataStore.edit { p ->
+            val (kvar, klara) = Raknare.avbrottKlara(avbrottsrader(p), dygn)
+            ord = klara
+            if (klara.isNotEmpty()) p[KEY_RAKNARE_AVBROTT] = kvar.joinToString("\n")
+        }
+        return ord
+    }
+
     // ── #1141: den senast öppnade kommunnotisen ("slag|tid"), för vakt_efter, och dess nyckel så att rutan räknas en gång ──
     private val KEY_RAKNARE_NOTIS = stringPreferencesKey("raknare_notis")
     private val KEY_RAKNARE_NOTIS_ID = stringPreferencesKey("raknare_notis_id")

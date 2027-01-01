@@ -27137,3 +27137,40 @@ SMHI:s rad och kartan: avvisat, raden skulle skjuta knappen längre ned de dagar
 svaret. En ny spårkod för rutans nya plats: avvisat, trycken ska gå att följa över flytten.
 
 **Stomdokument:** inga — sajtens sidor, ingen del av appen, motorn eller mätningarna
+
+## #1210 (1/1 2027) Android — räknaren säger hur många avbrutna vaktpass en telefon hade under dygnet (kort #736)
+
+**Bengt 1/1 2027:** *"ja bygg in det"*, på förslaget om ett ord per telefon och dag med antalet avbrott. Axel har inte svarat.
+
+**Varför.** Avbrotten på Android kommer i skurar. Räknaren lägger ihop alla telefoner per dygn, så tjugo avbrott på en telefon ser likadana ut som ett avbrott på
+tjugo telefoner. Det första pekar på en enskild telefon, det andra på appen eller på Android i stort. Förslaget att läsa räknaren ofta för att se skurarna är
+draget tillbaka: integritetssidan lovar att inget klockslag sparas, och leverantörernas loggar, som har klockslag, lovar den att vi inte läser.
+
+**Beslutet.**
+1. **Händelsen `avbrott_dygn`** (bara Android) med fyra värden: `1`, `2-4`, `5-9` och `over9` (10 eller fler). Ett ord per telefon och dygn, och inget alls
+   när inget pass avbröts.
+2. **Ordet kommer när dygnet är slut**, nästa gång telefonen skickar sin kö. Det bokförs alltså den dag det kommer in, oftast dagen efter avbrotten. Dygnet är det
+   svenska, och ett pass räknas på det dygn då telefonen hittar det avbrutet, samma stund som `resa_slut …:avbruten` och `avbrott`.
+3. **Antalet förs utanför räknarens kö.** Kön rymmer 50 ord och kastar de äldsta, och varje omstart lägger minst tre, fyra med #1201:s ord. En telefon vars vakt startas om gång på
+   gång kan alltså tappa ord, och summan av `resa_slut …:avbruten` är för den ett golv. Antalet i telefonen är rätt ändå, och ordet
+   läggs sist i kön när den skickas.
+4. **Integriteten.** Ingen tid, inget id, inget om vilka pass eller varför. Orden per skäl (#1201) och ordet om antalet går inte att para ihop på servern. CLAUDE.md, Data
+   Safety-filen och produktboken ändras här, integritet.html i samma gren i kartrepot som #1201. Svaren i Google Plays formulär är desamma (*Diagnostics*).
+5. **Driftsättningen** är #1201:s: `app-raknare` från main före släppet, integritet.html samma dag.
+
+**Vad talet inte säger.** En telefon där vakten aldrig mer startar och appen aldrig öppnas skickar inget. Om passen var korta eller långa syns inte.
+
+**Prov.** `RaknareTest` (ett dygn per rad, bara ett dygn som är slut blir ett ord, grupperna, svenskt dygn sommar och vinter) och `test/avbrott-ord.test.ts` (appens
+grupper är serverns, antalet förs utanför kön). Introprovets delar `avbrott`, `avbrott12` och `avbrott17` har en ny rad S8: efter de sju avbrotten flyttas datumet
+ett dygn och ordet ska vara `5-9`. Kotlinproven och introprovet går bara på GitHub och är inte körda än.
+
+**Villkor.** I samma utkast som #1201 (PR #2455), med samma villkor: Bengts ord för provet på GitHub och för sammanslagningen, och Axels ja, eftersom det ändrar
+vad appen skickar.
+
+**Alternativ:** ett ord varje gång antalet når 1, 2, 5 och 10 (avvisat: det kommer samma dag men går genom kön under slingan och kastas just på den
+telefon det gäller); en större kö (inte nu: den ändrar alla ord och löser inte frågan om en eller många); ett slumpat nummer per telefon (avvisat: då är räknaren
+inte längre anonym).
+
+**Gäller från** versionen efter Android 0.4.8. iPhone berörs inte.
+
+**Stomdokument:** APP 5, APP 7

@@ -31,3 +31,24 @@ test("the reason is counted next to the interrupted pass, one for one", () => {
   assert.equal(raknare.match(/okand:avbruten/g)?.length, 1);
   assert.equal(raknare.match(/lagg\(ctx, "avbrott"/g)?.length, 1);
 });
+
+// DECISIONS #1210: one word per phone and day for how many of its passes were interrupted.
+test("app-raknare knows the four groups the app counts, and no other", () => {
+  const regel = las(`${APP}Raknare.kt`).match(/fun avbrottHink\(n: Int\): String = when \{([^}]*)\}/);
+  assert.ok(regel, "avbrottHink saknas i appen");
+  const appens = [...regel[1].matchAll(/-> "([^"]+)"/g)].map((m) => m[1]);
+  const rad = las("supabase/functions/app-raknare/index.ts").match(/\n  avbrott_dygn: new Set\((\[[^\]]*\])\)/);
+  assert.ok(rad, "avbrott_dygn saknas i app-raknare");
+  assert.deepEqual(appens, ["1", "2-4", "5-9", "over9"]);
+  assert.deepEqual(JSON.parse(rad[1]), appens);
+});
+
+test("the number is kept outside the queue, and becomes a word only when the queue is sent", () => {
+  const raknare = las(`${APP}Raknare.kt`);
+  const avbrutet = raknare.slice(raknare.indexOf("private suspend fun avbrutet("), raknare.indexOf("suspend fun vaktStoppad("));
+  assert.match(avbrutet, /Prefs\.raknareAvbrottTill\(ctx, svensktDygn\(/);
+  const flush = raknare.slice(raknare.indexOf("suspend fun flush("), raknare.indexOf("private fun posta("));
+  assert.ok(flush.indexOf("avbrottsdygnen(ctx") > 0 && flush.indexOf("avbrottsdygnen(ctx") < flush.indexOf("Prefs.raknareKo(ctx)"),
+    "dygnets ord läggs i kön innan den läses, annars går det först nästa gång");
+  assert.equal(raknare.match(/lagg\(ctx, "avbrott_dygn"/g)?.length, 1);
+});

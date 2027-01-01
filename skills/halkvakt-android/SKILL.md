@@ -149,6 +149,10 @@ Allt nedan är destillat av projektets beslut (DECISIONS.md) och Play-dossiern.
   startar Android om vakten av sig själv. Att svepa bort appen ur listan dödar den inte. Efter en omstart av telefonen var skälen från de
   senaste två minuterna borta. Passet hör till den ÄLDSTA döden efter att det började: den omstartade processen kan också dö innan nästa
   pass. Läs listan för hand med `adb shell dumpsys activity exit-info se.halkvakt.app`; ordet står i ett debugbygges logg (`Avbrott`).
+- **Räknarens kö rymmer 50 ord och kastar de äldsta (1/1 2027, DECISIONS #1210).** En start som hittar ett avbrutet pass lägger minst tre ord
+  i kön (fyra med skälet), och kön går iväg först när appen öppnas eller bilen har stått stilla i 30 sekunder. En telefon vars vakt startas om gång på gång under en
+  resa kan alltså få iväg högst 12–16 avbrott åt gången, och summan på servern är ett golv. Det som ska räknas
+  per telefon förs i en egen rad i telefonen och blir ett ord först när kön skickas, sist i kön.
 
 ## 6 · Innan du kodar
 1. Läs bedömningen (`docs/BEDOMNING-*.md`) + relevant kort på tavlan (BACKLOG avvecklad 26/9).

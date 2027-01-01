@@ -66,6 +66,9 @@ const HANDELSER: Record<string, Set<string>> = {
   // Orden och reglerna bor i Avbrottsskal.kt
   avbrott: new Set(["minne", "minne_trolig", "signal", "krasch", "anr", "resurser", "tvangsstopp", "uppdaterad", "beroende",
     "behorighet", "frys", "system", "annat", "telefonen", "dubbelstart", "saknas", "okand"]),
+  // hur många avbrutna pass en telefon hittade under ett dygn som är slut (Android, DECISIONS #1210): ett ord per telefon och dygn,
+  // bokfört den dag det kommer in, inte den dag det gäller. Grupperna bor i Raknare.avbrottHink
+  avbrott_dygn: new Set(["1", "2-4", "5-9", "over9"]),
   // 4 · varningarna: fara och avstånd när rösten talade, ett kort som ersattes, och om bannern kom fram
   varning: new Set([...kors(FAROR, ["under400", "400-800", "800-1200", "1200-3000", "over3000"]), `${VILTSTRACKA}:pa_strackan`]),
   varning_ersatt: new Set([...FAROR, VILTSTRACKA]),

@@ -56,7 +56,8 @@ Define success criteria. Loop until verified.
   sent with the app closed: one job seven days after the self-start was turned on, never while the guard runs;
   since DECISIONS #1201 (Android, from the version after 0.4.8) also `avbrott`: for a guard session that never got its end, Android's own
   reason as one of seventeen words (memory, crash, force stop, update, the phone restarted …; the list lives in `Avbrottsskal.kt`),
-  never Android's text about it or its time),
+  never Android's text about it or its time; since DECISIONS #1210 (same version) also `avbrott_dygn`: once per phone and day, after the
+  day is over and only if there were any, how many of its guard sessions were interrupted, in four groups (1, 2–4, 5–9, 10 or more)),
   counted as one row per day, app, app version, cohort (new or existing install), event and value — no id, no time finer
   than the day, no position and no distance: a guard session is only its start method, its length in four buckets and how
   it ended. Always on and stated in integritet.html (variant A). One exception since 14/11 (Axel, DECISIONS

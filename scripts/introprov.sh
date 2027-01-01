@@ -579,6 +579,18 @@ avbrotten() {
   avbrott S5 "uppdaterad" uppdaterad adb install -r "$APK"
   avbrott S6 "en behörighet borttagen" behorighet adb shell pm revoke $PKG android.permission.ACCESS_BACKGROUND_LOCATION
   avbrott S7 "telefonen omstartad under passet" telefonen starta_om
+  dygnet_slut S8 "5-9"
+}
+# The day is over (DECISIONS #1210): with the date a day ahead, the app sends one word for how many passes it found interrupted, the seven
+# above. Every row above opened the app or started the guard, so a word sent before the day was over would leave fewer than seven here.
+dygnet_slut() {   # RAD ORD
+  RAD=$1; local i o=""; echo "=== rad $RAD: dygnet är slut"; adb logcat -c
+  adb root >/dev/null 2>&1; sleep 3; timeout 60 adb wait-for-device
+  adb shell settings put global auto_time 0; adb shell "date @$(( $(adb shell date +%s | tr -d '\r') + 86400 ))" >/dev/null
+  adb shell am start -W --activity-clear-task -n $PKG/.MainActivity >/dev/null
+  for i in $(seq 1 15); do o=$(adb logcat -d -s Avbrottsdygn:I | tr -d '\r' | sed -n 's/.* Avbrottsdygn *: //p' | tr '\n' ' ' | sed 's/ $//'); [ -n "$o" ] && break; sleep 1; done
+  printf '%s\t%s\t%s\t%s\n' "$RAD" "dygnet är slut" "$2" "$o" >> "$UT/avbrott.tsv"
+  if [ "$o" = "$2" ]; then echo "$RAD dygnets ord: $o"; else echo "MISSING $RAD: dygnets ord är '${o:-tomt}', väntat $2"; FEL=$((FEL+1)); fi
 }
 
 : > "$UT/steg.tsv"

@@ -22,6 +22,9 @@
 //                    självstarten på gav. En gång per telefon. Reglerna bor i Sjalvstartsveckan.
 //  10 avbrottets skäl  avbrott <skäl> (DECISIONS #1201): Androids eget skäl till att ett pass aldrig fick sitt slut, ett ord per
 //                    resa_slut ...:avbruten. Reglerna och orden bor i Avbrottsskal.
+//  11 avbrotten per telefon  avbrott_dygn 1|2-4|5-9|over9 (DECISIONS #1210): hur många avbrutna pass telefonen hittade under ett
+//                    dygn som är slut. Ett ord per telefon och dygn, och bara om det fanns något. Antalet förs utanför kön: kön rymmer
+//                    50 ord och kastar de äldsta, så en telefon vars vakt startas om gång på gång tappar ord.
 // Område 1 en gång per enhet och värde, resten när det händer.
 // Skickas när appen öppnas (MainActivity) och när bilen står stilla (GuardService, efter 30 s stilla) — aldrig under
 // körning, inga timers (skill §3). Nätet borta ⇒ kön står kvar till nästa tillfälle. En gång per telefon också ur bakgrunden,
@@ -89,6 +92,36 @@ object Raknare {
         if (pass == null || skal == null) return
         lagg(ctx, "resa_slut", "${pass.substringBefore('|')}:okand:avbruten")
         lagg(ctx, "avbrott", skal)
+        Prefs.raknareAvbrottTill(ctx, svensktDygn(System.currentTimeMillis()))
+    }
+
+    // THE INTERRUPTED PASSES OF ONE PHONE IN A DAY (DECISIONS #1210). The sum of avbrott cannot tell one phone with twenty from twenty
+    // phones with one. The phone keeps one row per day, "day|count", and the count becomes a word once the day is over and the queue is
+    // sent. The word therefore stands on the day it arrives, not on the day it is about.
+    /** The Swedish day, as the server counts it (sql/077). */
+    fun svensktDygn(ms: Long): String =
+        java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.of("Europe/Stockholm")).toLocalDate().toString()
+
+    /** One more interrupted pass on [dygn]. */
+    fun avbrottTill(rader: List<String>, dygn: String): List<String> {
+        val (samma, andra) = rader.partition { it.substringBefore('|') == dygn }
+        return andra + "$dygn|${(samma.firstOrNull()?.substringAfter('|')?.toIntOrNull() ?: 0) + 1}"
+    }
+
+    /** The rows that stay, which is [dygn]'s own, and the words for the days that are over. */
+    fun avbrottKlara(rader: List<String>, dygn: String): Pair<List<String>, List<String>> {
+        val (samma, andra) = rader.partition { it.substringBefore('|') == dygn }
+        return samma to andra.mapNotNull { it.substringAfter('|').toIntOrNull() }.map { avbrottHink(it) }
+    }
+
+    fun avbrottHink(n: Int): String = when { n <= 1 -> "1"; n <= 4 -> "2-4"; n <= 9 -> "5-9"; else -> "over9" }
+
+    /** A debug build counts nothing but writes the word in the log, as avbrutet does. */
+    private suspend fun avbrottsdygnen(ctx: Context) {
+        for (ord in Prefs.raknareAvbrottKlara(ctx, svensktDygn(System.currentTimeMillis()))) {
+            if (BuildConfig.DEBUG) Log.i("Avbrottsdygn", ord)
+            lagg(ctx, "avbrott_dygn", ord)
+        }
     }
 
     /** Passet slutade (#787): orsak = parkerad | sjalv | hand. Bara längden i hinkar. */
@@ -277,6 +310,7 @@ object Raknare {
     /** Skickar kön, en händelse per anrop, och stannar vid första felet. Antalet som gick iväg. */
     suspend fun flush(ctx: Context): Int = lås.withLock {
         nejForAldrat(ctx, System.currentTimeMillis())   // DECISIONS #1165: ett gammalt nej blir "ingen" innan kön går
+        avbrottsdygnen(ctx)   // DECISIONS #1210: sist i kön, så att en full kö inte kastar ordet
         val ko = Prefs.raknareKo(ctx).first()
         val k = if (Prefs.raknareKohort(ctx).second) "befintlig" else "ny"
         var sent = 0
