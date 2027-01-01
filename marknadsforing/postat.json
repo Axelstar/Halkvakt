@@ -3415,6 +3415,152 @@
       "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-31-morgon-01.jpg",
       "facebook": "1312515671952967_122123160423516187",
       "instagram": "18018442253805807"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-31-live-1037",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Kustbandet i Gävleborgs och södra Västernorrlands län:YELLOW",
+      "tid": "2026-12-31T09:38:24.240Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-31-live-1037-01.jpg",
+      "film": "smhi",
+      "facebook": "1163658229838611",
+      "instagram": "17973641286234291"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-31-live-1037",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Västerbottens läns kustband samt nordostligaste Västernorrlands län och sydostligaste Norrbottens län.:YELLOW",
+      "tid": "2026-12-31T09:38:24.240Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-31-live-1037-01.jpg",
+      "film": "smhi",
+      "facebook": "1163658229838611",
+      "instagram": "17973641286234291",
+      "kopia": true
+    },
+    {
+      "pass": "lunch",
+      "namn": "2026-12-31-lunch",
+      "typ": "forandring",
+      "nyckel": "forandring",
+      "tid": "2026-12-31T10:30:43.461Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-31-lunch.jpg",
+      "facebook": "1312515671952967_122123251785516187",
+      "instagram": "18087250751349486"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-31-live-1137",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Västerbottens läns kustland och sydligaste Norrbottens läns kustland.:YELLOW",
+      "tid": "2026-12-31T10:38:28.914Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-31-live-1137-01.jpg",
+      "film": "smhi",
+      "facebook": "4128156614158366",
+      "instagram": "18019230563763088"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-31-live-1137",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Kustbandet i Gävleborgs och södra Västernorrlands län:YELLOW",
+      "tid": "2026-12-31T10:38:28.914Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-31-live-1137-01.jpg",
+      "film": "smhi",
+      "facebook": "4128156614158366",
+      "instagram": "18019230563763088",
+      "kopia": true
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-31-live-1938",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Kustbandet i norra Gävleborgs och södra Västernorrlands län:YELLOW",
+      "tid": "2026-12-31T18:38:50.532Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-31-live-1938-01.jpg",
+      "film": "smhi",
+      "facebook": "2296815345049033",
+      "instagram": "18125707244006193"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-31-live-1938",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Västerbottens läns kustland och sydligaste Norrbottens läns kustland.:YELLOW",
+      "tid": "2026-12-31T18:38:50.532Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-31-live-1938-01.jpg",
+      "film": "smhi",
+      "facebook": "2296815345049033",
+      "instagram": "18125707244006193",
+      "kopia": true
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-31-live-2037",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Delar av Svealand samt Gästrikland och nordligaste Östergötland:YELLOW",
+      "tid": "2026-12-31T19:38:13.994Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-31-live-2037-01.jpg",
+      "film": "smhi",
+      "facebook": "1162689786556862",
+      "instagram": "18115589507262213"
+    },
+    {
+      "pass": "live",
+      "namn": "2026-12-31-live-2037",
+      "typ": "smhi",
+      "nyckel": "smhi:Isbeläggning:Kustbandet i norra Gävleborgs och södra Västernorrlands län:YELLOW",
+      "tid": "2026-12-31T19:38:13.994Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2026-12-31-live-2037-01.jpg",
+      "film": "smhi",
+      "facebook": "1162689786556862",
+      "instagram": "18115589507262213",
+      "kopia": true
+    }
+  ],
+  "2027-01-01": [
+    {
+      "pass": "morgon",
+      "namn": "2027-01-01-morgon",
+      "typ": "svep",
+      "nyckel": "svep:morgon",
+      "tid": "2027-01-01T04:50:22.836Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2027-01-01-morgon-01.jpg",
+      "facebook": "1312515671952967_122123399385516187",
+      "instagram": "17965726026294215"
+    },
+    {
+      "pass": "live",
+      "namn": "2027-01-01-live-0837",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Delar av Svealand och Gästrikland samt nordligaste Östergötland:YELLOW",
+      "tid": "2027-01-01T07:38:20.270Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2027-01-01-live-0837.jpg",
+      "film": "smhi",
+      "facebook": "2299651417650537",
+      "instagram": "18087188738720605"
+    },
+    {
+      "pass": "lunch",
+      "namn": "2027-01-01-lunch",
+      "typ": "forandring",
+      "nyckel": "forandring",
+      "tid": "2027-01-01T10:30:43.025Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2027-01-01-lunch.jpg",
+      "facebook": "1312515671952967_122123445861516187",
+      "instagram": "17926515552557685"
+    },
+    {
+      "pass": "live",
+      "namn": "2027-01-01-live-1237",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Delar av Svealand och Gästrikland:YELLOW",
+      "tid": "2027-01-01T11:38:24.076Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2027-01-01-live-1237.jpg",
+      "film": "smhi",
+      "facebook": "4502635623379886",
+      "instagram": "18404729740165001"
     }
   ]
 }

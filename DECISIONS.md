@@ -26899,3 +26899,241 @@ dubbelstarten (avvalt: då skulle ett pass utan någon död se ut som ett okänt
 **Gäller från** versionen efter Android 0.4.8. iPhone berörs inte.
 
 **Stomdokument:** APP 5, APP 7
+
+## #1202 (31/12 2026) Ortssidorna: appens ruta före kartan
+
+**Beslut** (Bengt 31/12: *"bygg om alla ortssidorna enligt ditt förslag axel säger ja"*). På ortssidorna står appens ruta direkt under svaret och
+före kartan. Sedan DECISIONS #1075 stod den under kartan. Länssidorna har kartan först som förut, vägsidorna har ingen karta, och på en skärm från
+1 100 px står appen i högerspalten som förut (DECISIONS #1076). Rutans text, knappar och spårkod (`ort`) är oförändrade, och listen längst ned på
+mobilen (DECISIONS #1077) kommer som förut först när rutan har rullat förbi.
+
+**Varför.** Under kartan låg rutan nedanför skärmkanten på en mobil. Mätt 31/12 på dagens sidor för Göteborg och Norrtälje, 375 px bred skärm:
+rutan började 919 och 864 px ned, och efter flytten 577 och 522 px. På en skärm som är 812 px hög syns hela rutan utan att rulla. På en skärm som är 390 px bred
+och visar 664 px syns knappen helt i Norrtälje och till drygt hälften i Göteborg, där svaret är längre.
+
+**Prov.** `test/lanssidor.test.ts`: på varje ortssida står svaret, sedan rutan och sedan kartan (provet föll före ändringen), och länssidorna har
+kartan före rutan. Sidan läst i webbläsaren före och efter, med listen prövad på båda.
+
+**Mätningen.** Tryck på rutans knapp (`ort`) per visning av ortssidorna läses två veckor före och två veckor efter utläggningen. Alla orter ändras
+samtidigt, så jämförelsen är före mot efter och inte två grupper sida vid sida: väder och annonser under de två perioderna påverkar talet.
+
+**Alternativ.** Varannan ort i två veckor, så att grupperna kan jämföras samma dagar (rådet 31/12; Bengt valde alla). Kortare svar, så att
+kartan ryms högre upp: inte nu, svaret är det besökaren kom för.
+
+**Stomdokument:** inga — sajtens layout, ingen del av appen, motorn eller mätningarna
+
+## #1203 (31/12 2026) Android: ingen ny version före läsningen 8/1 — knappen, den sista notisen och Androids skäl avgörs då (kort #735, #736)
+
+Bengt 31/12, efter en genomgång av de två utkasten som väntar (PR #2450 med DECISIONS #1200, och PR #2455 med DECISIONS #1201, ingen av dem på
+main): *"påminna om läsningen den 8 januari och den eventuella uppdateringen vi ska göra då"*.
+
+**Beslutet.** Ingen ny Androidversion släpps före läsningen 8/1 2027. Då läses 0.4.7 mot 0.4.8 per version på hela dygn — självstartens notis
+(visad, tryckt, på efteråt), första varningen för nya telefoner, avbrutna pass per 100 långa resor och `oppnad_sedan` för Samsung mot övriga —
+tillsammans med självstartsveckans ord från 7/1 (#1193). Sedan avgör Bengt och Axel om en version släpps med båda utkasten, om den väntar till
+ett nytt datum eller om den inte släpps. Fristen `android-lasning-och-version-2027-01-08` påminner.
+
+**Skälen.** 0.4.8 gick ut 28/12, och en ny notis före läsningen blandar ihop vad 0.4.7 och 0.4.8 gav. Inget i utkasten är bråttom för förarna:
+den väntade nyttan för självstarten är liten, och det som ger mest är att räknaren säger varför ett vaktpass avbröts. Räkningen av självstartens
+första vecka rubbas inte av en uppdatering: början sparas i telefonen och jobbet läggs tillbaka (`Sjalvstartsveckan`). Talen står i admin och i
+genomgången till Bengt och Axel, inte här.
+
+**Före ett släpp** återstår: Axels ja till knappens och notisens ord och till att appen skickar ett nytt räknarord; frågan på Android 12 (ett
+dödsfall tio sekunder efter en uppdatering, okänt vems; android 52961466304, startad 31/12 på Bengts ord, ska visa det); ett prov på en riktig
+telefon, eftersom allt hittills är provat i emulator; `app-raknare` utlagd från main och integritetssidan ute samma dag (#1201); krockarna sist
+i DECISIONS lösta och versionsnumret höjt sist.
+
+**Undantag.** Stiger de avbrutna passen tydligt före 8/1 kan Androids skäl släppas ensamma tidigare, på Bengts och Axels ord.
+
+**Också 8/1** (Bengt 31/12: *"och titta på detta"*): om frågan efter en handstartad resa och introduktionens steg *Tillåt alltid* ska byggas.
+Inget av det är byggt. Läsningen 31/12 av introduktionens steg: skillnaden mot iPhone i platsvalet är för liten i antal telefoner för att bära
+en ombyggnad av steget, som dessutom förloras på Androids egen sida. Frågan efter en handstartad resa når de förare som slutar introduktionen
+utan *Tillåt alltid*, vid ett lugnare tillfälle.
+
+**Alternativ.** Släppa en version nu med båda utkasten: avvisat, se skälen. Släppa Androids skäl ensamma nu: först om avbrotten stiger.
+
+**Stomdokument:** inga — tidpunkten för ett släpp ändrar inget i appen eller i det stomdokumenten beskriver; korten #735 och #736 bär läget
+
+## #1205 (1/1 2027) Ortssidorna: avsnitten inom 5 km visas också utan ortens namn, och centralorten står i titeln
+
+**Beslut** (Bengt 1/1: *"Ja jag vill att vi bygger och publicerar på det sätt som du nu föreslår"* och *"Axel o jag godkänner"*). Två ändringar
+på ortssidorna:
+
+1. *Vägarna.* En sida som väljer vägar på namnet (minst två av Trafikverkets avsnitt bär ortens eller centralortens namn, regeln från 28/10)
+   visar nu också varje avsnitt vars linje går inom 5 km från ortens punkt (`LS_FORBI_KM`), fast avsnittet inte bär namnet. De raderna står
+   efter avsnitten med namnet, närmast först, med avståndet utskrivet. Svaret, sökträffens beskrivning och olyckorna räknar på samma avsnitt.
+   Sidorna som väljer på avståndet (inom 10 km, högst åtta) och storstäderna (DECISIONS #1030) är oförändrade.
+2. *Titeln och rubriken.* En sida som heter som kommunen och har en centralort med ett annat namn bär centralortens namn först: *Halka i Tumba
+   och Botkyrka idag* och *Är det halt i Tumba och Botkyrka just nu?*. Det gäller 36 av de 38 sidorna med en sådan centralort. Malung-Sälen
+   och Dals-Ed är oförändrade, eftersom kommunens namn redan bär ortens. Adressen, länkarna, frågorna och resten av texten är oförändrade.
+
+**Varför.** Uppmätt 1/1 på kartans 825 avsnitt: 36 av de 187 sidorna med namnregeln visade inte ett avsnitt inom 5 km från orten, tillsammans
+50 avsnitt. Örebros sida saknade E18 förbi staden, Lunds E22, Östersunds E14 och Sigtunas tre avsnitt på E4. Namnregeln tappade dem av tre
+skäl: vägen går förbi orten utan att nämna den, avsnittet räknas till grannlänet (E22 Valdemarsvik–Gamleby ligger i Kalmar län), eller
+Trafikverket stavar orten på ett annat sätt (*Trolhättan*, *Oskarhamn*). En sida som säger *ingen halka* medan vägen förbi orten är hal
+svarar fel på sin egen rubrik. Titeln: den som söker på orten där folk bor (Tumba, Åkersberga, Bålsta) fick en träff som bara nämnde kommunen.
+
+**Prov.** `test/lanssidor.test.ts` (föll före ändringen): ett avsnitt 3 km bort utan ortens namn står på sidan med avståndet och räknas i
+svaret, ett avsnitt 6 km bort står inte där, avsnitten med ortens namn har inget avstånd, och titeln och rubriken bär centralorten. Före och
+efter på dagens väglagsfil: 36 sidor ändrade, 50 avsnitt tillagda, inget borttaget och ingen sida bytte regel. Urvalet för alla 291 orter
+tog 29 ms före och 42 ms efter.
+
+**Mätningen.** Läsningen 15/1 av apprutans flytt (DECISIONS #1202) jämför 17–30/12 med 1–14/1. Ändringarna här går ut 1/1 och ligger i hela
+efterperioden. Besöken på de 36 sidorna med ny titel läses samma dag. Talen står i admin och i bedömningen till Bengt och Axel, inte här.
+
+**Alternativ.** Avståndsregeln på alla sidor: avvisat, den har ett tak på åtta avsnitt och tappar vägar som bär ortens namn men börjar längre
+bort. Rätta stavningen och länsgränsen i namnregeln: löser två av skälen men inte vägen som går förbi. Kommunens namn först i titeln: avvisat,
+orten är det folk söker på. Egna sidor för fler orter: väntar tills det går att se om folk söker på dem.
+
+**Stomdokument:** inga — sajtens sidor, ingen del av appen, motorn eller mätningarna
+
+## #1206 (1/1 2027) Sajten: ortssök för alla orter på startsidan och livekartan
+
+**Beslut** (Bengt 1/1: *"Hitta en lösning för alla orter, även Arlanda etc"*, och om publiceringen *"Jag o Axel säger ja"*).
+
+1. *Startsidan.* Sökrutan hittar 291 orter med egen ortssida och 11 469 orter utan. En ort med egen sida öppnar den. En ort utan egen sida
+   öppnar livekartan på orten (`karta.html#ort=lon,lat,namn`), och förslaget säger *På kartan* och vilken kommun orten ligger i.
+2. *Livekartan.* Kartan har en egen sökruta, *Sök väglaget i din ort*, och svarar i text för den valda orten innan kartan är ritad: hur många
+   av sträckorna inom 5 km som har halka eller vinterväglag och på vilka vägar (finns ingen inom 5 km: inom 10, sedan inom 20), och vägbanans
+   temperatur vid närmaste station inom 30 km när mätningen är högst 60 minuter gammal, samma gräns som i appen (DECISIONS #751). Finns ingen
+   sträcka inom 20 km säger sidan det, och att vi då inte vet om det är halt där.
+3. *Ortlistan* är `assets/orter-sok.json` i kartrepot (317 kB), byggd av `verktyg/ortsok.py` ur Wikidata (CC0: tätorter, småorter, byar,
+   stadsdelar, flygplatser och skidorter) och SCB:s tätorter 2023 (CC0), som ordnar träffarna efter befolkning. Sökningen görs i webbläsaren
+   mot den filen. Söktexten skickas inte någonstans, och den valda orten står efter `#` i adressen, som inte når servern.
+
+**Varför.** Sökrutan hittade bara orterna med egen sida, länen och vägarna. Den som sökte Rimbo, Kista eller Arlanda fick inget svar, och
+livekartan hade ingen sökruta. 248 av de 11 469 orterna har ingen rapporterad sträcka inom 20 km (mätt 1/1): där säger sidan det i stället
+för att tiga.
+
+**Prov.** Lokalt 1/1 mot dagens data: tio orter lästa mot en egen uträkning (Rimbo, Arlanda, Hemavan, Grisslehamn, Kista, Vemdalen, Abisko,
+Visby, Norrtälje och Föllinge), texten står före kartan, en omladdning behåller orten, län och ort tar ut varandra, och `?lan=` och den
+inbäddade kartan är som förut. Efter utläggningen: Kista sökt på halkvakt.se från startsidan, som öppnade livekartan med svaret i text. På
+skärmar 641–1100 px breda täckte lagerknapparna nederkanten av appens knappar när orten har sex sträckor; rättat samma dag (halkvakt-karta
+PR 75) och mätt på åtta skärmstorlekar, två av dem på halkvakt.se. Inte provat på en riktig telefon.
+
+**Mätningen.** Sökningarna räknas inte. Besöksräknaren skickar bara sidans sökväg, så besöken på livekartan och ortssidorna syns som förut,
+men inte hur många som söker eller vilka orter de söker.
+
+**Alternativ.** En egen sida per ort: avvisat, det blir 11 469 sidor med samma svar i ett repo som redan är omkring 600 MB. Bara tätorterna:
+avvisat, Arlanda och skidorterna är inga tätorter. En söktjänst utanför sajten: avvisat, söktexten skulle lämna webbläsaren.
+
+**Stomdokument:** inga — sajtens sidor, ingen del av appen, motorn eller mätningarna
+
+## #1207 (1/1 2027) Ortssidorna: egna sidor för de 47 tätorterna med minst 5 000 invånare som saknade en
+
+**Beslut** (Bengt 1/1: *"Bygg egna sidor för de 47 tätorter med minst 5000 invånare som saknar en"*). De 47 av SCB:s tätorter 2023 med minst
+5 000 invånare som varken är en kommuns sida eller dess centralort får en egen ortssida, som kommunerna (9/11) och Sälen. Sajten går från
+291 till 338 ortssidor.
+
+1. *Sidan* är ortssidan som den är: samma regel för vägarna (namnet när minst två avsnitt bär det, annars avsnitten inom 10 km, DECISIONS
+   #1205), samma stationer inom 30 km, samma frågor och samma ruta för appen. Titeln är *Halka i Västerhaninge idag: väglag och trafikläget
+   just nu*.
+2. *Namnet* är SCB:s, och första delen där SCB skriver två orter ihop (*Höllviken och Ljunghusen* heter Höllviken). Punkten är tätortens i
+   Wikidata (P625, CC0, läst 1/1 2027), avrundad till tre decimaler, som de andra.
+3. *Kommunen* står på raden (`kommun`). Viltsidorna finns per kommun, så sidans viltlänk går till kommunens viltsida och säger kommunens
+   namn: Västerhaninges sida länkar till *viltolyckor i Haninge*. Viltkartan ritar inte de nya tätorterna, så viltsidorna är desamma som förut.
+4. *Länkarna.* Tätorterna står bland grannorterna på länets andra ortssidor, på sitt läns sida, i länsöversikten, i startsidans länklista
+   och i sitemap. Sökrutans lista (`assets/orter-sok.json` i kartrepot, DECISIONS #1206) byggs om när sidorna ligger ute, så att en sökning
+   på tätorten öppnar dess sida i stället för livekartan.
+
+**Varför.** De 291 sidorna täcker 80 % av dem som bor i en tätort. De 47 största utan sida har tillsammans 419 000 invånare (SCB 2023), bland
+dem Västerhaninge, Höllviken, Onsala, Åhus och Landvetter. Ortssöket (#1206) svarar för dem på livekartan, men för en sökmotor är livekartan
+en enda sida: orten står efter `#` i adressen. Det som går att hitta på ortens namn är en sida med ortens namn i titeln. #1205 lät fler sidor
+vänta *tills det går att se om folk söker på dem*; Bengt valde 1/1 att bygga dem för de största tätorterna nu.
+
+**Prov.** `test/lanssidor.test.ts` (föll före ändringen): ingen tätort med minst 5 000 invånare i `data/orter/tatorter.json` saknar en sida,
+var och en av de 47 är en sådan tätort i kommunen raden anger, och Västerhaninges sida bär titeln, avsnittet 3 km bort och viltlänken till
+Haninge. `test/viltsidor.test.ts`: punkten ligger i kommunens yta (`data/kommuner/kommuner.json`) för alla 47, och Järna ritas inte på
+Södertäljes viltkarta (föll innan spärren fanns). Byggt 1/1 på dagens väglagsfil (825 avsnitt) före och efter: 47 nya sidor och ingen
+borttagen; varje ny sida har minst ett avsnitt inom 10 km (ett till åtta), sju väljer vägar på namnet (Rimbo, Västerhaninge, Åby,
+Färjestaden, Dalby, Åhus, Landvetter); av de gamla sidorna ändras 172 ortssidor i raden med grannorter, 12 länssidor och länsöversikten i
+sina ortlistor, och vägsidorna för E4 och riksväg 40 får en ortslänk var (Åby, Landvetter). Inget annat ändras. Bygget av alla sidor tog
+456 ms före och 506 ms efter (median av 22 varv).
+
+**Kvar att välja.** Två namn är SCB:s egna och söks knappast: *Nordöstra Göteborg* (SCB:s namn på tätorten i Angered) och *Vi* (tätorten på
+Alnön i Sundsvall). De står med SCB:s namn. Bunkeflostrand och Oxie är tätorter i Malmö kommun, som har sin egen sida.
+
+**Alternativ.** Gränsen 2 000 invånare (197 tätorter): avvisat nu, sidorna för de minsta orterna läses lite och kartrepot växer med varje
+sida. Alla orter i ortssöket (11 469): avvisat i #1206. Tätorterna som rader på kommunens sida i stället för egna sidor: avvisat, titeln
+skulle fortfarande bara bära kommunens namn.
+
+## #1208 (1/1 2027) Ortssidorna: när halkrisken kom i svaret, vad appen gör i rutan och i sökträffen, och centralorten i avstånden
+
+**Beslut** (Bengt 1/1: *"Och bygg sen paketet på en egen gren"*). Fyra ändringar i ortssidornas text, byggda på en egen gren. Inget läggs ut
+förrän Axel har läst orden och Bengt har sagt till. Numret #1207 bärs av grenen med de 47 tätorterna (PR 2475).
+
+1. *När halkrisken kom.* Svaret överst säger när den senaste nya halkrisken kom, direkt efter lägesmeningen: *Den senaste kom kl. 06:54, på
+   E4 Nyköping–Kolmården.* Är bara en sträcka ny står *Den kom kl. 10:05, på E20 Södertälje–Mariefred.* Kom alla de nya i samma minut pekas
+   ingen ut: *Den nya halkrisken kom kl. 10:37.* Delar flera, men inte alla, den senaste tiden nämns den första och de andra räknas (*och 1
+   vägavsnitt till*). Kom den före midnatt står datumet med (*31 dec. 19:17*). Tiden är sträckans egen, samma som redan står på dess rad
+   längre ned, räknad i hela minuter. Utan en känd tid, eller när sidan byggs utan tiderna, står ingen mening.
+2. *Rutan under svaret.* Rubriken säger vad appen gör: *Appen varnar med rösten för halka.*, under raden *När du kör*. Raden under knappen
+   sa redan att rösten varnar och blir *Gratis · inget konto*, som i datorns högerspalt. Knappen, dess kod och Android-länken är som
+   förut. Läns- och vägsidornas ruta är oförändrad.
+3. *Sökträffens beskrivning.* Efter läget står *Appen varnar med rösten när du kör.*, och källornas mening står kvar efter den. Bara på
+   ortssidorna.
+4. *Centralorten i avstånden.* De 36 sidorna som bär centralorten först i rubriken (DECISIONS #1205) mäter från centralortens punkt. Varje
+   avstånd säger nu den: *inom 10 km från Bålsta*, *inom 30 km från Bålsta*, *vägarna vid Bålsta*. *Till och från* och rubrikerna längre
+   ned bär kommunens namn som förut.
+
+**Varför.** Svaret och beskrivningen är det en sökmotor och ett AI-svar citerar. Svaret sa hur många sträckor som var hala men inte sedan
+när, och tiden stod bara på raderna längre ned. Rutans rubrik sa *Ladda ned appen och få väglaget i realtid i bilen*, och vad appen gör stod
+i den lilla raden under knappen. Beskrivningen nämnde inte appen, och Google visade 135 tecken av den (elva sökningar 1/1), så det som står
+sist syns inte. Sidan *Bålsta och Håbo* räknade avstånden från Bålsta men skrev *från Håbo*.
+
+**Prov.** `test/lanssidor.test.ts` (föll före ändringen): de fyra formerna av meningen, datumet, samma minut, ingen mening utan tid; rutans
+ord på ortssidan och de gamla orden på läns- och vägsidan; beskrivningen; centralorten i varje avstånd och kommunens namn i *till och från*.
+Alla sidor byggda före och efter på sajtens egna datafiler 1/1 kl. 14.30 (825 sträckor, 199 nya): 93 av 291 ortssidor får meningen (36
+*Den nya halkrisken kom*, 25 *Den kom*, 32 *Den senaste kom*, varav 14 med fler vägavsnitt), 18 av dem med datum. Appens mening står i alla
+291 beskrivningar och ryms hel inom 135 tecken på 189. De 36 sidorna byter namn i avstånden, och kommunens namn står inte kvar i något
+avstånd. På de övriga 255 är svaret detsamma utom meningen om när. 291 av 477 filer ändras, alla ortssidor; ingen ny och ingen borttagen.
+Knappens plats mätt i webbläsaren på en skärm 390 × 664: rubriken är två rader som förut (också på 320 och 360 px), och knappen står 27 px
+längre ned på en sida som får meningen om när. På Bålstas sida är hela knappen synlig som förut (slutar vid 656 px), på Eskilstunas, där
+svaret är åtta rader, slutar den 19 px under kanten (683 px mot 656 förut).
+
+**Mätningen.** Läsningen 15/1 av apprutans flytt (DECISIONS #1202) jämför trycken per visning före och efter flytten. Paketet ändrar rutans
+ord, så det läggs ut tidigast efter den läsningen: annars går flytten inte att skilja från orden. Därefter läses trycken per visning på
+ortssidorna på samma sätt, med länssidorna som jämförelse.
+
+**Alternativ.** *Senast ändrat kl.*: avvisat, det finns ingen tid för när en sträcka slutar vara hal, så meningen skulle ljuga när halkan
+släpper. Appens mening i stället för källornas: avvisat, källornas mening står kvar för förhandsvisningar som visar mer än sökmotorn.
+Centralorten också i *till och från*: avvisat, på tio av sidorna bär avsnitten kommunens namn, som är en egen ort (Sigtuna, Åre). Frågans
+ord i rutans rubrik (*Appen Halkvakt säger till med rösten när halka är rapporterad på vägen framför dig.*): avvisat, rubriken blir tre
+rader på en telefon och knappen hamnar 48–50 px längre ned, under kanten på en skärm 390 × 664 (mätt 1/1). Samma ord i läns- och
+vägsidornas ruta: väntar på läsningen 15/1 (rutans plats där är DECISIONS #1075).
+
+**Stomdokument:** inga — sajtens sidor, ingen del av appen, motorn eller mätningarna
+
+## #1209 (1/1 2027) Länssidorna: appens ruta före kartan, och utläggningen av ortssidornas två utkast samma dag
+
+**Beslut** (Bengt 1/1 om länssidorna: *"Jag tycker däremot att nedladdningen borde komma före kartan. Det blir konstigt att kartan klämmer
+sig emellan o sen kommer nedladdningen o sen kommer text som på något sätt anknyter till kartan"*, och sedan *"Axel säger ok lägg ut"*).
+
+1. *Länssidornas ruta.* Appens ruta flyttas från under kartan (DECISIONS #1075) till direkt under svaret, som på ortssidorna (DECISIONS
+   #1202). Ordningen blir svaret, rutan, SMHI:s varningsrad och ingressen, kartan och sedan *Stora vägar i länet just nu*. Rutans ord, knapp
+   och spårkod (`lan-karta`) är som förut. Vägsidorna har ingen karta och är oförändrade. På datorn syns rutan inte: där står appen i
+   högerspalten (DECISIONS #1076).
+2. *Utläggningen.* På frågan vilka av de tre som skulle läggas ut valde Bengt alla: de 47 tätortssidorna (DECISIONS #1207), textpaketet
+   (DECISIONS #1208) och länssidornas ruta. De läggs ut 1/1. Tätorterna *Nordöstra Göteborg* och *Vi* går ut med SCB:s namn.
+
+**Varför.** Under kartan låg rutan nedanför skärmkanten på en telefon, och den stod mellan kartan och listan över länets stora vägar, som
+hör ihop med kartan.
+
+**Prov.** `test/lanssidor.test.ts` (föll före ändringen): svaret, rutan, kartan och listan i den ordningen, inget mellan svaret och rutan,
+ingen ruta mellan kartan och listan, en ruta med samma spårkod. Alla sidor byggda före och efter på sajtens egna datafiler 1/1 kl. 14.30:
+21 av 524 filer ändras, de 21 länssidorna, och med rutan lyft ur är varje sida densamma som förut. Mätt i webbläsaren på 390 × 664 på sex
+länssidor: knappens över- och underkant går från 1092–1140 till 645–693 px (Södermanland, där svaret är långt), från 1065–1113 till 618–666
+(Stockholm), från 946–994 till 526–574 (Skåne) och från 1055–1103 till 608–656 (Norrbotten, Västra Götaland, Jämtland). Rubriken är två
+rader som förut.
+
+**Mätningen.** Läsningen 15/1 (DECISIONS #1202) skulle jämföra trycken per visning på ortssidorna före och efter rutans flytt, med
+länssidorna som jämförelse. Med textpaketet och länssidornas flytt utlagda 1/1 går det inte längre: på ortssidorna stod flytten ensam i ett
+dygn, så läsningen mäter flytten och orden tillsammans, och länssidorna är inte längre en jämförelse. Det stod i frågan till Bengt, som
+valde att lägga ut. Kvar att läsa 15/1, på hela dygn från 2/1 mot 17–30/12: trycken per visning på ortssidorna (flytten och orden
+tillsammans) och på länssidorna (flytten), med vägsidorna, vars ruta är oförändrad, som jämförelse. Talen står i admin och skrivs inte i
+repot.
+
+**Alternativ.** Vänta med länssidorna och textpaketet till efter läsningen 15/1: Claudes råd, avvisat av Bengt och Axel. Rutan mellan
+SMHI:s rad och kartan: avvisat, raden skulle skjuta knappen längre ned de dagar en varning gäller, och ortssidorna har rutan direkt under
+svaret. En ny spårkod för rutans nya plats: avvisat, trycken ska gå att följa över flytten.
+
+**Stomdokument:** inga — sajtens sidor, ingen del av appen, motorn eller mätningarna

@@ -1267,11 +1267,12 @@ const LS_STIL = `.dok{max-width:760px}.svar{font:500 19px/1.5 var(--sans);color:
 // App Store med kampanjkod per knapp (27/10, DECISIONS #732), samma som sajtens övriga sidor.
 const lsApp = (ct: string) => `https://apps.apple.com/se/app/halkvakt/id6806939784?ct=${ct}`;
 const LS_PLAY = "https://play.google.com/store/apps/details?id=se.halkvakt.app";
-// Appens ruta (Axel 8/12, DECISIONS #1075): direkt under kartan, eller under svaret där sidan saknar karta. Två knappar, App Store och
+// Appens ruta (Axel 8/12, DECISIONS #1075): direkt under svaret, före kartan (ortssidorna sedan 31/12, #1202, och länssidorna sedan
+// 1/1 2027, #1209; från början stod den under kartan). Två knappar, App Store och
 // Google Play (regeln 13/11). data-plattform säger åt assets/besok.js att knappen redan gäller en butik, annars gör skriptet
 // ett par av App Store-knappen och Google Play står två gånger (8/12). Texten är Axels: läget i bilen i realtid, utan att behöva kolla sidan igen.
 // Högerspalten på datorn (Axel 8/12, DECISIONS #1076): sidans kolumn är 760 px, och den tomma ytan till höger bär appens ruta,
-// som står kvar när man scrollar. På mobilen syns den inte, och rutan under kartan står kvar.
+// som står kvar när man scrollar. På mobilen syns den inte, och rutan under svaret står kvar.
 const lsSidospalt = (ct: string) => `<aside class="sidospalt" aria-label="Appen Halkvakt"><p class="et">När du kör</p><b>Ladda ned appen och få väglaget i realtid i bilen.</b>
 <ul><li>Rösten varnar för halka, olyckor, vilt och fartkameror</li><li>Planera resan och se läget längs vägen</li><li>Vakten vaknar själv när du kör</li></ul>
 <p class="under">Gratis för iPhone och Android. Inget konto.</p>
@@ -1280,9 +1281,10 @@ const lsSidospalt = (ct: string) => `<aside class="sidospalt" aria-label="Appen 
 // Kompakt (Axel 8/12, förslag A, DECISIONS #1077): en knapp för besökarens telefon och en liten länk till den andra butiken.
 // HTML:en bär App Store; assets/besok.js byter till Google Play på Android, så sidan fungerar också utan skript.
 const LS_APPIKON = `<svg viewBox="3 3 94 83" aria-hidden="true"><path fill-rule="evenodd" fill="#080B0D" d="M55.196 6 L96.196 77 A6 6 0 0 1 91 86 L9 86 A6 6 0 0 1 3.804 77 L44.804 6 A6 6 0 0 1 55.196 6 Z M46.4 32 L53.6 32 L52 58 L48 58 Z M45.6 68 A4.4 4.4 0 1 0 54.4 68 A4.4 4.4 0 1 0 45.6 68 Z"/></svg>`;
-const lsAppRuta = (ct: string) => `<div class="approta appval"><div class="huvud"><span class="ikon">${LS_APPIKON}</span><div><p class="et">När du kör</p><b>Ladda ned appen och få väglaget i realtid i bilen.</b></div></div>
+const lsAppRuta = (ct: string, rubrik = "Ladda ned appen och få väglaget i realtid i bilen.", liten = "Gratis · rösten varnar medan du kör") =>
+  `<div class="approta appval"><div class="huvud"><span class="ikon">${LS_APPIKON}</span><div><p class="et">När du kör</p><b>${rubrik}</b></div></div>
 <a class="knapp appval-knapp" data-plattform="ios" href="${lsApp(ct)}">Hämta i App Store</a>
-<p class="liten">Gratis · rösten varnar medan du kör<br><a class="appval-annan" href="${LS_PLAY}">Har du Android? Google Play</a></p></div>
+<p class="liten">${liten}<br><a class="appval-annan" href="${LS_PLAY}">Har du Android? Google Play</a></p></div>
 `;
 const LS_MARKE = `<svg viewBox="3 3 94 83" aria-hidden="true"><path fill-rule="evenodd" fill="#FFC94A" d="M55.196 6 L96.196 77 A6 6 0 0 1 91 86 L9 86 A6 6 0 0 1 3.804 77 L44.804 6 A6 6 0 0 1 55.196 6 Z M46.4 32 L53.6 32 L52 58 L48 58 Z M45.6 68 A4.4 4.4 0 1 0 54.4 68 A4.4 4.4 0 1 0 45.6 68 Z"/></svg>`;
 
@@ -1438,6 +1440,8 @@ function lsVagLage(nyckel: string, d: { vaglag: LanSegment[]; stationer: LanStat
 
 /** Sökträffens beskrivning med dagens siffror (25/10): klockslaget, halkan och kallaste stationen, sedan vad sidan visar. */
 const LS_SLUT = "Trafikverkets väglag, vägtemperatur och olyckor, uppdaterat var 30:e minut.";
+/** Appens mening i ortssidornas beskrivning (1/1 2027, DECISIONS #1208): kort, så att den ryms före sökmotorns klipp. */
+const LS_APP_MENING = "Appen varnar med rösten när du kör.";
 const lsDeladKort = (dl: { ny: number; vinter: number }, av: string) => dl.ny && dl.vinter ? `ny halkrisk på ${dl.ny} och vinterväglag på ${dl.vinter} av ${av}`
   : dl.ny ? `ny halkrisk på ${dl.ny} av ${av}` : dl.vinter ? `ingen ny halkrisk, vinterväglag på ${dl.vinter} av ${av}` : `ingen halkrisk på ${av}`;
 function lsBeskrivning(l: LanLage, plats: string, now: Date): string {
@@ -1789,7 +1793,7 @@ const lsLanTitelnamn = (lan: (typeof LAN)[number]) =>
  *  Koordinaten (6/11, DECISIONS #807) är tätortens punkt i Wikidata (P625, CC0, läst 6/11 2026), avrundad till tre decimaler, och
  *  används bara till att välja vägväderstationerna inom LS_NARA_KM från orten — Borås 6/11: Trafikverkets sex sträckor sa normalt
  *  hela dagen medan alla 13 stationer inom 30 km låg under noll, och det var stationerna de som googlade Borås kom för. */
-export const ORTER: { namn: string; lan: number; lon: number; lat: number; tatort?: string; slug?: string }[] = [
+export const ORTER: { namn: string; lan: number; lon: number; lat: number; tatort?: string; slug?: string; kommun?: string }[] = [
   { namn: "Stockholm", lan: 1, lon: 18.046, lat: 59.31 }, { namn: "Södertälje", lan: 1, lon: 17.599, lat: 59.194 },
   { namn: "Uppsala", lan: 3, lon: 17.639, lat: 59.85 }, { namn: "Eskilstuna", lan: 4, lon: 16.513, lat: 59.377 },
   { namn: "Nyköping", lan: 4, lon: 17.018, lat: 58.758 }, { namn: "Linköping", lan: 5, lon: 15.626, lat: 58.409 },
@@ -1950,12 +1954,46 @@ export const ORTER: { namn: string; lan: number; lon: number; lat: number; tator
   { namn: "Kalix", lan: 25, lon: 23.178, lat: 65.849 }, { namn: "Pajala", lan: 25, lon: 23.367, lat: 67.212 },
   { namn: "Älvsbyn", lan: 25, lon: 21.001, lat: 65.677 }, { namn: "Överkalix", lan: 25, lon: 22.848, lat: 66.323 },
   { namn: "Övertorneå", lan: 25, lon: 23.644, lat: 66.388 },
+  // TÄTORTERNA (1/1 2027, Bengt: *"Bygg egna sidor för de 47 tätorter med minst 5000 invånare som saknar en"*, DECISIONS #1207): SCB:s
+  // tätorter 2023 med minst 5 000 invånare (data/orter/tatorter.json) som varken är en kommuns sida eller dess centralort. Namnet är
+  // SCB:s, och första delen där SCB skriver två orter ihop (Höllviken och Ljunghusen). Koordinaten är tätortens punkt i Wikidata
+  // (P625, CC0, läst 1/1 2027), avrundad till tre decimaler. `kommun` är kommunen tätorten ligger i: viltsidorna finns per kommun, så
+  // sidans viltlänk går dit (viltOrtAdress), och viltkartan ritar inte tätorten.
+  { namn: "Bro", lan: 1, lon: 17.633, lat: 59.517, kommun: "Upplands-Bro" }, { namn: "Fisksätra", lan: 1, lon: 18.255, lat: 59.292, kommun: "Nacka" },
+  { namn: "Järna", lan: 1, lon: 17.559, lat: 59.091, kommun: "Södertälje" }, { namn: "Rimbo", lan: 1, lon: 18.358, lat: 59.744, kommun: "Norrtälje" },
+  { namn: "Saltsjöbaden", lan: 1, lon: 18.292, lat: 59.28, kommun: "Nacka" }, { namn: "Västerhaninge", lan: 1, lon: 18.07, lat: 59.115, kommun: "Haninge" },
+  { namn: "Alsike", lan: 3, lon: 17.773, lat: 59.753, kommun: "Knivsta" }, { namn: "Storvreta", lan: 3, lon: 17.703, lat: 59.957, kommun: "Uppsala" },
+  { namn: "Sävja", lan: 3, lon: 17.717, lat: 59.815, kommun: "Uppsala" }, { namn: "Torshälla", lan: 4, lon: 16.477, lat: 59.419, kommun: "Eskilstuna" },
+  { namn: "Krokek", lan: 5, lon: 16.367, lat: 58.672, kommun: "Norrköping" }, { namn: "Lindö", lan: 5, lon: 16.256, lat: 58.607, kommun: "Norrköping" },
+  { namn: "Ljungsbro", lan: 5, lon: 15.504, lat: 58.506, kommun: "Linköping" }, { namn: "Åby", lan: 5, lon: 16.175, lat: 58.665, kommun: "Norrköping" },
+  { namn: "Anderstorp", lan: 6, lon: 13.634, lat: 57.28, kommun: "Gislaved" }, { namn: "Bankeryd", lan: 6, lon: 14.123, lat: 57.859, kommun: "Jönköping" },
+  { namn: "Taberg", lan: 6, lon: 14.1, lat: 57.678, kommun: "Jönköping" }, { namn: "Färjestaden", lan: 8, lon: 16.48, lat: 56.647, kommun: "Mörbylånga" },
+  { namn: "Lindsdal", lan: 8, lon: 16.296, lat: 56.732, kommun: "Kalmar" }, { namn: "Bjärred", lan: 12, lon: 13.028, lat: 55.722, kommun: "Lomma" },
+  { namn: "Bunkeflostrand", lan: 12, lon: 12.924, lat: 55.545, kommun: "Malmö" }, { namn: "Dalby", lan: 12, lon: 13.356, lat: 55.664, kommun: "Lund" },
+  { namn: "Hjärup", lan: 12, lon: 13.141, lat: 55.671, kommun: "Staffanstorp" }, { namn: "Höllviken", lan: 12, lon: 12.954, lat: 55.408, kommun: "Vellinge" },
+  { namn: "Löddeköpinge", lan: 12, lon: 13.007, lat: 55.759, kommun: "Kävlinge" }, { namn: "Oxie", lan: 12, lon: 13.093, lat: 55.541, kommun: "Malmö" },
+  { namn: "Påarp", lan: 12, lon: 12.817, lat: 56.029, kommun: "Helsingborg" }, { namn: "Rydebäck", lan: 12, lon: 12.772, lat: 55.965, kommun: "Helsingborg" },
+  { namn: "Skanör med Falsterbo", lan: 12, lon: 12.855, lat: 55.395, kommun: "Vellinge" }, { namn: "Södra Sandby", lan: 12, lon: 13.345, lat: 55.718, kommun: "Lund" },
+  { namn: "Veberöd", lan: 12, lon: 13.499, lat: 55.632, kommun: "Lund" }, { namn: "Viken", lan: 12, lon: 12.579, lat: 56.151, kommun: "Höganäs" },
+  { namn: "Åhus", lan: 12, lon: 14.295, lat: 55.929, kommun: "Kristianstad" }, { namn: "Åkarp", lan: 12, lon: 13.111, lat: 55.654, kommun: "Burlöv" },
+  { namn: "Ödåkra", lan: 12, lon: 12.753, lat: 56.102, kommun: "Helsingborg" }, { namn: "Onsala", lan: 13, lon: 12.034, lat: 57.426, kommun: "Kungsbacka" },
+  { namn: "Åsa", lan: 13, lon: 12.118, lat: 57.349, kommun: "Kungsbacka" }, { namn: "Fristad", lan: 14, lon: 12.989, lat: 57.816, kommun: "Borås" },
+  { namn: "Gråbo", lan: 14, lon: 12.297, lat: 57.838, kommun: "Lerum" }, { namn: "Landvetter", lan: 14, lon: 12.218, lat: 57.687, kommun: "Härryda" },
+  { namn: "Nordöstra Göteborg", lan: 14, lon: 12.028, lat: 57.774, kommun: "Göteborg" }, { namn: "Surte", lan: 14, lon: 12.018, lat: 57.835, kommun: "Ale" },
+  { namn: "Älvängen", lan: 14, lon: 12.117, lat: 57.954, kommun: "Ale" }, { namn: "Skåre", lan: 17, lon: 13.434, lat: 59.436, kommun: "Karlstad" },
+  { namn: "Kvissleby", lan: 22, lon: 17.391, lat: 62.289, kommun: "Sundsvall" }, { namn: "Vi", lan: 22, lon: 17.167, lat: 62.3, kommun: "Sundsvall" },
+  { namn: "Holmsund", lan: 24, lon: 20.353, lat: 63.7, kommun: "Umeå" },
 ];
 export const ortSlug = (namn: string) => namn.toLowerCase().replace(/[åä]/g, "a").replace(/ö/g, "o").replace(/\s+/g, "-");
 /** Ortens adress under ort/: namnet som slug, eller `slug` där två namn annars krockar (9/11). */
 export const ortAdress = (o: { namn: string; slug?: string }) => o.slug ?? ortSlug(o.namn);
 /** Kommunens viltsida för orten, där adressen skiljer sig från ortens egen (viltAdresser i viltsidor.ts, kort #687). */
 export const VILT_ORT: Record<string, string> = { visby: "gotland", habo: "habo-jonkoping", "habo-balsta": "habo-uppsala", salen: "malung-salen" };
+/** Viltsidan orten länkar till: kommunens, också för en tätort som inte är en kommun (`kommun`, DECISIONS #1207). */
+export const viltOrtAdress = (o: (typeof ORTER)[number]) => {
+  const k = ORTER.find((x) => x.namn === o.kommun) ?? o;
+  return VILT_ORT[ortAdress(k)] ?? ortAdress(k);
+};
 
 /** Vägväderstationerna inom LS_NARA_KM från ortens punkt (6/11, DECISIONS #807), kallast först. Storcirkelavstånd; stationer utan
  *  koordinat (Node-vägen utan appVader) räknas inte. 30 km är avståndet Axel mätte Borås med 6/11. */
@@ -2005,11 +2043,16 @@ export function lsAvsnittKm(p: { lon: number; lat: number }, s: LanSegment): num
 }
 
 /** Vägarna på ortssidan (9/11, alla kommunerna). Bär minst två av Trafikverkets avsnitt ortens namn gäller regeln från 28/10: de
- *  avsnitten, "till och från" orten. Annars avsnitten vars linje går inom LS_NARA_AVSNITT_KM från ortens punkt, närmast först och
- *  högst LS_NARA_AVSNITT_MAX, och de som bär namnet: "inom 10 km från" orten. Finns inget avsnitt så nära är `narmast` det närmaste
- *  i landet, med avståndet, så att sidan ändå säger något sant om vägen närmast orten. Uppmätt 9/11 på kartans 818 avsnitt: 239 av de
- *  244 nya kommunerna har ett avsnitt inom 5 km och 242 inom 10. */
+ *  avsnitten, "till och från" orten, och sedan 1/1 2027 också avsnitten inom LS_FORBI_KM som inte bär namnet. Annars avsnitten vars
+ *  linje går inom LS_NARA_AVSNITT_KM från ortens punkt, närmast först och högst LS_NARA_AVSNITT_MAX, och de som bär namnet: "inom
+ *  10 km från" orten. Finns inget avsnitt så nära är `narmast` det närmaste i landet, med avståndet, så att sidan ändå säger något
+ *  sant om vägen närmast orten. Uppmätt 9/11 på kartans 818 avsnitt: 239 av de 244 nya kommunerna har ett avsnitt inom 5 km och
+ *  242 inom 10. */
 export const LS_NARA_AVSNITT_KM = 10, LS_NARA_AVSNITT_MAX = 8;
+/** Namnregelns tillägg (1/1 2027, DECISIONS #1205): också avsnitten vars linje går inom LS_FORBI_KM från ortens punkt, fast de inte
+ *  bär ortens namn. Uppmätt 1/1 på kartans 825 avsnitt: 36 av de 187 sidorna med namnregeln visade inte ett avsnitt inom 5 km
+ *  (50 avsnitt), bland dem E18 förbi Örebro och E22 förbi Lund. */
+export const LS_FORBI_KM = 5;
 /** Storstäderna (3/12, DECISIONS #1030) väljer alltid på avståndet, och utan taket: gatorna inne i staden bär gatans namn och inte
  *  stadens, så namnregeln tappade dem (Göteborg 3/12: tio hala gator inom 5 km, bland dem Götaälvbron och Lillhagsvägen). Startsidans
  *  kort visar deras tal (lsStadRad). */
@@ -2020,13 +2063,19 @@ export function lsOrtVagar(ort: { namn: string; lan: number; lon: number; lat: n
   const km = new Map<LanSegment, number>();
   const stor = LS_STORSTADER.includes(ort.namn);
   // Utan geometri (Node-vägen, proven) gäller namnregeln som förut.
-  if ((namngivna.length >= 2 && !stor) || !vaglag.some((s) => s.linje?.length)) return { avsnitt: namngivna, km, nara: false, narmast: null };
+  if (!vaglag.some((s) => s.linje?.length)) return { avsnitt: namngivna, km, nara: false, narmast: null };
   // Sträckans ruta först: en sträcka vars ruta ligger längre bort än radien räknas inte i detalj (291 orter gånger alla sträckor).
   const kx = 111.32 * Math.cos((ort.lat * Math.PI) / 180), ky = 110.57;
   for (const s of vaglag) {
     const r = lsRuta(s);
     const dx = Math.max(r[0] - ort.lon, 0, ort.lon - r[2]) * kx, dy = Math.max(r[1] - ort.lat, 0, ort.lat - r[3]) * ky;
     if (Math.hypot(dx, dy) <= LS_NARA_AVSNITT_KM) km.set(s, lsAvsnittKm(ort, s));
+  }
+  if (namngivna.length >= 2 && !stor) {
+    // Namnregeln, och avsnitten som går förbi orten utan att bära namnet (DECISIONS #1205), närmast först. `km` bär bara dem, så
+    // att sidan skriver avståndet på just de raderna.
+    const forbi = [...km.keys()].filter((s) => km.get(s)! <= LS_FORBI_KM && !namngivna.includes(s)).sort((a, b) => km.get(a)! - km.get(b)!);
+    return { avsnitt: [...namngivna, ...forbi], km: new Map(forbi.map((s) => [s, km.get(s)!])), nara: false, narmast: null };
   }
   const nara = [...km.keys()].filter((s) => km.get(s)! <= LS_NARA_AVSNITT_KM).sort((a, b) => km.get(a)! - km.get(b)!)
     .slice(0, stor ? undefined : LS_NARA_AVSNITT_MAX);
@@ -2174,10 +2223,26 @@ function lsOrtsida(ort: (typeof ORTER)[number], lan: (typeof LAN)[number], lanLa
   const avLan = new Set(avsnitt.map((s) => s.lan));
   const olyckor = d.olyckor.filter((o) => (o.lan === ort.lan || avLan.has(o.lan)) && vagar.has(vagNyckel(o.road)));
   const n = lsEsc(ort.namn), lk = lsEsc(lsSoknamn(lan.kort));
+  // 1/1 2027 (DECISIONS #1205, #1208): sidorna som heter som kommunen bär centralortens namn först i rubriken, och punkten som
+  // avstånden mäts från är centralortens. Varje avstånd i svaret, beskrivningen och styckena säger därför centralorten (inom
+  // 10 km från Bålsta, inte från Håbo). Inte när kommunens namn redan bär ortens (Malung-Sälen, Dals-Ed). "Till och från" och
+  // rubrikerna längre ned bär kommunens namn som förut: avsnitten kan bära det namnet (Sigtuna, Åre), som är en egen ort.
+  const centralort = ort.tatort && !ort.namn.split(/[ -]/).includes(ort.tatort) ? ort.tatort : null;
+  const plats = centralort ?? ort.namn, p = lsEsc(plats);
   // "till och från" när avsnitten bär ortens namn, "inom 10 km från" när de valts på avståndet (9/11).
-  const varAv = avNara ? `inom ${LS_NARA_AVSNITT_KM} km från ${ort.namn}` : `till och från ${ort.namn}`;
+  const varAv = avNara ? `inom ${LS_NARA_AVSNITT_KM} km från ${plats}` : `till och från ${ort.namn}`;
   const narmastVad = narmast ? `${lsVagNamn(narmast.s.road ?? "")} ${lsStracka(narmast.s)}`.trim() : "";
   const dl = lsDelning(halt, lanLage.tid), tid = lanLage.tid;
+  // 1/1 2027 (DECISIONS #1208): när den senaste nya halkrisken kom, direkt efter lägesmeningen. Tiden är sträckans egen, samma som
+  // på raden längre ned. Meningen säger aldrig "senast ändrat": när en sträcka slutar vara hal finns ingen tid för det.
+  // Tiden räknas i hela minuter, som den skrivs: sträckor ur samma hämtning skiljer på millisekunder och kom samtidigt.
+  const nyaTider = tid ? halt.filter((s) => s.ny === true).map((s) => ({ s, min: Math.floor(Date.parse(s.nySedan ?? s.sedan ?? "") / 60_000) })).filter((x) => !Number.isNaN(x.min)) : [];
+  const sistMin = Math.max(...nyaTider.map((x) => x.min)), sist = nyaTider.filter((x) => x.min === sistMin), sistTid = new Date(sistMin * 60_000);
+  const dag = (x: Date) => x.toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
+  const nar = sist.length ? (dag(sistTid) === dag(now) ? `kl. ${lsTid(sistTid, false)}` : lsTid(sistTid)) : "";
+  const senaste = !sist.length ? ""
+    : dl!.ny > 1 && sist.length === dl!.ny ? ` Den nya halkrisken kom ${nar}.`
+    : ` ${dl!.ny === 1 ? "Den" : "Den senaste"} kom ${nar}, på ${`${lsVagNamn(sist[0].s.road)} ${lsStracka(sist[0].s)}`.trim()}${sist.length > 1 ? ` och ${sist.length - 1} vägavsnitt till` : ""}.`;
   const trv = avsnitt.length
     ? `Kl. ${lsTid(now, false)} rapporterar Trafikverket ${dl
       ? dl.ny ? `ny halkrisk på ${dl.ny} av ${avsnitt.length} vägavsnitt ${varAv}${dl.vinter ? `, och vinterväglag på ${dl.vinter}` : ""}`
@@ -2185,10 +2250,10 @@ function lsOrtsida(ort: (typeof ORTER)[number], lan: (typeof LAN)[number], lanLa
         : `ingen halkrisk på ${avsnitt.length} vägavsnitt ${varAv}`
       : halt.length
       ? `halka eller vinterväglag på ${halt.length} av ${avsnitt.length} vägavsnitt ${varAv}`
-      : `ingen halka på ${avsnitt.length} vägavsnitt ${varAv}`}.`
+      : `ingen halka på ${avsnitt.length} vägavsnitt ${varAv}`}.${senaste}`
     : narmast
-      ? `Kl. ${lsTid(now, false)} rapporterar Trafikverket inget väglag för vägar inom ${LS_NARA_AVSNITT_KM} km från ${ort.namn}. Närmast är ${narmastVad}, ${lsKmText(narmast.km)} bort: ${arHalt(narmast.s.code, narmast.s.info) ? (tid ? (narmast.s.ny === true ? "ny halkrisk" : "vinterväglag") : "halka eller vinterväglag") : tid ? "ingen halkrisk rapporterad" : "ingen halka rapporterad"}.`
-      : `Kl. ${lsTid(now, false)} rapporterar Trafikverket inget väglag för vägarna vid ${ort.namn}.`;
+      ? `Kl. ${lsTid(now, false)} rapporterar Trafikverket inget väglag för vägar inom ${LS_NARA_AVSNITT_KM} km från ${plats}. Närmast är ${narmastVad}, ${lsKmText(narmast.km)} bort: ${arHalt(narmast.s.code, narmast.s.info) ? (tid ? (narmast.s.ny === true ? "ny halkrisk" : "vinterväglag") : "halka eller vinterväglag") : tid ? "ingen halkrisk rapporterad" : "ingen halka rapporterad"}.`
+      : `Kl. ${lsTid(now, false)} rapporterar Trafikverket inget väglag för vägarna vid ${plats}.`;
   // Stationerna runt orten (6/11, DECISIONS #807): inom LS_NARA_KM, kallast först. Meningen säger vad stationerna visar, aldrig
   // vad vägen mellan dem är (punktkällor säger "vid", inte "på vägen"). Ingen inom radien: den närmaste med avståndet (9/11).
   const nara = lsNaraStationer(ort, d.stationer);
@@ -2199,12 +2264,12 @@ function lsOrtsida(ort: (typeof ORTER)[number], lan: (typeof LAN)[number], lanLa
     : `Ingen mätstation i ${lsSoknamn(lan.kort)} visar vägbana under noll.`;
   const svar = nara.length
     ? `${trv} ${naraKalla.length
-      ? `${halt.length ? "" : "Men "}${lsPlural(naraKalla.length, "vägväderstation", "vägväderstationer")} inom ${LS_NARA_KM} km från ${ort.namn} visar vägbana på 0 °C eller kallare, kallast ${lsGrad(naraKalla[0].yta)} vid ${naraKalla[0].name}.`
+      ? `${halt.length ? "" : "Men "}${lsPlural(naraKalla.length, "vägväderstation", "vägväderstationer")} inom ${LS_NARA_KM} km från ${plats} visar vägbana på 0 °C eller kallare, kallast ${lsGrad(naraKalla[0].yta)} vid ${naraKalla[0].name}.`
       : nara.length === 1
-        ? `Vägväderstationen inom ${LS_NARA_KM} km från ${ort.namn}, ${nara[0].name}, visar vägbana på ${lsGrad(nara[0].yta)}.`
-        : `Ingen av de ${nara.length} vägväderstationerna inom ${LS_NARA_KM} km från ${ort.namn} visar vägbana på 0 °C eller kallare; den kallaste, ${nara[0].name}, visar ${lsGrad(nara[0].yta)}.`}`
+        ? `Vägväderstationen inom ${LS_NARA_KM} km från ${plats}, ${nara[0].name}, visar vägbana på ${lsGrad(nara[0].yta)}.`
+        : `Ingen av de ${nara.length} vägväderstationerna inom ${LS_NARA_KM} km från ${plats} visar vägbana på 0 °C eller kallare; den kallaste, ${nara[0].name}, visar ${lsGrad(nara[0].yta)}.`}`
     : narSt
-      ? `${trv} Närmaste vägväderstation, ${narSt.s.name}, ligger ${lsKmText(narSt.km)} från ${ort.namn} och visar vägbana på ${lsGrad(narSt.s.yta)}.`
+      ? `${trv} Närmaste vägväderstation, ${narSt.s.name}, ligger ${lsKmText(narSt.km)} från ${plats} och visar vägbana på ${lsGrad(narSt.s.yta)}.`
       : `${trv} ${lanTemp}`;
   const naraRader = nara.slice(0, 10).map((s) =>
     `<li>${lsEsc(s.name)}: ${lsGrad(s.yta)}${s.fukt ? ", nederbörd eller fukt rapporteras" : ""}</li>`).join("\n");
@@ -2217,46 +2282,57 @@ function lsOrtsida(ort: (typeof ORTER)[number], lan: (typeof LAN)[number], lanLa
       `<small>${lsEsc(lsStracka(s))}${bort !== undefined ? ` · ${lsKmText(bort)} bort` : ""}${vad ? ` · ${lsEsc(vad)}` : ""}${h ? lsEsc(lsSedan(s, tid)) : ""}</small></li>`;
   };
   const rader = [...avsnitt].sort((a, b) => Number(arHalt(b.code, b.info)) - Number(arHalt(a.code, a.info)) || (tid ? Number(b.ny === true) - Number(a.ny === true) : 0))
-    .map((s) => vagRad(s, avNara && km.get(s)! < Infinity ? km.get(s) : undefined)).join("\n");
+    .map((s) => vagRad(s, km.get(s)! < Infinity ? km.get(s) : undefined)).join("\n");
   const vagLista = avsnitt.length
     ? `<ul class="vaglista">\n${rader}\n</ul>`
     : narmast
-      ? `<p>Trafikverket rapporterar inget väglag för någon väg inom ${LS_NARA_AVSNITT_KM} km från ${n}. Det betyder inte att vägarna är fria från halka, bara att ingen sträcka här ingår i Trafikverkets väglagsrapporter just nu. Närmaste rapporterade sträcka:</p>\n<ul class="vaglista">\n${vagRad(narmast.s, narmast.km)}\n</ul>`
-      : `<p>Trafikverket rapporterar inget väglag för vägarna vid ${n} just nu.</p>`;
+      ? `<p>Trafikverket rapporterar inget väglag för någon väg inom ${LS_NARA_AVSNITT_KM} km från ${p}. Det betyder inte att vägarna är fria från halka, bara att ingen sträcka här ingår i Trafikverkets väglagsrapporter just nu. Närmaste rapporterade sträcka:</p>\n<ul class="vaglista">\n${vagRad(narmast.s, narmast.km)}\n</ul>`
+      : `<p>Trafikverket rapporterar inget väglag för vägarna vid ${p} just nu.</p>`;
   // Grannorterna (9/11): de tolv närmaste i länet, närmast först, när länet har tiotals kommuner.
   const grannar = ORTER.filter((o) => o.lan === ort.lan && o.namn !== ort.namn).sort((a, b) => lsKm(ort, a) - lsKm(ort, b)).slice(0, 12)
     .map((o) => `<a href="../${ortAdress(o)}/">${lsEsc(o.namn)}</a>`).join(" · ");
   const visas = ort.tatort ? `${n} (${lsEsc(ort.tatort)})` : n;
+  // 1/1 2027 (DECISIONS #1205): sidorna som heter som kommunen bär centralortens namn först i titeln och rubriken. Folk söker på
+  // orten (Tumba), och titeln sa bara kommunen (Botkyrka). Inte när kommunens namn redan bär ortens (Malung-Sälen, Dals-Ed).
+  const rubrikNamn = centralort ? `${centralort} och ${ort.namn}` : ort.namn;
+  // 31/12 (Bengt och Axel, DECISIONS #1202): appens ruta står före kartan på ortssidorna. Under kartan låg den nedanför skärmkanten på
+  // en mobil. Länssidorna följde 1/1 2027 (#1209), och på datorn står appen i högerspalten (#1076).
+  // 1/1 2027 (DECISIONS #1208): rutans rubrik säger vad appen gör. Den ska rymmas på två rader på en telefon, som den gamla: med
+  // tre rader hamnar knappen under skärmkanten (mätt 1/1 på 390 × 664). Raden under knappen sa redan att rösten varnar och byts
+  // mot det som står i högerspalten, så att rutan inte säger samma sak två gånger.
   const innehall = `<p class="dim">Uppdaterad ${lsTid(now)}</p>
-<h1>Är det halt i ${n} just nu?</h1>
+<h1>Är det halt i ${lsEsc(rubrikNamn)} just nu?</h1>
 <p class="svar">${lsEsc(svar)}</p>
+${lsAppRuta("ort", "Appen varnar med rösten för halka.", "Gratis · inget konto")}
 ${lsOrtKarta(ort, lan)}
-${lsAppRuta("ort")}${lsVarnadRad(varn.filter((v) => v.lan.includes(ort.lan)), `i ${lsSoknamn(lan.kort)}`, "../../")}<p class="dim">Väglaget och trafikläget i ${visas} idag: vägarna ${avNara ? `runt ${ort.tatort ? "kommunens centralort" : "orten"}` : "till och från orten"} enligt Trafikverket, uppdaterat var 30:e minut.</p>
+${lsVarnadRad(varn.filter((v) => v.lan.includes(ort.lan)), `i ${lsSoknamn(lan.kort)}`, "../../")}<p class="dim">Väglaget och trafikläget i ${visas} idag: vägarna ${avNara ? `runt ${ort.tatort ? "kommunens centralort" : "orten"}` : "till och från orten"} enligt Trafikverket, uppdaterat var 30:e minut.</p>
 <h2>Vägarna ${avNara ? "runt" : "till och från"} ${n}</h2>
 ${vagLista}
 <h2>Vägbanan runt ${n} just nu</h2>
-${nara.length ? `<p>Vägbanans temperatur kl. ${lsTid(now, false)} vid Trafikverkets vägväderstationer inom ${LS_NARA_KM} km från ${n}, kallast först:</p>
+${nara.length ? `<p>Vägbanans temperatur kl. ${lsTid(now, false)} vid Trafikverkets vägväderstationer inom ${LS_NARA_KM} km från ${p}, kallast först:</p>
 <ul>\n${naraRader}\n</ul>${nara.length > 10 ? `\n<p class="dim">och ${nara.length - 10} stationer till.</p>` : ""}`
     : narSt
-      ? `<p>Ingen av Trafikverkets vägväderstationer ligger inom ${LS_NARA_KM} km från ${n}. Närmast är ${lsEsc(narSt.s.name)}, ${lsKmText(narSt.km)} bort: ${lsGrad(narSt.s.yta)}${narSt.s.fukt ? ", nederbörd eller fukt rapporteras" : ""}.</p>`
-      : `<p>Ingen av Trafikverkets vägväderstationer ligger inom ${LS_NARA_KM} km från ${n}. Länets stationer står under Hela ${lk}.</p>`}
+      ? `<p>Ingen av Trafikverkets vägväderstationer ligger inom ${LS_NARA_KM} km från ${p}. Närmast är ${lsEsc(narSt.s.name)}, ${lsKmText(narSt.km)} bort: ${lsGrad(narSt.s.yta)}${narSt.s.fukt ? ", nederbörd eller fukt rapporteras" : ""}.</p>`
+      : `<p>Ingen av Trafikverkets vägväderstationer ligger inom ${LS_NARA_KM} km från ${p}. Länets stationer står under Hela ${lk}.</p>`}
 <h2>Pågående olyckor</h2>
 ${olyckor.length ? `<ul>\n${olyckor.slice(0, 10).map((o) => `<li>${lsEsc(lsVagForst(o.road) || "Olycka")}${o.start ? `, sedan ${lsTid(new Date(o.start))}` : ""}${o.allvar ? ` (${lsEsc(o.allvar)})` : ""}</li>`).join("\n")}\n</ul>`
     : `<p>Trafikverket rapporterar ingen pågående olycka på vägarna ${avNara ? "runt" : "genom"} ${n} i ${lk}.</p>`}
 <h2>Hela ${lk}</h2>
 <p>${lsEsc(lsSvar(lanLage, "länets", "i länet", now))} Mer på <a href="../../lan/${lan.slug}/">halka och väglag i ${lk}</a>.</p>
 <p>Undrar du när vägen blir hal? Läs <a href="../../nar-blir-det-halt.html">när det blir halt på vägarna</a>.</p>
-<p>Djur på vägen? Se <a href="../../vilt/${VILT_ORT[ortAdress(ort)] ?? ortAdress(ort)}/">viltolyckor i ${n}: karta och tider</a>.</p>
+<p>Djur på vägen? Se <a href="../../vilt/${viltOrtAdress(ort)}/">viltolyckor i ${ort.kommun ? lsEsc(ort.kommun) : n}: karta och tider</a>.</p>
 <h2>Vanliga frågor</h2>
 ${lsFragorHtml(lsFragor(ort.namn))}
 <nav>${grannar ? `<h2>Fler orter i ${lk}</h2><p>${grannar}</p>` : ""}<h2>Stora vägar</h2><p>${lsVagLankar("../../")}</p></nav>`;
   // Sökträffens beskrivning: halkan, och vägbanan vid den kallaste stationen inom LS_NARA_KM när någon ligger under noll (6/11).
   const avDel = avsnitt.length
     ? lsHaltDel(halt.length, avsnitt.length, dl, `vägavsnitt ${varAv}`)
-    : `inget väglag rapporterat inom ${LS_NARA_AVSNITT_KM} km från ${ort.namn}`;
-  const beskrivning = `Kl. ${lsTid(now, false)}: ${avDel}${naraKalla.length ? `, vägbanan ${lsGrad(naraKalla[0].yta)} vid ${naraKalla[0].name}` : ""}. ${LS_SLUT}`;
+    : `inget väglag rapporterat inom ${LS_NARA_AVSNITT_KM} km från ${plats}`;
+  // 1/1 2027 (DECISIONS #1208): appens mening direkt efter läget. Google visade 135 tecken av beskrivningen (mätt 1/1), så det som
+  // står sist syns aldrig; källornas mening står kvar efter, för förhandsvisningar som visar mer.
+  const beskrivning = `Kl. ${lsTid(now, false)}: ${avDel}${naraKalla.length ? `, vägbanan ${lsGrad(naraKalla[0].yta)} vid ${naraKalla[0].name}` : ""}. ${LS_APP_MENING} ${LS_SLUT}`;
   return lsSkal({
-    titel: `Halka i ${ort.namn} idag: väglag och trafikläget just nu | Halkvakt`,
+    titel: `Halka i ${rubrikNamn} idag: väglag och trafikläget just nu | Halkvakt`,
     beskrivning, adress: `${SIDBAS}/ort/${ortAdress(ort)}/`, rot: "../../", innehall, now, ct: "ort", extra: lsFragorLd(lsFragor(ort.namn)), kallor: LS_KALLOR_KARTA,
   });
 }
@@ -2271,12 +2347,14 @@ function lsLanssida(lan: (typeof LAN)[number], l: LanLage, now: Date, d: { vagla
   const olyckor = l.olyckor.slice(0, 10).map((o) => `<li>${lsEsc(lsVagForst(o.road) || "Olycka")}${o.start ? `, sedan ${lsTid(new Date(o.start))}` : ""}` +
     `${o.allvar ? ` (${lsEsc(o.allvar)})` : ""}</li>`).join("\n");
   const andra = LAN.filter((x) => x.kod !== lan.kod).map((x) => `<a href="../${x.slug}/">${lsEsc(x.kort)}</a>`).join(" · ");
+  // 1/1 2027 (Bengt och Axel, DECISIONS #1209): appens ruta står direkt under svaret, som på ortssidorna (#1202). Under kartan låg den
+  // nedanför skärmkanten på en mobil, och den delade kartan från listan över länets stora vägar. Spårkoden lan-karta är kvar.
   const innehall = `<p class="dim">Uppdaterad ${lsTid(now)}</p>
 <h1>Är det halt i ${lsEsc(lan.kort)} just nu?</h1>
 <p class="svar">${lsEsc(lsSvar(l, "länets", "i länet", now))}</p>
+${lsAppRuta("lan-karta")}
 ${lsVarnadRad(varn.filter((v) => v.lan.includes(lan.kod)), "i länet", "../../")}<p class="dim">Väglaget och trafikläget i ${lsEsc(lsSoknamn(lan.kort))} idag: halka, vägbanans temperatur och pågående olyckor enligt Trafikverket, uppdaterat var 30:e minut.</p>
 ${lsLanKarta(lan, l)}
-${lsAppRuta("lan-karta")}
 <h2>Stora vägar i ${lsEsc(lan.kort)} just nu</h2>
 ${lsVagarILanet(lan.kod, d)}
 <h2>Pendla i ${lsEsc(lan.kort)}</h2>

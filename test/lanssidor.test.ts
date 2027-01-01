@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { arHalt, byggLanssidor, sitemapMed, sitemapDatum, medBlock, medId, lsLankar, lsStartsida, lsKartsida, lsNaraStationer, LS_NARA_KM, lsOrtVagar, lsAvsnittKm, LS_NARA_AVSNITT_KM, sidAdresser, vagNyckel, vagvarningar, LAN, VAGAR, ORTER, ortSlug, ortAdress, SIDBAS, PENDLING, STRAK } from "../publish/lanssidor.ts";
+import { arHalt, byggLanssidor, sitemapMed, sitemapDatum, medBlock, medId, lsLankar, lsStartsida, lsKartsida, lsNaraStationer, LS_NARA_KM, lsOrtVagar, lsAvsnittKm, LS_NARA_AVSNITT_KM, LS_FORBI_KM, sidAdresser, vagNyckel, vagvarningar, LAN, VAGAR, ORTER, ortSlug, ortAdress, SIDBAS, PENDLING, STRAK } from "../publish/lanssidor.ts";
 import { buildMapData, VAGLAG_TID_SQL } from "../publish/map-core.ts";
 import type { Q } from "../publish/snapshot-core.ts";
 
@@ -271,7 +271,7 @@ test("läns- och vägsidorna bär tiden och källan som strukturerad data (DECIS
   assert.ok(sidor["lan/skane/index.html"].includes("rapporterar Trafikverket ingen halka"), "noll halka sägs som noll, aldrig som halka");
 });
 
-test("läns- och vägsidorna bär sajtens ram: samma meny, spårkod per knapp, appens ruta under kartan (DECISIONS #732, #1075)", () => {
+test("läns- och vägsidorna bär sajtens ram: samma meny, spårkod per knapp, appens ruta före kartan (DECISIONS #732, #1075, #1209)", () => {
   const sidor = byggLanssidor({
     vaglag: [{ code: 3, text: "Mycket besvärligt", info: ["Is"], road: "E 6", plats: "E 6 Malmö - Lund", lan: 12 }],
     stationer: [], olyckor: [], now: NOW,
@@ -285,13 +285,25 @@ test("läns- och vägsidorna bär sajtens ram: samma meny, spårkod per knapp, a
     assert.ok(s.includes(`data-plattform="ios" href="https://apps.apple.com/se/app/halkvakt/id6806939784?ct=${ct}">App Store</a><a class="knapp" data-plattform="android" href="https://play.google.com/store/apps/details?id=se.halkvakt.app">Google Play</a>`), namn);
     assert.equal((s.match(/aria-label="Halka per län"/g) ?? []).length, 1, namn);
   }
-  // 8/12 (DECISIONS #1075): appens ruta står direkt under kartan på varje länssida, halt eller inte, och under svaret på vägsidan.
+  // 1/1 2027 (DECISIONS #1209): appens ruta står direkt under svaret på varje länssida, halt eller inte, före kartan. Under kartan
+  // (8/12, #1075) delade den kartan från listan över länets stora vägar. Spårkoden är densamma, så att trycken går att följa.
   for (const lan of ["skane", "uppsala"]) {
-    const s = sidor[`lan/${lan}/index.html`];
-    assert.ok(s.indexOf("?ct=lan-karta") > s.indexOf('class="lankarta'), `${lan}: appens ruta efter kartan`);
+    const s = sidor[`lan/${lan}/index.html`], svar = s.indexOf('<p class="svar">'), ruta = s.indexOf("?ct=lan-karta"), karta = s.indexOf('class="lankarta');
+    assert.ok(svar >= 0 && svar < ruta && ruta < karta, `${lan}: svaret, appens ruta, kartan`);
+    assert.equal(s.slice(s.indexOf("</p>", svar) + 4, s.indexOf('<div class="approta', svar)).trim(), "", `${lan}: inget mellan svaret och appens ruta`);
+    assert.ok(karta < s.indexOf("<h2>Stora vägar i "), `${lan}: kartan står intill listan över länets stora vägar`);
+    assert.ok(!s.slice(karta, s.indexOf("<h2>Stora vägar i ")).includes("approta"), `${lan}: ingen ruta mellan kartan och listan`);
+    assert.equal((s.match(/\?ct=lan-karta"/g) ?? []).length, 1, `${lan}: en ruta`);
     assert.ok(s.includes("Ladda ned appen och få väglaget i realtid i bilen."), lan);
   }
   assert.ok(sidor["vag/e6/index.html"].includes("?ct=vag\">Hämta i App Store</a>"), "vägsidan har rutan");
+  // 31/12 (DECISIONS #1202): på ortssidorna står appens ruta före kartan, direkt under svaret.
+  const ortssidor = Object.keys(sidor).filter((k) => k.startsWith("ort/"));
+  assert.ok(ortssidor.length > 0, "provet har ortssidor");
+  for (const k of ortssidor) {
+    const s = sidor[k], ruta = s.indexOf('?ct=ort"'), karta = s.indexOf('class="lankarta ortlive');
+    assert.ok(s.indexOf('<p class="svar">') < ruta && ruta < karta, `${k}: svaret, appens ruta, kartan`);
+  }
   // 8/12 (DECISIONS #1076): högerspalten med appen på varje sida, egen spårkod.
   for (const [namn, ct] of [["lan/skane/index.html", "lan"], ["vag/e6/index.html", "vag"]]) assert.ok(sidor[namn].includes('<aside class="sidospalt"') && sidor[namn].includes(`?ct=${ct}-sida`), namn);
   assert.ok(sidor["lan/index.html"].includes('<h2 id="vagar">Stora vägar</h2>'), "sidfotens Stora vägar har ett mål");
@@ -559,7 +571,7 @@ test("kartorna (8/11): länsgränsen är aldrig gul och står i förklaringen; o
 });
 
 test("alla kommunerna (9/11): en ortssida per kommun, avsnitten nära orten när inget bär namnet, och ett svar när inget finns nära", () => {
-  assert.equal(ORTER.length, 291, "290 kommuner (Region Gotland är Visby) och Sälen");
+  assert.equal(ORTER.length, 338, "290 kommuner (Region Gotland är Visby), Sälen och de 47 tätorterna (DECISIONS #1207)");
   assert.equal(new Set(ORTER.map((o) => ortAdress(o))).size, ORTER.length, "unika adresser");
   assert.equal(ortAdress(ORTER.find((o) => o.namn === "Håbo")!), "habo-balsta");
   assert.equal(ortAdress(ORTER.find((o) => o.namn === "Upplands Väsby")!), "upplands-vasby");
@@ -589,6 +601,71 @@ test("alla kommunerna (9/11): en ortssida per kommun, avsnitten nära orten när
   const ak = [1, 2].map((i) => ({ code: 1, text: "Normalt", info: [], road: "Väg 276", plats: `Väg 276 Åkersberga - Ort${i}`, lan: 1 }));
   assert.equal(lsOrtVagar(ost, ak).avsnitt.length, 2);
   assert.ok(lsLankar("").includes('<a href="ort/osteraker/" data-alias="Åkersberga">Österåker</a>'));
+});
+
+test("ortssidorna (1/1 2027, DECISIONS #1205): avsnitten inom 5 km visas också när de inte bär ortens namn, och centralorten står i titeln", () => {
+  // Fallet 1/1: 36 av de 187 sidorna med namnregeln visade inte ett avsnitt inom 5 km från orten (E18 förbi Örebro, E22 förbi Lund).
+  const sim = ORTER.find((o) => o.namn === "Simrishamn")!;
+  const linje = (dlat: number): [number, number][][] => [[[sim.lon - 0.2, sim.lat + dlat], [sim.lon + 0.2, sim.lat + dlat]]];
+  const namn = [1, 2].map((i) => ({ code: 1, text: "Normalt", info: [], road: "Väg 11", plats: `Väg 11 Simrishamn - Ort${i}`, lan: 12, linje: linje(0.5) }));
+  const forbi = { code: 2, text: "Besvärligt", info: ["Is"], road: "Väg 9", plats: "Väg 9 Kivik - Brantevik", lan: 12, linje: linje(0.027) };
+  const sex = { code: 2, text: "Besvärligt", info: ["Is"], road: "E 22", plats: "E 22 Hörby - Kristianstad", lan: 12, linje: linje(0.054) };
+  assert.ok(Math.abs(lsAvsnittKm(sim, sex) - 6) < 0.1, "sex km bort: utanför");
+  const v = lsOrtVagar(sim, [sex, forbi, ...namn]);
+  assert.equal(v.nara, false, "namnregeln gäller som förut");
+  assert.deepEqual(v.avsnitt, [...namn, forbi], "avsnitten med namnet först, sedan det som går förbi inom 5 km");
+  assert.deepEqual([...v.km.keys()], [forbi], "avståndet bärs bara av avsnittet som inte bär namnet");
+  assert.equal(LS_FORBI_KM, 5);
+  const sida = byggLanssidor({ vaglag: [sex, forbi, ...namn], stationer: [], olyckor: [], now: NOW })["ort/simrishamn/index.html"];
+  assert.ok(sida.includes("Kl. 07:30 rapporterar Trafikverket halka eller vinterväglag på 1 av 3 vägavsnitt till och från Simrishamn."));
+  assert.ok(sida.includes("<h2>Vägarna till och från Simrishamn</h2>"));
+  assert.ok(sida.includes("Kivik–Brantevik · 3 km bort"), "raden säger hur långt bort avsnittet går");
+  assert.ok(!sida.includes("Hörby–Kristianstad"), "sex km bort står inte på sidan");
+  assert.ok(!/Ort1[^<]* km bort/.test(sida), "avsnitten med ortens namn har inget avstånd");
+  // Centralorten i titeln och rubriken på sidorna som heter som kommunen; övriga som förut.
+  const tomma = byggLanssidor({ vaglag: [], stationer: [], olyckor: [], now: NOW }), bot = tomma["ort/botkyrka/index.html"];
+  assert.ok(bot.includes("<title>Halka i Tumba och Botkyrka idag: väglag och trafikläget just nu | Halkvakt</title>"));
+  assert.ok(bot.includes("<h1>Är det halt i Tumba och Botkyrka just nu?</h1>"));
+  // Kommunens namn bär redan ortens: inget "Malung och Malung-Sälen".
+  assert.ok(tomma["ort/malung-salen/index.html"].includes("<title>Halka i Malung-Sälen idag: väglag och trafikläget just nu | Halkvakt</title>"));
+  assert.ok(tomma["ort/dals-ed/index.html"].includes("<h1>Är det halt i Dals-Ed just nu?</h1>"));
+  assert.ok(sida.includes("<title>Halka i Simrishamn idag: väglag och trafikläget just nu | Halkvakt</title>"));
+  assert.ok(sida.includes("<h1>Är det halt i Simrishamn just nu?</h1>"));
+});
+
+test("tätorterna (1/1 2027, DECISIONS #1207): varje tätort med minst 5 000 invånare har en egen sida, och viltlänken går till kommunens sida", () => {
+  // Fallet 1/1: 47 av SCB:s tätorter med minst 5 000 invånare (419 000 invånare) hade ingen egen sida, bland dem Västerhaninge,
+  // Höllviken och Onsala. Samma räkning här: en tätort har en sida när en del av dess namn är en sidas namn eller centralort.
+  const tat = (JSON.parse(readFileSync(new URL("../data/orter/tatorter.json", import.meta.url), "utf8")) as { orter: [string, string, number][] }).orter;
+  const norm = (x: string) => x.toLowerCase().replace(/[^a-zåäöé0-9]/g, "");
+  const delar = (n: string) => n.split(/, | och |\//).map((d) => d.trim()).filter((d) => /^\p{Lu}/u.test(d));
+  const egna = new Set(ORTER.flatMap((o) => [o.namn, o.tatort ?? o.namn]).map(norm));
+  assert.deepEqual(tat.filter(([n, , folk]) => folk >= 5000 && !delar(n).some((d) => egna.has(norm(d)))).map(([n]) => n), [], "tätorter utan egen sida");
+  // De nya raderna bär sin kommun: en tätort med minst 5 000 invånare i just den kommunen, och kommunens sida finns i samma län.
+  const nya = ORTER.filter((o) => o.kommun);
+  assert.equal(nya.length, 47);
+  for (const o of nya) {
+    assert.ok(tat.some(([n, k, folk]) => k === o.kommun && folk >= 5000 && (n === o.namn || delar(n).includes(o.namn))), `${o.namn}: tätort i ${o.kommun}`);
+    assert.ok(ORTER.some((k) => k.namn === o.kommun && !k.kommun && k.lan === o.lan), `${o.namn}: kommunen ${o.kommun} har en sida i samma län`);
+    assert.equal(o.tatort, undefined, `${o.namn}: en tätort har ingen centralort`);
+  }
+  const vh = ORTER.find((o) => o.namn === "Västerhaninge")!;
+  assert.deepEqual([vh.kommun, vh.lan, ortAdress(vh)], ["Haninge", 1, "vasterhaninge"]);
+  assert.equal(ortAdress(ORTER.find((o) => o.kommun === "Vellinge" && o.namn.startsWith("Höllviken"))!), "hollviken", "SCB:s Höllviken och Ljunghusen heter Höllviken");
+  // Sidan: en sträcka 3 km norr om Västerhaninge som inte bär namnet, alltså avståndsregeln som för kommunerna (9/11).
+  const linje: [number, number][][] = [[[vh.lon - 0.2, vh.lat + 0.027], [vh.lon + 0.2, vh.lat + 0.027]]];
+  const sidor = byggLanssidor({ vaglag: [{ code: 2, text: "Besvärligt", info: ["Is"], road: "Väg 73", plats: "Väg 73 Jordbro - Ösmo", lan: 1, linje }], stationer: [], olyckor: [], now: NOW });
+  const s = sidor["ort/vasterhaninge/index.html"];
+  assert.ok(s.includes("<title>Halka i Västerhaninge idag: väglag och trafikläget just nu | Halkvakt</title>") && s.includes("<h1>Är det halt i Västerhaninge just nu?</h1>"));
+  assert.ok(s.includes(`Kl. 07:30 rapporterar Trafikverket halka eller vinterväglag på 1 av 1 vägavsnitt inom ${LS_NARA_AVSNITT_KM} km från Västerhaninge.`));
+  assert.ok(s.includes("<h2>Vägarna runt Västerhaninge</h2>") && s.includes("Jordbro–Ösmo · 3 km bort"));
+  // Viltsidorna finns per kommun: länken går till kommunens sida och säger kommunens namn, inte tätortens.
+  assert.ok(s.includes('Se <a href="../../vilt/haninge/">viltolyckor i Haninge: karta och tider</a>.'), "viltlänken");
+  assert.ok(sidor["ort/haninge/index.html"].includes('Se <a href="../../vilt/haninge/">viltolyckor i Haninge: karta och tider</a>.'), "kommunens egen sida som förut");
+  // Kommunens sida, länssidan och sökrutans lista länkar till tätorten.
+  assert.ok(sidor["ort/haninge/index.html"].includes('<a href="../vasterhaninge/">Västerhaninge</a>'), "grannorterna");
+  assert.ok(sidor["lan/stockholm/index.html"].includes('<a href="../../ort/vasterhaninge/">Västerhaninge</a>'), "länssidan");
+  assert.ok(lsLankar("").includes('<a href="ort/vasterhaninge/">Västerhaninge</a>'), "länklistan som sökrutan läser");
 });
 
 test("storstäderna (3/12, DECISIONS #1030): alla avsnitt inom 10 km, också gatorna, utan taket, och kortet säger samma sak som sidan", () => {
@@ -724,6 +801,76 @@ test("#897 R5: läns-, väg- och ortsidorna säger ny halkrisk och vinterväglag
   const utan = byggLanssidor({ vaglag: R3_VAGLAG, stationer: [], olyckor: [], now: NOW });
   assert.ok(utan["lan/varmland/index.html"].includes("rapporterar Trafikverket halka eller vinterväglag på 3 av länets 4 vägavsnitt."));
   assert.ok(!Object.values(utan).some((h) => /ny halkrisk|Ny halkrisk¹/.test(h.replace(/Ny halkrisk är en sträcka[^.]*\./g, ""))), "inga nya ord utan tiden");
+});
+
+test("ortssidornas textpaket (1/1 2027, DECISIONS #1208): när den senaste halkrisken kom, vad appen gör i rutan och i sökträffen, och centralortens namn i avstånden", () => {
+  const bygg = (vaglag: any[], extra: Record<string, unknown> = { tid: true }) => byggLanssidor({ vaglag, stationer: [], olyckor: [], now: NOW, ...extra });
+  const svar = (s: string) => s.match(/<p class="svar">([^<]*)<\/p>/)![1];
+  const karlstad = (vaglag: any[], extra?: Record<string, unknown>) => svar(bygg(vaglag, extra)["ort/karlstad/index.html"]);
+  const med = (i: number, andring: Record<string, unknown>) => R3_VAGLAG.map((s, j) => (j === i ? { ...s, ...andring } : s));
+
+  // 1. När den senaste nya halkrisken kom, efter lägesmeningen. Tiden står redan på sträckans rad; svaret är det som citeras.
+  assert.ok(karlstad(R3_VAGLAG).startsWith("Kl. 07:30 rapporterar Trafikverket ny halkrisk på 2 av 3 vägavsnitt till och från Karlstad, och vinterväglag på 1. " +
+    "Den senaste kom kl. 05:30, på väg 61 Kil–Karlstad. "), karlstad(R3_VAGLAG));
+  assert.ok(karlstad(med(2, { ny: false, nySedan: null })).includes("ny halkrisk på 1 av 3 vägavsnitt till och från Karlstad, och vinterväglag på 2. " +
+    "Den kom kl. 02:30, på E18 Karlstad–Kristinehamn. "), "en enda ny sträcka: Den kom");
+  assert.ok(karlstad(med(2, { ny: false, nySedan: null }).map((s, j) => (j === 0 ? { ...s, nySedan: R3_TID(10) } : s)))
+    .includes("Den kom 19 nov. 21:30, på E18 Karlstad–Kristinehamn. "), "i går kväll: datumet står med, så att klockslaget inte läses som i dag");
+  // Samma hämtning ger tider som skiljer på millisekunder (1/1 2027: 11:02:27.179 och 11:02:27.163): samma minut är samtidigt.
+  const strax = new Date(NOW.getTime() - 2 * 3_600_000 + 20_000).toISOString();
+  assert.ok(karlstad(med(0, { nySedan: strax })).includes("ny halkrisk på 2 av 3 vägavsnitt till och från Karlstad, och vinterväglag på 1. Den nya halkrisken kom kl. 05:30. "),
+    "de nya sträckorna blev nya i samma minut: ingen av dem är den senaste, så ingen pekas ut, och meningen går inte att läsa som vinterväglaget");
+  assert.ok(karlstad(med(1, { ny: true, nySedan: R3_TID(2) })).includes("ny halkrisk på 3 av 3 vägavsnitt till och från Karlstad. " +
+    "Den senaste kom kl. 05:30, på E18 Grums–Karlstad och 1 vägavsnitt till. "), "två av tre delar den senaste tiden: den första nämns och den andra räknas");
+  assert.ok(karlstad(R3_VAGLAG.map((s) => (s.lan === 17 && s.code !== 1 ? { ...s, ny: true, nySedan: R3_TID(2) } : s))).includes("ny halkrisk på 3 av 3 vägavsnitt till och från Karlstad. Den nya halkrisken kom kl. 05:30. "), "tre av tre samtidigt");
+  for (const [vad, s] of [
+    ["utan tiden", karlstad(R3_VAGLAG, {})],
+    ["bara vinterväglag", karlstad(med(0, { ny: false, nySedan: null }).map((x, j) => (j === 2 ? { ...x, ny: false, nySedan: null } : x)))],
+    ["ny utan känd tid", karlstad(R3_VAGLAG.map((x) => (x.ny ? { ...x, sedan: null, nySedan: null } : x)))],
+  ] as const) assert.ok(!/ kom (kl\.|\d)/.test(s), `${vad}: ingen mening om när (${s})`);
+
+  // 2. Rutan under svaret säger vad appen gör, kort nog för två rader på en telefon. Läns- och vägsidornas ruta är som förut.
+  const ruta = (s: string) => s.match(/<div class="approta appval">[\s\S]*?<\/p><\/div>/)![0];
+  const sidor = bygg(R3_VAGLAG), ort = sidor["ort/karlstad/index.html"];
+  assert.ok(ruta(ort).includes('<p class="et">När du kör</p><b>Appen varnar med rösten för halka.</b>'), ruta(ort));
+  assert.ok(ruta(ort).match(/<b>([^<]*)<\/b>/)![1].length <= 35, "rubriken är inte längre än den som mätts till två rader på 320 px");
+  assert.ok(ruta(ort).includes('<p class="liten">Gratis · inget konto<br>'), "raden under knappen upprepar inte rubriken");
+  assert.ok(ruta(ort).includes('?ct=ort">Hämta i App Store</a>'), "knappen och dess kod är som förut");
+  for (const k of ["lan/varmland/index.html", "vag/e18/index.html"]) {
+    assert.ok(ruta(sidor[k]).includes("<b>Ladda ned appen och få väglaget i realtid i bilen.</b>"), k);
+    assert.ok(ruta(sidor[k]).includes("Gratis · rösten varnar medan du kör"), k);
+  }
+
+  // 3. Sökträffens beskrivning: appens mening direkt efter läget, där den ryms före klippet. Läns- och vägsidorna som förut.
+  assert.ok(ort.includes('<meta name="description" content="Kl. 07:30: ny halkrisk på 2 och vinterväglag på 1 av 3 vägavsnitt till och från Karlstad. ' +
+    'Appen varnar med rösten när du kör. Trafikverkets väglag, vägtemperatur och olyckor, uppdaterat var 30:e minut.">'), ort.match(/<meta name="description"[^>]*>/)![0]);
+  for (const k of ["lan/varmland/index.html", "vag/e18/index.html", "lan/index.html"]) assert.ok(!sidor[k].includes("Appen varnar med rösten när du kör."), k);
+
+  // 4. Sidorna med centralorten i rubriken (DECISIONS #1205) mäter från centralortens punkt: avstånden säger centralorten, inte kommunen.
+  const habo = ORTER.find((o) => o.namn === "Håbo")!;
+  const forbi = { code: 2, text: "Besvärligt", info: ["Is"], road: "E 18", plats: "E 18 Ort1 - Ort2", lan: 3,
+    linje: [[[habo.lon - 0.2, habo.lat + 0.027], [habo.lon + 0.2, habo.lat + 0.027]]] as [number, number][][] };
+  const station = { name: "Ekolsundsbron", yta: -0.6, fukt: false, lan: 3, lon: habo.lon + 0.05, lat: habo.lat };
+  const b = byggLanssidor({ vaglag: [forbi], stationer: [station], olyckor: [], now: NOW })["ort/habo-balsta/index.html"];
+  assert.equal(svar(b), "Kl. 07:30 rapporterar Trafikverket halka eller vinterväglag på 1 av 1 vägavsnitt inom 10 km från Bålsta. " +
+    "1 vägväderstation inom 30 km från Bålsta visar vägbana på 0 °C eller kallare, kallast −0,6 °C vid Ekolsundsbron.");
+  assert.ok(b.includes('content="Kl. 07:30: halka eller vinterväglag på 1 av 1 vägavsnitt inom 10 km från Bålsta, vägbanan −0,6 °C vid Ekolsundsbron. Appen varnar'));
+  assert.ok(b.includes("vid Trafikverkets vägväderstationer inom 30 km från Bålsta, kallast först:"), "stycket längre ned mäter från samma punkt");
+  assert.ok(!b.includes("km från Håbo"), "inget avstånd från kommunen");
+  assert.ok(b.includes("<h1>Är det halt i Bålsta och Håbo just nu?</h1>") && b.includes("<h2>Vägarna runt Håbo</h2>"), "rubrikerna är som förut");
+  const tomma = byggLanssidor({ vaglag: [], stationer: [], olyckor: [], now: NOW });
+  assert.ok(svar(tomma["ort/habo-balsta/index.html"]).startsWith("Kl. 07:30 rapporterar Trafikverket inget väglag för vägarna vid Bålsta."));
+  // Namnregeln: "till och från" bär kommunens namn som förut, som rubriken längre ned. Avsnitten kan bära det namnet (Sigtuna, Åre),
+  // som är en egen ort. Avståndet till stationerna mäts från centralortens punkt och säger den.
+  const tumba = [1, 2].map((i) => ({ code: 1, text: "Normalt", info: [], road: "Väg 226", plats: `Väg 226 Tumba - Ort${i}`, lan: 1 }));
+  const bot = ORTER.find((o) => o.namn === "Botkyrka")!;
+  const botSida = byggLanssidor({ vaglag: tumba, stationer: [{ name: "Tullinge", yta: 1.5, fukt: false, lan: 1, lon: bot.lon + 0.05, lat: bot.lat }], olyckor: [], now: NOW })["ort/botkyrka/index.html"];
+  assert.equal(svar(botSida), "Kl. 07:30 rapporterar Trafikverket ingen halka på 2 vägavsnitt till och från Botkyrka. " +
+    "Vägväderstationen inom 30 km från Tumba, Tullinge, visar vägbana på 1,5 °C.");
+  assert.ok(botSida.includes("<h2>Vägarna till och från Botkyrka</h2>"));
+  // Kommunens namn bär redan ortens (Malung-Sälen), och en ort utan centralort: som förut.
+  assert.ok(svar(tomma["ort/malung-salen/index.html"]).includes("för vägarna vid Malung-Sälen."));
+  assert.ok(svar(tomma["ort/simrishamn/index.html"]).includes("för vägarna vid Simrishamn."));
 });
 
 test("#897 kartkärnan: tiden och fälten läses i en egen fråga, och ett fel där stoppar inte sidorna", async () => {

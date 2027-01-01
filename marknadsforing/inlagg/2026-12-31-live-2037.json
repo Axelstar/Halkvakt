@@ -1,0 +1,33 @@
+{
+  "typ": "smhi",
+  "nyckel": "smhi:Snöfall:Delar av Svealand samt Gästrikland och nordligaste Östergötland:YELLOW",
+  "alla": [
+    "smhi:Snöfall:Delar av Svealand samt Gästrikland och nordligaste Östergötland:YELLOW",
+    "smhi:Isbeläggning:Kustbandet i norra Gävleborgs och södra Västernorrlands län:YELLOW"
+  ],
+  "film": "smhi",
+  "rubrik": "Gul varning: Snöfall",
+  "underrad": "Delar av Svealand samt Gästrikland och nordligaste Östergötland och 1 till",
+  "text": "SMHI har utfärdat en gul varning för snöfall i Delar av Svealand samt Gästrikland och nordligaste Östergötland. Det finns 1 varning till för snö eller halka.\n\nHalkläget kl. 20:30:\nNorrbotten: halka på 58 av 59 vägavsnitt, 56 stationer under noll, kallast −14,7 °C vid Vittangi, 1 olycka.\nVästerbotten: halka på 46 av 46 vägavsnitt, 46 stationer under noll, kallast −11,3 °C vid Gunnarn.\nGävleborg: halka på 27 av 27 vägavsnitt, 26 stationer under noll, kallast −5,4 °C vid Kårböle 2.\nVästernorrland: halka på 23 av 23 vägavsnitt, 38 stationer under noll, kallast −6,8 °C vid Graninge.\nDalarna: halka på 23 av 38 vägavsnitt, 28 stationer under noll, kallast −6,6 °C vid Storbo/Idre.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Gävleborg #Västernorrland #Dalarna #halkvakt",
+  "textIg": "SMHI har utfärdat en gul varning för snöfall i Delar av Svealand samt Gästrikland och nordligaste Östergötland. Det finns 1 varning till för snö eller halka.\n\nHalkläget kl. 20:30:\nNorrbotten: halka på 58 av 59 vägavsnitt, 56 stationer under noll, kallast −14,7 °C vid Vittangi, 1 olycka.\nVästerbotten: halka på 46 av 46 vägavsnitt, 46 stationer under noll, kallast −11,3 °C vid Gunnarn.\nGävleborg: halka på 27 av 27 vägavsnitt, 26 stationer under noll, kallast −5,4 °C vid Kårböle 2.\nVästernorrland: halka på 23 av 23 vägavsnitt, 38 stationer under noll, kallast −6,8 °C vid Graninge.\nDalarna: halka på 23 av 38 vägavsnitt, 28 stationer under noll, kallast −6,6 °C vid Storbo/Idre.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Gävleborg #Västernorrland #Dalarna #halkvakt",
+  "pass": "live",
+  "antal": 2,
+  "datum": "2026-12-31",
+  "generated_at": "2026-12-31T19:30:25.661Z",
+  "lan": [
+    "norrbotten",
+    "vasterbotten",
+    "gavleborg",
+    "vasternorrland",
+    "dalarna",
+    "varmland",
+    "sodermanland",
+    "stockholm",
+    "jamtland",
+    "vastra-gotaland",
+    "orebro",
+    "uppsala",
+    "ostergotland",
+    "vastmanland"
+  ]
+}
