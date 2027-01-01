@@ -3550,6 +3550,17 @@
       "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2027-01-01-lunch.jpg",
       "facebook": "1312515671952967_122123445861516187",
       "instagram": "17926515552557685"
+    },
+    {
+      "pass": "live",
+      "namn": "2027-01-01-live-1237",
+      "typ": "smhi",
+      "nyckel": "smhi:Snöfall:Delar av Svealand och Gästrikland:YELLOW",
+      "tid": "2027-01-01T11:38:24.076Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2027-01-01-live-1237.jpg",
+      "film": "smhi",
+      "facebook": "4502635623379886",
+      "instagram": "18404729740165001"
     }
   ]
 }
