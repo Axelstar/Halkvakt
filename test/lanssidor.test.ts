@@ -271,7 +271,7 @@ test("läns- och vägsidorna bär tiden och källan som strukturerad data (DECIS
   assert.ok(sidor["lan/skane/index.html"].includes("rapporterar Trafikverket ingen halka"), "noll halka sägs som noll, aldrig som halka");
 });
 
-test("läns- och vägsidorna bär sajtens ram: samma meny, spårkod per knapp, appens ruta under kartan (DECISIONS #732, #1075)", () => {
+test("läns- och vägsidorna bär sajtens ram: samma meny, spårkod per knapp, appens ruta före kartan (DECISIONS #732, #1075, #1209)", () => {
   const sidor = byggLanssidor({
     vaglag: [{ code: 3, text: "Mycket besvärligt", info: ["Is"], road: "E 6", plats: "E 6 Malmö - Lund", lan: 12 }],
     stationer: [], olyckor: [], now: NOW,
@@ -285,14 +285,19 @@ test("läns- och vägsidorna bär sajtens ram: samma meny, spårkod per knapp, a
     assert.ok(s.includes(`data-plattform="ios" href="https://apps.apple.com/se/app/halkvakt/id6806939784?ct=${ct}">App Store</a><a class="knapp" data-plattform="android" href="https://play.google.com/store/apps/details?id=se.halkvakt.app">Google Play</a>`), namn);
     assert.equal((s.match(/aria-label="Halka per län"/g) ?? []).length, 1, namn);
   }
-  // 8/12 (DECISIONS #1075): appens ruta står direkt under kartan på varje länssida, halt eller inte, och under svaret på vägsidan.
+  // 1/1 2027 (DECISIONS #1209): appens ruta står direkt under svaret på varje länssida, halt eller inte, före kartan. Under kartan
+  // (8/12, #1075) delade den kartan från listan över länets stora vägar. Spårkoden är densamma, så att trycken går att följa.
   for (const lan of ["skane", "uppsala"]) {
-    const s = sidor[`lan/${lan}/index.html`];
-    assert.ok(s.indexOf("?ct=lan-karta") > s.indexOf('class="lankarta'), `${lan}: appens ruta efter kartan`);
+    const s = sidor[`lan/${lan}/index.html`], svar = s.indexOf('<p class="svar">'), ruta = s.indexOf("?ct=lan-karta"), karta = s.indexOf('class="lankarta');
+    assert.ok(svar >= 0 && svar < ruta && ruta < karta, `${lan}: svaret, appens ruta, kartan`);
+    assert.equal(s.slice(s.indexOf("</p>", svar) + 4, s.indexOf('<div class="approta', svar)).trim(), "", `${lan}: inget mellan svaret och appens ruta`);
+    assert.ok(karta < s.indexOf("<h2>Stora vägar i "), `${lan}: kartan står intill listan över länets stora vägar`);
+    assert.ok(!s.slice(karta, s.indexOf("<h2>Stora vägar i ")).includes("approta"), `${lan}: ingen ruta mellan kartan och listan`);
+    assert.equal((s.match(/\?ct=lan-karta"/g) ?? []).length, 1, `${lan}: en ruta`);
     assert.ok(s.includes("Ladda ned appen och få väglaget i realtid i bilen."), lan);
   }
   assert.ok(sidor["vag/e6/index.html"].includes("?ct=vag\">Hämta i App Store</a>"), "vägsidan har rutan");
-  // 31/12 (DECISIONS #1202): på ortssidorna står appens ruta före kartan, direkt under svaret. Länssidorna har kartan först som förut.
+  // 31/12 (DECISIONS #1202): på ortssidorna står appens ruta före kartan, direkt under svaret.
   const ortssidor = Object.keys(sidor).filter((k) => k.startsWith("ort/"));
   assert.ok(ortssidor.length > 0, "provet har ortssidor");
   for (const k of ortssidor) {
