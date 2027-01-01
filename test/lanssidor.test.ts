@@ -789,10 +789,11 @@ test("ortssidornas textpaket (1/1 2027, DECISIONS #1208): när den senaste halkr
     ["ny utan känd tid", karlstad(R3_VAGLAG.map((x) => (x.ny ? { ...x, sedan: null, nySedan: null } : x)))],
   ] as const) assert.ok(!/ kom (kl\.|\d)/.test(s), `${vad}: ingen mening om när (${s})`);
 
-  // 2. Rutan under svaret säger vad appen gör, med orden ur frågan sist på sidan. Läns- och vägsidornas ruta är som förut.
+  // 2. Rutan under svaret säger vad appen gör, kort nog för två rader på en telefon. Läns- och vägsidornas ruta är som förut.
   const ruta = (s: string) => s.match(/<div class="approta appval">[\s\S]*?<\/p><\/div>/)![0];
   const sidor = bygg(R3_VAGLAG), ort = sidor["ort/karlstad/index.html"];
-  assert.ok(ruta(ort).includes("<b>Appen Halkvakt säger till med rösten när halka är rapporterad på vägen framför dig.</b>"), ruta(ort));
+  assert.ok(ruta(ort).includes('<p class="et">När du kör</p><b>Appen varnar med rösten för halka.</b>'), ruta(ort));
+  assert.ok(ruta(ort).match(/<b>([^<]*)<\/b>/)![1].length <= 35, "rubriken är inte längre än den som mätts till två rader på 320 px");
   assert.ok(ruta(ort).includes('<p class="liten">Gratis · inget konto<br>'), "raden under knappen upprepar inte rubriken");
   assert.ok(ruta(ort).includes('?ct=ort">Hämta i App Store</a>'), "knappen och dess kod är som förut");
   for (const k of ["lan/varmland/index.html", "vag/e18/index.html"]) {

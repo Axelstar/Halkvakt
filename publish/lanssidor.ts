@@ -1223,12 +1223,13 @@ function lsOrtsida(ort: (typeof ORTER)[number], lan: (typeof LAN)[number], lanLa
   const rubrikNamn = centralort ? `${centralort} och ${ort.namn}` : ort.namn;
   // 31/12 (Bengt och Axel, DECISIONS #1202): appens ruta står före kartan på ortssidorna. Under kartan låg den nedanför skärmkanten på
   // en mobil. Länssidorna har kartan först som förut (#1075), och på datorn står appen i högerspalten (#1076).
-  // 1/1 2027 (DECISIONS #1208): rutans rubrik säger vad appen gör, med orden ur frågan sist på sidan (lsFragor). Raden under knappen
-  // sa redan att rösten varnar och byts mot det som står i högerspalten, så att rutan inte säger samma sak två gånger.
+  // 1/1 2027 (DECISIONS #1208): rutans rubrik säger vad appen gör. Den ska rymmas på två rader på en telefon, som den gamla: med
+  // tre rader hamnar knappen under skärmkanten (mätt 1/1 på 390 × 664). Raden under knappen sa redan att rösten varnar och byts
+  // mot det som står i högerspalten, så att rutan inte säger samma sak två gånger.
   const innehall = `<p class="dim">Uppdaterad ${lsTid(now)}</p>
 <h1>Är det halt i ${lsEsc(rubrikNamn)} just nu?</h1>
 <p class="svar">${lsEsc(svar)}</p>
-${lsAppRuta("ort", "Appen Halkvakt säger till med rösten när halka är rapporterad på vägen framför dig.", "Gratis · inget konto")}
+${lsAppRuta("ort", "Appen varnar med rösten för halka.", "Gratis · inget konto")}
 ${lsOrtKarta(ort, lan)}
 ${lsVarnadRad(varn.filter((v) => v.lan.includes(ort.lan)), `i ${lsSoknamn(lan.kort)}`, "../../")}<p class="dim">Väglaget och trafikläget i ${visas} idag: vägarna ${avNara ? `runt ${ort.tatort ? "kommunens centralort" : "orten"}` : "till och från orten"} enligt Trafikverket, uppdaterat var 30:e minut.</p>
 <h2>Vägarna ${avNara ? "runt" : "till och från"} ${n}</h2>

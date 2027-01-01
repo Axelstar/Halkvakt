@@ -26964,9 +26964,9 @@ förrän Axel har läst orden och Bengt har sagt till. Numret #1207 bärs av gre
    ingen ut: *Den nya halkrisken kom kl. 10:37.* Delar flera, men inte alla, den senaste tiden nämns den första och de andra räknas (*och 1
    vägavsnitt till*). Kom den före midnatt står datumet med (*31 dec. 19:17*). Tiden är sträckans egen, samma som redan står på dess rad
    längre ned, räknad i hela minuter. Utan en känd tid, eller när sidan byggs utan tiderna, står ingen mening.
-2. *Rutan under svaret.* Rubriken säger vad appen gör, med orden ur frågan sist på sidan: *Appen Halkvakt säger till med rösten när halka är
-   rapporterad på vägen framför dig.* Raden under knappen sa redan att rösten varnar och blir *Gratis · inget konto*, som i datorns
-   högerspalt. Knappen, dess kod och Android-länken är som förut. Läns- och vägsidornas ruta är oförändrad.
+2. *Rutan under svaret.* Rubriken säger vad appen gör: *Appen varnar med rösten för halka.*, under raden *När du kör*. Raden under knappen
+   sa redan att rösten varnar och blir *Gratis · inget konto*, som i datorns högerspalt. Knappen, dess kod och Android-länken är som
+   förut. Läns- och vägsidornas ruta är oförändrad.
 3. *Sökträffens beskrivning.* Efter läget står *Appen varnar med rösten när du kör.*, och källornas mening står kvar efter den. Bara på
    ortssidorna.
 4. *Centralorten i avstånden.* De 36 sidorna som bär centralorten först i rubriken (DECISIONS #1205) mäter från centralortens punkt. Varje
@@ -26984,6 +26984,9 @@ Alla sidor byggda före och efter på sajtens egna datafiler 1/1 kl. 14.30 (825 
 *Den nya halkrisken kom*, 25 *Den kom*, 32 *Den senaste kom*, varav 14 med fler vägavsnitt), 18 av dem med datum. Appens mening står i alla
 291 beskrivningar och ryms hel inom 135 tecken på 189. De 36 sidorna byter namn i avstånden, och kommunens namn står inte kvar i något
 avstånd. På de övriga 255 är svaret detsamma utom meningen om när. 291 av 477 filer ändras, alla ortssidor; ingen ny och ingen borttagen.
+Knappens plats mätt i webbläsaren på en skärm 390 × 664: rubriken är två rader som förut (också på 320 och 360 px), och knappen står 27 px
+längre ned på en sida som får meningen om när. På Bålstas sida är hela knappen synlig som förut (slutar vid 656 px), på Eskilstunas, där
+svaret är åtta rader, slutar den 19 px under kanten (683 px mot 656 förut).
 
 **Mätningen.** Läsningen 15/1 av apprutans flytt (DECISIONS #1202) jämför trycken per visning före och efter flytten. Paketet ändrar rutans
 ord, så det läggs ut tidigast efter den läsningen: annars går flytten inte att skilja från orden. Därefter läses trycken per visning på
@@ -26991,7 +26994,9 @@ ortssidorna på samma sätt, med länssidorna som jämförelse.
 
 **Alternativ.** *Senast ändrat kl.*: avvisat, det finns ingen tid för när en sträcka slutar vara hal, så meningen skulle ljuga när halkan
 släpper. Appens mening i stället för källornas: avvisat, källornas mening står kvar för förhandsvisningar som visar mer än sökmotorn.
-Centralorten också i *till och från*: avvisat, på tio av sidorna bär avsnitten kommunens namn, som är en egen ort (Sigtuna, Åre). Samma ord
-i läns- och vägsidornas ruta: väntar på läsningen 15/1 (rutans plats där är DECISIONS #1075).
+Centralorten också i *till och från*: avvisat, på tio av sidorna bär avsnitten kommunens namn, som är en egen ort (Sigtuna, Åre). Frågans
+ord i rutans rubrik (*Appen Halkvakt säger till med rösten när halka är rapporterad på vägen framför dig.*): avvisat, rubriken blir tre
+rader på en telefon och knappen hamnar 48–50 px längre ned, under kanten på en skärm 390 × 664 (mätt 1/1). Samma ord i läns- och
+vägsidornas ruta: väntar på läsningen 15/1 (rutans plats där är DECISIONS #1075).
 
 **Stomdokument:** inga — sajtens sidor, ingen del av appen, motorn eller mätningarna
