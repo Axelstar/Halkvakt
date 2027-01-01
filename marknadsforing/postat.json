@@ -3540,6 +3540,16 @@
       "film": "smhi",
       "facebook": "2299651417650537",
       "instagram": "18087188738720605"
+    },
+    {
+      "pass": "lunch",
+      "namn": "2027-01-01-lunch",
+      "typ": "forandring",
+      "nyckel": "forandring",
+      "tid": "2027-01-01T10:30:43.025Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2027-01-01-lunch.jpg",
+      "facebook": "1312515671952967_122123445861516187",
+      "instagram": "17926515552557685"
     }
   ]
 }
