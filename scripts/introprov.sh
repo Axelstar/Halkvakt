@@ -614,6 +614,22 @@ rad_E9() {   # backar från Androids sida utan att välja: sidan säger att det 
   for i in 1 2 3; do adb shell input keyevent 4; sleep 1; done; sleep 2; vippan_pa "E9"; shot E9-pa
 }
 
+# DECISIONS #1204: the question after a trip started by hand. The guard is started with the button and stopped from outside;
+# kor N feeds N steps of 400 m northwards, 16 s apart: far from a hazard the guard asks for a position every 15 s, a step
+# below 500 m is always counted, and two steps taken as one are still a car's speed (TripDistance).
+kor() { local i; for i in $(seq 1 "$1"); do adb emu geo fix 15.0 "59.$(printf '%04d' $((i*36)))" >/dev/null; sleep 16; done; }
+fragan_visas() { adb shell dumpsys notification --noredact 2>/dev/null | grep -qF "Ska vakten starta själv nästa gång?"; }
+rad_H1() {   # no question after a pass that never moved; one after a trip; its tap opens the page Start
+  RAD=H1; echo "=== rad H1"; adb shell pm clear $PKG >/dev/null; adb emu geo fix 15.0 59.0 >/dev/null
+  for b in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$b; done
+  oppna; slang; ser "Planera resa"; tap "Starta vakten"; sleep 5; adb shell am stopservice -n $PKG/.GuardService >/dev/null; sleep 3
+  if fragan_visas; then echo "MISSING H1: frågan kom efter ett pass utan resa"; FEL=$((FEL+1)); fi
+  oppna; slang; tap "Starta vakten"; sleep 5; kor 10; adb shell am stopservice -n $PKG/.GuardService >/dev/null; sleep 3
+  fragan_visas || { echo "MISSING H1: frågan kom inte efter en handstartad resa"; FEL=$((FEL+1)); }
+  adb shell cmd statusbar expand-notifications; sleep 2; shot H1-fragan
+  tap "Ska vakten starta själv nästa gång?"; ser "Vaknar själv när du kör"; shot H1-start
+}
+
 # The screen as the dumps count it (not wm size: the emulators report 320x640 there, and the Android 14 one dumps 1080x1920,
 # the Android 12 one 640x1280). Sweeps and taps are counted in percent of it, and a screen that is not 1080 wide gets the
 # density that makes it 411 dp wide, like the Android 14 emulator's.
@@ -632,7 +648,7 @@ case "$DEL" in
   c) rad_V3; rad_V4; rad_V5;;
   d) rad_V6; rad_V7; rad_V8; rad_G8; rad_U;;
   aldre) rad_A1; rad_A2;;
-  e) rad_E1; rad_E2; rad_E3; rad_E4; rad_E5; rad_E6; rad_E7; rad_E8; rad_E9;;
+  e) rad_E1; rad_E2; rad_E3; rad_E4; rad_E5; rad_E6; rad_E7; rad_E8; rad_E9; rad_H1;;
   *) echo "okänd del: $DEL"; FEL=$((FEL+1));;
 esac
 grep -c . "$UT/steg.tsv" | sed 's/^/steg i steg.tsv: /'

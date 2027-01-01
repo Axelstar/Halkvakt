@@ -15,7 +15,7 @@ on:
         type: choice
         default: ring
         options: [bt_tre_min, bt_glom, intro_fortsatt, vippan_fragar, intro_vidare, enheter_ej_krav, sjalvstart_notis,
-                  alltid_fore_start, kor_du_bort, ring, avlasning, insomning_notis, raknare_av_start_vag, raknare_av_start_nej,
+                  alltid_fore_start, kor_du_bort, ring, avlasning, insomning_notis, fraga_efter_handstart, raknare_av_start_vag, raknare_av_start_nej,
                   raknare_av_efter_nej, raknare_av_ring, raknare_av_oppnad_sedan, raknare_av_vila]
 concurrency: { group: appbrytaren, cancel-in-progress: false }
 jobs:

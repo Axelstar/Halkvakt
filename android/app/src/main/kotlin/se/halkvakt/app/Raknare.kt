@@ -232,7 +232,8 @@ object Raknare {
         lagg(ctx, "intro_val", "$INTROVERSION:kommun_$kommun")
     }
 
-    /** Notisen om självstarten efter en uppdatering (DECISIONS #1185): visad | tryckt | pa_efter. Reglerna bor i SjalvstartNotis. */
+    /** Notisen om självstarten efter en uppdatering (DECISIONS #1185): visad | tryckt | pa_efter. Reglerna bor i SjalvstartNotis.
+     *  Frågan efter en handstartad resa (DECISIONS #1204): resa_visad | resa_tryckt | resa_pa_efter. Reglerna bor i HandstartFraga. */
     suspend fun sjalvstartNotis(ctx: Context, v: String) = lagg(ctx, "sjalvstart_notis", v)
 
     /** Vad självstartens första vecka gav (DECISIONS #1193). Reglerna, och att det är en gång per telefon, bor i Sjalvstartsveckan. */

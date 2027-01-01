@@ -9,8 +9,8 @@ import org.junit.Test
 
 /** DECISIONS #1168: the app's switches, read from live.json's key "android". Everything on by default, the ring too. */
 class BrytareTest {
-    @Test fun allTwelveOnByDefault() {
-        assertEquals(12, Brytare.NAMN.size)
+    @Test fun allThirteenOnByDefault() {   // the thirteenth is the question after a trip started by hand (DECISIONS #1204)
+        assertEquals(13, Brytare.NAMN.size)
         for (n in Brytare.NAMN.keys) assertTrue(n, Brytare.lage(emptyMap(), n))
     }
     @Test fun aSavedOffWins() {

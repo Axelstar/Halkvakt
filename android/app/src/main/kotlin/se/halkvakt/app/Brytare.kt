@@ -25,6 +25,7 @@ object Brytare {
         "ring" to true,              // #1166: the start ring after a no from the background block
         "avlasning" to true,         // 0.4.2: the sampled readings every 30 seconds
         "insomning_notis" to true,   // #1169: the notice after a self-started trip when the app has not been seen
+        "fraga_efter_handstart" to true,   // #1204: the question after a trip started by hand, once
     )
 
     private const val PREFS = "brytare"

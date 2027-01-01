@@ -41,6 +41,7 @@ export const GIVARFEL_GAP_C = 8;
 export const APP_BRYTARE: Record<string, boolean> = {
   bt_tre_min: true, bt_glom: true, intro_fortsatt: true, vippan_fragar: true, intro_vidare: true, enheter_ej_krav: true,
   sjalvstart_notis: true, alltid_fore_start: true, kor_du_bort: true, ring: true, avlasning: true, insomning_notis: true,
+  fraga_efter_handstart: true,
 };
 /** Räknarens ord som kan stängas av (brytare nr 11). Ett ord här köas aldrig i appen (Raknare.lagg). */
 export const APP_RAKNARORD = ["start_vag", "start_nej", "efter_nej", "ring", "oppnad_sedan", "vila"] as const;

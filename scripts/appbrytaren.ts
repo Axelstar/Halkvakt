@@ -20,13 +20,13 @@ export function tryckLage(namn: string, atgard: "av" | "pa"): boolean {
 if (process.argv[2] === "--sjalvtest") {
   const fel: string[] = [];
   if (AKTORER["895845"] !== "bengt" || AKTORER["Axelstar"] !== "axel" || AKTORER["axelstar"] !== undefined) fel.push("kontona");
-  if (NAMN.length !== 18 || Object.keys(APP_BRYTARE).length !== 12) fel.push(`namnen (${NAMN.length})`);
+  if (NAMN.length !== 19 || Object.keys(APP_BRYTARE).length !== 13) fel.push(`namnen (${NAMN.length})`);
   if (!Object.values(APP_BRYTARE).every((v) => v === true)) fel.push("allt ska vara på som standard");
   const l = appBrytareLage({ ring: false, raknare_av_vila: true, okand: false });
   if (l.ring !== false || l.avlasning !== true || "okand" in l || JSON.stringify(l.raknare_av) !== '["vila"]') fel.push("läget");
   if (tryckLage("ring", "av") !== false || tryckLage("raknare_av_vila", "av") !== true) fel.push("tryckets läge");
   if (fel.length) { console.error(`appbrytaren: självtestet föll — ${fel.join("; ")}`); process.exit(1); }
-  console.log("✓ appbrytaren: två konton, tolv brytare och sex räknarord, allt på som standard, okända namn utelämnas");
+  console.log("✓ appbrytaren: två konton, tretton brytare och sex räknarord, allt på som standard, okända namn utelämnas");
   process.exit(0);
 }
 
