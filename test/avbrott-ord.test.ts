@@ -10,11 +10,18 @@ const kt = las(`${APP}Avbrottsskal.kt`);
 const konstanter = [...kt.matchAll(/const val ([A-Z_]+) = "([a-z_]+)"/g)];
 const ord = konstanter.map((m) => m[2]);
 
-test("app-raknare knows every reason the app counts, and no other", () => {
-  const rad = las("supabase/functions/app-raknare/index.ts").match(/\n  avbrott: new Set\((\[[^\]]*\])\)/);
+test("app-raknare knows every reason the app counts and every time it was gone, and no other", () => {
+  const rad = las("supabase/functions/app-raknare/index.ts").match(/\n  avbrott: new Set\(kors\((\[[^\]]*\]),\s*(\[[^\]]*\])\)\)/);
   assert.ok(rad, "avbrott saknas i app-raknare");
   assert.deepEqual([...ord].sort(), (JSON.parse(rad[1]) as string[]).sort());
   assert.equal(new Set(ord).size, 17);
+  // DECISIONS #1211: the groups in borta(), and okand when there is no death to count from
+  const regel = kt.match(/fun borta\([^)]*\): String = when \{([^}]*)\}/);
+  assert.ok(regel, "borta saknas i appen");
+  const tider = [...[...regel[1].matchAll(/-> "([^"]+)"/g)].map((m) => m[1]), "okand"];
+  assert.match(regel[1], /-> OKAND/);
+  assert.deepEqual(tider, ["under1", "1-5", "5-30", "over30", "okand"]);
+  assert.deepEqual(JSON.parse(rad[2]), tider);
 });
 
 test("every word is explained at the top of the file, and used by the rules", () => {
@@ -27,7 +34,7 @@ test("every word is explained at the top of the file, and used by the rules", ()
 
 test("the reason is counted next to the interrupted pass, one for one", () => {
   const raknare = las(`${APP}Raknare.kt`);
-  assert.match(raknare, /lagg\(ctx, "resa_slut", "\$\{pass\.substringBefore\('\|'\)\}:okand:avbruten"\)\n\s+lagg\(ctx, "avbrott", skal\)/);
+  assert.match(raknare, /lagg\(ctx, "resa_slut", "\$\{pass\.substringBefore\('\|'\)\}:okand:avbruten"\)\n\s+lagg\(ctx, "avbrott", "\$skal:\$borta"\)/);
   assert.equal(raknare.match(/okand:avbruten/g)?.length, 1);
   assert.equal(raknare.match(/lagg\(ctx, "avbrott"/g)?.length, 1);
 });

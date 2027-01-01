@@ -20,8 +20,8 @@
 //                    föraren tryckte på den, och självstarten slogs på efter trycket. En gång per telefon och notis.
 //   9 självstartens vecka  sjalvstart_vecka ny|tidigare_startad|signal|ingen (DECISIONS #1193): vad de sju första dygnen med
 //                    självstarten på gav. En gång per telefon. Reglerna bor i Sjalvstartsveckan.
-//  10 avbrottets skäl  avbrott <skäl> (DECISIONS #1201): Androids eget skäl till att ett pass aldrig fick sitt slut, ett ord per
-//                    resa_slut ...:avbruten. Reglerna och orden bor i Avbrottsskal.
+//  10 avbrottets skäl  avbrott <skäl>:<borta> (DECISIONS #1201, #1211): Androids eget skäl till att ett pass aldrig fick sitt slut, och
+//                    hur länge vakten var borta i fyra hinkar. Ett ord per resa_slut ...:avbruten. Reglerna och orden bor i Avbrottsskal.
 //  11 avbrotten per telefon  avbrott_dygn 1|2-4|5-9|over9 (DECISIONS #1210): hur många avbrutna pass telefonen hittade under ett
 //                    dygn som är slut. Ett ord per telefon och dygn, och bara om det fanns något. Antalet förs utanför kön: kön rymmer
 //                    50 ord och kastar de äldsta, så en telefon vars vakt startas om gång på gång tappar ord.
@@ -84,14 +84,16 @@ object Raknare {
     /** The passes this process has begun. An unfinished pass that is one of them did not end with a death (DECISIONS #1201). */
     private val egnaPass = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
-    /** The pass before this one, if it never got its end: one resa_slut and one word for why (DECISIONS #1201). A debug build counts
-     *  nothing but writes the word in the log, which is how the emulator test reads it (scripts/introprov.sh, part avbrott). */
+    /** The pass before this one, if it never got its end: one resa_slut and one word for why and how long the guard was gone (DECISIONS
+     *  #1201, #1211). A debug build counts nothing but writes the word in the log, which is how the emulator test reads it
+     *  (scripts/introprov.sh, part avbrott). */
     private suspend fun avbrutet(ctx: Context, pass: String?) {
-        val skal = pass?.let { if (it in egnaPass) Avbrottsskal.DUBBELSTART else Avbrottsskal.las(ctx, it.substringAfter('|').toLongOrNull() ?: Long.MAX_VALUE) }
-        if (BuildConfig.DEBUG) Log.i("Avbrott", skal ?: "inget")
-        if (pass == null || skal == null) return
+        if (pass == null) { if (BuildConfig.DEBUG) Log.i("Avbrott", "inget"); return }
+        val (skal, borta) = if (pass in egnaPass) Avbrottsskal.DUBBELSTART to Avbrottsskal.OKAND
+            else Avbrottsskal.las(ctx, pass.substringAfter('|').toLongOrNull() ?: Long.MAX_VALUE)
+        if (BuildConfig.DEBUG) Log.i("Avbrott", "$skal:$borta")
         lagg(ctx, "resa_slut", "${pass.substringBefore('|')}:okand:avbruten")
-        lagg(ctx, "avbrott", skal)
+        lagg(ctx, "avbrott", "$skal:$borta")
         Prefs.raknareAvbrottTill(ctx, svensktDygn(System.currentTimeMillis()))
     }
 

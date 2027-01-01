@@ -65,4 +65,21 @@ class AvbrottsskalTest {
             dod(ApplicationExitInfo.REASON_LOW_MEMORY, 30 * minut), telefonStart = start))
         assertEquals("omstart före passet", "okand", ord(telefonStart = t0))
     }
+
+    /** DECISIONS #1211: how long the guard was gone, from the death to the start that found it. */
+    @Test fun howLongTheGuardWasGone() {
+        val vantat = mapOf(0L to "under1", minut - 1 to "under1", minut to "1-5", 5 * minut - 1 to "1-5", 5 * minut to "5-30",
+            30 * minut - 1 to "5-30", 30 * minut to "over30", 3 * dygn to "over30")
+        for ((ms, o) in vantat) assertEquals("$ms ms", o, Avbrottsskal.borta(t0, t0 + ms))
+        assertEquals("ingen död att räkna från", "okand", Avbrottsskal.borta(null, t0))
+        assertEquals("klockan ställd bakåt", "okand", Avbrottsskal.borta(t0, t0 - 1))
+    }
+
+    /** The time is counted from the death that took the pass, not from a later one. */
+    @Test fun theTimeIsCountedFromTheDeathThatTookThePass() {
+        val poster = listOf(dod(ApplicationExitInfo.REASON_OTHER, 90 * minut), dod(ApplicationExitInfo.REASON_LOW_MEMORY, 12 * minut),
+            dod(ApplicationExitInfo.REASON_ANR, -1))
+        assertEquals(t0 + 12 * minut, Avbrottsskal.doden(t0, poster, t0 - dygn)?.tid)
+        assertEquals("en död efter telefonens omstart är inte passets", null, Avbrottsskal.doden(t0, poster, t0 + 5 * minut))
+    }
 }

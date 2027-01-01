@@ -20,6 +20,9 @@
 //   dubbelstart    nothing died: the guard was started again before the pass had got its end
 //   saknas         Android 10 or older keeps no reason
 //   okand          Android has no reason for the time of the pass
+// After the reason stands how long the guard was gone (DECISIONS #1211), from the death to the start that found it: under1 | 1-5 | 5-30 |
+// over30 minutes, or okand when no death is left to count from (telefonen, dubbelstart, saknas, okand). A long time may be a parked
+// car: if Android did not restart the guard, the next start is the driver's next trip.
 // One word per interrupted pass, so the sum of avbrott is the sum of resa_slut ...:avbruten in every version that has the word.
 //
 // Only the word leaves the phone. Android's own text about the death, its time and how the app was seen just then stay here.
@@ -60,15 +63,28 @@ object Avbrottsskal {
     private val UPPDATERING_MS = -10_000L..60_000L
 
     /**
-     * The word for a pass that began at [t0]. The pass died with the OLDEST death after it began: Android restarts the guard, or
-     * wakes the app for something else, and that process can die too before the next pass begins. A death after the phone
-     * started again ([telefonStart]) is never the pass's own. [uppdaterad]: when the app was last updated, or null on a phone that
-     * writes an update as a reason of its own. [minneSkiljs]: the phone reports memory kills as such.
+     * The death that took the pass that began at [t0]: the OLDEST after it began. Android restarts the guard, or wakes the app for
+     * something else, and that process can die too before the next pass begins. A death after the phone started again
+     * ([telefonStart]) is never the pass's own.
+     */
+    fun doden(t0: Long, poster: List<Post>, telefonStart: Long): Post? =
+        poster.filter { it.tid >= t0 && (telefonStart <= t0 || it.tid < telefonStart) }.minByOrNull { it.tid }
+
+    /** How long the guard was gone: from the death at [dod] to now, in four groups (DECISIONS #1211). */
+    fun borta(dod: Long?, nu: Long): String = when {
+        dod == null || nu < dod -> OKAND
+        nu - dod < 60_000L -> "under1"
+        nu - dod < 5 * 60_000L -> "1-5"
+        nu - dod < 30 * 60_000L -> "5-30"
+        else -> "over30"
+    }
+
+    /**
+     * The word for the reason. [uppdaterad]: when the app was last updated, or null on a phone that writes an update as a reason of
+     * its own. [minneSkiljs]: the phone reports memory kills as such.
      */
     fun ord(t0: Long, poster: List<Post>, telefonStart: Long, uppdaterad: Long?, minneSkiljs: Boolean): String {
-        val omstartad = telefonStart > t0
-        val p = poster.filter { it.tid >= t0 && (!omstartad || it.tid < telefonStart) }.minByOrNull { it.tid }
-            ?: return if (omstartad) TELEFONEN else OKAND
+        val p = doden(t0, poster, telefonStart) ?: return if (telefonStart > t0) TELEFONEN else OKAND
         return when (p.skal) {
             ApplicationExitInfo.REASON_LOW_MEMORY, 17 -> MINNE   // 17 = MEMORY_LIMITER, not in the SDK we build with
             ApplicationExitInfo.REASON_SIGNALED -> if (p.status == SIGKILL && !minneSkiljs) MINNE_TROLIG else SIGNAL
@@ -87,15 +103,18 @@ object Avbrottsskal {
         }
     }
 
-    /** Asks Android about the pass that began at [t0]. No permission is needed for the app's own deaths. */
-    fun las(ctx: Context, t0: Long): String {
-        if (Build.VERSION.SDK_INT < 30) return SAKNAS
+    /** Asks Android about the pass that began at [t0]: the reason, and how long the guard was gone. No permission is needed for the
+     *  app's own deaths. */
+    fun las(ctx: Context, t0: Long): Pair<String, String> {
+        if (Build.VERSION.SDK_INT < 30) return SAKNAS to OKAND
         return runCatching {
             val poster = ctx.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(ctx.packageName, 0, 0)
                 .filter { it.processName == ctx.packageName }.map { Post(it.timestamp, it.reason, it.status) }
-            ord(t0, poster, System.currentTimeMillis() - SystemClock.elapsedRealtime(),
+            val nu = System.currentTimeMillis()
+            val telefonStart = nu - SystemClock.elapsedRealtime()
+            ord(t0, poster, telefonStart,
                 if (Build.VERSION.SDK_INT >= 34) null else ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime,
-                ActivityManager.isLowMemoryKillReportSupported())
-        }.getOrDefault(OKAND)
+                ActivityManager.isLowMemoryKillReportSupported()) to borta(doden(t0, poster, telefonStart)?.tid, nu)
+        }.getOrDefault(OKAND to OKAND)
     }
 }

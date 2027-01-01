@@ -27174,3 +27174,34 @@ inte längre anonym).
 **Gäller från** versionen efter Android 0.4.8. iPhone berörs inte.
 
 **Stomdokument:** APP 5, APP 7
+
+## #1211 (1/1 2027) Android — räknaren säger hur länge vakten var borta när ett pass avbröts (kort #736)
+
+**Bengt 1/1 2027:** *"kan man se hur långa avbrotten är"* och *"Ja, bygg in det"*. Axel har inte svarat.
+
+**Varför.** Räknaren säger att ett pass avbröts och om Android startade om vakten, men inte hur länge den var borta. Några sekunder märker föraren knappast. En kvart kan vara en
+halksträcka utan varning.
+
+**Beslutet.**
+1. **Ordet i `avbrott` får en andra del:** `skäl:borta`, till exempel `minne:under1`. Delen är `under1`, `1-5`, `5-30` eller `over30` minuter. Den är `okand` när det inte finns
+   någon död att räkna från: telefonen startades om, vakten startades två gånger, Android 10 eller äldre, eller inget skäl för tiden.
+2. **Tiden räknas från den död som tog passet** (#1201 punkt 3) till starten som hittade det. Android har skrivit dödens klockslag; det stannar i telefonen.
+3. **Ett ord, inte två.** Kön rymmer 50 ord (#1210), och i ett ord syns vilka skäl som lämnar vakten borta länge.
+4. **Integriteten.** Ungefärlig längd, aldrig när det hände. CLAUDE.md, Data Safety-filen och produktboken ändras här, integritet.html i samma gren i kartrepot som #1201. Svaren i
+   Google Plays formulär är desamma (*Diagnostics*).
+
+**Vad talet inte säger.** Hur länge vakten var borta är inte hur länge föraren körde utan den. Startade Android inte om vakten är nästa start ofta nästa resa, så
+`over30` rymmer parkerade bilar, och också de kortare grupperna kan göra det. En telefon där vakten aldrig startar igen syns inte.
+
+**Prov.** `AvbrottsskalTest` (gränserna, ingen död, klockan ställd bakåt, och att tiden räknas från den äldsta döden) och `test/avbrott-ord.test.ts` (serverns grupper är appens).
+Introprovets avbrottsdelar läser tiden i varje rad: `okand` för dubbelstart och telefonens omstart, annars `under1` eller `1-5`. Kotlinproven och introprovet går bara på
+GitHub och är inte körda än.
+
+**Villkor.** I samma utkast som #1201 och #1210 (PR #2455), med samma villkor.
+
+**Alternativ:** ett eget ord för tiden (avvisat: ett ord till i kön för varje avbrott, och skälet och tiden går inte att läsa ihop); hur länge passet hade gått när det
+avbröts (inte nu: det svarar inte på frågan); tiden i exakta minuter (avvisat: grupperna räcker, och ett exakt tal säger mer än vi behöver veta).
+
+**Gäller från** versionen efter Android 0.4.8. iPhone berörs inte.
+
+**Stomdokument:** APP 5, APP 7

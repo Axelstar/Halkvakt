@@ -549,7 +549,10 @@ ord_ar() {
   local i o=""; for i in $(seq 1 15); do o=$(ordet); [ -n "$o" ] && break; sleep 1; done
   if [ -z "$o" ]; then starta_vakten; for i in $(seq 1 10); do o=$(ordet); [ -n "$o" ] && break; sleep 1; done; else echo "$RAD: ordet kom utan att raden startade vakten"; fi
   printf '%s\t%s\t%s\t%s\n' "$RAD" "$2" "$1" "$o" >> "$UT/avbrott.tsv"
-  case " $1 " in *" ${o:-tomt} "*) echo "$RAD $2: $o";; *) echo "MISSING $RAD $2: ordet är '${o:-tomt}', väntat $1"; FEL=$((FEL+1));; esac
+  case " $1 " in *" ${o%%:*} "*) echo "$RAD $2: $o";; *) echo "MISSING $RAD $2: ordet är '${o:-tomt}', väntat $1"; FEL=$((FEL+1));; esac
+  # How long the guard was gone (DECISIONS #1211): unknown when no death is left to count from, otherwise the seconds the row took
+  case "${o%%:*}" in ""|inget) return;; dubbelstart|telefonen) i="okand";; *) i="under1 1-5";; esac
+  case " $i " in *" ${o#*:} "*) ;; *) echo "MISSING $RAD $2: tiden är '$o', väntat $i"; FEL=$((FEL+1));; esac
 }
 # The last four deaths as Android wrote them, one a line. Android 12 puts every field on a line of its own.
 dodsfall() {

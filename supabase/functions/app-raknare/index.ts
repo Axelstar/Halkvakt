@@ -63,9 +63,10 @@ const HANDELSER: Record<string, Set<string>> = {
   resa_slut: new Set(kors(["sjalv", "knapp", "intent"], ["under3", "3-15", "15-45", "over45", "okand"],
     ["parkerad", "sjalv", "hand", "avbruten"])),
   // varför ett pass blev avbrutet (Android, DECISIONS #1201): Androids eget skäl till att appen dog, ett ord per resa_slut ...:avbruten.
-  // Orden och reglerna bor i Avbrottsskal.kt
-  avbrott: new Set(["minne", "minne_trolig", "signal", "krasch", "anr", "resurser", "tvangsstopp", "uppdaterad", "beroende",
-    "behorighet", "frys", "system", "annat", "telefonen", "dubbelstart", "saknas", "okand"]),
+  // Efter skälet hur länge vakten var borta, i minuter (DECISIONS #1211). Orden och reglerna bor i Avbrottsskal.kt
+  avbrott: new Set(kors(["minne", "minne_trolig", "signal", "krasch", "anr", "resurser", "tvangsstopp", "uppdaterad", "beroende",
+    "behorighet", "frys", "system", "annat", "telefonen", "dubbelstart", "saknas", "okand"],
+    ["under1", "1-5", "5-30", "over30", "okand"])),
   // hur många avbrutna pass en telefon hittade under ett dygn som är slut (Android, DECISIONS #1210): ett ord per telefon och dygn,
   // bokfört den dag det kommer in, inte den dag det gäller. Grupperna bor i Raknare.avbrottHink
   avbrott_dygn: new Set(["1", "2-4", "5-9", "over9"]),

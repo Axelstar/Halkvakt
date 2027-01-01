@@ -148,7 +148,8 @@ Allt nedan är destillat av projektets beslut (DECISIONS.md) och Play-dossiern.
   `kill -9` ger 2 med status 9, tvångsstopp 10, en uppdatering 16, en borttagen behörighet 8. Efter krasch, signal 9 och borttagen behörighet
   startar Android om vakten av sig själv. Att svepa bort appen ur listan dödar den inte. Efter en omstart av telefonen var skälen från de
   senaste två minuterna borta. Passet hör till den ÄLDSTA döden efter att det började: den omstartade processen kan också dö innan nästa
-  pass. Läs listan för hand med `adb shell dumpsys activity exit-info se.halkvakt.app`; ordet står i ett debugbygges logg (`Avbrott`).
+  pass. Läs listan för hand med `adb shell dumpsys activity exit-info se.halkvakt.app`; ordet står i ett debugbygges logg (`Avbrott`), som `skäl:borta`. Tiden vakten var borta räknas
+  från den dödens tid till starten; i emulatorn är det sekunder, och ett långt tal kan vara en parkerad bil.
 - **Räknarens kö rymmer 50 ord och kastar de äldsta (1/1 2027, DECISIONS #1210).** En start som hittar ett avbrutet pass lägger minst tre ord
   i kön (fyra med skälet), och kön går iväg först när appen öppnas eller bilen har stått stilla i 30 sekunder. En telefon vars vakt startas om gång på gång under en
   resa kan alltså få iväg högst 12–16 avbrott åt gången, och summan på servern är ett golv. Det som ska räknas
