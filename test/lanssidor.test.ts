@@ -566,7 +566,7 @@ test("kartorna (8/11): länsgränsen är aldrig gul och står i förklaringen; o
 });
 
 test("alla kommunerna (9/11): en ortssida per kommun, avsnitten nära orten när inget bär namnet, och ett svar när inget finns nära", () => {
-  assert.equal(ORTER.length, 291, "290 kommuner (Region Gotland är Visby) och Sälen");
+  assert.equal(ORTER.length, 338, "290 kommuner (Region Gotland är Visby), Sälen och de 47 tätorterna (DECISIONS #1207)");
   assert.equal(new Set(ORTER.map((o) => ortAdress(o))).size, ORTER.length, "unika adresser");
   assert.equal(ortAdress(ORTER.find((o) => o.namn === "Håbo")!), "habo-balsta");
   assert.equal(ortAdress(ORTER.find((o) => o.namn === "Upplands Väsby")!), "upplands-vasby");
@@ -626,6 +626,41 @@ test("ortssidorna (1/1 2027, DECISIONS #1205): avsnitten inom 5 km visas också 
   assert.ok(tomma["ort/dals-ed/index.html"].includes("<h1>Är det halt i Dals-Ed just nu?</h1>"));
   assert.ok(sida.includes("<title>Halka i Simrishamn idag: väglag och trafikläget just nu | Halkvakt</title>"));
   assert.ok(sida.includes("<h1>Är det halt i Simrishamn just nu?</h1>"));
+});
+
+test("tätorterna (1/1 2027, DECISIONS #1207): varje tätort med minst 5 000 invånare har en egen sida, och viltlänken går till kommunens sida", () => {
+  // Fallet 1/1: 47 av SCB:s tätorter med minst 5 000 invånare (419 000 invånare) hade ingen egen sida, bland dem Västerhaninge,
+  // Höllviken och Onsala. Samma räkning här: en tätort har en sida när en del av dess namn är en sidas namn eller centralort.
+  const tat = (JSON.parse(readFileSync(new URL("../data/orter/tatorter.json", import.meta.url), "utf8")) as { orter: [string, string, number][] }).orter;
+  const norm = (x: string) => x.toLowerCase().replace(/[^a-zåäöé0-9]/g, "");
+  const delar = (n: string) => n.split(/, | och |\//).map((d) => d.trim()).filter((d) => /^\p{Lu}/u.test(d));
+  const egna = new Set(ORTER.flatMap((o) => [o.namn, o.tatort ?? o.namn]).map(norm));
+  assert.deepEqual(tat.filter(([n, , folk]) => folk >= 5000 && !delar(n).some((d) => egna.has(norm(d)))).map(([n]) => n), [], "tätorter utan egen sida");
+  // De nya raderna bär sin kommun: en tätort med minst 5 000 invånare i just den kommunen, och kommunens sida finns i samma län.
+  const nya = ORTER.filter((o) => o.kommun);
+  assert.equal(nya.length, 47);
+  for (const o of nya) {
+    assert.ok(tat.some(([n, k, folk]) => k === o.kommun && folk >= 5000 && (n === o.namn || delar(n).includes(o.namn))), `${o.namn}: tätort i ${o.kommun}`);
+    assert.ok(ORTER.some((k) => k.namn === o.kommun && !k.kommun && k.lan === o.lan), `${o.namn}: kommunen ${o.kommun} har en sida i samma län`);
+    assert.equal(o.tatort, undefined, `${o.namn}: en tätort har ingen centralort`);
+  }
+  const vh = ORTER.find((o) => o.namn === "Västerhaninge")!;
+  assert.deepEqual([vh.kommun, vh.lan, ortAdress(vh)], ["Haninge", 1, "vasterhaninge"]);
+  assert.equal(ortAdress(ORTER.find((o) => o.kommun === "Vellinge" && o.namn.startsWith("Höllviken"))!), "hollviken", "SCB:s Höllviken och Ljunghusen heter Höllviken");
+  // Sidan: en sträcka 3 km norr om Västerhaninge som inte bär namnet, alltså avståndsregeln som för kommunerna (9/11).
+  const linje: [number, number][][] = [[[vh.lon - 0.2, vh.lat + 0.027], [vh.lon + 0.2, vh.lat + 0.027]]];
+  const sidor = byggLanssidor({ vaglag: [{ code: 2, text: "Besvärligt", info: ["Is"], road: "Väg 73", plats: "Väg 73 Jordbro - Ösmo", lan: 1, linje }], stationer: [], olyckor: [], now: NOW });
+  const s = sidor["ort/vasterhaninge/index.html"];
+  assert.ok(s.includes("<title>Halka i Västerhaninge idag: väglag och trafikläget just nu | Halkvakt</title>") && s.includes("<h1>Är det halt i Västerhaninge just nu?</h1>"));
+  assert.ok(s.includes(`Kl. 07:30 rapporterar Trafikverket halka eller vinterväglag på 1 av 1 vägavsnitt inom ${LS_NARA_AVSNITT_KM} km från Västerhaninge.`));
+  assert.ok(s.includes("<h2>Vägarna runt Västerhaninge</h2>") && s.includes("Jordbro–Ösmo · 3 km bort"));
+  // Viltsidorna finns per kommun: länken går till kommunens sida och säger kommunens namn, inte tätortens.
+  assert.ok(s.includes('Se <a href="../../vilt/haninge/">viltolyckor i Haninge: karta och tider</a>.'), "viltlänken");
+  assert.ok(sidor["ort/haninge/index.html"].includes('Se <a href="../../vilt/haninge/">viltolyckor i Haninge: karta och tider</a>.'), "kommunens egen sida som förut");
+  // Kommunens sida, länssidan och sökrutans lista länkar till tätorten.
+  assert.ok(sidor["ort/haninge/index.html"].includes('<a href="../vasterhaninge/">Västerhaninge</a>'), "grannorterna");
+  assert.ok(sidor["lan/stockholm/index.html"].includes('<a href="../../ort/vasterhaninge/">Västerhaninge</a>'), "länssidan");
+  assert.ok(lsLankar("").includes('<a href="ort/vasterhaninge/">Västerhaninge</a>'), "länklistan som sökrutan läser");
 });
 
 test("storstäderna (3/12, DECISIONS #1030): alla avsnitt inom 10 km, också gatorna, utan taket, och kortet säger samma sak som sidan", () => {

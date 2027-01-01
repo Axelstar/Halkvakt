@@ -26954,6 +26954,44 @@ avvisat, Arlanda och skidorterna är inga tätorter. En söktjänst utanför saj
 
 **Stomdokument:** inga — sajtens sidor, ingen del av appen, motorn eller mätningarna
 
+## #1207 (1/1 2027) Ortssidorna: egna sidor för de 47 tätorterna med minst 5 000 invånare som saknade en
+
+**Beslut** (Bengt 1/1: *"Bygg egna sidor för de 47 tätorter med minst 5000 invånare som saknar en"*). De 47 av SCB:s tätorter 2023 med minst
+5 000 invånare som varken är en kommuns sida eller dess centralort får en egen ortssida, som kommunerna (9/11) och Sälen. Sajten går från
+291 till 338 ortssidor.
+
+1. *Sidan* är ortssidan som den är: samma regel för vägarna (namnet när minst två avsnitt bär det, annars avsnitten inom 10 km, DECISIONS
+   #1205), samma stationer inom 30 km, samma frågor och samma ruta för appen. Titeln är *Halka i Västerhaninge idag: väglag och trafikläget
+   just nu*.
+2. *Namnet* är SCB:s, och första delen där SCB skriver två orter ihop (*Höllviken och Ljunghusen* heter Höllviken). Punkten är tätortens i
+   Wikidata (P625, CC0, läst 1/1 2027), avrundad till tre decimaler, som de andra.
+3. *Kommunen* står på raden (`kommun`). Viltsidorna finns per kommun, så sidans viltlänk går till kommunens viltsida och säger kommunens
+   namn: Västerhaninges sida länkar till *viltolyckor i Haninge*. Viltkartan ritar inte de nya tätorterna, så viltsidorna är desamma som förut.
+4. *Länkarna.* Tätorterna står bland grannorterna på länets andra ortssidor, på sitt läns sida, i länsöversikten, i startsidans länklista
+   och i sitemap. Sökrutans lista (`assets/orter-sok.json` i kartrepot, DECISIONS #1206) byggs om när sidorna ligger ute, så att en sökning
+   på tätorten öppnar dess sida i stället för livekartan.
+
+**Varför.** De 291 sidorna täcker 80 % av dem som bor i en tätort. De 47 största utan sida har tillsammans 419 000 invånare (SCB 2023), bland
+dem Västerhaninge, Höllviken, Onsala, Åhus och Landvetter. Ortssöket (#1206) svarar för dem på livekartan, men för en sökmotor är livekartan
+en enda sida: orten står efter `#` i adressen. Det som går att hitta på ortens namn är en sida med ortens namn i titeln. #1205 lät fler sidor
+vänta *tills det går att se om folk söker på dem*; Bengt valde 1/1 att bygga dem för de största tätorterna nu.
+
+**Prov.** `test/lanssidor.test.ts` (föll före ändringen): ingen tätort med minst 5 000 invånare i `data/orter/tatorter.json` saknar en sida,
+var och en av de 47 är en sådan tätort i kommunen raden anger, och Västerhaninges sida bär titeln, avsnittet 3 km bort och viltlänken till
+Haninge. `test/viltsidor.test.ts`: punkten ligger i kommunens yta (`data/kommuner/kommuner.json`) för alla 47, och Järna ritas inte på
+Södertäljes viltkarta (föll innan spärren fanns). Byggt 1/1 på dagens väglagsfil (825 avsnitt) före och efter: 47 nya sidor och ingen
+borttagen; varje ny sida har minst ett avsnitt inom 10 km (ett till åtta), sju väljer vägar på namnet (Rimbo, Västerhaninge, Åby,
+Färjestaden, Dalby, Åhus, Landvetter); av de gamla sidorna ändras 172 ortssidor i raden med grannorter, 12 länssidor och länsöversikten i
+sina ortlistor, och vägsidorna för E4 och riksväg 40 får en ortslänk var (Åby, Landvetter). Inget annat ändras. Bygget av alla sidor tog
+456 ms före och 506 ms efter (median av 22 varv).
+
+**Kvar att välja.** Två namn är SCB:s egna och söks knappast: *Nordöstra Göteborg* (SCB:s namn på tätorten i Angered) och *Vi* (tätorten på
+Alnön i Sundsvall). De står med SCB:s namn. Bunkeflostrand och Oxie är tätorter i Malmö kommun, som har sin egen sida.
+
+**Alternativ.** Gränsen 2 000 invånare (197 tätorter): avvisat nu, sidorna för de minsta orterna läses lite och kartrepot växer med varje
+sida. Alla orter i ortssöket (11 469): avvisat i #1206. Tätorterna som rader på kommunens sida i stället för egna sidor: avvisat, titeln
+skulle fortfarande bara bära kommunens namn.
+
 ## #1208 (1/1 2027) Ortssidorna: när halkrisken kom i svaret, vad appen gör i rutan och i sökträffen, och centralorten i avstånden
 
 **Beslut** (Bengt 1/1: *"Och bygg sen paketet på en egen gren"*). Fyra ändringar i ortssidornas text, byggda på en egen gren. Inget läggs ut

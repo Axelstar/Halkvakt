@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { viltIdag } from "../publish/vilt-idag.ts";
 import { byggViltsidor, glesa, iKommun, GRANNAR, kartsteg, takt, toppen, viltAdresser, FA, KORT_M, RUTNAT_MIN, TOPP } from "../publish/viltsidor.ts";
-import { ORTER, VILT_ORT, lsSkal, ortAdress } from "../publish/lanssidor.ts";
+import { ORTER, lsSkal, ortAdress, viltOrtAdress } from "../publish/lanssidor.ts";
 import { ARTER, type Aggregat, type Kommun, type Tal } from "../publish/vilt-aggregat.ts";
 import type { Hotspot, Lank, P, Strackfil } from "../publish/vilt-strackor.ts";
 
@@ -507,5 +507,27 @@ test("viltsidorna: kommunsidan länkar till de närmaste kommunerna och ortens v
   assert.deepEqual([iKommun("Gotland"), iKommun("Norrtälje")], ["på Gotland", "i Norrtälje"]);
   const riktiga = (JSON.parse(readFileSync(new URL("../data/kommuner/kommuner.json", import.meta.url), "utf8")) as { kommuner: Kommun[] }).kommuner;
   const adresser = new Set(viltAdresser(riktiga).values());
-  for (const o of ORTER) assert.ok(adresser.has(VILT_ORT[ortAdress(o)] ?? ortAdress(o)), o.namn);
+  for (const o of ORTER) assert.ok(adresser.has(viltOrtAdress(o)), o.namn);
+  // The towns that are not a municipality (DECISIONS #1207) name theirs: the town's point lies inside that municipality, and the
+  // town's page links to the municipality's wildlife page.
+  const inne = (ringar: number[][][], x: number, y: number) => {
+    let svar = false;
+    for (const r of ringar) for (let i = 0, j = r.length - 1; i < r.length; j = i++)
+      if ((r[i][1] > y) !== (r[j][1] > y) && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) svar = !svar;
+    return svar;
+  };
+  const perKod = viltAdresser(riktiga);
+  for (const o of ORTER.filter((x) => x.kommun)) {
+    const k = riktiga.find((r) => r.n === o.kommun);
+    assert.ok(k && inne(k.p, o.lon, o.lat), `${o.namn} lies in ${o.kommun}`);
+    assert.equal(viltOrtAdress(o), perKod.get(k.k), o.namn);
+  }
+  // They are not drawn on the wildlife map, so the wildlife pages are the same as before them. Järna lies inside this Södertälje,
+  // and one more road stretches the map's frame south past it.
+  const jarna = ORTER.find((o) => o.namn === "Järna")!;
+  assert.equal(jarna.kommun, "Södertälje");
+  const medJarna = byggViltsidor({ aggregat: aggregat([STOR(), MELLAN(), LITEN(), EN(), INGEN()]),
+    strackor: strackor([...LANKAR, lank("0191", 0.3, 4_000, [[17.52, 59.06], [17.56, 59.07]])]),
+    kommuner: [ruta("0191", "Södertälje", 17.45, 59.05), ...KOMMUNER.slice(1)] }).sidor["vilt/sodertalje/index.html"];
+  assert.ok(medJarna.includes(">Södertälje</text>") && !medJarna.includes(">Järna</text>"), "only the municipality's own place on the map");
 });
