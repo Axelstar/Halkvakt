@@ -1789,7 +1789,7 @@ const lsLanTitelnamn = (lan: (typeof LAN)[number]) =>
  *  Koordinaten (6/11, DECISIONS #807) är tätortens punkt i Wikidata (P625, CC0, läst 6/11 2026), avrundad till tre decimaler, och
  *  används bara till att välja vägväderstationerna inom LS_NARA_KM från orten — Borås 6/11: Trafikverkets sex sträckor sa normalt
  *  hela dagen medan alla 13 stationer inom 30 km låg under noll, och det var stationerna de som googlade Borås kom för. */
-export const ORTER: { namn: string; lan: number; lon: number; lat: number; tatort?: string; slug?: string }[] = [
+export const ORTER: { namn: string; lan: number; lon: number; lat: number; tatort?: string; slug?: string; kommun?: string }[] = [
   { namn: "Stockholm", lan: 1, lon: 18.046, lat: 59.31 }, { namn: "Södertälje", lan: 1, lon: 17.599, lat: 59.194 },
   { namn: "Uppsala", lan: 3, lon: 17.639, lat: 59.85 }, { namn: "Eskilstuna", lan: 4, lon: 16.513, lat: 59.377 },
   { namn: "Nyköping", lan: 4, lon: 17.018, lat: 58.758 }, { namn: "Linköping", lan: 5, lon: 15.626, lat: 58.409 },
@@ -1950,12 +1950,46 @@ export const ORTER: { namn: string; lan: number; lon: number; lat: number; tator
   { namn: "Kalix", lan: 25, lon: 23.178, lat: 65.849 }, { namn: "Pajala", lan: 25, lon: 23.367, lat: 67.212 },
   { namn: "Älvsbyn", lan: 25, lon: 21.001, lat: 65.677 }, { namn: "Överkalix", lan: 25, lon: 22.848, lat: 66.323 },
   { namn: "Övertorneå", lan: 25, lon: 23.644, lat: 66.388 },
+  // TÄTORTERNA (1/1 2027, Bengt: *"Bygg egna sidor för de 47 tätorter med minst 5000 invånare som saknar en"*, DECISIONS #1207): SCB:s
+  // tätorter 2023 med minst 5 000 invånare (data/orter/tatorter.json) som varken är en kommuns sida eller dess centralort. Namnet är
+  // SCB:s, och första delen där SCB skriver två orter ihop (Höllviken och Ljunghusen). Koordinaten är tätortens punkt i Wikidata
+  // (P625, CC0, läst 1/1 2027), avrundad till tre decimaler. `kommun` är kommunen tätorten ligger i: viltsidorna finns per kommun, så
+  // sidans viltlänk går dit (viltOrtAdress), och viltkartan ritar inte tätorten.
+  { namn: "Bro", lan: 1, lon: 17.633, lat: 59.517, kommun: "Upplands-Bro" }, { namn: "Fisksätra", lan: 1, lon: 18.255, lat: 59.292, kommun: "Nacka" },
+  { namn: "Järna", lan: 1, lon: 17.559, lat: 59.091, kommun: "Södertälje" }, { namn: "Rimbo", lan: 1, lon: 18.358, lat: 59.744, kommun: "Norrtälje" },
+  { namn: "Saltsjöbaden", lan: 1, lon: 18.292, lat: 59.28, kommun: "Nacka" }, { namn: "Västerhaninge", lan: 1, lon: 18.07, lat: 59.115, kommun: "Haninge" },
+  { namn: "Alsike", lan: 3, lon: 17.773, lat: 59.753, kommun: "Knivsta" }, { namn: "Storvreta", lan: 3, lon: 17.703, lat: 59.957, kommun: "Uppsala" },
+  { namn: "Sävja", lan: 3, lon: 17.717, lat: 59.815, kommun: "Uppsala" }, { namn: "Torshälla", lan: 4, lon: 16.477, lat: 59.419, kommun: "Eskilstuna" },
+  { namn: "Krokek", lan: 5, lon: 16.367, lat: 58.672, kommun: "Norrköping" }, { namn: "Lindö", lan: 5, lon: 16.256, lat: 58.607, kommun: "Norrköping" },
+  { namn: "Ljungsbro", lan: 5, lon: 15.504, lat: 58.506, kommun: "Linköping" }, { namn: "Åby", lan: 5, lon: 16.175, lat: 58.665, kommun: "Norrköping" },
+  { namn: "Anderstorp", lan: 6, lon: 13.634, lat: 57.28, kommun: "Gislaved" }, { namn: "Bankeryd", lan: 6, lon: 14.123, lat: 57.859, kommun: "Jönköping" },
+  { namn: "Taberg", lan: 6, lon: 14.1, lat: 57.678, kommun: "Jönköping" }, { namn: "Färjestaden", lan: 8, lon: 16.48, lat: 56.647, kommun: "Mörbylånga" },
+  { namn: "Lindsdal", lan: 8, lon: 16.296, lat: 56.732, kommun: "Kalmar" }, { namn: "Bjärred", lan: 12, lon: 13.028, lat: 55.722, kommun: "Lomma" },
+  { namn: "Bunkeflostrand", lan: 12, lon: 12.924, lat: 55.545, kommun: "Malmö" }, { namn: "Dalby", lan: 12, lon: 13.356, lat: 55.664, kommun: "Lund" },
+  { namn: "Hjärup", lan: 12, lon: 13.141, lat: 55.671, kommun: "Staffanstorp" }, { namn: "Höllviken", lan: 12, lon: 12.954, lat: 55.408, kommun: "Vellinge" },
+  { namn: "Löddeköpinge", lan: 12, lon: 13.007, lat: 55.759, kommun: "Kävlinge" }, { namn: "Oxie", lan: 12, lon: 13.093, lat: 55.541, kommun: "Malmö" },
+  { namn: "Påarp", lan: 12, lon: 12.817, lat: 56.029, kommun: "Helsingborg" }, { namn: "Rydebäck", lan: 12, lon: 12.772, lat: 55.965, kommun: "Helsingborg" },
+  { namn: "Skanör med Falsterbo", lan: 12, lon: 12.855, lat: 55.395, kommun: "Vellinge" }, { namn: "Södra Sandby", lan: 12, lon: 13.345, lat: 55.718, kommun: "Lund" },
+  { namn: "Veberöd", lan: 12, lon: 13.499, lat: 55.632, kommun: "Lund" }, { namn: "Viken", lan: 12, lon: 12.579, lat: 56.151, kommun: "Höganäs" },
+  { namn: "Åhus", lan: 12, lon: 14.295, lat: 55.929, kommun: "Kristianstad" }, { namn: "Åkarp", lan: 12, lon: 13.111, lat: 55.654, kommun: "Burlöv" },
+  { namn: "Ödåkra", lan: 12, lon: 12.753, lat: 56.102, kommun: "Helsingborg" }, { namn: "Onsala", lan: 13, lon: 12.034, lat: 57.426, kommun: "Kungsbacka" },
+  { namn: "Åsa", lan: 13, lon: 12.118, lat: 57.349, kommun: "Kungsbacka" }, { namn: "Fristad", lan: 14, lon: 12.989, lat: 57.816, kommun: "Borås" },
+  { namn: "Gråbo", lan: 14, lon: 12.297, lat: 57.838, kommun: "Lerum" }, { namn: "Landvetter", lan: 14, lon: 12.218, lat: 57.687, kommun: "Härryda" },
+  { namn: "Nordöstra Göteborg", lan: 14, lon: 12.028, lat: 57.774, kommun: "Göteborg" }, { namn: "Surte", lan: 14, lon: 12.018, lat: 57.835, kommun: "Ale" },
+  { namn: "Älvängen", lan: 14, lon: 12.117, lat: 57.954, kommun: "Ale" }, { namn: "Skåre", lan: 17, lon: 13.434, lat: 59.436, kommun: "Karlstad" },
+  { namn: "Kvissleby", lan: 22, lon: 17.391, lat: 62.289, kommun: "Sundsvall" }, { namn: "Vi", lan: 22, lon: 17.167, lat: 62.3, kommun: "Sundsvall" },
+  { namn: "Holmsund", lan: 24, lon: 20.353, lat: 63.7, kommun: "Umeå" },
 ];
 export const ortSlug = (namn: string) => namn.toLowerCase().replace(/[åä]/g, "a").replace(/ö/g, "o").replace(/\s+/g, "-");
 /** Ortens adress under ort/: namnet som slug, eller `slug` där två namn annars krockar (9/11). */
 export const ortAdress = (o: { namn: string; slug?: string }) => o.slug ?? ortSlug(o.namn);
 /** Kommunens viltsida för orten, där adressen skiljer sig från ortens egen (viltAdresser i viltsidor.ts, kort #687). */
 export const VILT_ORT: Record<string, string> = { visby: "gotland", habo: "habo-jonkoping", "habo-balsta": "habo-uppsala", salen: "malung-salen" };
+/** Viltsidan orten länkar till: kommunens, också för en tätort som inte är en kommun (`kommun`, DECISIONS #1207). */
+export const viltOrtAdress = (o: (typeof ORTER)[number]) => {
+  const k = ORTER.find((x) => x.namn === o.kommun) ?? o;
+  return VILT_ORT[ortAdress(k)] ?? ortAdress(k);
+};
 
 /** Vägväderstationerna inom LS_NARA_KM från ortens punkt (6/11, DECISIONS #807), kallast först. Storcirkelavstånd; stationer utan
  *  koordinat (Node-vägen utan appVader) räknas inte. 30 km är avståndet Axel mätte Borås med 6/11. */
@@ -2263,7 +2297,7 @@ ${olyckor.length ? `<ul>\n${olyckor.slice(0, 10).map((o) => `<li>${lsEsc(lsVagFo
 <h2>Hela ${lk}</h2>
 <p>${lsEsc(lsSvar(lanLage, "länets", "i länet", now))} Mer på <a href="../../lan/${lan.slug}/">halka och väglag i ${lk}</a>.</p>
 <p>Undrar du när vägen blir hal? Läs <a href="../../nar-blir-det-halt.html">när det blir halt på vägarna</a>.</p>
-<p>Djur på vägen? Se <a href="../../vilt/${VILT_ORT[ortAdress(ort)] ?? ortAdress(ort)}/">viltolyckor i ${n}: karta och tider</a>.</p>
+<p>Djur på vägen? Se <a href="../../vilt/${viltOrtAdress(ort)}/">viltolyckor i ${ort.kommun ? lsEsc(ort.kommun) : n}: karta och tider</a>.</p>
 <h2>Vanliga frågor</h2>
 ${lsFragorHtml(lsFragor(ort.namn))}
 <nav>${grannar ? `<h2>Fler orter i ${lk}</h2><p>${grannar}</p>` : ""}<h2>Stora vägar</h2><p>${lsVagLankar("../../")}</p></nav>`;
