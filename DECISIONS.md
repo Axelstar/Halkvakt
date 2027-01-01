@@ -26953,3 +26953,45 @@ men inte hur många som söker eller vilka orter de söker.
 avvisat, Arlanda och skidorterna är inga tätorter. En söktjänst utanför sajten: avvisat, söktexten skulle lämna webbläsaren.
 
 **Stomdokument:** inga — sajtens sidor, ingen del av appen, motorn eller mätningarna
+
+## #1208 (1/1 2027) Ortssidorna: när halkrisken kom i svaret, vad appen gör i rutan och i sökträffen, och centralorten i avstånden
+
+**Beslut** (Bengt 1/1: *"Och bygg sen paketet på en egen gren"*). Fyra ändringar i ortssidornas text, byggda på en egen gren. Inget läggs ut
+förrän Axel har läst orden och Bengt har sagt till. Numret #1207 bärs av grenen med de 47 tätorterna (PR 2475).
+
+1. *När halkrisken kom.* Svaret överst säger när den senaste nya halkrisken kom, direkt efter lägesmeningen: *Den senaste kom kl. 06:54, på
+   E4 Nyköping–Kolmården.* Är bara en sträcka ny står *Den kom kl. 10:05, på E20 Södertälje–Mariefred.* Kom alla de nya i samma minut pekas
+   ingen ut: *Den nya halkrisken kom kl. 10:37.* Delar flera, men inte alla, den senaste tiden nämns den första och de andra räknas (*och 1
+   vägavsnitt till*). Kom den före midnatt står datumet med (*31 dec. 19:17*). Tiden är sträckans egen, samma som redan står på dess rad
+   längre ned, räknad i hela minuter. Utan en känd tid, eller när sidan byggs utan tiderna, står ingen mening.
+2. *Rutan under svaret.* Rubriken säger vad appen gör, med orden ur frågan sist på sidan: *Appen Halkvakt säger till med rösten när halka är
+   rapporterad på vägen framför dig.* Raden under knappen sa redan att rösten varnar och blir *Gratis · inget konto*, som i datorns
+   högerspalt. Knappen, dess kod och Android-länken är som förut. Läns- och vägsidornas ruta är oförändrad.
+3. *Sökträffens beskrivning.* Efter läget står *Appen varnar med rösten när du kör.*, och källornas mening står kvar efter den. Bara på
+   ortssidorna.
+4. *Centralorten i avstånden.* De 36 sidorna som bär centralorten först i rubriken (DECISIONS #1205) mäter från centralortens punkt. Varje
+   avstånd säger nu den: *inom 10 km från Bålsta*, *inom 30 km från Bålsta*, *vägarna vid Bålsta*. *Till och från* och rubrikerna längre
+   ned bär kommunens namn som förut.
+
+**Varför.** Svaret och beskrivningen är det en sökmotor och ett AI-svar citerar. Svaret sa hur många sträckor som var hala men inte sedan
+när, och tiden stod bara på raderna längre ned. Rutans rubrik sa *Ladda ned appen och få väglaget i realtid i bilen*, och vad appen gör stod
+i den lilla raden under knappen. Beskrivningen nämnde inte appen, och Google visade 135 tecken av den (elva sökningar 1/1), så det som står
+sist syns inte. Sidan *Bålsta och Håbo* räknade avstånden från Bålsta men skrev *från Håbo*.
+
+**Prov.** `test/lanssidor.test.ts` (föll före ändringen): de fyra formerna av meningen, datumet, samma minut, ingen mening utan tid; rutans
+ord på ortssidan och de gamla orden på läns- och vägsidan; beskrivningen; centralorten i varje avstånd och kommunens namn i *till och från*.
+Alla sidor byggda före och efter på sajtens egna datafiler 1/1 kl. 14.30 (825 sträckor, 199 nya): 93 av 291 ortssidor får meningen (36
+*Den nya halkrisken kom*, 25 *Den kom*, 32 *Den senaste kom*, varav 14 med fler vägavsnitt), 18 av dem med datum. Appens mening står i alla
+291 beskrivningar och ryms hel inom 135 tecken på 189. De 36 sidorna byter namn i avstånden, och kommunens namn står inte kvar i något
+avstånd. På de övriga 255 är svaret detsamma utom meningen om när. 291 av 477 filer ändras, alla ortssidor; ingen ny och ingen borttagen.
+
+**Mätningen.** Läsningen 15/1 av apprutans flytt (DECISIONS #1202) jämför trycken per visning före och efter flytten. Paketet ändrar rutans
+ord, så det läggs ut tidigast efter den läsningen: annars går flytten inte att skilja från orden. Därefter läses trycken per visning på
+ortssidorna på samma sätt, med länssidorna som jämförelse.
+
+**Alternativ.** *Senast ändrat kl.*: avvisat, det finns ingen tid för när en sträcka slutar vara hal, så meningen skulle ljuga när halkan
+släpper. Appens mening i stället för källornas: avvisat, källornas mening står kvar för förhandsvisningar som visar mer än sökmotorn.
+Centralorten också i *till och från*: avvisat, på tio av sidorna bär avsnitten kommunens namn, som är en egen ort (Sigtuna, Åre). Samma ord
+i läns- och vägsidornas ruta: väntar på läsningen 15/1 (rutans plats där är DECISIONS #1075).
+
+**Stomdokument:** inga — sajtens sidor, ingen del av appen, motorn eller mätningarna
