@@ -26921,3 +26921,35 @@ bort. Rätta stavningen och länsgränsen i namnregeln: löser två av skälen m
 orten är det folk söker på. Egna sidor för fler orter: väntar tills det går att se om folk söker på dem.
 
 **Stomdokument:** inga — sajtens sidor, ingen del av appen, motorn eller mätningarna
+
+## #1206 (1/1 2027) Sajten: ortssök för alla orter på startsidan och livekartan
+
+**Beslut** (Bengt 1/1: *"Hitta en lösning för alla orter, även Arlanda etc"*, och om publiceringen *"Jag o Axel säger ja"*).
+
+1. *Startsidan.* Sökrutan hittar 291 orter med egen ortssida och 11 469 orter utan. En ort med egen sida öppnar den. En ort utan egen sida
+   öppnar livekartan på orten (`karta.html#ort=lon,lat,namn`), och förslaget säger *På kartan* och vilken kommun orten ligger i.
+2. *Livekartan.* Kartan har en egen sökruta, *Sök väglaget i din ort*, och svarar i text för den valda orten innan kartan är ritad: hur många
+   av sträckorna inom 5 km som har halka eller vinterväglag och på vilka vägar (finns ingen inom 5 km: inom 10, sedan inom 20), och vägbanans
+   temperatur vid närmaste station inom 30 km när mätningen är högst 60 minuter gammal, samma gräns som i appen (DECISIONS #751). Finns ingen
+   sträcka inom 20 km säger sidan det, och att vi då inte vet om det är halt där.
+3. *Ortlistan* är `assets/orter-sok.json` i kartrepot (317 kB), byggd av `verktyg/ortsok.py` ur Wikidata (CC0: tätorter, småorter, byar,
+   stadsdelar, flygplatser och skidorter) och SCB:s tätorter 2023 (CC0), som ordnar träffarna efter befolkning. Sökningen görs i webbläsaren
+   mot den filen. Söktexten skickas inte någonstans, och den valda orten står efter `#` i adressen, som inte når servern.
+
+**Varför.** Sökrutan hittade bara orterna med egen sida, länen och vägarna. Den som sökte Rimbo, Kista eller Arlanda fick inget svar, och
+livekartan hade ingen sökruta. 248 av de 11 469 orterna har ingen rapporterad sträcka inom 20 km (mätt 1/1): där säger sidan det i stället
+för att tiga.
+
+**Prov.** Lokalt 1/1 mot dagens data: tio orter lästa mot en egen uträkning (Rimbo, Arlanda, Hemavan, Grisslehamn, Kista, Vemdalen, Abisko,
+Visby, Norrtälje och Föllinge), texten står före kartan, en omladdning behåller orten, län och ort tar ut varandra, och `?lan=` och den
+inbäddade kartan är som förut. Efter utläggningen: Kista sökt på halkvakt.se från startsidan, som öppnade livekartan med svaret i text. På
+skärmar 641–1100 px breda täckte lagerknapparna nederkanten av appens knappar när orten har sex sträckor; rättat samma dag (halkvakt-karta
+PR 75) och mätt på åtta skärmstorlekar, två av dem på halkvakt.se. Inte provat på en riktig telefon.
+
+**Mätningen.** Sökningarna räknas inte. Besöksräknaren skickar bara sidans sökväg, så besöken på livekartan och ortssidorna syns som förut,
+men inte hur många som söker eller vilka orter de söker.
+
+**Alternativ.** En egen sida per ort: avvisat, det blir 11 469 sidor med samma svar i ett repo som redan är omkring 600 MB. Bara tätorterna:
+avvisat, Arlanda och skidorterna är inga tätorter. En söktjänst utanför sajten: avvisat, söktexten skulle lämna webbläsaren.
+
+**Stomdokument:** inga — sajtens sidor, ingen del av appen, motorn eller mätningarna
