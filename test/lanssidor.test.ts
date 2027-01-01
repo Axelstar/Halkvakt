@@ -798,6 +798,76 @@ test("#897 R5: läns-, väg- och ortsidorna säger ny halkrisk och vinterväglag
   assert.ok(!Object.values(utan).some((h) => /ny halkrisk|Ny halkrisk¹/.test(h.replace(/Ny halkrisk är en sträcka[^.]*\./g, ""))), "inga nya ord utan tiden");
 });
 
+test("ortssidornas textpaket (1/1 2027, DECISIONS #1208): när den senaste halkrisken kom, vad appen gör i rutan och i sökträffen, och centralortens namn i avstånden", () => {
+  const bygg = (vaglag: any[], extra: Record<string, unknown> = { tid: true }) => byggLanssidor({ vaglag, stationer: [], olyckor: [], now: NOW, ...extra });
+  const svar = (s: string) => s.match(/<p class="svar">([^<]*)<\/p>/)![1];
+  const karlstad = (vaglag: any[], extra?: Record<string, unknown>) => svar(bygg(vaglag, extra)["ort/karlstad/index.html"]);
+  const med = (i: number, andring: Record<string, unknown>) => R3_VAGLAG.map((s, j) => (j === i ? { ...s, ...andring } : s));
+
+  // 1. När den senaste nya halkrisken kom, efter lägesmeningen. Tiden står redan på sträckans rad; svaret är det som citeras.
+  assert.ok(karlstad(R3_VAGLAG).startsWith("Kl. 07:30 rapporterar Trafikverket ny halkrisk på 2 av 3 vägavsnitt till och från Karlstad, och vinterväglag på 1. " +
+    "Den senaste kom kl. 05:30, på väg 61 Kil–Karlstad. "), karlstad(R3_VAGLAG));
+  assert.ok(karlstad(med(2, { ny: false, nySedan: null })).includes("ny halkrisk på 1 av 3 vägavsnitt till och från Karlstad, och vinterväglag på 2. " +
+    "Den kom kl. 02:30, på E18 Karlstad–Kristinehamn. "), "en enda ny sträcka: Den kom");
+  assert.ok(karlstad(med(2, { ny: false, nySedan: null }).map((s, j) => (j === 0 ? { ...s, nySedan: R3_TID(10) } : s)))
+    .includes("Den kom 19 nov. 21:30, på E18 Karlstad–Kristinehamn. "), "i går kväll: datumet står med, så att klockslaget inte läses som i dag");
+  // Samma hämtning ger tider som skiljer på millisekunder (1/1 2027: 11:02:27.179 och 11:02:27.163): samma minut är samtidigt.
+  const strax = new Date(NOW.getTime() - 2 * 3_600_000 + 20_000).toISOString();
+  assert.ok(karlstad(med(0, { nySedan: strax })).includes("ny halkrisk på 2 av 3 vägavsnitt till och från Karlstad, och vinterväglag på 1. Den nya halkrisken kom kl. 05:30. "),
+    "de nya sträckorna blev nya i samma minut: ingen av dem är den senaste, så ingen pekas ut, och meningen går inte att läsa som vinterväglaget");
+  assert.ok(karlstad(med(1, { ny: true, nySedan: R3_TID(2) })).includes("ny halkrisk på 3 av 3 vägavsnitt till och från Karlstad. " +
+    "Den senaste kom kl. 05:30, på E18 Grums–Karlstad och 1 vägavsnitt till. "), "två av tre delar den senaste tiden: den första nämns och den andra räknas");
+  assert.ok(karlstad(R3_VAGLAG.map((s) => (s.lan === 17 && s.code !== 1 ? { ...s, ny: true, nySedan: R3_TID(2) } : s))).includes("ny halkrisk på 3 av 3 vägavsnitt till och från Karlstad. Den nya halkrisken kom kl. 05:30. "), "tre av tre samtidigt");
+  for (const [vad, s] of [
+    ["utan tiden", karlstad(R3_VAGLAG, {})],
+    ["bara vinterväglag", karlstad(med(0, { ny: false, nySedan: null }).map((x, j) => (j === 2 ? { ...x, ny: false, nySedan: null } : x)))],
+    ["ny utan känd tid", karlstad(R3_VAGLAG.map((x) => (x.ny ? { ...x, sedan: null, nySedan: null } : x)))],
+  ] as const) assert.ok(!/ kom (kl\.|\d)/.test(s), `${vad}: ingen mening om när (${s})`);
+
+  // 2. Rutan under svaret säger vad appen gör, kort nog för två rader på en telefon. Läns- och vägsidornas ruta är som förut.
+  const ruta = (s: string) => s.match(/<div class="approta appval">[\s\S]*?<\/p><\/div>/)![0];
+  const sidor = bygg(R3_VAGLAG), ort = sidor["ort/karlstad/index.html"];
+  assert.ok(ruta(ort).includes('<p class="et">När du kör</p><b>Appen varnar med rösten för halka.</b>'), ruta(ort));
+  assert.ok(ruta(ort).match(/<b>([^<]*)<\/b>/)![1].length <= 35, "rubriken är inte längre än den som mätts till två rader på 320 px");
+  assert.ok(ruta(ort).includes('<p class="liten">Gratis · inget konto<br>'), "raden under knappen upprepar inte rubriken");
+  assert.ok(ruta(ort).includes('?ct=ort">Hämta i App Store</a>'), "knappen och dess kod är som förut");
+  for (const k of ["lan/varmland/index.html", "vag/e18/index.html"]) {
+    assert.ok(ruta(sidor[k]).includes("<b>Ladda ned appen och få väglaget i realtid i bilen.</b>"), k);
+    assert.ok(ruta(sidor[k]).includes("Gratis · rösten varnar medan du kör"), k);
+  }
+
+  // 3. Sökträffens beskrivning: appens mening direkt efter läget, där den ryms före klippet. Läns- och vägsidorna som förut.
+  assert.ok(ort.includes('<meta name="description" content="Kl. 07:30: ny halkrisk på 2 och vinterväglag på 1 av 3 vägavsnitt till och från Karlstad. ' +
+    'Appen varnar med rösten när du kör. Trafikverkets väglag, vägtemperatur och olyckor, uppdaterat var 30:e minut.">'), ort.match(/<meta name="description"[^>]*>/)![0]);
+  for (const k of ["lan/varmland/index.html", "vag/e18/index.html", "lan/index.html"]) assert.ok(!sidor[k].includes("Appen varnar med rösten när du kör."), k);
+
+  // 4. Sidorna med centralorten i rubriken (DECISIONS #1205) mäter från centralortens punkt: avstånden säger centralorten, inte kommunen.
+  const habo = ORTER.find((o) => o.namn === "Håbo")!;
+  const forbi = { code: 2, text: "Besvärligt", info: ["Is"], road: "E 18", plats: "E 18 Ort1 - Ort2", lan: 3,
+    linje: [[[habo.lon - 0.2, habo.lat + 0.027], [habo.lon + 0.2, habo.lat + 0.027]]] as [number, number][][] };
+  const station = { name: "Ekolsundsbron", yta: -0.6, fukt: false, lan: 3, lon: habo.lon + 0.05, lat: habo.lat };
+  const b = byggLanssidor({ vaglag: [forbi], stationer: [station], olyckor: [], now: NOW })["ort/habo-balsta/index.html"];
+  assert.equal(svar(b), "Kl. 07:30 rapporterar Trafikverket halka eller vinterväglag på 1 av 1 vägavsnitt inom 10 km från Bålsta. " +
+    "1 vägväderstation inom 30 km från Bålsta visar vägbana på 0 °C eller kallare, kallast −0,6 °C vid Ekolsundsbron.");
+  assert.ok(b.includes('content="Kl. 07:30: halka eller vinterväglag på 1 av 1 vägavsnitt inom 10 km från Bålsta, vägbanan −0,6 °C vid Ekolsundsbron. Appen varnar'));
+  assert.ok(b.includes("vid Trafikverkets vägväderstationer inom 30 km från Bålsta, kallast först:"), "stycket längre ned mäter från samma punkt");
+  assert.ok(!b.includes("km från Håbo"), "inget avstånd från kommunen");
+  assert.ok(b.includes("<h1>Är det halt i Bålsta och Håbo just nu?</h1>") && b.includes("<h2>Vägarna runt Håbo</h2>"), "rubrikerna är som förut");
+  const tomma = byggLanssidor({ vaglag: [], stationer: [], olyckor: [], now: NOW });
+  assert.ok(svar(tomma["ort/habo-balsta/index.html"]).startsWith("Kl. 07:30 rapporterar Trafikverket inget väglag för vägarna vid Bålsta."));
+  // Namnregeln: "till och från" bär kommunens namn som förut, som rubriken längre ned. Avsnitten kan bära det namnet (Sigtuna, Åre),
+  // som är en egen ort. Avståndet till stationerna mäts från centralortens punkt och säger den.
+  const tumba = [1, 2].map((i) => ({ code: 1, text: "Normalt", info: [], road: "Väg 226", plats: `Väg 226 Tumba - Ort${i}`, lan: 1 }));
+  const bot = ORTER.find((o) => o.namn === "Botkyrka")!;
+  const botSida = byggLanssidor({ vaglag: tumba, stationer: [{ name: "Tullinge", yta: 1.5, fukt: false, lan: 1, lon: bot.lon + 0.05, lat: bot.lat }], olyckor: [], now: NOW })["ort/botkyrka/index.html"];
+  assert.equal(svar(botSida), "Kl. 07:30 rapporterar Trafikverket ingen halka på 2 vägavsnitt till och från Botkyrka. " +
+    "Vägväderstationen inom 30 km från Tumba, Tullinge, visar vägbana på 1,5 °C.");
+  assert.ok(botSida.includes("<h2>Vägarna till och från Botkyrka</h2>"));
+  // Kommunens namn bär redan ortens (Malung-Sälen), och en ort utan centralort: som förut.
+  assert.ok(svar(tomma["ort/malung-salen/index.html"]).includes("för vägarna vid Malung-Sälen."));
+  assert.ok(svar(tomma["ort/simrishamn/index.html"]).includes("för vägarna vid Simrishamn."));
+});
+
 test("#897 kartkärnan: tiden och fälten läses i en egen fråga, och ett fel där stoppar inte sidorna", async () => {
   const db = (tid: Record<string, unknown>[] | "kastar"): Q => async (text) => {
     if (text === VAGLAG_TID_SQL) { if (tid === "kastar") throw new Error("function vaglag_hal_sedan() does not exist"); return tid; }
