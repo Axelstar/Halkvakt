@@ -1,0 +1,33 @@
+{
+  "typ": "smhi",
+  "nyckel": "smhi:Snöfall:Delar av Svealand och Gästrikland:YELLOW",
+  "alla": [
+    "smhi:Snöfall:Delar av Svealand och Gästrikland:YELLOW"
+  ],
+  "film": "smhi",
+  "rubrik": "Gul varning: Snöfall",
+  "underrad": "Delar av Svealand och Gästrikland",
+  "text": "SMHI har utfärdat en gul varning för snöfall i Delar av Svealand och Gästrikland.\n\nHalkläget kl. 12:30:\nNorrbotten: halka på 58 av 59 vägavsnitt, 51 stationer under noll, kallast −10,1 °C vid Vittangi.\nVästerbotten: halka på 46 av 46 vägavsnitt, 40 stationer under noll, kallast −8,7 °C vid Ammarnäs.\nDalarna: halka på 38 av 38 vägavsnitt, 26 stationer under noll, kallast −4,6 °C vid Storbo/Idre.\nVärmland: halka på 32 av 53 vägavsnitt, 28 stationer under noll, kallast −2,2 °C vid Storberget.\nVästra Götaland: halka på 31 av 133 vägavsnitt.\n\nLäget i ditt län uppdateras var 30:e minut: https://halkvakt.se/lan\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android.\niPhone: https://apps.apple.com/se/app/halkvakt/id6806939784\nAndroid: https://play.google.com/store/apps/details?id=se.halkvakt.app\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Dalarna #Värmland #VästraGötaland #halkvakt",
+  "textIg": "SMHI har utfärdat en gul varning för snöfall i Delar av Svealand och Gästrikland.\n\nHalkläget kl. 12:30:\nNorrbotten: halka på 58 av 59 vägavsnitt, 51 stationer under noll, kallast −10,1 °C vid Vittangi.\nVästerbotten: halka på 46 av 46 vägavsnitt, 40 stationer under noll, kallast −8,7 °C vid Ammarnäs.\nDalarna: halka på 38 av 38 vägavsnitt, 26 stationer under noll, kallast −4,6 °C vid Storbo/Idre.\nVärmland: halka på 32 av 53 vägavsnitt, 28 stationer under noll, kallast −2,2 °C vid Storberget.\nVästra Götaland: halka på 31 av 133 vägavsnitt.\n\nLäget i ditt län uppdateras var 30:e minut. Länken finns i vår profil.\nI appen säger Halkvakt till direkt, med rösten, innan du är där. Gratis för iPhone och Android, länken finns i vår profil.\n\nHalkvakt är en oberoende app och sajt, inte en del av Trafikverket. Siffrorna kommer från SMHI och Trafikverkets öppna data.\n\n#halka #väglag #Norrbotten #Västerbotten #Dalarna #Värmland #VästraGötaland #halkvakt",
+  "pass": "live",
+  "datum": "2027-01-01",
+  "generated_at": "2027-01-01T11:30:25.578Z",
+  "lan": [
+    "norrbotten",
+    "vasterbotten",
+    "dalarna",
+    "varmland",
+    "vastra-gotaland",
+    "stockholm",
+    "vastmanland",
+    "vasternorrland",
+    "gavleborg",
+    "sodermanland",
+    "ostergotland",
+    "uppsala",
+    "jamtland",
+    "orebro",
+    "kalmar",
+    "jonkoping"
+  ]
+}
