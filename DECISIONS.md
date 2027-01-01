@@ -27162,7 +27162,7 @@ draget tillbaka: integritetssidan lovar att inget klockslag sparas, och leverant
 
 **Prov.** `RaknareTest` (ett dygn per rad, bara ett dygn som är slut blir ett ord, grupperna, svenskt dygn sommar och vinter) och `test/avbrott-ord.test.ts` (appens
 grupper är serverns, antalet förs utanför kön). Introprovets delar `avbrott`, `avbrott12` och `avbrott17` har en ny rad S8: efter de sju avbrotten flyttas datumet
-ett dygn och ordet ska vara `5-9`. Kotlinproven och introprovet går bara på GitHub och är inte körda än.
+ett dygn och ordet ska vara `5-9`. Gröna på GitHub 1/1 (android 53182666932, 028e961c) på Android 12, 14 och 17.
 
 **Villkor.** I samma utkast som #1201 (PR #2455), med samma villkor: Bengts ord för provet på GitHub och för sammanslagningen, och Axels ja, eftersom det ändrar
 vad appen skickar.
@@ -27195,7 +27195,7 @@ halksträcka utan varning.
 
 **Prov.** `AvbrottsskalTest` (gränserna, ingen död, klockan ställd bakåt, och att tiden räknas från den äldsta döden) och `test/avbrott-ord.test.ts` (serverns grupper är appens).
 Introprovets avbrottsdelar läser tiden i varje rad: `okand` för dubbelstart och telefonens omstart, annars `under1` eller `1-5`. Kotlinproven och introprovet går bara på
-GitHub och är inte körda än.
+GitHub, och är gröna 1/1 (android 53182666932, 028e961c) på Android 12, 14 och 17. Där är varje tid med en död att räkna från `under1`; de längre grupperna är bara prövade som regel.
 
 **Villkor.** I samma utkast som #1201 och #1210 (PR #2455), med samma villkor.
 
