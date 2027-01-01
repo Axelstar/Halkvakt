@@ -169,7 +169,8 @@ function karta(kommun: Kommun, lankar: Lank[], topp: Hotspot[], period: string):
   // The week layer (publish/vilt-vecka.ts): empty here, drawn in the browser from /data/vilt-vecka.json, under the towns and numbers.
   s += `<g class="vecka"></g>`;
   for (const o of ORTER) {
-    if (!innanfor(kommun.p, o.lon, o.lat)) continue;
+    // The towns that are not a municipality (`kommun`, DECISIONS #1207) are left out: the map is the same as before they got a page.
+    if (o.kommun || !innanfor(kommun.p, o.lon, o.lat)) continue;
     const [x, y] = p([o.lon, o.lat]);
     if (x < 8 || x > B - 8 || y < 14 || y > H - 8) continue;
     const hoger = x > B * 0.7;
