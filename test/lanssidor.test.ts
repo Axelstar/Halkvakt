@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { arHalt, byggLanssidor, sitemapMed, sitemapDatum, medBlock, medId, lsLankar, lsStartsida, lsKartsida, lsNaraStationer, LS_NARA_KM, lsOrtVagar, lsAvsnittKm, LS_NARA_AVSNITT_KM, sidAdresser, vagNyckel, vagvarningar, LAN, VAGAR, ORTER, ortSlug, ortAdress, SIDBAS, PENDLING, STRAK } from "../publish/lanssidor.ts";
+import { arHalt, byggLanssidor, sitemapMed, sitemapDatum, medBlock, medId, lsLankar, lsStartsida, lsKartsida, lsNaraStationer, LS_NARA_KM, lsOrtVagar, lsAvsnittKm, LS_NARA_AVSNITT_KM, LS_FORBI_KM, sidAdresser, vagNyckel, vagvarningar, LAN, VAGAR, ORTER, ortSlug, ortAdress, SIDBAS, PENDLING, STRAK } from "../publish/lanssidor.ts";
 import { buildMapData, VAGLAG_TID_SQL } from "../publish/map-core.ts";
 import type { Q } from "../publish/snapshot-core.ts";
 
@@ -596,6 +596,36 @@ test("alla kommunerna (9/11): en ortssida per kommun, avsnitten nära orten när
   const ak = [1, 2].map((i) => ({ code: 1, text: "Normalt", info: [], road: "Väg 276", plats: `Väg 276 Åkersberga - Ort${i}`, lan: 1 }));
   assert.equal(lsOrtVagar(ost, ak).avsnitt.length, 2);
   assert.ok(lsLankar("").includes('<a href="ort/osteraker/" data-alias="Åkersberga">Österåker</a>'));
+});
+
+test("ortssidorna (1/1 2027, DECISIONS #1205): avsnitten inom 5 km visas också när de inte bär ortens namn, och centralorten står i titeln", () => {
+  // Fallet 1/1: 36 av de 187 sidorna med namnregeln visade inte ett avsnitt inom 5 km från orten (E18 förbi Örebro, E22 förbi Lund).
+  const sim = ORTER.find((o) => o.namn === "Simrishamn")!;
+  const linje = (dlat: number): [number, number][][] => [[[sim.lon - 0.2, sim.lat + dlat], [sim.lon + 0.2, sim.lat + dlat]]];
+  const namn = [1, 2].map((i) => ({ code: 1, text: "Normalt", info: [], road: "Väg 11", plats: `Väg 11 Simrishamn - Ort${i}`, lan: 12, linje: linje(0.5) }));
+  const forbi = { code: 2, text: "Besvärligt", info: ["Is"], road: "Väg 9", plats: "Väg 9 Kivik - Brantevik", lan: 12, linje: linje(0.027) };
+  const sex = { code: 2, text: "Besvärligt", info: ["Is"], road: "E 22", plats: "E 22 Hörby - Kristianstad", lan: 12, linje: linje(0.054) };
+  assert.ok(Math.abs(lsAvsnittKm(sim, sex) - 6) < 0.1, "sex km bort: utanför");
+  const v = lsOrtVagar(sim, [sex, forbi, ...namn]);
+  assert.equal(v.nara, false, "namnregeln gäller som förut");
+  assert.deepEqual(v.avsnitt, [...namn, forbi], "avsnitten med namnet först, sedan det som går förbi inom 5 km");
+  assert.deepEqual([...v.km.keys()], [forbi], "avståndet bärs bara av avsnittet som inte bär namnet");
+  assert.equal(LS_FORBI_KM, 5);
+  const sida = byggLanssidor({ vaglag: [sex, forbi, ...namn], stationer: [], olyckor: [], now: NOW })["ort/simrishamn/index.html"];
+  assert.ok(sida.includes("Kl. 07:30 rapporterar Trafikverket halka eller vinterväglag på 1 av 3 vägavsnitt till och från Simrishamn."));
+  assert.ok(sida.includes("<h2>Vägarna till och från Simrishamn</h2>"));
+  assert.ok(sida.includes("Kivik–Brantevik · 3 km bort"), "raden säger hur långt bort avsnittet går");
+  assert.ok(!sida.includes("Hörby–Kristianstad"), "sex km bort står inte på sidan");
+  assert.ok(!/Ort1[^<]* km bort/.test(sida), "avsnitten med ortens namn har inget avstånd");
+  // Centralorten i titeln och rubriken på sidorna som heter som kommunen; övriga som förut.
+  const tomma = byggLanssidor({ vaglag: [], stationer: [], olyckor: [], now: NOW }), bot = tomma["ort/botkyrka/index.html"];
+  assert.ok(bot.includes("<title>Halka i Tumba och Botkyrka idag: väglag och trafikläget just nu | Halkvakt</title>"));
+  assert.ok(bot.includes("<h1>Är det halt i Tumba och Botkyrka just nu?</h1>"));
+  // Kommunens namn bär redan ortens: inget "Malung och Malung-Sälen".
+  assert.ok(tomma["ort/malung-salen/index.html"].includes("<title>Halka i Malung-Sälen idag: väglag och trafikläget just nu | Halkvakt</title>"));
+  assert.ok(tomma["ort/dals-ed/index.html"].includes("<h1>Är det halt i Dals-Ed just nu?</h1>"));
+  assert.ok(sida.includes("<title>Halka i Simrishamn idag: väglag och trafikläget just nu | Halkvakt</title>"));
+  assert.ok(sida.includes("<h1>Är det halt i Simrishamn just nu?</h1>"));
 });
 
 test("storstäderna (3/12, DECISIONS #1030): alla avsnitt inom 10 km, också gatorna, utan taket, och kortet säger samma sak som sidan", () => {

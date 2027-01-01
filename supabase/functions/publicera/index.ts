@@ -2005,11 +2005,16 @@ export function lsAvsnittKm(p: { lon: number; lat: number }, s: LanSegment): num
 }
 
 /** Vägarna på ortssidan (9/11, alla kommunerna). Bär minst två av Trafikverkets avsnitt ortens namn gäller regeln från 28/10: de
- *  avsnitten, "till och från" orten. Annars avsnitten vars linje går inom LS_NARA_AVSNITT_KM från ortens punkt, närmast först och
- *  högst LS_NARA_AVSNITT_MAX, och de som bär namnet: "inom 10 km från" orten. Finns inget avsnitt så nära är `narmast` det närmaste
- *  i landet, med avståndet, så att sidan ändå säger något sant om vägen närmast orten. Uppmätt 9/11 på kartans 818 avsnitt: 239 av de
- *  244 nya kommunerna har ett avsnitt inom 5 km och 242 inom 10. */
+ *  avsnitten, "till och från" orten, och sedan 1/1 2027 också avsnitten inom LS_FORBI_KM som inte bär namnet. Annars avsnitten vars
+ *  linje går inom LS_NARA_AVSNITT_KM från ortens punkt, närmast först och högst LS_NARA_AVSNITT_MAX, och de som bär namnet: "inom
+ *  10 km från" orten. Finns inget avsnitt så nära är `narmast` det närmaste i landet, med avståndet, så att sidan ändå säger något
+ *  sant om vägen närmast orten. Uppmätt 9/11 på kartans 818 avsnitt: 239 av de 244 nya kommunerna har ett avsnitt inom 5 km och
+ *  242 inom 10. */
 export const LS_NARA_AVSNITT_KM = 10, LS_NARA_AVSNITT_MAX = 8;
+/** Namnregelns tillägg (1/1 2027, DECISIONS #1205): också avsnitten vars linje går inom LS_FORBI_KM från ortens punkt, fast de inte
+ *  bär ortens namn. Uppmätt 1/1 på kartans 825 avsnitt: 36 av de 187 sidorna med namnregeln visade inte ett avsnitt inom 5 km
+ *  (50 avsnitt), bland dem E18 förbi Örebro och E22 förbi Lund. */
+export const LS_FORBI_KM = 5;
 /** Storstäderna (3/12, DECISIONS #1030) väljer alltid på avståndet, och utan taket: gatorna inne i staden bär gatans namn och inte
  *  stadens, så namnregeln tappade dem (Göteborg 3/12: tio hala gator inom 5 km, bland dem Götaälvbron och Lillhagsvägen). Startsidans
  *  kort visar deras tal (lsStadRad). */
@@ -2020,13 +2025,19 @@ export function lsOrtVagar(ort: { namn: string; lan: number; lon: number; lat: n
   const km = new Map<LanSegment, number>();
   const stor = LS_STORSTADER.includes(ort.namn);
   // Utan geometri (Node-vägen, proven) gäller namnregeln som förut.
-  if ((namngivna.length >= 2 && !stor) || !vaglag.some((s) => s.linje?.length)) return { avsnitt: namngivna, km, nara: false, narmast: null };
+  if (!vaglag.some((s) => s.linje?.length)) return { avsnitt: namngivna, km, nara: false, narmast: null };
   // Sträckans ruta först: en sträcka vars ruta ligger längre bort än radien räknas inte i detalj (291 orter gånger alla sträckor).
   const kx = 111.32 * Math.cos((ort.lat * Math.PI) / 180), ky = 110.57;
   for (const s of vaglag) {
     const r = lsRuta(s);
     const dx = Math.max(r[0] - ort.lon, 0, ort.lon - r[2]) * kx, dy = Math.max(r[1] - ort.lat, 0, ort.lat - r[3]) * ky;
     if (Math.hypot(dx, dy) <= LS_NARA_AVSNITT_KM) km.set(s, lsAvsnittKm(ort, s));
+  }
+  if (namngivna.length >= 2 && !stor) {
+    // Namnregeln, och avsnitten som går förbi orten utan att bära namnet (DECISIONS #1205), närmast först. `km` bär bara dem, så
+    // att sidan skriver avståndet på just de raderna.
+    const forbi = [...km.keys()].filter((s) => km.get(s)! <= LS_FORBI_KM && !namngivna.includes(s)).sort((a, b) => km.get(a)! - km.get(b)!);
+    return { avsnitt: [...namngivna, ...forbi], km: new Map(forbi.map((s) => [s, km.get(s)!])), nara: false, narmast: null };
   }
   const nara = [...km.keys()].filter((s) => km.get(s)! <= LS_NARA_AVSNITT_KM).sort((a, b) => km.get(a)! - km.get(b)!)
     .slice(0, stor ? undefined : LS_NARA_AVSNITT_MAX);
@@ -2217,7 +2228,7 @@ function lsOrtsida(ort: (typeof ORTER)[number], lan: (typeof LAN)[number], lanLa
       `<small>${lsEsc(lsStracka(s))}${bort !== undefined ? ` · ${lsKmText(bort)} bort` : ""}${vad ? ` · ${lsEsc(vad)}` : ""}${h ? lsEsc(lsSedan(s, tid)) : ""}</small></li>`;
   };
   const rader = [...avsnitt].sort((a, b) => Number(arHalt(b.code, b.info)) - Number(arHalt(a.code, a.info)) || (tid ? Number(b.ny === true) - Number(a.ny === true) : 0))
-    .map((s) => vagRad(s, avNara && km.get(s)! < Infinity ? km.get(s) : undefined)).join("\n");
+    .map((s) => vagRad(s, km.get(s)! < Infinity ? km.get(s) : undefined)).join("\n");
   const vagLista = avsnitt.length
     ? `<ul class="vaglista">\n${rader}\n</ul>`
     : narmast
@@ -2227,10 +2238,13 @@ function lsOrtsida(ort: (typeof ORTER)[number], lan: (typeof LAN)[number], lanLa
   const grannar = ORTER.filter((o) => o.lan === ort.lan && o.namn !== ort.namn).sort((a, b) => lsKm(ort, a) - lsKm(ort, b)).slice(0, 12)
     .map((o) => `<a href="../${ortAdress(o)}/">${lsEsc(o.namn)}</a>`).join(" · ");
   const visas = ort.tatort ? `${n} (${lsEsc(ort.tatort)})` : n;
+  // 1/1 2027 (DECISIONS #1205): sidorna som heter som kommunen bär centralortens namn först i titeln och rubriken. Folk söker på
+  // orten (Tumba), och titeln sa bara kommunen (Botkyrka). Inte när kommunens namn redan bär ortens (Malung-Sälen, Dals-Ed).
+  const rubrikNamn = ort.tatort && !ort.namn.split(/[ -]/).includes(ort.tatort) ? `${ort.tatort} och ${ort.namn}` : ort.namn;
   // 31/12 (Bengt och Axel, DECISIONS #1202): appens ruta står före kartan på ortssidorna. Under kartan låg den nedanför skärmkanten på
   // en mobil. Länssidorna har kartan först som förut (#1075), och på datorn står appen i högerspalten (#1076).
   const innehall = `<p class="dim">Uppdaterad ${lsTid(now)}</p>
-<h1>Är det halt i ${n} just nu?</h1>
+<h1>Är det halt i ${lsEsc(rubrikNamn)} just nu?</h1>
 <p class="svar">${lsEsc(svar)}</p>
 ${lsAppRuta("ort")}
 ${lsOrtKarta(ort, lan)}
@@ -2259,7 +2273,7 @@ ${lsFragorHtml(lsFragor(ort.namn))}
     : `inget väglag rapporterat inom ${LS_NARA_AVSNITT_KM} km från ${ort.namn}`;
   const beskrivning = `Kl. ${lsTid(now, false)}: ${avDel}${naraKalla.length ? `, vägbanan ${lsGrad(naraKalla[0].yta)} vid ${naraKalla[0].name}` : ""}. ${LS_SLUT}`;
   return lsSkal({
-    titel: `Halka i ${ort.namn} idag: väglag och trafikläget just nu | Halkvakt`,
+    titel: `Halka i ${rubrikNamn} idag: väglag och trafikläget just nu | Halkvakt`,
     beskrivning, adress: `${SIDBAS}/ort/${ortAdress(ort)}/`, rot: "../../", innehall, now, ct: "ort", extra: lsFragorLd(lsFragor(ort.namn)), kallor: LS_KALLOR_KARTA,
   });
 }
