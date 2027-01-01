@@ -1267,11 +1267,12 @@ const LS_STIL = `.dok{max-width:760px}.svar{font:500 19px/1.5 var(--sans);color:
 // App Store med kampanjkod per knapp (27/10, DECISIONS #732), samma som sajtens övriga sidor.
 const lsApp = (ct: string) => `https://apps.apple.com/se/app/halkvakt/id6806939784?ct=${ct}`;
 const LS_PLAY = "https://play.google.com/store/apps/details?id=se.halkvakt.app";
-// Appens ruta (Axel 8/12, DECISIONS #1075): direkt under kartan, eller under svaret där sidan saknar karta. Två knappar, App Store och
+// Appens ruta (Axel 8/12, DECISIONS #1075): direkt under svaret, före kartan (ortssidorna sedan 31/12, #1202, och länssidorna sedan
+// 1/1 2027, #1209; från början stod den under kartan). Två knappar, App Store och
 // Google Play (regeln 13/11). data-plattform säger åt assets/besok.js att knappen redan gäller en butik, annars gör skriptet
 // ett par av App Store-knappen och Google Play står två gånger (8/12). Texten är Axels: läget i bilen i realtid, utan att behöva kolla sidan igen.
 // Högerspalten på datorn (Axel 8/12, DECISIONS #1076): sidans kolumn är 760 px, och den tomma ytan till höger bär appens ruta,
-// som står kvar när man scrollar. På mobilen syns den inte, och rutan under kartan står kvar.
+// som står kvar när man scrollar. På mobilen syns den inte, och rutan under svaret står kvar.
 const lsSidospalt = (ct: string) => `<aside class="sidospalt" aria-label="Appen Halkvakt"><p class="et">När du kör</p><b>Ladda ned appen och få väglaget i realtid i bilen.</b>
 <ul><li>Rösten varnar för halka, olyckor, vilt och fartkameror</li><li>Planera resan och se läget längs vägen</li><li>Vakten vaknar själv när du kör</li></ul>
 <p class="under">Gratis för iPhone och Android. Inget konto.</p>
@@ -2295,7 +2296,7 @@ function lsOrtsida(ort: (typeof ORTER)[number], lan: (typeof LAN)[number], lanLa
   // orten (Tumba), och titeln sa bara kommunen (Botkyrka). Inte när kommunens namn redan bär ortens (Malung-Sälen, Dals-Ed).
   const rubrikNamn = centralort ? `${centralort} och ${ort.namn}` : ort.namn;
   // 31/12 (Bengt och Axel, DECISIONS #1202): appens ruta står före kartan på ortssidorna. Under kartan låg den nedanför skärmkanten på
-  // en mobil. Länssidorna har kartan först som förut (#1075), och på datorn står appen i högerspalten (#1076).
+  // en mobil. Länssidorna följde 1/1 2027 (#1209), och på datorn står appen i högerspalten (#1076).
   // 1/1 2027 (DECISIONS #1208): rutans rubrik säger vad appen gör. Den ska rymmas på två rader på en telefon, som den gamla: med
   // tre rader hamnar knappen under skärmkanten (mätt 1/1 på 390 × 664). Raden under knappen sa redan att rösten varnar och byts
   // mot det som står i högerspalten, så att rutan inte säger samma sak två gånger.
@@ -2346,12 +2347,14 @@ function lsLanssida(lan: (typeof LAN)[number], l: LanLage, now: Date, d: { vagla
   const olyckor = l.olyckor.slice(0, 10).map((o) => `<li>${lsEsc(lsVagForst(o.road) || "Olycka")}${o.start ? `, sedan ${lsTid(new Date(o.start))}` : ""}` +
     `${o.allvar ? ` (${lsEsc(o.allvar)})` : ""}</li>`).join("\n");
   const andra = LAN.filter((x) => x.kod !== lan.kod).map((x) => `<a href="../${x.slug}/">${lsEsc(x.kort)}</a>`).join(" · ");
+  // 1/1 2027 (Bengt och Axel, DECISIONS #1209): appens ruta står direkt under svaret, som på ortssidorna (#1202). Under kartan låg den
+  // nedanför skärmkanten på en mobil, och den delade kartan från listan över länets stora vägar. Spårkoden lan-karta är kvar.
   const innehall = `<p class="dim">Uppdaterad ${lsTid(now)}</p>
 <h1>Är det halt i ${lsEsc(lan.kort)} just nu?</h1>
 <p class="svar">${lsEsc(lsSvar(l, "länets", "i länet", now))}</p>
+${lsAppRuta("lan-karta")}
 ${lsVarnadRad(varn.filter((v) => v.lan.includes(lan.kod)), "i länet", "../../")}<p class="dim">Väglaget och trafikläget i ${lsEsc(lsSoknamn(lan.kort))} idag: halka, vägbanans temperatur och pågående olyckor enligt Trafikverket, uppdaterat var 30:e minut.</p>
 ${lsLanKarta(lan, l)}
-${lsAppRuta("lan-karta")}
 <h2>Stora vägar i ${lsEsc(lan.kort)} just nu</h2>
 ${lsVagarILanet(lan.kod, d)}
 <h2>Pendla i ${lsEsc(lan.kort)}</h2>

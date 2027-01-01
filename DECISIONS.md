@@ -27038,3 +27038,38 @@ rader på en telefon och knappen hamnar 48–50 px längre ned, under kanten på
 vägsidornas ruta: väntar på läsningen 15/1 (rutans plats där är DECISIONS #1075).
 
 **Stomdokument:** inga — sajtens sidor, ingen del av appen, motorn eller mätningarna
+
+## #1209 (1/1 2027) Länssidorna: appens ruta före kartan, och utläggningen av ortssidornas två utkast samma dag
+
+**Beslut** (Bengt 1/1 om länssidorna: *"Jag tycker däremot att nedladdningen borde komma före kartan. Det blir konstigt att kartan klämmer
+sig emellan o sen kommer nedladdningen o sen kommer text som på något sätt anknyter till kartan"*, och sedan *"Axel säger ok lägg ut"*).
+
+1. *Länssidornas ruta.* Appens ruta flyttas från under kartan (DECISIONS #1075) till direkt under svaret, som på ortssidorna (DECISIONS
+   #1202). Ordningen blir svaret, rutan, SMHI:s varningsrad och ingressen, kartan och sedan *Stora vägar i länet just nu*. Rutans ord, knapp
+   och spårkod (`lan-karta`) är som förut. Vägsidorna har ingen karta och är oförändrade. På datorn syns rutan inte: där står appen i
+   högerspalten (DECISIONS #1076).
+2. *Utläggningen.* På frågan vilka av de tre som skulle läggas ut valde Bengt alla: de 47 tätortssidorna (DECISIONS #1207), textpaketet
+   (DECISIONS #1208) och länssidornas ruta. De läggs ut 1/1. Tätorterna *Nordöstra Göteborg* och *Vi* går ut med SCB:s namn.
+
+**Varför.** Under kartan låg rutan nedanför skärmkanten på en telefon, och den stod mellan kartan och listan över länets stora vägar, som
+hör ihop med kartan.
+
+**Prov.** `test/lanssidor.test.ts` (föll före ändringen): svaret, rutan, kartan och listan i den ordningen, inget mellan svaret och rutan,
+ingen ruta mellan kartan och listan, en ruta med samma spårkod. Alla sidor byggda före och efter på sajtens egna datafiler 1/1 kl. 14.30:
+21 av 524 filer ändras, de 21 länssidorna, och med rutan lyft ur är varje sida densamma som förut. Mätt i webbläsaren på 390 × 664 på sex
+länssidor: knappens över- och underkant går från 1092–1140 till 645–693 px (Södermanland, där svaret är långt), från 1065–1113 till 618–666
+(Stockholm), från 946–994 till 526–574 (Skåne) och från 1055–1103 till 608–656 (Norrbotten, Västra Götaland, Jämtland). Rubriken är två
+rader som förut.
+
+**Mätningen.** Läsningen 15/1 (DECISIONS #1202) skulle jämföra trycken per visning på ortssidorna före och efter rutans flytt, med
+länssidorna som jämförelse. Med textpaketet och länssidornas flytt utlagda 1/1 går det inte längre: på ortssidorna stod flytten ensam i ett
+dygn, så läsningen mäter flytten och orden tillsammans, och länssidorna är inte längre en jämförelse. Det stod i frågan till Bengt, som
+valde att lägga ut. Kvar att läsa 15/1, på hela dygn från 2/1 mot 17–30/12: trycken per visning på ortssidorna (flytten och orden
+tillsammans) och på länssidorna (flytten), med vägsidorna, vars ruta är oförändrad, som jämförelse. Talen står i admin och skrivs inte i
+repot.
+
+**Alternativ.** Vänta med länssidorna och textpaketet till efter läsningen 15/1: Claudes råd, avvisat av Bengt och Axel. Rutan mellan
+SMHI:s rad och kartan: avvisat, raden skulle skjuta knappen längre ned de dagar en varning gäller, och ortssidorna har rutan direkt under
+svaret. En ny spårkod för rutans nya plats: avvisat, trycken ska gå att följa över flytten.
+
+**Stomdokument:** inga — sajtens sidor, ingen del av appen, motorn eller mätningarna
