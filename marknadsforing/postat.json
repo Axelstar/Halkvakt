@@ -3518,5 +3518,17 @@
       "instagram": "18115589507262213",
       "kopia": true
     }
+  ],
+  "2027-01-01": [
+    {
+      "pass": "morgon",
+      "namn": "2027-01-01-morgon",
+      "typ": "svep",
+      "nyckel": "svep:morgon",
+      "tid": "2027-01-01T04:50:22.836Z",
+      "bild": "https://raw.githubusercontent.com/Axelstar/halkvakt/main/marknadsforing/inlagg/2027-01-01-morgon-01.jpg",
+      "facebook": "1312515671952967_122123399385516187",
+      "instagram": "17965726026294215"
+    }
   ]
 }
