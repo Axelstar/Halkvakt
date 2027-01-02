@@ -20,6 +20,11 @@
 //                    föraren tryckte på den, och självstarten slogs på efter trycket. En gång per telefon och notis.
 //   9 självstartens vecka  sjalvstart_vecka ny|tidigare_startad|signal|ingen (DECISIONS #1193): vad de sju första dygnen med
 //                    självstarten på gav. En gång per telefon. Reglerna bor i Sjalvstartsveckan.
+//  10 avbrottets skäl  avbrott <skäl>:<borta> (DECISIONS #1201, #1211): Androids eget skäl till att ett pass aldrig fick sitt slut, och
+//                    hur länge vakten var borta i fyra hinkar. Ett ord per resa_slut ...:avbruten. Reglerna och orden bor i Avbrottsskal.
+//  11 avbrotten per telefon  avbrott_dygn 1|2-4|5-9|over9 (DECISIONS #1210): hur många avbrutna pass telefonen hittade under ett
+//                    dygn som är slut. Ett ord per telefon och dygn, och bara om det fanns något. Antalet förs utanför kön: kön rymmer
+//                    50 ord och kastar de äldsta, så en telefon vars vakt startas om gång på gång tappar ord.
 // Område 1 en gång per enhet och värde, resten när det händer.
 // Skickas när appen öppnas (MainActivity) och när bilen står stilla (GuardService, efter 30 s stilla) — aldrig under
 // körning, inga timers (skill §3). Nätet borta ⇒ kön står kvar till nästa tillfälle. En gång per telefon också ur bakgrunden,
@@ -30,6 +35,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Log
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -55,13 +61,14 @@ object Raknare {
     /** Varje start räknas; sjalv = autostarten, hand = knappen. Ett pass som aldrig fick sitt slut (processen dog) räknas först,
      *  som avbrutet (#787); sedan dygnets aktiva dag och den första starten. */
     suspend fun vaktStartad(ctx: Context, sjalv: Boolean, vag: String? = null) {
+        val pass = "${if (sjalv) "sjalv" else "knapp"}|${System.currentTimeMillis()}"
+        egnaPass.add(pass)   // before it is stored: a second start right after must find it
+        avbrutet(ctx, Prefs.raknareBytPass(ctx, pass))
         if (BuildConfig.DEBUG) return
         if (vag != null) lagg(ctx, "start_vag", vag)   // DECISIONS #1165: inte vid en ren handstart
         startEfterNej(ctx)
         if (sjalv) vilaPerDygn(ctx, SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("Europe/Stockholm") }
             .format(System.currentTimeMillis()))   // DECISIONS #1167
-        val metod = if (sjalv) "sjalv" else "knapp"
-        Prefs.raknareBytPass(ctx, "$metod|${System.currentTimeMillis()}")?.substringBefore('|')?.let { lagg(ctx, "resa_slut", "$it:okand:avbruten") }
         felIPasset.clear()
         lagg(ctx, "vakt_startad", if (sjalv) "sjalv" else "hand")
         Prefs.raknareTaNotis(ctx)?.let { vaktEfter(it, System.currentTimeMillis()) }?.let { lagg(ctx, "kommunnotis", "vakt_efter:$it") }   // #1141
@@ -74,9 +81,53 @@ object Raknare {
         if (Prefs.raknareAktivPeriod(ctx, "manad", manad)) lagg(ctx, "aktiv_period", "manad")
     }
 
+    /** The passes this process has begun. An unfinished pass that is one of them did not end with a death (DECISIONS #1201). */
+    private val egnaPass = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    /** The pass before this one, if it never got its end: one resa_slut and one word for why and how long the guard was gone (DECISIONS
+     *  #1201, #1211). A debug build counts nothing but writes the word in the log, which is how the emulator test reads it
+     *  (scripts/introprov.sh, part avbrott). */
+    private suspend fun avbrutet(ctx: Context, pass: String?) {
+        if (pass == null) { if (BuildConfig.DEBUG) Log.i("Avbrott", "inget"); return }
+        val (skal, borta) = if (pass in egnaPass) Avbrottsskal.DUBBELSTART to Avbrottsskal.OKAND
+            else Avbrottsskal.las(ctx, pass.substringAfter('|').toLongOrNull() ?: Long.MAX_VALUE)
+        if (BuildConfig.DEBUG) Log.i("Avbrott", "$skal:$borta")
+        lagg(ctx, "resa_slut", "${pass.substringBefore('|')}:okand:avbruten")
+        lagg(ctx, "avbrott", "$skal:$borta")
+        Prefs.raknareAvbrottTill(ctx, svensktDygn(System.currentTimeMillis()))
+    }
+
+    // THE INTERRUPTED PASSES OF ONE PHONE IN A DAY (DECISIONS #1210). The sum of avbrott cannot tell one phone with twenty from twenty
+    // phones with one. The phone keeps one row per day, "day|count", and the count becomes a word once the day is over and the queue is
+    // sent. The word therefore stands on the day it arrives, not on the day it is about.
+    /** The Swedish day, as the server counts it (sql/077). */
+    fun svensktDygn(ms: Long): String =
+        java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.of("Europe/Stockholm")).toLocalDate().toString()
+
+    /** One more interrupted pass on [dygn]. */
+    fun avbrottTill(rader: List<String>, dygn: String): List<String> {
+        val (samma, andra) = rader.partition { it.substringBefore('|') == dygn }
+        return andra + "$dygn|${(samma.firstOrNull()?.substringAfter('|')?.toIntOrNull() ?: 0) + 1}"
+    }
+
+    /** The rows that stay, which is [dygn]'s own, and the words for the days that are over. */
+    fun avbrottKlara(rader: List<String>, dygn: String): Pair<List<String>, List<String>> {
+        val (samma, andra) = rader.partition { it.substringBefore('|') == dygn }
+        return samma to andra.mapNotNull { it.substringAfter('|').toIntOrNull() }.map { avbrottHink(it) }
+    }
+
+    fun avbrottHink(n: Int): String = when { n <= 1 -> "1"; n <= 4 -> "2-4"; n <= 9 -> "5-9"; else -> "over9" }
+
+    /** A debug build counts nothing but writes the word in the log, as avbrutet does. */
+    private suspend fun avbrottsdygnen(ctx: Context) {
+        for (ord in Prefs.raknareAvbrottKlara(ctx, svensktDygn(System.currentTimeMillis()))) {
+            if (BuildConfig.DEBUG) Log.i("Avbrottsdygn", ord)
+            lagg(ctx, "avbrott_dygn", ord)
+        }
+    }
+
     /** Passet slutade (#787): orsak = parkerad | sjalv | hand. Bara längden i hinkar. */
     suspend fun vaktStoppad(ctx: Context, orsak: String) {
-        if (BuildConfig.DEBUG) return
         val pass = Prefs.raknareBytPass(ctx, null) ?: return
         val t0 = pass.substringAfter('|').toLongOrNull() ?: return
         lagg(ctx, "resa_slut", "${pass.substringBefore('|')}:${langdHink(System.currentTimeMillis() - t0)}:$orsak")
@@ -261,6 +312,7 @@ object Raknare {
     /** Skickar kön, en händelse per anrop, och stannar vid första felet. Antalet som gick iväg. */
     suspend fun flush(ctx: Context): Int = lås.withLock {
         nejForAldrat(ctx, System.currentTimeMillis())   // DECISIONS #1165: ett gammalt nej blir "ingen" innan kön går
+        avbrottsdygnen(ctx)   // DECISIONS #1210: sist i kön, så att en full kö inte kastar ordet
         val ko = Prefs.raknareKo(ctx).first()
         val k = if (Prefs.raknareKohort(ctx).second) "befintlig" else "ny"
         var sent = 0

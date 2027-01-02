@@ -26836,6 +26836,70 @@ kan få samma två rader senare); en kortare tidsgräns för hela jobbet (avvalt
 
 **Stomdokument:** inga — ett tekniskt skydd i tre flöden; ingen regel, varning, data eller app ändras
 
+## #1201 (31/12 2026) Android — ett avbrutet vaktpass får Androids eget skäl i räknaren (kort #736)
+
+**Bengt 31/12:** *"bygg in Androids eget skäl i räknaren på egen gren"*. Axel har inte svarat.
+
+**Varför.** Räknaren har sedan #787 sett att ett vaktpass aldrig fick sitt slut (`resa_slut …:avbruten`): appen dog medan vakten var på. Den har aldrig
+sett varför. Om minnet tog slut, om appen kraschade, om telefonen stängde av den för att spara batteri eller om den bara startades om kräver helt olika
+åtgärder, och i dag går det bara att gissa. Android 11 och senare sparar skälet, och appen får läsa sitt eget utan någon behörighet.
+
+**Beslutet.**
+1. **Ett ord per avbrutet pass**, händelsen `avbrott` (bara Android), i samma stund som passet räknas som avbrutet. Summan av `avbrott` är därför lika med
+   summan av `resa_slut …:avbruten` i varje version som har ordet. Stämmer de inte är räkningen fel.
+2. **Sjutton ord**, i `Avbrottsskal.kt`: `minne`, `minne_trolig`, `signal`, `krasch`, `anr`, `resurser`, `tvangsstopp`, `uppdaterad`, `beroende`,
+   `behorighet`, `frys`, `system` och `annat` är Androids skäl. `telefonen` betyder att telefonen startades om och att inget skäl finns kvar,
+   `dubbelstart` att appen aldrig dog utan att vakten startades en gång till, `saknas` att telefonen har Android 10 eller äldre och `okand` att Android
+   inte har något skäl för tiden.
+3. **Passet hör till den äldsta döden efter att det började.** Android startar ofta om vakten själv, och den nya processen kan också dö innan nästa pass.
+4. **Integriteten.** Bara ordet: ingen tid, inget id, ingen text från Android och inget om andra appar. Appens mening under *Integritet* säger redan *vad som
+   går fel* och ändras inte. CLAUDE.md, Data Safety-filen och produktboken ändras här, integritet.html i en egen gren i kartrepot. Svaren i
+   Google Plays formulär är desamma (*Diagnostics*).
+5. **Driftsättningen.** `app-raknare` driftsätts från main före släppet, annars kastas orden (svar 400), och integritet.html går ut samma dag.
+
+**Vad talen inte säger.** Ordet är Androids, inte vårt: `tvangsstopp` kan vara föraren eller något annat i telefonen som får stoppa appar. `minne_trolig` är en
+telefon som inte kan skilja en minnesdöd från en annan. Efter en omstart är de senaste skälen borta, så `telefonen` rymmer också pass som dog av något
+annat strax före. Ett pass räknas först när vakten startar nästa gång, så en telefon där vakten aldrig startar igen syns inte.
+
+**Prov.** `AvbrottsskalTest` (varje skäl vid sitt nummer, uppdateringen före Android 14, den äldsta döden, telefonens omstart) och `test/avbrott-ord.test.ts`
+(appens ord är serverns ord, med ett motprov som fällde det). Androids skäl för krasch, signal 9, tvångsstopp, uppdatering och borttagen behörighet
+är lästa i en emulator med Android 14 och 0.4.8 som provbygge. Introprovet har tre nya delar, `avbrott` (Android 14), `avbrott12` (Android 12) och `avbrott17` (Android 17, Bengt 31/12), som gör sju
+sorters avbrott och läser ordet. Första körningen 31/12 (android 52944287309, på Bengts ord): bygget och enhetsproven gröna, sex av sju rätt på Android 14 och 12, men
+ett tvångsstopp en halv minut efter installationen räknades som en uppdatering. Regeln tog allt inom fem minuter. Rättat: Android 14 och senare skiljer
+dem åt själv, och på äldre telefoner ska uppdateringen komma inom en minut efter döden. Omkörningen 31/12 (android 52951922005, på Bengts ord): alla sju rätt på
+Android 12, 14 och 17. Minnesdöden går inte att framkalla där och är bara prövad som regel.
+
+**Öppet efter omkörningen.** På Android 12 kom ordet `uppdaterad` rätt, men Androids senaste dödsfall i den raden låg tio sekunder efter installationen.
+Om det var vaktens eget eller en process som startade efter uppdateringen gick inte att se: provet skrev bara ut det senaste dödsfallet, och på
+Android 12 utan skälet. Det skriver nu ut vaktens pid och de fyra senaste dödsfallen med skäl (a18c2b1f, inte kört), så att nästa körning visar vad som dog där. Frågan gäller bara
+telefoner äldre än Android 14.
+
+**Introduktionen på Android 17** (Bengts ord 31/12) går i samma prov, sex delar. I omkörningen var den grön på Android 12 och 14 och i fem av sex
+delar på Android 17. I den sjätte saknades ett steg av 122: när platsen är nekad ligger *Plats* under skärmkanten på Android 17:s sida
+Appbehörigheter, och provet letade efter ordet innan det rullade. Appen gick rätt vidare, och resten av raden var rätt. Provet känner nu igen sidan
+på rubriken (a18c2b1f, inte kört).
+
+**Tredje körningen 31/12** (android 52961466304, bee8cb9b, på Bengts ord), med det rättade provskriptet. Bygget och enhetsproven gröna, och alla
+sju avbrott fick rätt ord på Android 12, 14 och 17. *Frågan på Android 12 är besvarad:* efter uppdateringen är det senaste dödsfallet vaktens
+eget (samma pid), med skäl 10 och i samma sekund som uppdateringen, så ordet `uppdaterad` är rätt. Android 14 och 17 skriver skäl 16 för vaktens
+pid. Dödsfallet tio sekunder efter uppdateringen i förra körningen kom inte igen och är oförklarat; det låg inom regelns fönster. Efter en
+uppdatering startade Android inte om vakten inom 15 sekunder på någon av de tre versionerna (provraden startade den); efter krasch, signal 9
+och borttagen behörighet startade Android om den själv. Det gäller emulatorn och är inte prövat på en telefon. Introduktionen: delen `d17` är
+grön med det rättade skriptet, och allt annat är grönt utom delen `c17`, där två steg av 97 föll i raden V5: bladet bakom raden *Du kör, du
+bedömer väglaget* öppnades inte efter provets tryck. Samma appkod gick igenom samma steg i förra körningen, och trycket landade åtta pixlar
+högre den här gången, strax efter att rutan ovanför hade fällts ihop. Tolkning: provets tryck missade medan sidan rörde sig. Inte kört om.
+
+**Villkor.** Byggt på en egen gren. Bengts ord för provet på GitHub och för sammanslagningen, och Axels ja, eftersom det ändrar vad appen skickar.
+Versionsnumret höjs sist, före bygget.
+
+**Alternativ:** Google Plays egen statistik (avvalt: den visar krascher och låsningar, men inga avbrott som telefonen själv står för); ett ord per telefontillverkare
+(inte nu: skälet först); också skicka Androids text om dödsfallet (avvalt: fri text kan innehålla vad som helst); att bara räkna skälet och inte
+dubbelstarten (avvalt: då skulle ett pass utan någon död se ut som ett okänt avbrott).
+
+**Gäller från** versionen efter Android 0.4.8. iPhone berörs inte.
+
+**Stomdokument:** APP 5, APP 7
+
 ## #1202 (31/12 2026) Ortssidorna: appens ruta före kartan
 
 **Beslut** (Bengt 31/12: *"bygg om alla ortssidorna enligt ditt förslag axel säger ja"*). På ortssidorna står appens ruta direkt under svaret och
@@ -27073,3 +27137,71 @@ SMHI:s rad och kartan: avvisat, raden skulle skjuta knappen längre ned de dagar
 svaret. En ny spårkod för rutans nya plats: avvisat, trycken ska gå att följa över flytten.
 
 **Stomdokument:** inga — sajtens sidor, ingen del av appen, motorn eller mätningarna
+
+## #1210 (1/1 2027) Android — räknaren säger hur många avbrutna vaktpass en telefon hade under dygnet (kort #736)
+
+**Bengt 1/1 2027:** *"ja bygg in det"*, på förslaget om ett ord per telefon och dag med antalet avbrott. Axel har inte svarat.
+
+**Varför.** Avbrotten på Android kommer i skurar. Räknaren lägger ihop alla telefoner per dygn, så tjugo avbrott på en telefon ser likadana ut som ett avbrott på
+tjugo telefoner. Det första pekar på en enskild telefon, det andra på appen eller på Android i stort. Förslaget att läsa räknaren ofta för att se skurarna är
+draget tillbaka: integritetssidan lovar att inget klockslag sparas, och leverantörernas loggar, som har klockslag, lovar den att vi inte läser.
+
+**Beslutet.**
+1. **Händelsen `avbrott_dygn`** (bara Android) med fyra värden: `1`, `2-4`, `5-9` och `over9` (10 eller fler). Ett ord per telefon och dygn, och inget alls
+   när inget pass avbröts.
+2. **Ordet kommer när dygnet är slut**, nästa gång telefonen skickar sin kö. Det bokförs alltså den dag det kommer in, oftast dagen efter avbrotten. Dygnet är det
+   svenska, och ett pass räknas på det dygn då telefonen hittar det avbrutet, samma stund som `resa_slut …:avbruten` och `avbrott`.
+3. **Antalet förs utanför räknarens kö.** Kön rymmer 50 ord och kastar de äldsta, och varje omstart lägger minst tre, fyra med #1201:s ord. En telefon vars vakt startas om gång på
+   gång kan alltså tappa ord, och summan av `resa_slut …:avbruten` är för den ett golv. Antalet i telefonen är rätt ändå, och ordet
+   läggs sist i kön när den skickas.
+4. **Integriteten.** Ingen tid, inget id, inget om vilka pass eller varför. Orden per skäl (#1201) och ordet om antalet går inte att para ihop på servern. CLAUDE.md, Data
+   Safety-filen och produktboken ändras här, integritet.html i samma gren i kartrepot som #1201. Svaren i Google Plays formulär är desamma (*Diagnostics*).
+5. **Driftsättningen** är #1201:s: `app-raknare` från main före släppet, integritet.html samma dag.
+
+**Vad talet inte säger.** En telefon där vakten aldrig mer startar och appen aldrig öppnas skickar inget. Om passen var korta eller långa syns inte.
+
+**Prov.** `RaknareTest` (ett dygn per rad, bara ett dygn som är slut blir ett ord, grupperna, svenskt dygn sommar och vinter) och `test/avbrott-ord.test.ts` (appens
+grupper är serverns, antalet förs utanför kön). Introprovets delar `avbrott`, `avbrott12` och `avbrott17` har en ny rad S8: efter de sju avbrotten flyttas datumet
+ett dygn och ordet ska vara `5-9`. Gröna på GitHub 1/1 (android 53182666932, 028e961c) på Android 12, 14 och 17.
+
+**Villkor.** I samma utkast som #1201 (PR #2455), med samma villkor: Bengts ord för provet på GitHub och för sammanslagningen, och Axels ja, eftersom det ändrar
+vad appen skickar.
+
+**Alternativ:** ett ord varje gång antalet når 1, 2, 5 och 10 (avvisat: det kommer samma dag men går genom kön under slingan och kastas just på den
+telefon det gäller); en större kö (inte nu: den ändrar alla ord och löser inte frågan om en eller många); ett slumpat nummer per telefon (avvisat: då är räknaren
+inte längre anonym).
+
+**Gäller från** versionen efter Android 0.4.8. iPhone berörs inte.
+
+**Stomdokument:** APP 5, APP 7
+
+## #1211 (1/1 2027) Android — räknaren säger hur länge vakten var borta när ett pass avbröts (kort #736)
+
+**Bengt 1/1 2027:** *"kan man se hur långa avbrotten är"* och *"Ja, bygg in det"*. Axel har inte svarat.
+
+**Varför.** Räknaren säger att ett pass avbröts och om Android startade om vakten, men inte hur länge den var borta. Några sekunder märker föraren knappast. En kvart kan vara en
+halksträcka utan varning.
+
+**Beslutet.**
+1. **Ordet i `avbrott` får en andra del:** `skäl:borta`, till exempel `minne:under1`. Delen är `under1`, `1-5`, `5-30` eller `over30` minuter. Den är `okand` när det inte finns
+   någon död att räkna från: telefonen startades om, vakten startades två gånger, Android 10 eller äldre, eller inget skäl för tiden.
+2. **Tiden räknas från den död som tog passet** (#1201 punkt 3) till starten som hittade det. Android har skrivit dödens klockslag; det stannar i telefonen.
+3. **Ett ord, inte två.** Kön rymmer 50 ord (#1210), och i ett ord syns vilka skäl som lämnar vakten borta länge.
+4. **Integriteten.** Ungefärlig längd, aldrig när det hände. CLAUDE.md, Data Safety-filen och produktboken ändras här, integritet.html i samma gren i kartrepot som #1201. Svaren i
+   Google Plays formulär är desamma (*Diagnostics*).
+
+**Vad talet inte säger.** Hur länge vakten var borta är inte hur länge föraren körde utan den. Startade Android inte om vakten är nästa start ofta nästa resa, så
+`over30` rymmer parkerade bilar, och också de kortare grupperna kan göra det. En telefon där vakten aldrig startar igen syns inte.
+
+**Prov.** `AvbrottsskalTest` (gränserna, ingen död, klockan ställd bakåt, och att tiden räknas från den äldsta döden) och `test/avbrott-ord.test.ts` (serverns grupper är appens).
+Introprovets avbrottsdelar läser tiden i varje rad: `okand` för dubbelstart och telefonens omstart, annars `under1` eller `1-5`. Kotlinproven och introprovet går bara på
+GitHub, och är gröna 1/1 (android 53182666932, 028e961c) på Android 12, 14 och 17. Där är varje tid med en död att räkna från `under1`; de längre grupperna är bara prövade som regel.
+
+**Villkor.** I samma utkast som #1201 och #1210 (PR #2455), med samma villkor.
+
+**Alternativ:** ett eget ord för tiden (avvisat: ett ord till i kön för varje avbrott, och skälet och tiden går inte att läsa ihop); hur länge passet hade gått när det
+avbröts (inte nu: det svarar inte på frågan); tiden i exakta minuter (avvisat: grupperna räcker, och ett exakt tal säger mer än vi behöver veta).
+
+**Gäller från** versionen efter Android 0.4.8. iPhone berörs inte.
+
+**Stomdokument:** APP 5, APP 7
